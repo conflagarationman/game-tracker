@@ -1282,5 +1282,6 @@
   {"src":"ra","id":510,"key":"ra:596735","ts":1792983578,"name":"The Expanding Pantheon","game":"~Hack~ Pokémon Lazarus","pct":null,"hc":false},
   {"src":"ra","id":510,"key":"ra:587630","ts":1793157296,"name":"Heavy Is the Crown","game":"~Hack~ Pokémon Lazarus","pct":null,"hc":false},
   {"src":"ra","id":510,"key":"ra:597744","ts":1793160753,"name":"The Old Man and the Sea","game":"~Hack~ Pokémon Lazarus","pct":null,"hc":false},
-  {"src":"ra","id":510,"key":"ra:597745","ts":1793160884,"name":"The Architect of Ilios","game":"~Hack~ Pokémon Lazarus","pct":null,"hc":false}
+  {"src":"ra","id":510,"key":"ra:597745","ts":1793160884,"name":"The Architect of Ilios","game":"~Hack~ Pokémon Lazarus","pct":null,"hc":false},
+  {"src":"steam","id":503,"key":"steam:1345860:GD_ACHIEVEMENT_8","ts":1795309050,"name":"A Little Bonus Stage, As A Treat","game":"Grapple Dog","pct":45.2}
 ]}
