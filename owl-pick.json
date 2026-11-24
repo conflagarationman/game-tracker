@@ -1,22 +1,22 @@
 {
-  "generated": "2026-11-22",
+  "generated": "2026-11-24",
   "pick": {
     "id": 529,
     "t": "Castlevania: Belmont's Curse",
     "p": "steam",
     "reasons": [
       "Past the HLTB estimate, nearly done?",
-      "Dormant 31 days, pick it back up?"
+      "Dormant 33 days, pick it back up?"
     ]
   },
   "weekend": {
-    "key": "id:400",
-    "t": "God of War",
-    "p": "ayn",
+    "key": "id:529",
+    "t": "Castlevania: Belmont's Curse",
+    "p": "steam",
     "reasons": [
-      "Could finish it (~9h left)",
-      "#1 in Up Next"
+      "Past the HLTB estimate, nearly done?",
+      "Dormant 33 days, pick it back up?"
     ],
-    "week": "2026-W47"
+    "week": "2026-W48"
   }
 }
