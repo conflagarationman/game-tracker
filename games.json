@@ -3744,7 +3744,7 @@
     "id": 532,
     "t": "Pokemon Ghost Grey",
     "p": "ayn",
-    "s": "playing",
+    "s": "soon",
     "r": 0,
     "g": "RPG",
     "y": 2026,
@@ -3762,7 +3762,7 @@
     "casual": false,
     "note": "Spooky season pick. No RA set yet.",
     "start": "2026-10-29",
-    "queued": null,
+    "queued": "2026-11-24",
     "release": null
   },
   {
