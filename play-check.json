@@ -6,18 +6,9 @@
     },
     "503": {
       "mins": 29
-    },
-    "531": {
-      "mins": 134
     }
   },
   "offList": [
-    {
-      "id": 503,
-      "t": "Grapple Dog",
-      "s": "soon",
-      "mins": 29
-    },
     {
       "id": 204,
       "t": "The Messenger",
