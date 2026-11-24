@@ -466,7 +466,7 @@
     "id": 503,
     "t": "Grapple Dog",
     "p": "steam",
-    "s": "soon",
+    "s": "playing",
     "r": 0,
     "g": "Platformer",
     "y": 2022,
@@ -486,7 +486,7 @@
     "lastPlayed": "2026-11-22",
     "casual": false,
     "note": null,
-    "start": null,
+    "start": "2026-11-24",
     "queued": "2026-07-27",
     "release": null
   },
