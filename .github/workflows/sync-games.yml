@@ -28,7 +28,13 @@ jobs:
       - name: Healthcheck - signal start
         run: curl -fsS -m 10 --retry 3 https://hc-ping.com/8cb20190-ff66-41b6-a8bc-4b4bd993082a/start
 
+      # Check out the branch's tip as it is when this job starts, not the commit that triggered
+      # the run. A run queued behind another in the concurrency group would otherwise start from
+      # its stale trigger commit, regenerate the same files the run ahead of it just pushed, and
+      # fail the rebase in the commit step with conflicts (2026-11-24, run 45435921044).
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-node@v5
         with:
