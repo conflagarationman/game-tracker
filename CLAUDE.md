@@ -33,6 +33,8 @@ Bot-written files are overwritten wholesale on each run. Anything a human needs 
 | `library-meta.json`, `library-hltb.json` | bot: genres/Metacritic/Deck rating and HLTB lengths for the owl's wildcards; a title already answered is never asked again (delete its entry to retry) |
 | `owl-pick.json` | bot (`owl-pick.mjs`): runs the real `pick.js` for the Home Hub's owl, so the hub never re-implements the ranking |
 | `owl-skips.json` | **Worker only** (`/owl/skip`, `/owl/restore`). Never touches `games.json`; keep human edits out |
+| `thor.json` | the **Home Hub** (home-hub `thor_publish.py`, through the GitHub API): Thor Watch's inbox and Tinker list for `thor.html` and the owl's Thor picks. Never by hand |
+| `thor-decisions.json` | **Worker only** (`/thor/decide`): `thor.html`'s "tinker" / "pass" per project. The hub reads it back |
 | `rupees.json` | nobody: a leftover of the removed shop |
 | `retro-canon.json`, `worker-config.js` | you (hand-curated retro must-plays; the Worker URL) |
 | `worker/` | you, **deployed by hand with wrangler**. The pages must never call something the deployed Worker lacks, so a page change that needs a Worker change waits for the deploy |

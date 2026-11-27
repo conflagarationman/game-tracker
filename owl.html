@@ -491,6 +491,7 @@ const WILD_OPENERS = {
   'retro-started':   'Unfinished business, from your old adventures:',
   'retro-club':      'The club is still waiting on this one:',
   'retro-canon':     'A legend of an older age, never set down in your log:',
+  'thor-tinker':     'Hoo! You said you wanted to tinker with this one:',
 };
 const MOOD_SAY = { chill:'easy on the mind', deep:'one to sink into', finish:'close to done' };
 
@@ -703,6 +704,7 @@ async function addGame(p){
 const KIND_BADGE = {
   'someday':'Someday', 'steam-favourite':'Old favourite', 'steam-unplayed':'Never started',
   'retro-started':'Unfinished', 'retro-club':'Club pick', 'retro-canon':'Must-play',
+  'thor-tinker':'Tinker list',
 };
 function coverFor(p){
   if (p.g) return COVERS[p.g.t.toLowerCase()] || null;
@@ -938,11 +940,13 @@ Promise.all([
   fresh('library-hltb.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
   // What he's snoozed or struck from his list. Missing just means nothing is hidden.
   fresh('owl-skips.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
+  // The Thor Tinker list (written by the Home Hub, see thor.html). Missing just means no Thor picks.
+  fresh('thor.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
   // Let him land before he starts talking.
   new Promise(r => setTimeout(r, reduced ? 0 : 900)),
-]).then(([games, covers, gotm, play, library, meta, canon, hltb, skips]) => {
+]).then(([games, covers, gotm, play, library, meta, canon, hltb, skips, thor]) => {
   G = games; SKIPS = skips && typeof skips === 'object' && !Array.isArray(skips) ? skips : {}; COVERS = covers; GOTM = refreshGotmWindows(gotm); PLAY = play;
-  SRC = { library, meta, canon, hltb, gotm: GOTM };
+  SRC = { library, meta, canon, hltb, gotm: GOTM, thor };
   updateStruck();
   const want = new URLSearchParams(location.search).get('pick');
   if (want) openPick(want); else ask();

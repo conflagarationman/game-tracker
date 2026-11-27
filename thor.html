@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  Thor Watch: an inbox of what turned up for the AYN Thor, from the Home Hub's Thor Watch. The hub's
+  Thursday push opens this page. Data: thor.json, written by the hub (home-hub thor_publish.py), never
+  by hand; see thor.js for its shape and the "do I own this?" matching.
+  - "I want to tinker with this" keeps the project on the Tinker list, where a newer release shows up
+    on its own; "Not interested" drops it for good (the hub stops pushing it). Both go through the
+    Worker's /thor/decide into thor-decisions.json; undecided finds age out of the inbox by themselves.
+  - "Not interested in the rest" passes on everything left in the inbox in one commit.
+  - On the Tinker list, a game can go to Up Next (Worker /games/add, AYN Thor) and "Done" passes on it.
+  - A link the hub found dead (link_ok false) is shown as down rather than opened.
+-->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thor Watch</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%E2%9A%A1</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<script src="season.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game Log">
+<style>
+:root{ --thor:#ff4af0; --bolt:#ffd84a; }
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;
+  padding:1rem 16px max(2rem,env(safe-area-inset-bottom));}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:1rem;}
+.top{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-top:.5rem;}
+.back{font-family:'DM Mono',monospace;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-decoration:none;
+  padding:.4rem .8rem;border:1px solid var(--border2);border-radius:99px;white-space:nowrap;}
+.back:hover{color:var(--text);}
+h1{font-size:1.4rem;font-weight:800;letter-spacing:-.03em;color:var(--thor);white-space:nowrap;}
+h1 span{color:var(--bolt);}
+.hero{border:1px solid var(--border);border-radius:16px;padding:1rem 1.1rem;
+  background:linear-gradient(135deg,#ff4af022,#ffd84a10 60%,transparent),var(--surface);}
+.hero p{color:var(--muted);font-size:.9rem;line-height:1.5;}
+.hero b{color:var(--text);}
+h2{font-size:.8rem;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-top:.4rem;}
+.card.upd{border-color:var(--thor);}
+.badge.upd{color:var(--thor);border-color:var(--thor);}
+.rest{align-self:center;}
+.card{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:.9rem 1rem;display:flex;flex-direction:column;gap:.45rem;}
+.card.hope{border-color:var(--bolt);box-shadow:0 0 0 1px var(--bolt) inset,0 0 24px #ffd84a22;}
+.g{font-size:1.08rem;font-weight:700;line-height:1.3;}
+.t{font-size:.85rem;color:var(--muted);line-height:1.4;}
+.meta{font-family:'DM Mono',monospace;font-size:.68rem;color:var(--dim);display:flex;flex-wrap:wrap;gap:.35rem .7rem;}
+.badges{display:flex;flex-wrap:wrap;gap:.35rem;}
+.badge{font-family:'DM Mono',monospace;font-size:.66rem;padding:.2rem .5rem;border-radius:99px;border:1px solid var(--border2);color:var(--muted);}
+.badge.own{color:var(--accent);border-color:var(--accent);}
+.badge.down{color:#ff7a7a;border-color:#ff7a7a;}
+.badge.hope{color:var(--bolt);border-color:var(--bolt);}
+.acts{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.15rem;}
+.btn{font:600 .82rem 'Syne',sans-serif;padding:.55rem .9rem;border-radius:10px;border:1px solid var(--border2);background:transparent;color:var(--text);
+  cursor:pointer;text-decoration:none;min-height:40px;display:inline-flex;align-items:center;}
+.btn.go{background:var(--thor);border-color:var(--thor);color:#1a0618;}
+.btn:disabled{opacity:.45;cursor:default;}
+.btn.quiet{color:var(--muted);}
+details{border:1px solid var(--border);border-radius:14px;background:var(--surface);}
+summary{cursor:pointer;padding:.8rem 1rem;font-weight:700;font-size:.9rem;color:var(--muted);}
+details[open] summary{border-bottom:1px solid var(--border);}
+.row{display:flex;align-items:center;gap:.6rem;padding:.6rem 1rem;border-bottom:1px solid var(--border);}
+.row:last-child{border-bottom:none;}
+.row .rt{flex:1;min-width:0;font-size:.85rem;line-height:1.35;}
+.row .rt small{display:block;color:var(--dim);font-family:'DM Mono',monospace;font-size:.64rem;margin-top:.15rem;}
+.row a{color:var(--text);}
+.row .btn{min-height:34px;padding:.35rem .6rem;font-size:.74rem;}
+.empty{color:var(--muted);text-align:center;padding:2rem 1rem;line-height:1.6;}
+.foot{font-family:'DM Mono',monospace;font-size:.64rem;color:var(--dim);text-align:center;}
+.toast{position:fixed;left:50%;bottom:max(1.2rem,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--surface2);
+  border:1px solid var(--border2);padding:.6rem 1rem;border-radius:12px;font-size:.85rem;opacity:0;transition:opacity .2s;pointer-events:none;}
+.toast.on{opacity:1;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="index.html">← Tracker</a>
+    <h1><span>⚡</span> Thor Watch</h1>
+  </div>
+  <div class="hero" id="hero"><p>Loading what's new for the Thor…</p></div>
+  <main id="list" class="wrap" style="gap:.75rem"></main>
+  <p class="foot" id="foot"></p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="worker-config.js"></script>
+<script src="thor.js"></script>
+<script>
+const CAN_EDIT = !!(typeof WORKER !== 'undefined' && WORKER.url && WORKER.key);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fresh = (file) => fetch(`${file}?_=${Date.now()}`);
+const KIND = { release:'New release', page:'New on GAFT', post:'On r/AynThor' };
+let DOC = null, G = [], LIB = {};
+
+function todayStr(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2400); }
+async function worker(path, body){
+  try {
+    const res = await fetch(WORKER.url + path, { method:'POST',
+      headers:{ 'Content-Type':'application/json', 'X-Sync-Key': WORKER.key }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error(`request failed (${res.status})`);
+    return true;
+  } catch (err) { console.error('Save failed', path, err); return false; }
+}
+
+function ownBadge(name){
+  const tr = GTThor.findTracked(name, G);
+  if (tr) return `<span class="badge own">In your tracker: ${esc(tr.t)}</span>`;
+  const own = GTThor.findOwned(name, LIB);
+  return own ? `<span class="badge own">Looks like you own it (${esc(own.where)})</span>` : '';
+}
+function openBtn(url, ok){
+  return ok && url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Open ↗</a>`
+                   : `<button class="btn" disabled title="The hub found this link dead">Link down</button>`;
+}
+const decideBtns = (key, small) => !CAN_EDIT ? '' :
+  `<button class="btn go" data-act="tinker" data-key="${esc(key)}">${small ? '🔧 Tinker' : '🔧 I want to tinker with this'}</button>`
+  + `<button class="btn quiet" data-act="pass" data-key="${esc(key)}">Not interested</button>`;
+
+function card(it){
+  return `<article class="card${it.hope ? ' hope' : ''}">
+    <div class="g">${esc(it.game)}</div>
+    ${it.title && it.title !== it.game ? `<div class="t">${esc(it.title)}</div>` : ''}
+    ${it.detail ? `<div class="t">${esc(it.detail)}</div>` : ''}
+    <div class="meta"><span>${esc(KIND[it.kind] || it.kind)}</span>${it.cat ? `<span>${esc(it.cat)}</span>` : ''}${it.source ? `<span>${esc(it.source)}</span>` : ''}</div>
+    <div class="badges">${it.hope ? '<span class="badge hope">🌟 Mario RPG!</span>' : ''}${ownBadge(it.game)}${it.link_ok ? '' : '<span class="badge down">Link down</span>'}</div>
+    <div class="acts">${openBtn(it.url, it.link_ok)}${decideBtns(it.key)}</div>
+  </article>`;
+}
+function row(it){
+  const link = it.link_ok && it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title || it.game)}</a>` : `${esc(it.title || it.game)} <small>link down</small>`;
+  return `<div class="row"><div class="rt">${link}<small>${esc(KIND[it.kind] || it.kind)}${it.cat ? ' · ' + esc(it.cat) : ''}</small></div>${decideBtns(it.key, true)}</div>`;
+}
+function tinkerCard(t){
+  const latest = t.latest ? (DOC.items[t.latest] || {}) : {};
+  const tracked = GTThor.findTracked(t.game, G);
+  const acts = !CAN_EDIT ? '' :
+    (GTThor.isGame(latest) && !tracked ? `<button class="btn go" data-act="want" data-tk="${esc(t.mute_key)}">Add to Up Next</button>` : '')
+    + `<button class="btn quiet" data-act="done" data-tk="${esc(t.mute_key)}">Done with it</button>`;
+  return `<article class="card${t.updated ? ' upd' : ''}">
+    <div class="g">${esc(t.game)}</div>
+    ${latest.title && latest.title !== t.game ? `<div class="t">Latest: ${esc(latest.title)}</div>` : ''}
+    <div class="badges">${t.updated ? '<span class="badge upd">New since you saved it</span>' : ''}${ownBadge(t.game)}${t.link_ok ? '' : '<span class="badge down">Link down</span>'}</div>
+    <div class="acts">${openBtn(t.url, t.link_ok)}${acts}</div>
+  </article>`;
+}
+
+function render(){
+  const inbox = GTThor.listOf(DOC, 'inbox'), more = GTThor.listOf(DOC, 'more'), tinker = DOC.tinker || [];
+  const upd = tinker.filter(t => t.updated).length;
+  $('hero').innerHTML = `<p>${inbox.length ? `<b>${inbox.length} new for the Thor</b> waiting on you` : '<b>Inbox zero.</b> Nothing new for the Thor'}`
+    + `${upd ? `, and <b>${upd} update${upd === 1 ? '' : 's'}</b> on your Tinker list` : ''}.`
+    + (CAN_EDIT && inbox.length ? ' Keep what you want to tinker with; the rest stops coming back.' : '') + '</p>';
+  $('list').innerHTML =
+    (tinker.length ? `<h2>🔧 Tinker list (${tinker.length})</h2>` + tinker.map(tinkerCard).join('') : '')
+    + (inbox.length ? '<h2>Inbox</h2>' + inbox.map(card).join('')
+       + (CAN_EDIT && inbox.length > 1 ? `<button class="btn quiet rest" data-act="rest">Not interested in the rest (${inbox.length})</button>` : '')
+       : '<p class="empty">Inbox zero. New finds land here when the hub spots them.</p>')
+    + (more.length ? `<details><summary>Smaller finds (${more.length})</summary>${more.map(row).join('')}</details>` : '');
+  $('foot').textContent = DOC.generated ? `From the Home Hub's Thor Watch · updated ${DOC.generated.slice(0, 16).replace('T', ' ')} UTC` : '';
+}
+
+async function decide(it, d){
+  const ok = await worker('/thor/decide', { key: it.mute_key, t: it.game, d, ...(it.url && it.url.startsWith('https://') ? { url: it.url } : {}) });
+  if (ok) GTThor.decideLocal(DOC, it, d, todayStr());
+  return ok;
+}
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const act = b.dataset.act;
+  b.disabled = true;
+  if (act === 'tinker' || act === 'pass') {
+    const it = { key: b.dataset.key, ...DOC.items[b.dataset.key] };
+    if (await decide(it, act)) { toast(act === 'tinker' ? `${it.game} is on your Tinker list` : `Passed on ${it.game}`); render(); }
+    else { b.disabled = false; toast("Couldn't save. Try again?"); }
+  } else if (act === 'rest') {
+    const inbox = GTThor.listOf(DOC, 'inbox');
+    if (!confirm(`Pass on all ${inbox.length} in the inbox? They won't come back.`)) { b.disabled = false; return; }
+    const seen = new Set(), batch = [];
+    for (const it of inbox) if (it.mute_key && !seen.has(it.mute_key)) { seen.add(it.mute_key); batch.push({ key: it.mute_key, t: it.game, d: 'pass' }); }
+    if (await worker('/thor/decide', { batch })) { for (const it of inbox) GTThor.decideLocal(DOC, it, 'pass', todayStr()); toast(`Passed on ${batch.length}`); render(); }
+    else { b.disabled = false; toast("Couldn't save. Try again?"); }
+  } else if (act === 'want' || act === 'done') {
+    const t = (DOC.tinker || []).find(x => x.mute_key === b.dataset.tk);
+    if (!t) return;
+    if (act === 'want') {
+      const ok = await worker('/games/add', { t: t.game, p: 'ayn', s: 'queue', queued: todayStr() });
+      if (ok) { G.push({ t: t.game, p: 'ayn', s: 'queue' }); toast(`${t.game} is in Up Next`); render(); }
+      else { b.disabled = false; toast("Couldn't save. Try again?"); }
+    } else {
+      if (await decide({ mute_key: t.mute_key, game: t.game, url: t.url }, 'pass')) { toast(`Done with ${t.game}`); render(); }
+      else { b.disabled = false; toast("Couldn't save. Try again?"); }
+    }
+  }
+});
+
+Promise.all([
+  fresh('thor.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
+  fresh('games.json').then(r => r.json()).catch(() => []),
+  fresh('library.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
+]).then(([doc, games, library]) => {
+  DOC = { inbox: [], more: [], tinker: [], items: {}, ...doc }; G = games; LIB = library;
+  render();
+});
+</script>
+<script src="usage.js" defer></script>
+<script src="pwa.js" defer></script>
+</body>
+</html>

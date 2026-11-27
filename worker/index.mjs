@@ -30,6 +30,12 @@
 // POST /owl/restore   body: {key} -> deletes that game's entry: un-snoozes or un-drops it and
 //                      zeroes its count. Restoring a key that isn't there is a no-op, not an
 //                      error. A drop is only ever a flag, so this always undoes it.
+// POST /thor/decide   body: {key, t, d, url?} -> thor.html's choice on a Thor Watch project:
+//                      d "tinker" (keep it on the Tinker list) or "pass" (not interested), or
+//                      d null to forget the choice; {batch: [...]} applies up to 200 in one
+//                      commit. Written to thor-decisions.json, which the
+//                      Home Hub reads to build thor.json and leave passed projects out of its
+//                      push. Never touches games.json. No workflow dispatch.
 //
 // Every write reads the current file fresh, applies the change, and writes back with a sha
 // check, retrying on conflict — safe against racing the daily sync-games.yml/
@@ -296,6 +302,41 @@ export async function restoreGame(env, { key }) {
   }, `Owl: restore ${key}`, { missing: {} });
 }
 
+// ─── Thor Watch decisions (thor.html) ───────────────────
+// One entry per project, keyed like the hub's mute_key (home-hub thor_publish.py): "ra:" plus the
+// project's name in lowercase words. The hub decides everything else (what's new, which link).
+const THOR_FILE = "thor-decisions.json";
+const THOR_KEY = /^ra:[a-z0-9][a-z0-9 ]{0,120}$/;
+const THOR_CHOICES = new Set(["tinker", "pass"]);
+
+function checkDecision({ key, t, d, url }) {
+  if (typeof key !== "string" || !THOR_KEY.test(key)) throw httpError("key must look like ra:project name", 400);
+  if (d !== null && !THOR_CHOICES.has(d)) throw httpError('d must be "tinker", "pass" or null', 400);
+  if (d !== null && (typeof t !== "string" || !t.trim() || t.length > 200)) throw httpError("title (t) is required", 400);
+  if (url != null && (typeof url !== "string" || !/^https:\/\//.test(url) || url.length > 500)) throw httpError("url must be https", 400);
+}
+
+// body is one decision {key, t, d, url?}, or {batch: [decision, ...]} (up to 200) applied in one
+// commit, which is how thor.html's "Not interested in the rest" clears an inbox in a single tap.
+export async function decideThor(env, body, now = new Date()) {
+  const list = Array.isArray(body && body.batch) ? body.batch : [body || {}];
+  if (!list.length || list.length > 200) throw httpError("batch must hold 1 to 200 decisions", 400);
+  list.forEach(checkDecision);
+  return mutateFile(env, THOR_FILE, (all) => {
+    let next = { ...all }, changed = false;
+    for (const { key, t, d, url } of list) {
+      if (d === null) {
+        if (key in next) { delete next[key]; changed = true; }
+      } else {
+        next[key] = { t: t.trim(), d, at: ymdUTC(now), ...(url ? { url } : {}) };
+        changed = true;
+      }
+    }
+    return changed ? next : null;
+  }, list.length > 1 ? `Thor: ${list.length} decisions` : `Thor: ${list[0].d || "forget"} ${list[0].d ? list[0].t.trim() : list[0].key}`,
+  { missing: {} });
+}
+
 // Fires the daily Steam/RA sync and the SteamGridDB cover backfill immediately after a new
 // game is added, instead of making it wait for their normal daily/weekly schedules. Reuses
 // gh() as-is — the Actions dispatch endpoint needs the exact same repo base URL and auth
@@ -397,6 +438,7 @@ export default {
       // page and the weekend pick, so there is no sync to refresh.
       if (url.pathname.endsWith("/owl/skip")) return json(await skipGame(env, body), 200, origin);
       if (url.pathname.endsWith("/owl/restore")) return json(await restoreGame(env, body), 200, origin);
+      if (url.pathname.endsWith("/thor/decide")) return json(await decideThor(env, body), 200, origin);
       return json({ error: "not found" }, 404, origin);
     } catch (e) {
       // Never 200 on a failed write: the page must show the error, not assume it saved.
