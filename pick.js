@@ -271,7 +271,8 @@
 
   // ─── Wildcards (owl.html only) ──────────────────────────
   // Games from outside the tracker, for the owl's every-third suggestion. `src` is
-  //   { library: library.json, meta: library-meta.json, canon: retro-canon.json, gotm: gotm.json }
+  //   { library: library.json, meta: library-meta.json, canon: retro-canon.json, gotm: gotm.json,
+  //     thor: thor.json (the Thor Tinker list, device 'thor' only) }
   // Anything already in the tracker, under any status, is left out: the tracker's own games
   // come through pickGames().
   const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -367,6 +368,19 @@
         add({ kind: 'retro-canon', t: c.t, p: 'retro', console: c.c, year: c.y, g: c.g, h: c.h,
               reason: `${c.c}, ${c.y}: ${c.why}`, timeScore },
             c.g, 14, { left: hrs });
+      }
+    }
+    // The Thor Tinker list (thor.json, written by the Home Hub; thor.html's "I want to tinker with
+    // this"): games he said he wants, so on the Thor they're picks, a little higher when a new
+    // release turned up since he saved it. Tools and companions on the list aren't games: left out.
+    if (device === 'thor') {
+      const thor = src.thor || {};
+      for (const tk of thor.tinker || []) {
+        const it = tk.latest ? (thor.items || {})[tk.latest] : null;
+        if (!it || !(it.kind === 'release' || it.cat === 'game') || tracked.has(normTitle(tk.game))) continue;
+        add({ kind: 'thor-tinker', t: tk.game, p: 'ayn', url: tk.link_ok ? tk.url || null : null,
+              reason: tk.updated ? 'On your Tinker list, and a new release just landed' : 'On your Thor Tinker list' },
+            '', 17 + (tk.updated ? 6 : 0));
       }
     }
     return out.sort((a, b) => b.score - a.score);

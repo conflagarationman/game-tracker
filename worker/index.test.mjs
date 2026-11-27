@@ -477,5 +477,44 @@ await test("the owl endpoints sit behind the same key and origin checks", async 
   assert.equal(repo.writes.length, 0);
 });
 
+await test("POST /thor/decide keeps tinker/pass per project, forgets on null, and never touches games.json", async () => {
+  const repo = fakeRepo({ "games.json": "[]" });
+  const t1 = await (await post("/thor/decide", { key: "ra:wind waker hd for android", t: "Wind Waker HD for Android", d: "tinker",
+                                                 url: "https://github.com/x/y/releases/tag/v0.3" })).json();
+  assert.equal(t1["ra:wind waker hd for android"].d, "tinker");
+  assert.equal(t1["ra:wind waker hd for android"].url, "https://github.com/x/y/releases/tag/v0.3");
+  await post("/thor/decide", { key: "ra:okami hd", t: "Okami HD", d: "pass" });
+  const switched = await (await post("/thor/decide", { key: "ra:okami hd", t: "Okami HD", d: "tinker" })).json();
+  assert.equal(switched["ra:okami hd"].d, "tinker");
+  const gone = await (await post("/thor/decide", { key: "ra:okami hd", d: null })).json();
+  assert.deepEqual(Object.keys(gone), ["ra:wind waker hd for android"]);
+  assert.equal(repo.files["games.json"], "[]");
+  assert.ok(repo.writes.every(w => w.file === "thor-decisions.json"));
+  const before = repo.writes.length;
+  await post("/thor/decide", { key: "ra:never decided", d: null });
+  assert.equal(repo.writes.length, before, "forgetting nothing is a no-op");
+});
+
+await test("POST /thor/decide takes a batch in one commit, and refuses a batch with one bad entry", async () => {
+  const repo = fakeRepo({ "thor-decisions.json": "{}" });
+  const batch = [1, 2, 3].map(i => ({ key: `ra:game ${i}`, t: `Game ${i}`, d: "pass" }));
+  const all = await (await post("/thor/decide", { batch })).json();
+  assert.deepEqual(Object.keys(all).sort(), ["ra:game 1", "ra:game 2", "ra:game 3"]);
+  assert.equal(repo.writes.length, 1);
+  assert.equal((await post("/thor/decide", { batch: [...batch, { key: "bad", t: "x", d: "pass" }] })).status, 400);
+  assert.equal((await post("/thor/decide", { batch: [] })).status, 400);
+  assert.equal(repo.writes.length, 1);
+});
+
+await test("POST /thor/decide rejects bad keys, choices, titles and links", async () => {
+  const repo = fakeRepo({ "thor-decisions.json": "{}" });
+  for (const body of [{ key: "steam:730", t: "x", d: "pass" }, { key: "ra:ok", t: "x", d: "maybe" },
+                      { key: "ra:ok", d: "tinker" }, { key: "ra:ok", t: "x", d: "tinker", url: "javascript:alert(1)" },
+                      { key: "ra:Upper", t: "x", d: "pass" }]) {
+    assert.equal((await post("/thor/decide", body)).status, 400, JSON.stringify(body));
+  }
+  assert.equal(repo.writes.length, 0);
+});
+
 console.log(`\n${pass}/${pass + fail} passing`);
 process.exit(fail ? 1 : 0);
