@@ -67,7 +67,30 @@
     return doc;
   }
 
-  const api = { norm, sig, sameGame, findTracked, findOwned, listOf, isGame, decideLocal };
+  // Apply thor-decisions.json (what the Worker saved) on top of thor.json, so a choice sticks the moment
+  // it's saved, even before the hub republishes thor.json (it reads the same file every 30 minutes).
+  // Decided projects leave the inbox and smaller finds; "tinker" ones join the Tinker list if the hub
+  // hasn't put them there yet; "pass" takes one off it.
+  function applyDecisions(doc, decisions) {
+    for (const [key, dec] of Object.entries(decisions || {})) {
+      if (!dec || (dec.d !== 'tinker' && dec.d !== 'pass')) continue;
+      const found = Object.entries(doc.items || {}).find(([, x]) => x.mute_key === key);
+      const it = found ? { key: found[0], ...found[1] } : { key: null, mute_key: key, game: dec.t, url: dec.url || '', link_ok: true };
+      if (dec.d === 'tinker' && (doc.tinker || []).some(t => t.mute_key === key)) {
+        // Already on the hub's Tinker list (with its newest link and "updated" flag): just clear the inbox.
+        for (const part of ['inbox', 'more']) doc[part] = (doc[part] || []).filter(k => (doc.items[k] || {}).mute_key !== key);
+      } else {
+        decideLocal(doc, { ...it, game: dec.t || it.game }, dec.d, dec.at || '');
+      }
+    }
+    return doc;
+  }
+  // How many need a look: undecided inbox finds plus Tinker-list projects with a new release.
+  function waiting(doc) {
+    return (doc.inbox || []).length + (doc.tinker || []).filter(t => t.updated).length;
+  }
+
+  const api = { norm, sig, sameGame, findTracked, findOwned, listOf, isGame, decideLocal, applyDecisions, waiting };
   root.GTThor = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

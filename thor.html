@@ -8,6 +8,8 @@
     on its own; "Not interested" drops it for good (the hub stops pushing it). Both go through the
     Worker's /thor/decide into thor-decisions.json; undecided finds age out of the inbox by themselves.
   - "Not interested in the rest" passes on everything left in the inbox in one commit.
+  - thor-decisions.json is applied on load too (thor.js applyDecisions), so a choice sticks right away,
+    even before the hub republishes thor.json.
   - On the Tinker list, a game can go to Up Next (Worker /games/add, AYN Thor) and "Done" passes on it.
   - A link the hub found dead (link_ok false) is shown as down rather than opened.
 -->
@@ -208,8 +210,10 @@ Promise.all([
   fresh('thor.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
   fresh('games.json').then(r => r.json()).catch(() => []),
   fresh('library.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
-]).then(([doc, games, library]) => {
-  DOC = { inbox: [], more: [], tinker: [], items: {}, ...doc }; G = games; LIB = library;
+  // Your saved choices, applied on top so they stick before the hub republishes thor.json.
+  fresh('thor-decisions.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
+]).then(([doc, games, library, decisions]) => {
+  DOC = GTThor.applyDecisions({ inbox: [], more: [], tinker: [], items: {}, ...doc }, decisions); G = games; LIB = library;
   render();
 });
 </script>
