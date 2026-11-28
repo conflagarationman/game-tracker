@@ -46,5 +46,11 @@
     "d": "tinker",
     "at": "2026-11-28",
     "url": "https://andreyvelsk.github.io/GAFT/project/dark-souls-ii-scholar-of-the-first-sin/"
+  },
+  "ra:ff8recomp": {
+    "t": "FF8Recomp",
+    "d": "pass",
+    "at": "2026-11-28",
+    "url": "https://andreyvelsk.github.io/GAFT/project/ff8recomp/"
   }
 }
