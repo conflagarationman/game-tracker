@@ -1,7 +1,8 @@
 {
- "generated": "2026-11-28T15:16:43+00:00",
+ "generated": "2026-11-28T21:19:40+00:00",
  "inbox": [
   "page:flycast-dual-screen",
+  "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.9f",
   "post:1y6q7wq",
   "page:retrods",
   "page:racit",
@@ -17,7 +18,6 @@
   "post:1y31owi",
   "post:1y1vkxq",
   "post:1y28qsd",
-  "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.9d",
   "page:faster-than-light-dual-screen-edition",
   "post:1y12wmv",
   "post:1y1h8tj",
@@ -1280,19 +1280,19 @@
    "title": "I customized Thor Control for my AYN Thor with the help of ChatGPT!",
    "url": "https://www.reddit.com/r/AynThor/comments/1y6zmo0/i_customized_thor_control_for_my_ayn_thor_with/"
   },
-  "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.9d": {
+  "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.9f": {
    "cat": "",
-   "date": "2026-11-22",
-   "detail": "",
-   "first_seen": "2026-11-22",
+   "date": "2026-11-28",
+   "detail": "Version 0.9.9f",
+   "first_seen": "2026-11-28",
    "game": "Wind Waker HD for Android",
    "hope": false,
    "kind": "release",
    "link_ok": true,
    "mute_key": "ra:wind waker hd for android",
    "source": "GreenNaugahyde/ZeldaWWHDRecompAndroid",
-   "title": "Wind Waker HD for Android v0.9.9d",
-   "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.9d"
+   "title": "Wind Waker HD for Android v0.9.9f",
+   "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.9f"
   },
   "release:lidor30/pokedaisy:v1.6.2": {
    "cat": "",
