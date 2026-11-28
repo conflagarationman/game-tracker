@@ -84,5 +84,27 @@ await test("the owl offers Tinker-list games on the Thor only, an update first, 
   assert.equal(wildcards(games, {}, { device: "thor" }).filter(w => w.kind === "thor-tinker").length, 0);
 });
 
+await test("saved choices apply on load, before the hub republishes", () => {
+  const { applyDecisions, waiting } = ctx.GTThor;
+  const d = DOC();
+  assert.equal(waiting(d), 3);                                                  // 2 inbox + 1 updated tinker
+  applyDecisions(d, {
+    "ra:okami hd": { t: "Okami HD", d: "pass", at: "2026-11-28" },
+    "ra:wind waker hd for android": { t: "Wind Waker HD for Android", d: "tinker", at: "2026-11-28" },
+    "ra:dusklight": { t: "Dusklight", d: "tinker", at: "2026-11-01" },          // already on the hub's list
+    "ra:some tool": { t: "Some Tool", d: "pass", at: "2026-11-28" },
+    "ra:not in this file": { t: "Elsewhere", d: "tinker", at: "2026-11-28", url: "https://x/e" },
+  });
+  assert.deepEqual(plain(d.inbox), []);
+  assert.deepEqual(plain(d.more), []);
+  const byKey = Object.fromEntries(d.tinker.map(t => [t.mute_key, t]));
+  assert.equal(byKey["ra:dusklight"].updated, true, "the hub's own entry keeps its 'updated' flag");
+  assert.equal(byKey["ra:wind waker hd for android"].latest, "release:a/ww:v0.3");
+  assert.equal(byKey["ra:not in this file"].url, "https://x/e");
+  assert.equal(waiting(d), 1);
+  applyDecisions(d, { "ra:dusklight": { t: "Dusklight", d: "pass" } });
+  assert.ok(!d.tinker.some(t => t.mute_key === "ra:dusklight"), "pass takes it off the Tinker list");
+});
+
 console.log(`\n${pass}/${pass + fail} passing`);
 process.exit(fail ? 1 : 0);
