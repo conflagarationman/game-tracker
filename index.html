@@ -50,6 +50,13 @@ h1{font-size:2rem;font-weight:800;letter-spacing:-0.04em;color:var(--accent);}
 .edit-toggle.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700;}
 .add-link{margin-left:auto;font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.08em;padding:0.4rem 0.8rem;border-radius:99px;border:1px solid var(--accent);background:color-mix(in srgb, var(--accent) 9%, transparent);color:var(--accent);text-decoration:none;font-weight:700;white-space:nowrap;}
 .add-link:hover{background:color-mix(in srgb, var(--accent) 19%, transparent);}
+/* Thor Watch's count (thor.html), only while something waits there. It takes the push to the right
+   that + Add has otherwise, so the two pills sit together instead of splitting the free space. */
+.thor-pill{margin-left:auto;font-family:'DM Mono',monospace;font-size:0.75rem;letter-spacing:0.04em;padding:0.4rem 0.7rem;border-radius:99px;
+  border:1px solid #ff4af0;background:color-mix(in srgb, #ff4af0 10%, transparent);color:#d61fc4;text-decoration:none;white-space:nowrap;}
+.thor-pill b{font-weight:700;}
+.thor-pill[hidden]{display:none;}
+.thor-pill:not([hidden]) ~ .add-link{margin-left:0;}
 
 /* At 390px "GAME LOG" was wrapping to two lines and "EDIT MODE: OFF" was wrapping too, which
    pushed the sticky header to ~100px tall. Shrinking the title and locking the toggle/add
@@ -57,7 +64,7 @@ h1{font-size:2rem;font-weight:800;letter-spacing:-0.04em;color:var(--accent);}
 @media (max-width:480px){
   h1{font-size:1.5rem;white-space:nowrap;}
   .header{gap:0.5rem;align-items:center;}
-  .edit-toggle,.add-link{white-space:nowrap;padding:0.35rem 0.6rem;}
+  .edit-toggle,.add-link,.thor-pill{white-space:nowrap;padding:0.35rem 0.6rem;}
 }
 
 /* Cards link to their own edit form. draggable=false + user-drag:none because anchors are
@@ -569,7 +576,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,0.7);}
 </style>
 </head>
 <body>
-<div class="header"><h1>GAME LOG</h1><a id="add-link" class="add-link" href="add.html" style="display:none;">+ Add<span class="wide-only"> game</span></a><button id="edit-toggle" class="edit-toggle" style="display:none;" aria-pressed="false" onclick="setEditMode(!editMode)">Edit mode: Off</button></div>
+<div class="header"><h1>GAME LOG</h1><a id="thor-pill" class="thor-pill" href="thor.html" title="Thor Watch: new for the AYN Thor" hidden>⚡ <b></b></a><a id="add-link" class="add-link" href="add.html" style="display:none;">+ Add<span class="wide-only"> game</span></a><button id="edit-toggle" class="edit-toggle" style="display:none;" aria-pressed="false" onclick="setEditMode(!editMode)">Edit mode: Off</button></div>
 <div class="move-bar" id="move-bar" style="display:none;" role="status">
   <span class="move-bar-title" id="move-bar-title"></span>
   <span class="move-bar-hint">Tap a section, or</span>
@@ -2084,13 +2091,17 @@ fresh('last-synced.json').then(r=>r.ok?r.json():null).then(d=>{
 <script src="korok.js" data-repo="game-tracker" data-forest="--bg:#0e2f12;--surface:#153c18;--surface2:#1c4a1f;--border:#2c6a2e;--border2:#3d8a3d;--text:#f2ffe3;--muted:#b3e0a4;--dim:#88c07c;--accent:#a6f05a;--on-accent:#0e2f12;--yellow:#c9e87a;--blue:#7ad6a0;" data-total="12" data-spots="index:8%,index-hang:57%:top,index-low:93%"></script>
 <script>
 // Thor Watch (thor.html): the link shows once the Home Hub has published thor.json, with how many
-// finds wait in its inbox plus Tinker-list projects with a new release. Missing file: no link.
+// finds wait in its inbox plus Tinker-list projects with a new release, and the same count goes in
+// a top-bar pill while it's above zero. Missing file: neither.
 fetch(`thor.json?_=${Date.now()}`).then(r => r.ok ? r.json() : null).then(d => {
   if (!d) return;
   const n = (d.inbox || []).length + (d.tinker || []).filter(t => t.updated).length;
   const a = document.getElementById('thorLink');
   a.hidden = false;
   if (n) a.innerHTML = `⚡ Thor Watch · <b>${n}</b>`;
+  // The top-bar pill: only while something waits, so a quiet week doesn't take header room.
+  const pill = document.getElementById('thor-pill');
+  if (n) { pill.querySelector('b').textContent = n; pill.setAttribute('aria-label', `Thor Watch: ${n} waiting`); pill.hidden = false; }
 }).catch(() => {});
 </script>
 <script src="usage.js" defer></script>
