@@ -50,11 +50,12 @@ h1{font-size:2rem;font-weight:800;letter-spacing:-0.04em;color:var(--accent);}
 .edit-toggle.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700;}
 .add-link{margin-left:auto;font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.08em;padding:0.4rem 0.8rem;border-radius:99px;border:1px solid var(--accent);background:color-mix(in srgb, var(--accent) 9%, transparent);color:var(--accent);text-decoration:none;font-weight:700;white-space:nowrap;}
 .add-link:hover{background:color-mix(in srgb, var(--accent) 19%, transparent);}
-/* Thor Watch's count (thor.html), only while something waits there: in the meters row under the
-   title (not the header, which is already full at 375px), pushed to the right. */
+/* Thor Watch (thor.html), always shown once the hub has published, with a count only while something
+   waits: in the meters row under the title (not the header, which is already full at 375px). */
 .thor-pill{margin-left:auto;font-family:'DM Mono',monospace;font-size:0.75rem;letter-spacing:0.04em;padding:0.4rem 0.7rem;border-radius:99px;
   border:1px solid #ff4af0;background:color-mix(in srgb, #ff4af0 10%, transparent);color:#d61fc4;text-decoration:none;white-space:nowrap;}
 .thor-pill b{font-weight:700;}
+.thor-pill b:empty{display:none;}
 .thor-pill[hidden]{display:none;}
 
 /* At 390px "GAME LOG" was wrapping to two lines and "EDIT MODE: OFF" was wrapping too, which
@@ -2103,9 +2104,12 @@ Promise.all([
   const a = document.getElementById('thorLink');
   a.hidden = false;
   if (n) a.innerHTML = `⚡ Thor Watch · <b>${n}</b>`;
-  // The top-bar pill: only while something waits, so a quiet week doesn't take header room.
+  // The pill under the title is always there (it's the way to the Tinker list); the number only
+  // shows while something waits (Jonny, 2026-11-28: "always show").
   const pill = document.getElementById('thor-pill');
-  if (n) { pill.querySelector('b').textContent = n; pill.setAttribute('aria-label', `Thor Watch: ${n} waiting`); pill.hidden = false; }
+  pill.querySelector('b').textContent = n || '';
+  pill.setAttribute('aria-label', n ? `Thor Watch: ${n} waiting` : 'Thor Watch');
+  pill.hidden = false;
 }).catch(() => {});
 </script>
 <script src="usage.js" defer></script>
