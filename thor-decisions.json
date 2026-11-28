@@ -82,5 +82,11 @@
     "d": "pass",
     "at": "2026-11-28",
     "url": "https://www.reddit.com/r/AynThor/comments/1y28qsd/you_asked_for_it_terraria_dual_screen_companion/"
+  },
+  "ra:wind waker hd for android": {
+    "t": "Wind Waker HD for Android",
+    "d": "tinker",
+    "at": "2026-11-28",
+    "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.9d"
   }
 }
