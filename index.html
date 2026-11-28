@@ -405,6 +405,9 @@ section:first-of-type .slabel{margin-top:0;}
 .tn-head{display:flex;align-items:baseline;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.6rem;}
 .tn-owl{margin-left:auto;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);text-decoration:none;white-space:nowrap;}
 .tn-owl:hover,.tn-owl:focus-visible{color:var(--accent);}
+.tn-links{margin-left:auto;display:flex;gap:0.9rem;}
+.tn-thor[hidden]{display:none;}
+.tn-thor b{color:var(--accent);font-weight:500;}
 .tn-head h2{font-size:0.75rem;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.12em;color:var(--playing);font-weight:700;}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:0.5rem;}
 .chip{font-family:'DM Mono',monospace;font-size:0.75rem;padding:0.4rem 0.75rem;min-height:32px;border-radius:99px;border:1px solid var(--border2);
@@ -591,7 +594,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,0.7);}
   <div class="ong-list" id="ongoing"></div>
 </section>
 <section class="tonight" id="tonight-sec" style="display:none;" aria-labelledby="tonight-heading">
-  <div class="tn-head"><h2 id="tonight-heading">What should I play?</h2><a class="tn-owl" href="owl.html" title="Kaepora Gaebora: one pick at a time, by mood">🦉 Ask the owl</a></div>
+  <div class="tn-head"><h2 id="tonight-heading">What should I play?</h2><span class="tn-links"><a class="tn-owl" href="owl.html" title="Kaepora Gaebora: one pick at a time, by mood">🦉 Ask the owl</a><a class="tn-owl tn-thor" id="thorLink" href="thor.html" title="Thor Watch: what's new for the AYN Thor" hidden>⚡ Thor Watch</a></span></div>
   <div class="chips" id="tn-time" role="group" aria-label="How long have you got"></div>
   <div class="chips" id="tn-device" role="group" aria-label="Which device"></div>
   <div class="tn-list" id="tn-list" aria-live="polite"></div>
@@ -2079,6 +2082,17 @@ fresh('last-synced.json').then(r=>r.ok?r.json():null).then(d=>{
 </script>
 <script src="retired.js"></script>
 <script src="korok.js" data-repo="game-tracker" data-forest="--bg:#0e2f12;--surface:#153c18;--surface2:#1c4a1f;--border:#2c6a2e;--border2:#3d8a3d;--text:#f2ffe3;--muted:#b3e0a4;--dim:#88c07c;--accent:#a6f05a;--on-accent:#0e2f12;--yellow:#c9e87a;--blue:#7ad6a0;" data-total="12" data-spots="index:8%,index-hang:57%:top,index-low:93%"></script>
+<script>
+// Thor Watch (thor.html): the link shows once the Home Hub has published thor.json, with how many
+// finds wait in its inbox plus Tinker-list projects with a new release. Missing file: no link.
+fetch(`thor.json?_=${Date.now()}`).then(r => r.ok ? r.json() : null).then(d => {
+  if (!d) return;
+  const n = (d.inbox || []).length + (d.tinker || []).filter(t => t.updated).length;
+  const a = document.getElementById('thorLink');
+  a.hidden = false;
+  if (n) a.innerHTML = `⚡ Thor Watch · <b>${n}</b>`;
+}).catch(() => {});
+</script>
 <script src="usage.js" defer></script>
 <script src="pwa.js" defer></script>
 </body>
