@@ -1,6 +1,9 @@
 {
- "generated": "2026-11-28T03:46:52+00:00",
- "inbox": [],
+ "generated": "2026-11-28T13:16:34+00:00",
+ "inbox": [
+  "page:flycast-dual-screen",
+  "post:1y6q7wq"
+ ],
  "items": {
   "page:dark-souls-ii-scholar-of-the-first-sin": {
    "cat": "game",
@@ -29,6 +32,20 @@
    "source": "GAFT",
    "title": "FTLDS",
    "url": "https://andreyvelsk.github.io/GAFT/project/faster-than-light-dual-screen-edition/"
+  },
+  "page:flycast-dual-screen": {
+   "cat": "emulator",
+   "date": "2026-11-28",
+   "detail": "A dual-screen Flycast fork that shows the Dreamcast VMU screen on the AYN Thor's bottom display.",
+   "first_seen": "2026-11-28",
+   "game": "Flycast Dual Screen",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:flycast dual screen",
+   "source": "GAFT",
+   "title": "Flycast Dual Screen",
+   "url": "https://andreyvelsk.github.io/GAFT/project/flycast-dual-screen/"
   },
   "page:gameplay": {
    "cat": "app",
@@ -702,6 +719,62 @@
    "title": "Since there is no realtime position tracker on Android for Genshin, I use AI to make one.",
    "url": "https://www.reddit.com/r/AynThor/comments/1y6l7gt/since_there_is_no_realtime_position_tracker_on/"
   },
+  "post:1y6ni7k": {
+   "cat": "",
+   "date": "2026-11-27",
+   "detail": "",
+   "first_seen": "2026-11-28",
+   "game": "Time Stranger Field Guide: a live second-screen companion for Digimon Story Time Stranger on the AYN Thor",
+   "hope": false,
+   "kind": "post",
+   "link_ok": true,
+   "mute_key": "ra:time stranger field guide a live second screen companion for digimon story time stranger on the ayn thor",
+   "source": "GAFT queue",
+   "title": "Time Stranger Field Guide: a live second-screen companion for Digimon Story Time Stranger on the AYN Thor",
+   "url": "https://www.reddit.com/r/AynThor/comments/1y6ni7k/time_stranger_field_guide_a_live_secondscreen/"
+  },
+  "post:1y6q7wq": {
+   "cat": "",
+   "date": "2026-11-27",
+   "detail": "",
+   "first_seen": "2026-11-28",
+   "game": "Flycast now has a Dual Screen fork by ItsRetroPup on GitHub. VMU Screen set to the bottom screen",
+   "hope": false,
+   "kind": "post",
+   "link_ok": true,
+   "mute_key": "ra:flycast now has a dual screen fork by itsretropup on github vmu screen set to the bottom screen",
+   "source": "GAFT queue",
+   "title": "Flycast now has a Dual Screen fork by ItsRetroPup on GitHub. VMU Screen set to the bottom screen",
+   "url": "https://www.reddit.com/r/AynThor/comments/1y6q7wq/flycast_now_has_a_dual_screen_fork_by_itsretropup/"
+  },
+  "post:1y6yrkm": {
+   "cat": "",
+   "date": "2026-11-27",
+   "detail": "",
+   "first_seen": "2026-11-28",
+   "game": "Breath of the Wild DS",
+   "hope": false,
+   "kind": "post",
+   "link_ok": true,
+   "mute_key": "ra:breath of the wild ds",
+   "source": "GAFT queue",
+   "title": "Breath of the Wild DS",
+   "url": "https://www.reddit.com/r/AynThor/comments/1y6yrkm/breath_of_the_wild_ds/"
+  },
+  "post:1y6zmo0": {
+   "cat": "",
+   "date": "2026-11-27",
+   "detail": "",
+   "first_seen": "2026-11-28",
+   "game": "I customized Thor Control for my AYN Thor with the help of ChatGPT!",
+   "hope": false,
+   "kind": "post",
+   "link_ok": true,
+   "mute_key": "ra:i customized thor control for my ayn thor with the help of chatgpt",
+   "source": "GAFT queue",
+   "title": "I customized Thor Control for my AYN Thor with the help of ChatGPT!",
+   "url": "https://www.reddit.com/r/AynThor/comments/1y6zmo0/i_customized_thor_control_for_my_ayn_thor_with/"
+  },
   "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.9d": {
    "cat": "",
    "date": "2026-11-22",
@@ -732,6 +805,9 @@
   }
  },
  "more": [
+  "post:1y6ni7k",
+  "post:1y6yrkm",
+  "post:1y6zmo0",
   "post:1y6g32k",
   "post:1y6l7gt",
   "page:gameplay",
