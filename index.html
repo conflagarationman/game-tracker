@@ -576,7 +576,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,0.7);}
 </style>
 </head>
 <body>
-<div class="header"><h1>GAME LOG</h1><a id="add-link" class="add-link" href="add.html" style="display:none;">+ Add<span class="wide-only"> game</span></a><button id="edit-toggle" class="edit-toggle" style="display:none;" aria-pressed="false" onclick="setEditMode(!editMode)">Edit mode: Off</button></div>
+<div class="header"><h1>GAME LOG</h1><a id="add-link" class="add-link" href="add.html" style="display:none;">+ Add<span class="wide-only"> game</span></a><button id="edit-toggle" class="edit-toggle" style="display:none;" aria-pressed="false" onclick="toggleEditMode()">Edit mode: Off</button></div>
 <div class="move-bar" id="move-bar" style="display:none;" role="status">
   <span class="move-bar-title" id="move-bar-title"></span>
   <span class="move-bar-hint">Tap a section, or</span>
@@ -633,6 +633,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,0.7);}
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-kicker"></dialog>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="family-auth.js"></script>
 <script src="worker-config.js"></script>
 <script src="pick.js"></script>
 <script src="glyphs.js"></script>
@@ -1269,7 +1270,7 @@ async function saveEdit(g, patch){
   try {
     const res = await fetch(WORKER.url + '/games/edit', {
       method:'POST',
-      headers:{ 'Content-Type':'application/json', 'X-Sync-Key': WORKER.key },
+      headers: WORKER.headers(),
       body: JSON.stringify({ id: g.id, ...patch }),
     });
     const data = await res.json().catch(() => ({}));
@@ -1682,7 +1683,7 @@ function promoteToUpNext(g){
     const order = ids.filter(id => id !== g.id).concat(g.id);
     try {
       const res = await fetch(WORKER.url + '/games/reorder', { method:'POST',
-        headers:{ 'Content-Type':'application/json', 'X-Sync-Key': WORKER.key }, body: JSON.stringify({ ids: order }) });
+        headers: WORKER.headers(), body: JSON.stringify({ ids: order }) });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.status);
       const rows = order.map(id => byId(id));
       pos.forEach((p, n) => { G[p] = rows[n]; });
@@ -1709,7 +1710,7 @@ const toast = document.getElementById('toast');
 function sendRemove(p, keepalive){
   clearTimeout(p.timer);
   fetch(WORKER.url + '/games/delete', { method:'POST', keepalive,
-    headers:{ 'Content-Type':'application/json', 'X-Sync-Key': WORKER.key }, body: JSON.stringify({ id: p.g.id }) })
+    headers: WORKER.headers(), body: JSON.stringify({ id: p.g.id }) })
     .then(async r => { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status); })
     .catch(err => { if (!keepalive){ G.splice(Math.min(p.idx, G.length), 0, p.g); render(); alert(`Couldn't remove "${p.g.t}": ${err.message}`); } });
 }
@@ -1807,6 +1808,13 @@ function sectionPatch(sectionId, g){
   if (sectionId==='ongoing') return { s:'ongoing', start: g.start || todayStr() };
   return null;
 }
+
+// Edit mode needs a device unlocked with Face ID (family-auth.js); turning it on unlocks first.
+function toggleEditMode(){
+  if (editMode || FamilyAuth.canWrite()) return setEditMode(!editMode);
+  FamilyAuth.unlock().then(ok => { if (ok) setEditMode(true); });
+}
+document.addEventListener('familyauth', e => { if (!e.detail && editMode) setEditMode(false); });
 
 function setEditMode(on){
   editMode = on;
@@ -1995,7 +2003,7 @@ if (WORKER.url && WORKER.key){
   document.getElementById('add-link').style.display = '';
   let stored = '0';
   try { stored = localStorage.getItem('gt_edit_mode') || '0'; } catch(e){}
-  setEditMode(stored === '1');
+  setEditMode(stored === '1' && FamilyAuth.canWrite());
 }
 
 // ─── Bootstrap ─────────────────────────────────────────

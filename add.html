@@ -270,6 +270,7 @@ button{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercas
   </section>
 </div>
 
+<script src="family-auth.js"></script>
 <script src="worker-config.js"></script>
 <script>
 // WORKER (url/key) comes from worker-config.js, shared with index.html's edit mode so the
@@ -450,7 +451,7 @@ function showMsg(text, ok) {
 async function callWorker(path, body) {
   const res = await fetch(WORKER.url + path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Sync-Key': WORKER.key },
+    headers: WORKER.headers(),
     body: JSON.stringify(body),
   });
   const data = await res.json();

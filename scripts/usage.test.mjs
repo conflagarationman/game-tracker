@@ -10,7 +10,7 @@ t("the bare site root is index", U.pageOf("/game-tracker/") === "index" && U.pag
 t("innermost counted section wins", U.sectionOf("index", ["g-123", "queue", "stats"]) === "queue");
 t("uncounted ids are ignored", U.sectionOf("index", ["toast", "g-1"]) === null);
 t("a section only counts on its own page", U.sectionOf("owl", ["queue"]) === null);
-t("only the live site sends", U.LIVE_HOST === "conflagarationman.github.io");
+t("only the live sites send", U.LIVE_HOSTS.join() === "family-holocron.pages.dev,conflagarationman.github.io");
 t("names fit the hub's pattern (lowercase, digits, dashes)", Object.values(U.SECTIONS).flat().every(s => /^[a-z0-9-]{1,32}$/.test(s)));
 for (const p of Object.keys(U.SECTIONS)) {
   const html = readFileSync(new URL(`../${p}.html`, import.meta.url), "utf8");

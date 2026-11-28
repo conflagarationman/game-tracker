@@ -297,6 +297,7 @@ h1{font-size:1.4rem;font-weight:800;letter-spacing:-.03em;color:var(--accent);wh
   </aside>
 </div>
 
+<script src="family-auth.js"></script>
 <script src="worker-config.js"></script>
 <script src="glyphs.js"></script>
 <script src="pick.js"></script>
@@ -671,7 +672,7 @@ async function workerCall(path, body){
   try {
     const res = await fetch(WORKER.url + path, {
       method:'POST',
-      headers:{ 'Content-Type':'application/json', 'X-Sync-Key': WORKER.key },
+      headers: WORKER.headers(),
       body: JSON.stringify(body),
     });
     if (!res.ok) throw new Error(`request failed (${res.status})`);

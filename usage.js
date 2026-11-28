@@ -12,7 +12,9 @@ var TrackerUsage = (function () {
     wrapped: ['years', 'poster-sec'],
     add: ['form-area', 'ro-sec']
   };
-  var LIVE_HOST = 'conflagarationman.github.io';
+  // The live copies: Cloudflare Pages (main) and the GitHub Pages mirror. Local previews don't count.
+  var LIVE_HOSTS = ['family-holocron.pages.dev', 'conflagarationman.github.io'];
+  var LIVE_HOST = LIVE_HOSTS[0];
   var BEACON = 'https://familyholocron.duckdns.org/usage/beacon?e=';
   function pageOf(pathname) {
     var p = String(pathname || '').split('/').pop().replace(/\.html$/, '');
@@ -24,13 +26,13 @@ var TrackerUsage = (function () {
     for (var i = 0; i < ids.length; i++) if (list.indexOf(ids[i]) >= 0) return ids[i];
     return null;
   }
-  return { SECTIONS: SECTIONS, LIVE_HOST: LIVE_HOST, BEACON: BEACON, pageOf: pageOf, sectionOf: sectionOf };
+  return { SECTIONS: SECTIONS, LIVE_HOST: LIVE_HOST, LIVE_HOSTS: LIVE_HOSTS, BEACON: BEACON, pageOf: pageOf, sectionOf: sectionOf };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TrackerUsage;
 
 (function () {
   if (typeof document === 'undefined' || typeof navigator === 'undefined' || !navigator.sendBeacon) return;
-  if (location.hostname !== TrackerUsage.LIVE_HOST) return;
+  if (TrackerUsage.LIVE_HOSTS.indexOf(location.hostname) < 0) return;
   var page = TrackerUsage.pageOf(location.pathname);
   if (!TrackerUsage.SECTIONS[page]) return;
   function send(ev) { try { navigator.sendBeacon(TrackerUsage.BEACON + encodeURIComponent(ev)); } catch (e) {} }
