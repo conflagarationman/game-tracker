@@ -44,6 +44,8 @@
 // GITHUB_TOKEN needs Contents:read-and-write (for the writes above) AND
 // Actions:read-and-write (to dispatch those two workflows on add) — see worker/README.md.
 
+import { corsOrigin, writeGate, handleAuth } from "./auth.mjs";
+
 const FILE = "games.json";
 const UA = "game-tracker-admin";
 
@@ -72,6 +74,7 @@ const json = (body, status, origin) => new Response(JSON.stringify(body), {
   headers: {
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": origin,
+    "Vary": "Origin",
     "Cache-Control": "no-store",
   },
 });
@@ -369,26 +372,31 @@ export async function triggerSyncWorkflows(env) {
 
 export default {
   async fetch(request, env) {
-    const origin = env.ALLOWED_ORIGIN || "*";
     const reqOrigin = request.headers.get("Origin");
+    const cors = corsOrigin(env, reqOrigin);
+    const origin = cors.header;
 
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
         headers: {
           "Access-Control-Allow-Origin": origin,
-          "Access-Control-Allow-Methods": "POST, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type, X-Sync-Key",
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, X-Sync-Key, X-Session",
           "Access-Control-Max-Age": "86400",
+          "Vary": "Origin",
         },
       });
     }
 
-    // Only the site may call this from a browser. Not a security boundary — a non-browser
-    // client can send any Origin it likes — but it stops other pages using the endpoint.
-    if (reqOrigin && env.ALLOWED_ORIGIN && reqOrigin !== env.ALLOWED_ORIGIN) {
-      return json({ error: "origin not allowed" }, 403, origin);
-    }
+    // Only the sites may call this from a browser. Not a security boundary (a non-browser
+    // client can send any Origin it likes), but it stops other pages using the endpoint. The
+    // boundary for writes is the Face ID session checked by writeGate below.
+    if (!cors.ok) return json({ error: "origin not allowed" }, 403, origin);
+
+    const url = new URL(request.url);
+    const authRes = await handleAuth(request, env, url, json, origin);
+    if (authRes) return authRes;
 
     // The page is public, so this key is public too: it deters drive-by writes, it does not
     // authenticate anyone. The real safety net is that every write is a git commit — anything
@@ -399,7 +407,10 @@ export default {
 
     if (request.method !== "POST") return json({ error: "method not allowed" }, 405, origin);
 
-    const url = new URL(request.url);
+    // Every route below writes, so every one needs a Face ID session (when REQUIRE_AUTH is on).
+    const locked = await writeGate(request, env, json, origin);
+    if (locked) return locked;
+
     try {
       let body;
       try { body = await request.json(); }

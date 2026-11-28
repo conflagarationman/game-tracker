@@ -89,6 +89,7 @@ details[open] summary{border-bottom:1px solid var(--border);}
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="family-auth.js"></script>
 <script src="worker-config.js"></script>
 <script src="thor.js"></script>
 <script>
@@ -107,7 +108,7 @@ function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add(
 async function worker(path, body){
   try {
     const res = await fetch(WORKER.url + path, { method:'POST',
-      headers:{ 'Content-Type':'application/json', 'X-Sync-Key': WORKER.key }, body: JSON.stringify(body) });
+      headers: WORKER.headers(), body: JSON.stringify(body) });
     if (!res.ok) throw new Error(`request failed (${res.status})`);
     return true;
   } catch (err) { console.error('Save failed', path, err); return false; }
