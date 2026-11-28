@@ -88,5 +88,11 @@
     "d": "tinker",
     "at": "2026-11-28",
     "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.9d"
+  },
+  "ra:ftlds": {
+    "t": "FTLDS",
+    "d": "tinker",
+    "at": "2026-11-28",
+    "url": "https://andreyvelsk.github.io/GAFT/project/faster-than-light-dual-screen-edition/"
   }
 }
