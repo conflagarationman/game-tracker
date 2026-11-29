@@ -42,9 +42,14 @@ Bot-written files are overwritten wholesale on each run. Anything a human needs 
 `scripts/*.mjs` are run by Actions, not by the pages. `pick.js`, `hearts.js`, `rupees.js`,
 `wrapped-stats.js` and `usage.js` are DOM-free plain scripts that Node tests load directly.
 
-**Rupees.** The shop is gone from the pages and the Worker. `rupees.json` is a leftover that
-nothing reads or writes. The wallet pill is just lifetime rupees earned from
-`achievements-log.json` by rarity.
+**Rupees.** The shop and (since the 2026-11 face lift) the wallet pill are gone. `rupees.js` stays:
+`isMastered()` decides the gold frames. `rupees.json` stays too: the Home Hub still reads its
+`fairyUntil`.
+
+**index.html is four tabs** (Now, Library, Pick, Stats), chosen by the `#/name` hash or the last
+tab used (`gt_tab`). Tabs only hide sections, so every section id stays where usage.js and the
+smoke test expect it. The Library tab is a cover grid of every game (filters in `gt_lib`), and
+tapping any game outside edit mode opens its sheet (with `igdb.json` details when present).
 
 ## Updating the tracker from a session
 
