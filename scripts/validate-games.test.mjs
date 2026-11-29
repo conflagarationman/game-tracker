@@ -49,6 +49,20 @@ await test("replay and priorH are optional: absent or valid passes, anything els
   assert.match(errs, /priorH must be hours/);
 });
 
+await test("igdb is optional: an IGDB id, false or null passes, anything else is refused", () => {
+  const base = lib(3);
+  const head = clone(base);
+  head[0].igdb = 119171;
+  head[1].igdb = false;
+  head[2].igdb = null;
+  assert.deepEqual(validateGames(base, head).errors, []);
+  head[0].igdb = "119171";
+  head[1].igdb = true;
+  head[2].igdb = -4;
+  const errs = validateGames(base, head).errors.join(" ");
+  assert.equal((errs.match(/igdb must be an IGDB id/g) || []).length, 3);
+});
+
 await test("adding a record at the end and deleting one pass", () => {
   const base = lib(5);
   const head = clone(base).filter(r => r.id !== 4);
