@@ -10,6 +10,12 @@
   },
   "offList": [
     {
+      "id": 503,
+      "t": "Grapple Dog",
+      "s": "queue",
+      "mins": 29
+    },
+    {
       "id": 204,
       "t": "The Messenger",
       "s": "soon",
@@ -17,6 +23,11 @@
     }
   ],
   "untracked": [
+    {
+      "title": "~Hack~ Pokémon Emerald Seaglass",
+      "source": "ra",
+      "lastPlayed": "2026-11-28"
+    },
     {
       "title": "Pokémon Platinum Version",
       "source": "ra",

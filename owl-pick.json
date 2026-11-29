@@ -1,12 +1,12 @@
 {
-  "generated": "2026-11-27",
+  "generated": "2026-11-29",
   "pick": {
-    "id": 529,
-    "t": "Castlevania: Belmont's Curse",
+    "id": 503,
+    "t": "Grapple Dog",
     "p": "steam",
     "reasons": [
-      "Past the HLTB estimate, nearly done?",
-      "Dormant 36 days, pick it back up?"
+      "#1 in Up Next",
+      "0.5h in the last 14 days"
     ]
   },
   "weekend": {
@@ -15,7 +15,7 @@
     "p": "ayn",
     "reasons": [
       "Could finish it (~9h left)",
-      "#1 in Up Next"
+      "#2 in Up Next"
     ],
     "week": "2026-W48"
   }
