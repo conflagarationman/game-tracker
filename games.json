@@ -816,7 +816,7 @@
     "r": 10,
     "g": "Soulslike",
     "y": 2025,
-    "h": null,
+    "h": "20h",
     "cy": 2026,
     "cm": 4,
     "gotm": null,
@@ -3144,7 +3144,7 @@
     "t": "Fall of Porcupine",
     "p": "steam",
     "s": "queue",
-    "g": null,
+    "g": "Platformer",
     "y": 2023,
     "id": 507
   },
@@ -3172,7 +3172,7 @@
     "t": "Midnight Suns",
     "p": "steam",
     "s": "soon",
-    "g": null,
+    "g": "RPG",
     "y": 2022,
     "id": 508
   },
@@ -3418,7 +3418,7 @@
     "t": "Momodora: Reverie Under the Moonlight",
     "p": "steam",
     "s": "soon",
-    "g": null,
+    "g": "Platformer",
     "y": 2016,
     "id": 517
   },
@@ -3443,7 +3443,7 @@
     "t": "Deltarune",
     "p": "switch2",
     "s": "soon",
-    "g": null,
+    "g": "Music",
     "y": 2025,
     "id": 518
   },
@@ -3493,8 +3493,8 @@
     "t": "Warcraft III: Reforged - Forsaken Kingdom",
     "p": "pc",
     "s": "done",
-    "g": null,
-    "y": null,
+    "g": "RTS",
+    "y": 2026,
     "id": 520
   },
   {
