@@ -74,6 +74,15 @@ jobs:
         timeout-minutes: 8
         run: node scripts/library-hltb.mjs
 
+      # Checks that Jonny's public Deku Deals collection and wishlist still answer as JSON (an
+      # undocumented export the library sync will rely on). A broken link becomes a line in
+      # last-synced.json's warnings, which the Home Hub already alerts on. Never fails the sync.
+      - name: Watch the Deku Deals links
+        continue-on-error: true
+        env:
+          DEKU_DEALS_ID: ${{ vars.DEKU_DEALS_ID }}
+        run: node scripts/deku-watch.mjs
+
       # Kaepora Gaebora's pick for the Home Hub's owl: the real pick.js, run here so the hub
       # reads plain data instead of re-implementing the ranking. Never fails the sync.
       - name: Owl's pick for the Home Hub
@@ -91,6 +100,7 @@ jobs:
           git config user.name "game-tracker-bot"
           git config user.email "actions@users.noreply.github.com"
           git add games.json last-synced.json gotm.json play-check.json asf-idle.json owl-pick.json library.json library-meta.json library-hltb.json ledger.json achievements-log.json
+          git add deku-check.json 2>/dev/null || true
           git add wrapped-2*.json 2>/dev/null || true
           git diff --staged --quiet || git commit -m "Sync Steam & RetroAchievements data"
           # actions/checkout sets the local branch to track its own origin ref, so a bare
