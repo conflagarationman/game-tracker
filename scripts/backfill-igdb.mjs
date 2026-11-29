@@ -23,6 +23,8 @@ import { hltbCandidates, formatHours } from "./backfill-hltb.mjs";
 
 const API = "https://api.igdb.com/v4";
 export const RETRY_DAYS = 7;
+// Bump when the matching rules change: every unmatched game is then tried again on the next run.
+export const MATCHER_V = 2;
 const GAME_FIELDS = "name,slug,url,first_release_date,genres.name,themes.name,franchises.name,collections.name,platforms.name,summary,cover.image_id,total_rating,game_type.type,version_parent";
 // IGDB game types that are a game in their own right. DLC, bundles, mods, episodes, seasons and
 // updates are not what a tracker row means.
@@ -42,11 +44,17 @@ const GENRE_SHORT = {
 const FILL_H = new Set(["playing", "queue", "soon", "done"]);
 
 export function shortGenre(name) { return GENRE_SHORT[name] || name; }
+// IGDB lists genres in its own order, so the first can be a weak label ("Music" for Deltarune,
+// "Indie" for half of Steam). Prefer a real genre when there is one.
+const WEAK_GENRES = new Set(["Music", "Indie", "Arcade", "Pinball"]);
+export function bestGenre(genres) { return genres.find(g => !WEAK_GENRES.has(g)) || genres[0]; }
+// Spacing differences don't make a different game: "Nier: Automata" is IGDB's "NieR:Automata".
+const tight = s => normalize(s).replace(/\s+/g, "");
 
 // The one IGDB result that is this game, or why none is.
 export function pickMatch(results, game) {
-  const names = new Set(hltbCandidates(game.t).map(normalize));
-  let pool = results.filter(r => names.has(normalize(String(r.name || ""))) && !r.version_parent
+  const names = new Set(hltbCandidates(game.t).map(tight));
+  let pool = results.filter(r => names.has(tight(String(r.name || ""))) && !r.version_parent
     && (!r.game_type || OK_TYPES.has(r.game_type.type)));
   if (!pool.length) return { match: null, reason: "no exact title match", candidates: results.slice(0, 5).map(label) };
   const narrow = f => { const n = pool.filter(f); if (n.length) pool = n; };
@@ -82,7 +90,7 @@ export function detailsOf(r, ttb, pinned = false) {
 export function fillBlanks(game, d) {
   const filled = [];
   const blank = v => v === null || v === undefined || v === "";
-  if (blank(game.g) && d.genres.length) { game.g = shortGenre(d.genres[0]); filled.push("g"); }
+  if (blank(game.g) && d.genres.length) { game.g = shortGenre(bestGenre(d.genres)); filled.push("g"); }
   if (blank(game.y) && d.year) { game.y = d.year; filled.push("y"); }
   if (blank(game.h) && FILL_H.has(game.s) && d.ttb?.normally) { game.h = formatHours(d.ttb.normally * 3600); filled.push("h"); }
   return filled;
@@ -95,7 +103,7 @@ export function needsLookup(game, prev, now = new Date()) {
   if (typeof game.igdb === "number") return !known || known.id !== game.igdb;
   if (known) return false;
   const miss = prev.unmatched?.[game.id];
-  if (!miss || miss.title !== game.t) return true;
+  if (!miss || miss.title !== game.t || miss.v !== MATCHER_V) return true;
   return (now - new Date(miss.triedAt)) / 86400000 >= RETRY_DAYS;
 }
 
@@ -153,7 +161,7 @@ export async function run(games, prev, igdb, now = new Date(), log = console.log
       ({ match, reason: why, candidates = [] } = pickMatch(results, g));
     }
     if (match) { found.push([g, match]); delete out.unmatched[g.id]; }
-    else { delete out.games[g.id]; out.unmatched[g.id] = { title: g.t, reason: why, candidates, triedAt: now.toISOString() }; }
+    else { delete out.games[g.id]; out.unmatched[g.id] = { title: g.t, reason: why, candidates, triedAt: now.toISOString(), v: MATCHER_V }; }
   }
   const ttb = await igdb.timeToBeat(found.map(([, m]) => m.id));
   for (const [g, m] of found) out.games[g.id] = detailsOf(m, ttb.get(m.id), typeof g.igdb === "number");

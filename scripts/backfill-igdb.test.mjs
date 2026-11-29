@@ -2,7 +2,7 @@
 // that only blanks are filled, and when a game is looked up again. No network: IGDB is stubbed with
 // responses shaped like the real v4 API (games with expanded genres/platforms/cover/game_type,
 // game_time_to_beats in seconds).
-import { pickMatch, detailsOf, fillBlanks, needsLookup, run, summary, shortGenre, RETRY_DAYS } from "./backfill-igdb.mjs";
+import { pickMatch, detailsOf, fillBlanks, needsLookup, run, summary, shortGenre, bestGenre, RETRY_DAYS, MATCHER_V } from "./backfill-igdb.mjs";
 let pass = 0, fail = 0;
 const t = (name, cond) => { if (cond) pass++; else { fail++; console.log("FAIL " + name); } };
 
@@ -25,6 +25,10 @@ t("main game beats a remake of the same name", pickMatch([G(30, "Doom", 1993), G
 t("still ambiguous means no match, with a pin hint", (() => { const r = pickMatch([G(40, "Tetris", 1984), G(41, "Tetris", 1989)], rec({ t: "Tetris", p: "retro" })); return !r.match && /pin/.test(r.reason) && r.candidates.length === 2; })());
 t("the Zelda alias finds the full name", pickMatch([G(50, "The Legend of Zelda: Wind Waker HD", 2013)], rec({ t: "Zelda: Wind Waker HD", p: "wiiu" })).match?.id === 50);
 t("a result with no game_type is still allowed", pickMatch([{ id: 60, name: "Hades", first_release_date: ts(2020) }], rec()).match?.id === 60);
+
+t("spacing doesn't matter: Nier: Automata finds NieR:Automata", pickMatch([G(80, "NieR:Automata", 2017)], rec({ t: "Nier: Automata" })).match?.id === 80);
+t("a weak first genre gives way to a real one", bestGenre(["Music", "Role-playing (RPG)", "Indie"]) === "Role-playing (RPG)");
+t("only weak genres: the first is kept", bestGenre(["Indie", "Music"]) === "Indie");
 
 // detailsOf
 const d = detailsOf({ ...G(1, "Hades", 2020, ["PC (Microsoft Windows)", "Nintendo Switch"]), summary: "Escape.", cover: { image_id: "co1abc" }, total_rating: 92.6, collections: [{ name: "Hades" }] },
@@ -52,8 +56,9 @@ t("a matched game is not looked up again", !needsLookup(rec(), { games: { 1: { i
 t("igdb:false is never looked up", !needsLookup(rec({ igdb: false }), {}, NOW));
 t("a new pin is looked up", needsLookup(rec({ igdb: 99 }), { games: { 1: { id: 7 } } }, NOW));
 t("a pin already applied is not", !needsLookup(rec({ igdb: 7 }), { games: { 1: { id: 7 } } }, NOW));
-t("an unmatched game waits RETRY_DAYS", !needsLookup(rec(), { unmatched: { 1: { title: "Hades", triedAt: daysAgo(RETRY_DAYS - 1) } } }, NOW)
-  && needsLookup(rec(), { unmatched: { 1: { title: "Hades", triedAt: daysAgo(RETRY_DAYS) } } }, NOW));
+t("an unmatched game waits RETRY_DAYS", !needsLookup(rec(), { unmatched: { 1: { title: "Hades", triedAt: daysAgo(RETRY_DAYS - 1), v: MATCHER_V } } }, NOW)
+  && needsLookup(rec(), { unmatched: { 1: { title: "Hades", triedAt: daysAgo(RETRY_DAYS), v: MATCHER_V } } }, NOW));
+t("a miss from older matching rules is retried at once", needsLookup(rec(), { unmatched: { 1: { title: "Hades", triedAt: daysAgo(0) } } }, NOW));
 t("a retitled unmatched game is tried at once", needsLookup(rec({ t: "Hades II" }), { unmatched: { 1: { title: "Hades", triedAt: daysAgo(0) } } }, NOW));
 
 // run, end to end with a stub client
