@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-11-30T02:37:31.533Z",
+ "updatedAt": "2026-11-30T02:39:43.596Z",
  "games": {
   "1": {
    "id": 366893,
@@ -167,6 +167,36 @@
    },
    "pinned": false
   },
+  "12": {
+   "id": 296831,
+   "name": "Slay the Spire II",
+   "url": "https://www.igdb.com/games/slay-the-spire-ii",
+   "released": "2026-03-05",
+   "year": 2026,
+   "genres": [
+    "Strategy",
+    "Indie",
+    "Card & Board Game"
+   ],
+   "themes": [
+    "Fantasy"
+   ],
+   "series": "Slay the Spire",
+   "platforms": [
+    "Linux",
+    "PC (Microsoft Windows)",
+    "Mac"
+   ],
+   "summary": "The iconic roguelike deckbuilder returns!\n\nCraft a unique deck, encounter bizarre creatures, and discover relics of immense power in Slay the Spire 2 - featuring new characters, cards, events, alternate acts, and more!",
+   "cover": "cocle0",
+   "rating": 86,
+   "ttb": {
+    "hastily": 6,
+    "normally": 30.5,
+    "completely": null
+   },
+   "pinned": true
+  },
   "13": {
    "id": 1032,
    "name": "The Legend of Zelda: Oracle of Seasons",
@@ -229,6 +259,38 @@
     "completely": 129.2
    },
    "pinned": false
+  },
+  "21": {
+   "id": 1516,
+   "name": "Pokémon LeafGreen Version",
+   "url": "https://www.igdb.com/games/pokemon-leafgreen-version",
+   "released": "2004-01-29",
+   "year": 2004,
+   "genres": [
+    "Role-playing (RPG)",
+    "Turn-based strategy (TBS)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Science fiction",
+    "Kids"
+   ],
+   "series": "Pokémon",
+   "platforms": [
+    "Game Boy Advance",
+    "Nintendo Switch"
+   ],
+   "summary": "Pokémon LeafGreen Version and Pokémon FireRed Version are a pair of core series Generation III games that are set in the Kanto region. They were released in Japan on January 29, 2004, in North America on September 9, 2004, in Australia on September 23, 2004 and in Europe on October 1, 2004.\n\nAs the first remakes in the Pokémon franchise, the games revisit the original pair of Pokémon games, Pokémon Red and Green Versions, and so feature all of the characters, plot elements, and challenges of them, but with several important upgrades to bring them up to speed with other Generation III games.\n\nThe Game Boy Advance Wireless Adapter was initially included with the games when they were first released, eliminating the need for Game Link Cables when trading between the two games (and later Pokémon Emerald Version). In later copies, it was sold separately.\n\nFireRed and LeafGreen went on to become the second best-selling games of the Game Boy Advance, only behind Pokémon Ruby and Sapphire Versions. They also received Nintendo's Player's Choice awards.",
+   "cover": "co1zip",
+   "rating": 77,
+   "ttb": {
+    "hastily": null,
+    "normally": null,
+    "completely": 44
+   },
+   "pinned": true
   },
   "22": {
    "id": 149657,
@@ -297,6 +359,98 @@
     "completely": 14.2
    },
    "pinned": false
+  },
+  "30": {
+   "id": 54555,
+   "name": "UFO 50",
+   "url": "https://www.igdb.com/games/ufo-50",
+   "released": "2024-09-18",
+   "year": 2024,
+   "genres": [
+    "Shooter",
+    "Platform",
+    "Puzzle",
+    "Role-playing (RPG)",
+    "Strategy",
+    "Adventure",
+    "Indie",
+    "Arcade"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": null,
+   "platforms": [
+    "PC (Microsoft Windows)",
+    "Nintendo Switch"
+   ],
+   "summary": "UFO 50 is a collection of 50 single and multiplayer games from the creators of Spelunky, Downwell, Time Barons, Skorpulac, and Madhouse. Jump in and explore a variety of genres, from platformers and shoot 'em ups to puzzle games and RPGs. Our goal is to combine a familiar 8-bit aesthetic with new ideas and modern game design sensibilities.",
+   "cover": "co24v0",
+   "rating": 74,
+   "ttb": null,
+   "pinned": true
+  },
+  "31": {
+   "id": 217909,
+   "name": "Suikoden I & II HD Remaster: Gate Rune and Dunan Unification Wars",
+   "url": "https://www.igdb.com/games/suikoden-i-and-ii-hd-remaster-gate-rune-and-dunan-unification-wars",
+   "released": "2025-03-06",
+   "year": 2025,
+   "genres": [
+    "Role-playing (RPG)",
+    "Strategy",
+    "Turn-based strategy (TBS)"
+   ],
+   "themes": [
+    "Fantasy",
+    "Historical"
+   ],
+   "series": "Suikoden",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "A hero's destiny is written in the Stars. The legendary Konami JRPGs Suikoden I and Suikoden II have now been remastered in HD!",
+   "cover": "co9zge",
+   "rating": 87,
+   "ttb": null,
+   "pinned": true
+  },
+  "32": {
+   "id": 315804,
+   "name": "Star Wars Outlaws: Wild Card",
+   "url": "https://www.igdb.com/games/star-wars-outlaws-wild-card",
+   "released": "2024-11-21",
+   "year": 2024,
+   "genres": [
+    "Shooter",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction",
+    "Stealth"
+   ],
+   "series": "Star Wars",
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "In the Star Wars Outlaws: Wild Card narrative expansion, keep exploring the world of Star Wars Outlaws with an all-new story, quests, and areas to discover.\n\nKay is hired to infiltrate a high-stakes sabacc tournament, but as she crosses paths with the notorious gambler Lando Calrissian, she soon learns that another game is being played.",
+   "cover": "co92g9",
+   "rating": 70,
+   "ttb": {
+    "hastily": 1,
+    "normally": 2,
+    "completely": 3
+   },
+   "pinned": true
   },
   "33": {
    "id": 428,
@@ -430,6 +584,31 @@
    },
    "pinned": false
   },
+  "51": {
+   "id": 6487,
+   "name": "Disney's DuckTales",
+   "url": "https://www.igdb.com/games/disneys-ducktales--2",
+   "released": "1989-09-14",
+   "year": 1989,
+   "genres": [
+    "Platform"
+   ],
+   "themes": [
+    "Comedy",
+    "Kids"
+   ],
+   "series": "DuckTales",
+   "platforms": [
+    "Wii",
+    "Family Computer",
+    "Nintendo Entertainment System"
+   ],
+   "summary": "DuckTales is a platform game developed and published by Capcom and based on the Disney animated TV series of the same name. It was first released in North America for the Nintendo Entertainment System in 1989 and was later ported to the Game Boy in 1990. The story involves Scrooge McDuck traveling around the globe collecting treasure and outwitting his rival Flintheart Glomgold to become the world's richest duck.\n\nProduced by key personnel from the Mega Man series, DuckTales would go on to sell over a million copies worldwide on each system, becoming Capcom's best-selling title for both platforms. The game was praised for its tight control, unique and non-linear gameplay and bright presentation, and is often regarded as one of the best titles for the NES, appearing on numerous \"Best of\" lists.",
+   "cover": "co3wks",
+   "rating": 84,
+   "ttb": null,
+   "pinned": true
+  },
   "52": {
    "id": 232908,
    "name": "SteamWorld Build",
@@ -528,6 +707,31 @@
     "completely": null
    },
    "pinned": false
+  },
+  "55": {
+   "id": 44031,
+   "name": "Sesame Street: Elmo's Number Journey",
+   "url": "https://www.igdb.com/games/sesame-street-elmos-number-journey",
+   "released": "1999-12-30",
+   "year": 1999,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Educational",
+    "Kids"
+   ],
+   "series": "Sesame Street",
+   "platforms": [
+    "Nintendo 64",
+    "PlayStation"
+   ],
+   "summary": "Preschoolers are in for a wonderful number-packed good time. Explore magical worlds with Elmo and his Sesame Street friends as he snowboards, jetskis, and drives off on an exciting video game adventure! Helps children ages 3 - 6 with number recognition and basic math skills. Three skill levels easily adjustable by parent or child. Features voices from the beloved TV show.",
+   "cover": "co2zym",
+   "rating": null,
+   "ttb": null,
+   "pinned": true
   },
   "56": {
    "id": 254327,
@@ -875,6 +1079,34 @@
    },
    "pinned": false
   },
+  "73": {
+   "id": 9543,
+   "name": "Nine Hours, Nine Persons, Nine Doors",
+   "url": "https://www.igdb.com/games/nine-hours-nine-persons-nine-doors",
+   "released": "2009-12-10",
+   "year": 2009,
+   "genres": [
+    "Point-and-click",
+    "Puzzle",
+    "Adventure",
+    "Visual Novel"
+   ],
+   "themes": [
+    "Horror",
+    "Thriller",
+    "Survival",
+    "Mystery"
+   ],
+   "series": "Zero Escape",
+   "platforms": [
+    "Nintendo DS"
+   ],
+   "summary": "The game is a murder mystery visual novel with a heavy story focus that requires multiple playthroughs to figure out and involves puzzle rooms used to progress through the story with dialogue choices to be made inbetween them.",
+   "cover": "co4hsz",
+   "rating": 86,
+   "ttb": null,
+   "pinned": true
+  },
   "74": {
    "id": 1691,
    "name": "Advance Wars",
@@ -1052,6 +1284,58 @@
     "completely": 1
    },
    "pinned": false
+  },
+  "91": {
+   "id": 86148,
+   "name": "Celeste Classic",
+   "url": "https://www.igdb.com/games/celeste-classic",
+   "released": "2015-08-10",
+   "year": 2015,
+   "genres": [
+    "Platform",
+    "Indie"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Celeste Classic",
+   "platforms": [
+    "Web browser",
+    "Linux",
+    "PC (Microsoft Windows)",
+    "Mac"
+   ],
+   "summary": "A hardcore platform game for the PICO-8 fantasy console.",
+   "cover": "co7szb",
+   "rating": 76,
+   "ttb": {
+    "hastily": 0.5,
+    "normally": null,
+    "completely": null
+   },
+   "pinned": true
+  },
+  "92": {
+   "id": 2923,
+   "name": "Donkey Kong Country: Tropical Freeze",
+   "url": "https://www.igdb.com/games/donkey-kong-country-tropical-freeze",
+   "released": "2014-02-13",
+   "year": 2014,
+   "genres": [
+    "Platform"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Donkey Kong Country",
+   "platforms": [
+    "Wii U"
+   ],
+   "summary": "All the challenging ground-pounding, barrel-blasting, side-scrolling mine cart action from the Donkey Kong Country series is back along with a bushel of new game-play elements and features. And now, there are four playable characters! Dixie Kong is back to join the adventure as a playable character alongside Diddy Kong, and for the first time in Donkey Kong Country, bearded old hero Cranky Kong joins the adventure with his bouncy cane. Any of the three can buddy up with Donkey Kong, and each character offers a different gameplay experience. On their journey to reclaim Donkey Kong Island, Donkey Kong and his friends travel across five islands with a variety of stages that include underwater areas and frozen environments.",
+   "cover": "co1wf2",
+   "rating": 85,
+   "ttb": null,
+   "pinned": true
   },
   "93": {
    "id": 133446,
@@ -1481,6 +1765,44 @@
    "ttb": null,
    "pinned": false
   },
+  "212": {
+   "id": 378229,
+   "name": "Vampire Crawlers: The Turbo Wildcard from Vampire Survivors",
+   "url": "https://www.igdb.com/games/vampire-crawlers-the-turbo-wildcard-from-vampire-survivors",
+   "released": "2026-04-21",
+   "year": 2026,
+   "genres": [
+    "Strategy",
+    "Turn-based strategy (TBS)",
+    "Adventure",
+    "Indie",
+    "Card & Board Game"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "Vampire Survivors",
+   "platforms": [
+    "Xbox Series X|S",
+    "Nintendo Switch 2",
+    "Android",
+    "PC (Microsoft Windows)",
+    "iOS",
+    "PlayStation 5",
+    "Mac",
+    "Nintendo Switch"
+   ],
+   "summary": "Deal world-ending combos and blitz through infested dungeons! Vampire Crawlers: The Turbo Wildcard from Vampire Survivors is a casual, turnbased deckbuilder with roguelite elements. Master the Turboturn with your own hand of cards!",
+   "cover": "cobyj9",
+   "rating": 63,
+   "ttb": {
+    "hastily": null,
+    "normally": 20,
+    "completely": 24
+   },
+   "pinned": true
+  },
   "213": {
    "id": 199116,
    "name": "Brotato",
@@ -1753,6 +2075,41 @@
    },
    "pinned": false
   },
+  "222": {
+   "id": 1942,
+   "name": "The Witcher 3: Wild Hunt",
+   "url": "https://www.igdb.com/games/the-witcher-3-wild-hunt",
+   "released": "2015-05-19",
+   "year": 2015,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Open world"
+   ],
+   "series": "The Witcher",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "The Witcher 3: Wild Hunt is an open-world action role-playing game developed by CD Projekt Red.\n\nSet in a dark fantasy world, the game follows Geralt of Rivia, a monster hunter searching for his adopted daughter, Ciri, while navigating political conflicts and supernatural threats. Gameplay features exploration, combat, character progression, and branching narratives shaped by player choices. Widely acclaimed for its writing, world-building, and depth, it is considered one of the most influential RPGs of its generation.",
+   "cover": "coaarl",
+   "rating": 93,
+   "ttb": {
+    "hastily": 37.6,
+    "normally": 71.9,
+    "completely": 161.8
+   },
+   "pinned": true
+  },
   "223": {
    "id": 37094,
    "name": "Shadow of the Colossus",
@@ -1783,6 +2140,73 @@
     "completely": 21.4
    },
    "pinned": false
+  },
+  "224": {
+   "id": 2276,
+   "name": "The Legend of Zelda: The Wind Waker HD",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-the-wind-waker-hd",
+   "released": "2013-09-20",
+   "year": 2013,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Kids",
+    "Open world"
+   ],
+   "series": "The Legend of Zelda: The Wind Waker",
+   "platforms": [
+    "Wii U"
+   ],
+   "summary": "The Legend of Zelda: The Wind Waker HD is a remaster of The Wind Waker with an alternate recreation of the original's art style, several gameplay adjustments, a new lighting engine and higher resolution textures.",
+   "cover": "co3ozi",
+   "rating": 90,
+   "ttb": {
+    "hastily": 20,
+    "normally": 30,
+    "completely": 40
+   },
+   "pinned": true
+  },
+  "225": {
+   "id": 266683,
+   "name": "Tomb Raider I•II•III Remastered",
+   "url": "https://www.igdb.com/games/tomb-raider-i-star-ii-star-iii-remastered",
+   "released": "2024-02-14",
+   "year": 2024,
+   "genres": [
+    "Shooter",
+    "Puzzle",
+    "Strategy",
+    "Adventure"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Tomb Raider",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "Nintendo Switch 2",
+    "Android",
+    "PC (Microsoft Windows)",
+    "iOS",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Tomb Raider I•II•III Remastered is a collection of the first three Tomb Raider games, originally released between 1996 and 1998, updated with enhanced visuals and modern controls.\n\nPlayers follow Lara Croft across global locations, solving puzzles, exploring tombs, and engaging in combat. The remasters allow switching between original and updated graphics during gameplay.\n\nIncluded game titles:\n- Tomb Raider I + The Unfinished Business Expansion\n- Tomb Raider II + The Gold Mask Expansion\n- Tomb Raider III + The Lost Artifact Expansion",
+   "cover": "co8xte",
+   "rating": 75,
+   "ttb": {
+    "hastily": null,
+    "normally": null,
+    "completely": 50
+   },
+   "pinned": true
   },
   "226": {
    "id": 6401,
@@ -2442,6 +2866,59 @@
    },
    "pinned": false
   },
+  "320": {
+   "id": 116419,
+   "name": "Cadence of Hyrule: Crypt of the NecroDancer Featuring the Legend of Zelda",
+   "url": "https://www.igdb.com/games/cadence-of-hyrule-crypt-of-the-necrodancer-featuring-the-legend-of-zelda",
+   "released": "2019-06-13",
+   "year": 2019,
+   "genres": [
+    "Music",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "Crypt of the Necrodancer",
+   "platforms": [
+    "Nintendo Switch"
+   ],
+   "summary": "Cadence of Hyrule: Crypt of the NecroDancer Featuring The Legend of Zelda is a rhythmic action-adventure game where you can enjoy the gameplay of Crypt of the NecroDancer in the setting of The Legend of Zelda series. As Link - or even as Princess Zelda - you'll explore the randomly generated overworld and procedurally generated dungeons on a quest to save Hyrule. Every beat of each remixed Legend of Zelda tune is a chance to move, attack, defend, and more, so stay one step ahead of each enemy and boss… or face the music.",
+   "cover": "cob88s",
+   "rating": 78,
+   "ttb": null,
+   "pinned": true
+  },
+  "321": {
+   "id": 115284,
+   "name": "The Legend of Zelda: Link's Awakening",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-links-awakening--1",
+   "released": "2019-09-20",
+   "year": 2019,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Nintendo Switch 2",
+    "Nintendo Switch"
+   ],
+   "summary": "As Link, you awaken in a strange land away from Hyrule, where animals talk and monsters roam. To uncover the truth behind your whereabouts and rouse the legendary Wind Fish, explore Koholint Island and all its trap-ridden dungeons, reimagined in stunning detail for this new release of one of the most beloved The Legend of Zelda games. Along the way, you'll meet a hilarious assortment of charming characters to which you'll never want to say goodbye.\n\nIn this new version of the game, the classic soundtrack has been reborn with new arrangements, and now you can equip more items at once, review key conversations, and navigate the map in new ways. Try your hand at the renovated mini-games to earn dolls based on the Super Mario series...or Chamber Stones, which you can use to arrange your own Chamber Dungeons. Each one is a puzzle in and of itself!",
+   "cover": "co1qve",
+   "rating": 85,
+   "ttb": {
+    "hastily": null,
+    "normally": 17.5,
+    "completely": 20.8
+   },
+   "pinned": true
+  },
   "322": {
    "id": 119388,
    "name": "The Legend of Zelda: Tears of the Kingdom",
@@ -2531,6 +3008,39 @@
     "completely": null
    },
    "pinned": false
+  },
+  "401": {
+   "id": 1029,
+   "name": "The Legend of Zelda: Ocarina of Time",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-ocarina-of-time",
+   "released": "1998-11-21",
+   "year": 1998,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Sandbox",
+    "Open world"
+   ],
+   "series": "The Legend of Zelda: Ocarina of Time",
+   "platforms": [
+    "Wii",
+    "Nintendo 64",
+    "64DD",
+    "Wii U"
+   ],
+   "summary": "The Legend of Zelda: Ocarina of Time is the fifth main installment of The Legend of Zelda series and the first to be released for the Nintendo 64. It was one of the most highly anticipated games of its age, and is listed among the greatest video games ever created by numerous websites and magazines. The gameplay of Ocarina of Time was revolutionary for its time, it has arguably made more of an impact on later games in the series than any of its predecessors even though they had the same cores of exploration, dungeons, puzzles and item usage. Among the gameplay mechanics, one of the most noteworthy is the time-traveling system. The game begins with the player controlling the child Link, but later on an adult Link becomes a playable character as well and each of them has certain unique abilities. Ocarina of Time also introduces the use of music to solve puzzles: as new songs are learned, they can be used to solve puzzles, gain access to new areas and warp to different locations. Dungeon exploration is somewhat more puzzle-oriented than in earlier games but they are not too complex.",
+   "cover": "co3nnx",
+   "rating": 92,
+   "ttb": {
+    "hastily": 8.7,
+    "normally": 31.1,
+    "completely": 45.8
+   },
+   "pinned": true
   },
   "402": {
    "id": 356430,
@@ -2699,6 +3209,39 @@
     "completely": 3
    },
    "pinned": false
+  },
+  "408": {
+   "id": 1030,
+   "name": "The Legend of Zelda: Majora's Mask",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-majora-s-mask",
+   "released": "2000-04-27",
+   "year": 2000,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Horror",
+    "Open world"
+   ],
+   "series": "The Legend of Zelda: Ocarina of Time",
+   "platforms": [
+    "Wii",
+    "Nintendo 64",
+    "64DD",
+    "Wii U"
+   ],
+   "summary": "The Legend of Zelda: Majora's Mask is a direct sequel to Ocarina of Time, it utilizes the same engine and visual style as its predecessor. The game retains the traditional elements of Zelda games as well as those introduced in Ocarina of Time, such as active blocking with a shield, various throwing items, and the usage of melodies played on the ocarina to solve puzzles. Compared to the previous Zelda games, this installment is more oriented towards interaction with NPCs and has a larger variety of items, optional quests, and mini-games. It also includes a time system that spans three days, and this cycle must be reset periodically to progress through the game.",
+   "cover": "co3pah",
+   "rating": 88,
+   "ttb": {
+    "hastily": null,
+    "normally": 23.4,
+    "completely": null
+   },
+   "pinned": true
   },
   "409": {
    "id": 89378,
@@ -2881,6 +3424,32 @@
     "completely": null
    },
    "pinned": false
+  },
+  "504": {
+   "id": 8247,
+   "name": "Marvel vs. Capcom 2: New Age of Heroes",
+   "url": "https://www.igdb.com/games/marvel-vs-capcom-2-new-age-of-heroes",
+   "released": "2000-02-24",
+   "year": 2000,
+   "genres": [
+    "Fighting",
+    "Arcade"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Marvel vs. Capcom",
+   "platforms": [
+    "Arcade",
+    "Xbox",
+    "Dreamcast",
+    "PlayStation 2"
+   ],
+   "summary": "Marvel vs. Capcom 2: New Age of Heroes is the fourth game in the Marvel vs. Capcom series of fighting games. The player's controls were simplified to make the gameplay more accessible to the wider audience of casual players and the button configuration was trimmed down to 4 main buttons and 2 assist buttons. The game also features a different air-combo system and 3 on 3 tag, compared to the 2 on 2 tag from previous games in the series.",
+   "cover": "co870e",
+   "rating": 82,
+   "ttb": null,
+   "pinned": true
   },
   "505": {
    "id": 331929,
@@ -3082,6 +3651,28 @@
     "completely": 5.3
    },
    "pinned": false
+  },
+  "513": {
+   "id": 264865,
+   "name": "Sid Meier's Civilization Revolution",
+   "url": "https://www.igdb.com/games/sid-meiers-civilization-revolution--2",
+   "released": "2008-07-08",
+   "year": 2008,
+   "genres": [
+    "Strategy"
+   ],
+   "themes": [
+    "Historical"
+   ],
+   "series": "Civilization",
+   "platforms": [
+    "Nintendo DS"
+   ],
+   "summary": "Experience the journey of a civilization's birth to it's rise of power. Learn new technologies, conquer your foes, meet great people, and build Wonders of the World.",
+   "cover": "co7zew",
+   "rating": null,
+   "ttb": null,
+   "pinned": true
   },
   "514": {
    "id": 382412,
@@ -3669,6 +4260,38 @@
    "ttb": null,
    "pinned": false
   },
+  "535": {
+   "id": 144024,
+   "name": "Final Fantasy VII Remake Intergrade",
+   "url": "https://www.igdb.com/games/final-fantasy-vii-remake-intergrade",
+   "released": "2021-06-10",
+   "year": 2021,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Science fiction"
+   ],
+   "series": "Final Fantasy",
+   "platforms": [
+    "Xbox Series X|S",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "Final Fantasy VII Remake Intergrade is an enhanced and expanded version of Final Fantasy VII Remake that features a new episode starring Yuffie and introduces an exhilarating new story arc with numerous gameplay additions for players to enjoy.",
+   "cover": "cob9hh",
+   "rating": 89,
+   "ttb": {
+    "hastily": 30,
+    "normally": 39.3,
+    "completely": 76.5
+   },
+   "pinned": true
+  },
   "536": {
    "id": 404721,
    "name": "Final Fantasy VII Revelation",
@@ -3728,252 +4351,10 @@
   }
  },
  "unmatched": {
-  "12": {
-   "title": "Slay the Spire 2",
-   "reason": "no exact title match",
-   "candidates": [
-    "Slay the Spire II (2026, id 296831)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "21": {
-   "title": "Pokemon LeafGreen",
-   "reason": "no exact title match",
-   "candidates": [
-    "Pokémon LeafGreen Version (2004, id 1516)",
-    "Pokemon FireRed and LeafGreen+ (2021, id 288206)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "30": {
-   "title": "UFO 50",
-   "reason": "no exact title match",
-   "candidates": [
-    "UFO 50 (2024, id 54555)",
-    "UFO 50 Nonograms (2026, id 397748)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "31": {
-   "title": "Suikoden I & II HD",
-   "reason": "no exact title match",
-   "candidates": [
-    "Suikoden I & II HD Remaster: Gate Rune and Dunan Unification Wars (2025, id 217909)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "32": {
-   "title": "Star Wars Outlaws: Wild Card",
-   "reason": "no exact title match",
-   "candidates": [
-    "Star Wars Outlaws: Wild Card (2024, id 315804)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "51": {
-   "title": "DuckTales",
-   "reason": "no exact title match",
-   "candidates": [
-    "Disney's DuckTales (1990, id 198733)",
-    "Disney's DuckTales (1989, id 6487)",
-    "Disney's DuckTales (1990, id 145268)",
-    "Minecraft: DuckTales (2019, id 254079)",
-    "Disney's DuckTales 2 (1993, id 145272)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "55": {
-   "title": "Sesame St: Elmo's Number Journey",
-   "reason": "no exact title match",
-   "candidates": [],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "61": {
-   "title": "Pokemon Odyssey",
-   "reason": "no exact title match",
-   "candidates": [],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "73": {
-   "title": "999: Nine Hours, Nine Persons",
-   "reason": "no exact title match",
-   "candidates": [
-    "Nine Hours, Nine Persons, Nine Doors (2009, id 9543)",
-    "Zero Escape: Nine Hours, Nine Persons, Nine Doors - The Novel (2013, id 22949)",
-    "Zero Escape: Nine Hours, Nine Persons, Nine Doors (2017, id 319754)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "91": {
-   "title": "Celeste (PICO-8)",
-   "reason": "no exact title match",
-   "candidates": [
-    "Celeste Classic (2015, id 86148)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "92": {
-   "title": "Donkey Kong: Tropical Freeze",
-   "reason": "no exact title match",
-   "candidates": [
-    "Donkey Kong Country: Tropical Freeze (2018, id 85576)",
-    "Donkey Kong Country: Tropical Freeze (2014, id 2923)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "212": {
-   "title": "Vampire Crawlers",
-   "reason": "no exact title match",
-   "candidates": [
-    "Vampire Crawlers: The Turbo Wildcard from Vampire Survivors (2026, id 378229)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "222": {
-   "title": "The Witcher 3: Wild Hunt - Remastered",
-   "reason": "no exact title match",
-   "candidates": [
-    "The Witcher 3: Wild Hunt Remastered (2026, id 415005)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "224": {
-   "title": "Zelda: Wind Waker HD",
-   "reason": "no exact title match",
-   "candidates": [
-    "Zelda Wind Waker HD Recomp (2026, id 423771)",
-    "The Legend of Zelda: The Wind Waker HD Bundle Limited Edition (2013, id 45133)",
-    "The Legend of Zelda: The Wind Waker HD (2013, id 2276)",
-    "The Legend of Zelda: The Wind Waker HD Randomizer (2024, id 332219)",
-    "The Legend of Zelda: The Wind Waker HD - Limited Edition (2013, id 45135)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "225": {
-   "title": "Tomb Raider I Remastered",
-   "reason": "no exact title match",
-   "candidates": [
-    "Tomb Raider I-VI Remastered (2025, id 331905)",
-    "Tomb Raider I•II•III Remastered (2024, id 266683)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "320": {
-   "title": "Cadence of Hyrule",
-   "reason": "no exact title match",
-   "candidates": [
-    "Cadence of Hyrule: Crypt of the NecroDancer Featuring the Legend of Zelda (2019, id 116419)",
-    "Cadence of Hyrule: Crypt of the NecroDancer Featuring the Legend of Zelda - Octavo's Ode (2019, id 235330)",
-    "Cadence of Hyrule: Crypt of the NecroDancer Featuring the Legend of Zelda - Melody Pack (2020, id 235331)",
-    "Cadence of Hyrule: Crypt of the NecroDancer Featuring the Legend of Zelda - Season Pass (2020, id 141742)",
-    "Cadence of Hyrule: Crypt of the NecroDancer Featuring the Legend of Zelda - Character Pack (2020, id 141706)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "321": {
-   "title": "Zelda: Link's Awakening (2019)",
-   "reason": "no exact title match",
-   "candidates": [
-    "The Legend of Zelda: Link's Awakening (2019, id 115284)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "401": {
-   "title": "Zelda: Ocarina of Time (SoH)",
-   "reason": "no exact title match",
-   "candidates": [
-    "Ship of Harkinian (2022, id 194694)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "408": {
-   "title": "Zelda: Majora's Mask (2S2H)",
-   "reason": "no exact title match",
-   "candidates": [],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "504": {
-   "title": "Marvel vs. Capcom 2",
-   "reason": "no exact title match",
-   "candidates": [
-    "Marvel vs. Capcom 2: New Age of Heroes (2012, id 305169)",
-    "Marvel vs. Capcom 2: New Age of Heroes (2009, id 305168)",
-    "Marvel vs. Capcom 2: New Age of Heroes (2000, id 8247)",
-    "Marvel Vs Capcom 2 X-Men '97 Edition Deluxe Arcade (2024, id 314757)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "510": {
-   "title": "Pokemon Lazarus",
-   "reason": "no exact title match",
-   "candidates": [
-    "Pokémon Lazarus (2025, id 337439)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "511": {
-   "title": "Portal: Alive & Kicking",
-   "reason": "no exact title match",
-   "candidates": [
-    "Portal: Alive & Kicking (2026, id 322166)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "513": {
-   "title": "Civilization Revolution",
-   "reason": "no exact title match",
-   "candidates": [
-    "Sid Meier's Civilization Revolution (2009, id 264866)",
-    "Sid Meier's Civilization Revolution (2008, id 264865)",
-    "Sid Meier's Civilization Revolution (?, id 264864)",
-    "Sid Meier's Civilization Revolution (2008, id 2152)",
-    "Sid Meier's Civilization Revolution 2 (2014, id 15819)"
-   ],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
   "522": {
    "title": "Zelda: Ocarina of Time (2026)",
    "reason": "no exact title match",
    "candidates": [],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "532": {
-   "title": "Pokemon Ghost Grey",
-   "reason": "no exact title match",
-   "candidates": [],
-   "triedAt": "2026-11-30T02:37:31.533Z",
-   "v": 2
-  },
-  "535": {
-   "title": "Final Fantasy VII Remake Intergrade",
-   "reason": "no exact title match",
-   "candidates": [
-    "Final Fantasy VII Remake Intergrade (2021, id 144024)"
-   ],
    "triedAt": "2026-11-30T02:37:31.533Z",
    "v": 2
   }
