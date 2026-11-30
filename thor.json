@@ -1,7 +1,8 @@
 {
- "generated": "2026-11-30T19:06:35+00:00",
+ "generated": "2026-11-30T21:07:04+00:00",
  "inbox": [
   "page:nova-hd-reborn",
+  "page:hakux-ds",
   "page:smz3-universe",
   "post:1y880ki",
   "post:1y8jf5v",
@@ -66,6 +67,20 @@
    "source": "GAFT",
    "title": "Gameplay",
    "url": "https://andreyvelsk.github.io/GAFT/project/gameplay/"
+  },
+  "page:hakux-ds": {
+   "cat": "emulator",
+   "date": "2026-11-30",
+   "detail": "An unofficial dual-screen fork of the hakuX Xbox emulator that puts ESPN NFL 2K5's live playbook and pre-snap controls on the bottom screen.",
+   "first_seen": "2026-11-30",
+   "game": "hakuX DS",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:hakux ds",
+   "source": "GAFT",
+   "title": "hakuX DS",
+   "url": "https://andreyvelsk.github.io/GAFT/project/hakux-ds/"
   },
   "page:knight-of-lodis-recomp": {
    "cat": "game",
@@ -865,6 +880,20 @@
    "title": "Catherine: Full Body for Android w/ 60FPS support.",
    "url": "https://www.reddit.com/r/AynThor/comments/1y7sjwr/catherine_full_body_for_android_w_60fps_support/"
   },
+  "post:1y7wl0n": {
+   "cat": "",
+   "date": "2026-11-28",
+   "detail": "",
+   "first_seen": "2026-11-30",
+   "game": "Are you ready for some football? NFL 2k5 DS!",
+   "hope": false,
+   "kind": "post",
+   "link_ok": true,
+   "mute_key": "ra:are you ready for some football nfl 2k5 ds",
+   "source": "GAFT queue",
+   "title": "Are you ready for some football? NFL 2k5 DS!",
+   "url": "https://www.reddit.com/r/AynThor/comments/1y7wl0n/are_you_ready_for_some_football_nfl_2k5_ds/"
+  },
   "post:1y880ki": {
    "cat": "",
    "date": "2026-11-29",
@@ -1075,6 +1104,7 @@
   "post:1y8t6x7",
   "post:1y7pt03",
   "post:1y7sjwr",
+  "post:1y7wl0n",
   "post:1y6ni7k",
   "post:1y6yrkm",
   "post:1y6zmo0",
