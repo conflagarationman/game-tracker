@@ -81,7 +81,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": false
   },
   {
     "id": 62,
@@ -162,7 +163,8 @@
     "note": "Tabled until OoT remake releases",
     "start": "2026-07-29",
     "queued": "2026-07-26",
-    "release": null
+    "release": null,
+    "igdb": 1030
   },
   {
     "id": 213,
@@ -354,7 +356,8 @@
     "note": null,
     "start": "2026-05-01",
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 2276
   },
   {
     "id": 226,
@@ -619,7 +622,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "igdb": 266683
   },
   {
     "id": 227,
@@ -934,7 +938,8 @@
     "note": "Remaster. Also on PC (cross-progression), mainly Switch 2.",
     "start": null,
     "queued": "2026-06-16",
-    "release": "2026-09-29"
+    "release": "2026-09-29",
+    "igdb": 1942
   },
   {
     "id": 223,
@@ -1186,7 +1191,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "igdb": 296831
   },
   {
     "id": 231,
@@ -1292,7 +1298,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "igdb": 1516
   },
   {
     "id": 22,
@@ -1370,7 +1377,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "igdb": 54555
   },
   {
     "id": 31,
@@ -1395,7 +1403,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "igdb": 217909
   },
   {
     "id": 32,
@@ -1420,7 +1429,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "igdb": 315804
   },
   {
     "id": 33,
@@ -1626,7 +1636,8 @@
     "note": "100% run complete — everything found",
     "start": "2026-06-22",
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 1029
   },
   {
     "id": 71,
@@ -1710,7 +1721,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "igdb": 9543
   },
   {
     "id": 74,
@@ -2258,7 +2270,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 6487
   },
   {
     "id": 52,
@@ -2364,7 +2377,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 44031
   },
   {
     "id": 56,
@@ -2554,7 +2568,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 86148
   },
   {
     "id": 92,
@@ -2579,7 +2594,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 2923
   },
   {
     "id": 93,
@@ -2660,7 +2676,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 378229
   },
   {
     "id": 214,
@@ -2965,7 +2982,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 116419
   },
   {
     "id": 321,
@@ -2990,7 +3008,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 115284
   },
   {
     "id": 322,
@@ -3065,7 +3084,8 @@
     "g": null,
     "y": null,
     "gotmFlair": false,
-    "id": 504
+    "id": 504,
+    "igdb": 8247
   },
   {
     "id": 505,
@@ -3230,7 +3250,8 @@
     "s": "done",
     "g": "RPG",
     "id": 510,
-    "y": null
+    "y": null,
+    "igdb": false
   },
   {
     "r": 9,
@@ -3258,7 +3279,8 @@
     "s": "done",
     "g": "Puzzle",
     "id": 511,
-    "y": 2026
+    "y": 2026,
+    "igdb": false
   },
   {
     "id": 512,
@@ -3311,7 +3333,8 @@
     "note": null,
     "start": null,
     "queued": "2026-09-01",
-    "release": null
+    "release": null,
+    "igdb": 264865
   },
   {
     "id": 514,
@@ -3763,7 +3786,8 @@
     "note": "Spooky season pick. No RA set yet.",
     "start": "2026-10-29",
     "queued": "2026-11-24",
-    "release": null
+    "release": null,
+    "igdb": false
   },
   {
     "id": 533,
@@ -3840,7 +3864,8 @@
     "note": "Finished around 2023 (approximate, month unknown).",
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 144024
   },
   {
     "id": 536,
