@@ -1,6 +1,7 @@
 {
- "generated": "2026-11-28T23:51:14+00:00",
+ "generated": "2026-11-30T15:04:44+00:00",
  "inbox": [
+  "page:smz3-universe",
   "page:flycast-dual-screen",
   "post:1y6q7wq"
  ],
@@ -102,6 +103,20 @@
    "source": "GAFT",
    "title": "RetroDS",
    "url": "https://andreyvelsk.github.io/GAFT/project/retrods/"
+  },
+  "page:smz3-universe": {
+   "cat": "game",
+   "date": "2026-11-29",
+   "detail": "Super Metroid, A Link to the Past and SMZ3 randomizers with a live tracker on the bottom screen, daily challenges, ladders and online races",
+   "first_seen": "2026-11-30",
+   "game": "SMZ3 Universe",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:smz3 universe",
+   "source": "GAFT",
+   "title": "SMZ3 Universe",
+   "url": "https://andreyvelsk.github.io/GAFT/project/smz3-universe/"
   },
   "page:thor-reader": {
    "cat": "app",
