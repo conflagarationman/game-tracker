@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-11-29T23:25:03.202Z",
+ "updatedAt": "2026-11-30T02:37:31.533Z",
  "games": {
   "1": {
    "id": 366893,
@@ -1717,6 +1717,39 @@
     "hastily": 28.6,
     "normally": 62.4,
     "completely": 117.3
+   },
+   "pinned": false
+  },
+  "221": {
+   "id": 11208,
+   "name": "NieR:Automata",
+   "url": "https://www.igdb.com/games/nier-automata",
+   "released": "2017-02-23",
+   "year": 2017,
+   "genres": [
+    "Role-playing (RPG)",
+    "Hack and slash/Beat 'em up"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Science fiction",
+    "Drama",
+    "Open world"
+   ],
+   "series": "NieR",
+   "platforms": [
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "Xbox One"
+   ],
+   "summary": "NieR: Automata tells the story of androids 2B, 9S and A2 and their battle to reclaim the machine-driven dystopia overrun by powerful machines.",
+   "cover": "co5pcj",
+   "rating": 88,
+   "ttb": {
+    "hastily": 21.8,
+    "normally": 33.3,
+    "completely": 76.9
    },
    "pinned": false
   },
@@ -3701,7 +3734,8 @@
    "candidates": [
     "Slay the Spire II (2026, id 296831)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "21": {
    "title": "Pokemon LeafGreen",
@@ -3710,7 +3744,8 @@
     "Pokémon LeafGreen Version (2004, id 1516)",
     "Pokemon FireRed and LeafGreen+ (2021, id 288206)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "30": {
    "title": "UFO 50",
@@ -3719,7 +3754,8 @@
     "UFO 50 (2024, id 54555)",
     "UFO 50 Nonograms (2026, id 397748)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "31": {
    "title": "Suikoden I & II HD",
@@ -3727,7 +3763,8 @@
    "candidates": [
     "Suikoden I & II HD Remaster: Gate Rune and Dunan Unification Wars (2025, id 217909)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "32": {
    "title": "Star Wars Outlaws: Wild Card",
@@ -3735,7 +3772,8 @@
    "candidates": [
     "Star Wars Outlaws: Wild Card (2024, id 315804)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "51": {
    "title": "DuckTales",
@@ -3747,19 +3785,22 @@
     "Minecraft: DuckTales (2019, id 254079)",
     "Disney's DuckTales 2 (1993, id 145272)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "55": {
    "title": "Sesame St: Elmo's Number Journey",
    "reason": "no exact title match",
    "candidates": [],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "61": {
    "title": "Pokemon Odyssey",
    "reason": "no exact title match",
    "candidates": [],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "73": {
    "title": "999: Nine Hours, Nine Persons",
@@ -3769,7 +3810,8 @@
     "Zero Escape: Nine Hours, Nine Persons, Nine Doors - The Novel (2013, id 22949)",
     "Zero Escape: Nine Hours, Nine Persons, Nine Doors (2017, id 319754)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "91": {
    "title": "Celeste (PICO-8)",
@@ -3777,7 +3819,8 @@
    "candidates": [
     "Celeste Classic (2015, id 86148)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "92": {
    "title": "Donkey Kong: Tropical Freeze",
@@ -3786,7 +3829,8 @@
     "Donkey Kong Country: Tropical Freeze (2018, id 85576)",
     "Donkey Kong Country: Tropical Freeze (2014, id 2923)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "212": {
    "title": "Vampire Crawlers",
@@ -3794,19 +3838,8 @@
    "candidates": [
     "Vampire Crawlers: The Turbo Wildcard from Vampire Survivors (2026, id 378229)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
-  },
-  "221": {
-   "title": "Nier: Automata",
-   "reason": "no exact title match",
-   "candidates": [
-    "Nier: Automata - Game of the Yorha Edition (2019, id 113345)",
-    "Nier: Automata - The End of Yorha Edition (2022, id 206805)",
-    "Nier: Automata - 3C3C1D119440927 (2017, id 28180)",
-    "NieR: Automata - Day One Edition (2017, id 144330)",
-    "Nier: Automata - Become as Gods Edition (2018, id 103294)"
-   ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "222": {
    "title": "The Witcher 3: Wild Hunt - Remastered",
@@ -3814,7 +3847,8 @@
    "candidates": [
     "The Witcher 3: Wild Hunt Remastered (2026, id 415005)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "224": {
    "title": "Zelda: Wind Waker HD",
@@ -3826,7 +3860,8 @@
     "The Legend of Zelda: The Wind Waker HD Randomizer (2024, id 332219)",
     "The Legend of Zelda: The Wind Waker HD - Limited Edition (2013, id 45135)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "225": {
    "title": "Tomb Raider I Remastered",
@@ -3835,7 +3870,8 @@
     "Tomb Raider I-VI Remastered (2025, id 331905)",
     "Tomb Raider I•II•III Remastered (2024, id 266683)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "320": {
    "title": "Cadence of Hyrule",
@@ -3847,7 +3883,8 @@
     "Cadence of Hyrule: Crypt of the NecroDancer Featuring the Legend of Zelda - Season Pass (2020, id 141742)",
     "Cadence of Hyrule: Crypt of the NecroDancer Featuring the Legend of Zelda - Character Pack (2020, id 141706)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "321": {
    "title": "Zelda: Link's Awakening (2019)",
@@ -3855,7 +3892,8 @@
    "candidates": [
     "The Legend of Zelda: Link's Awakening (2019, id 115284)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "401": {
    "title": "Zelda: Ocarina of Time (SoH)",
@@ -3863,13 +3901,15 @@
    "candidates": [
     "Ship of Harkinian (2022, id 194694)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "408": {
    "title": "Zelda: Majora's Mask (2S2H)",
    "reason": "no exact title match",
    "candidates": [],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "504": {
    "title": "Marvel vs. Capcom 2",
@@ -3880,7 +3920,8 @@
     "Marvel vs. Capcom 2: New Age of Heroes (2000, id 8247)",
     "Marvel Vs Capcom 2 X-Men '97 Edition Deluxe Arcade (2024, id 314757)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "510": {
    "title": "Pokemon Lazarus",
@@ -3888,7 +3929,8 @@
    "candidates": [
     "Pokémon Lazarus (2025, id 337439)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "511": {
    "title": "Portal: Alive & Kicking",
@@ -3896,7 +3938,8 @@
    "candidates": [
     "Portal: Alive & Kicking (2026, id 322166)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "513": {
    "title": "Civilization Revolution",
@@ -3908,19 +3951,22 @@
     "Sid Meier's Civilization Revolution (2008, id 2152)",
     "Sid Meier's Civilization Revolution 2 (2014, id 15819)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "522": {
    "title": "Zelda: Ocarina of Time (2026)",
    "reason": "no exact title match",
    "candidates": [],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "532": {
    "title": "Pokemon Ghost Grey",
    "reason": "no exact title match",
    "candidates": [],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   },
   "535": {
    "title": "Final Fantasy VII Remake Intergrade",
@@ -3928,7 +3974,8 @@
    "candidates": [
     "Final Fantasy VII Remake Intergrade (2021, id 144024)"
    ],
-   "triedAt": "2026-11-29T23:19:06.858Z"
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
   }
  }
 }
