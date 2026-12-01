@@ -420,21 +420,12 @@ for (const width of [390, 1280]) {
     await ctx.close();
   });
 
-  await test(`index.html at ${width}px: the heart row never wraps`, async () => {
+  await test(`index.html at ${width}px: the Zelda layer stays cut (no hearts, wallet, fairy frames or title Triforce)`, async () => {
     const { page, ctx } = await open("index.html", width);
-    await page.waitForSelector("#hearts svg");
-    // Every heart on one line. (Not the pill's height: on a touch screen the pill is 44px tall on
-    // purpose, the thumb-size floor, so height no longer tells a wrap apart.)
-    const tops = await page.locator("#hearts svg").evaluateAll(els => [...new Set(els.map(e => Math.round(e.getBoundingClientRect().top)))]);
-    ok(tops.length === 1, `hearts sit on ${tops.length} lines: the row wrapped`);
-    ok(await page.locator("#wallet").count() === 0, "the rupee wallet pill is back");
-    const thor = page.locator("#thor-pill:not([hidden])");
-    if (await thor.count()) {
-      await page.waitForTimeout(200);
-      const t = await thor.evaluate(e => e.getBoundingClientRect().top);
-      const h = await page.locator("#hearts").evaluate(e => e.getBoundingClientRect().top);
-      ok(Math.abs(t - h) < 12, "the Thor pill dropped to its own line under the hearts");
-    }
+    await page.waitForSelector("#now .hero-card, #now .empty-card", { state: "attached" });
+    ok(await page.locator("#hearts, #wallet, .gf-gold, #gf").count() === 0, "a Zelda piece is back");
+    const mark = await page.evaluate(() => getComputedStyle(document.querySelector("h1"), "::after").getPropertyValue("mask-image") || "none");
+    ok(!/svg/.test(mark), "the title Triforce is back");
     await ctx.close();
   });
 }
@@ -533,7 +524,7 @@ await test("Korok contract: every page keeps its spot ids, repo and a total of 1
 });
 
 // Reduced motion: nothing on any page keeps moving, hover doesn't shift a card, and the
-// content is still there. (The Heart Piece, Great Fairy and Hestu moments have their own tests.)
+// content is still there. (The Hestu moment has its own test.)
 for (const path of ["index.html", "add.html", "owl.html", "wrapped.html"]) {
   await test(`${path}: reduced motion leaves no animation running`, async () => {
     const { page, errors, ctx } = await open(path, 390, { reducedMotion: "reduce" });
@@ -830,51 +821,6 @@ for (const width of [390, 1280]) {
   });
 }
 
-// Heart Containers: a first visit seeds silently, a higher count plays the moment once, and a
-// reduced-motion visitor still gets the text.
-for (const width of [390, 1280]) {
-  await test(`hearts at ${width}px: header meter, silent first visit, one celebration per new finish`, async () => {
-    const { page, errors, ctx } = await open("index.html", width);
-    await page.waitForSelector("#hearts svg");
-    const hn = await page.locator("#hearts svg").count();
-    if (width === 390) ok(hn === 1 && await page.locator("#hearts .hearts-n").count() === 1, "a phone shows one heart and a count");
-    else ok(hn > 1, "a desktop shows the row of hearts");
-    ok(/Heart Container/.test(await page.getAttribute("#hearts", "title")), "no tooltip title");
-    ok(await page.locator("#hp-banner").count() === 0, "celebrated on a first-ever visit");
-    ok(await noSideScroll(page), "sideways scroll");
-    await page.click("#hearts");
-    ok(await page.locator("#hearts-tip.show").count() === 1, "tap did not show the tip");
-    if (width === 390) {
-      const full = await page.locator("#hearts-tip .hearts-full svg").count();
-      ok(full === await page.evaluate(() => { const m = GTHearts.heartMath(GTHearts.countDone(G)); return m.containers + (m.pieces ? 1 : 0); }), `the tap-open row has ${full} hearts`);
-    }
-    const done = await page.evaluate(() => GTHearts.countDone(G));
-    await page.evaluate(n => localStorage.setItem("gt_hearts_seen", String(n - 1)), done);
-    await page.reload();
-    await page.waitForSelector("#hp-banner");
-    await page.reload();
-    await page.waitForSelector("#hearts svg");
-    ok(await page.locator("#hp-banner").count() === 0, "celebrated twice for one finish");
-    ok(errors.length === 0, errors.join(" | "));
-    await ctx.close();
-  });
-}
-
-await test("hearts: a finish that completes a container is the big banner; reduced motion still shows it", async () => {
-  const { page, errors, ctx } = await open("index.html", 390, { reducedMotion: "reduce" });
-  await page.waitForSelector("#hearts svg");
-  const done = await page.evaluate(() => GTHearts.countDone(G));
-  // Last seen = one short of the current container's first piece, so this visit crosses it.
-  await page.evaluate(n => localStorage.setItem("gt_hearts_seen", String(Math.floor(n / 4) * 4 - 1)), done);
-  await page.reload();
-  await page.waitForSelector("#hp-banner");
-  ok(await page.locator("#hp-banner.big").count() === 1, "completing a container should be the big banner");
-  ok(/Heart/.test(await page.locator("#hp-banner").innerText()), "banner has no text");
-  ok(errors.length === 0, errors.join(" | "));
-  await ctx.close();
-});
-
-// Dropped games live in the Archive (the graveyard that once held them is gone).
 await test("archive: dropped games are listed with the finished ones, and the count includes them", async () => {
   const { page, errors, ctx } = await open("index.html", 1280);
   await page.waitForSelector("#stats .stat-n", { state: "attached" });
@@ -1006,41 +952,6 @@ await test("owl: the mood question offers the three moods and suggests none (a w
   ok(await page.evaluate(() => document.activeElement === document.body || !document.activeElement.classList.contains("choice")), "a mood button was auto-focused");
   ok(await noSideScroll(page), "sideways scroll");
   ok(errors.length === 0, errors.join(" | "));
-  await ctx.close();
-});
-
-await test("Great Fairy: a first visit is silent, a new mastery plays once and can be skipped, mastered cards are gold", async () => {
-  const { page, errors, ctx } = await open("index.html", 390);
-  await page.waitForSelector("#hearts svg", { state: "attached" });
-  ok(await page.locator("#gf").count() === 0, "played on a first visit");
-  const m = await page.evaluate(() => G.filter(g => GTRupees.isMastered(g)).length);
-  ok(m > 0, "fixture has no mastered game");
-  await tab(page, "library");
-  await page.evaluate(() => { if (!open.ar) tog("ar"); });
-  ok(await page.locator("#ar-list .gf-gold").count() > 0, "no gold frames on mastered cards in the Archive");
-  await page.evaluate(() => { const seen = JSON.parse(localStorage.getItem("gt_gf_seen")); seen.pop(); localStorage.setItem("gt_gf_seen", JSON.stringify(seen)); });
-  await page.reload();
-  await page.waitForSelector("#gf");
-  ok(await noSideScroll(page), "sideways scroll");
-  await page.click("#gf-skip");
-  ok(await page.locator("#gf").count() === 0, "skip did not close it");
-  await page.reload();
-  await page.waitForSelector("#hearts svg", { state: "attached" });
-  await page.waitForTimeout(500);
-  ok(await page.locator("#gf").count() === 0, "played twice");
-  ok(errors.length === 0, errors.join(" | "));
-  await ctx.close();
-});
-
-await test("Great Fairy: Esc skips it, and reduced motion still shows the scene", async () => {
-  const { page, ctx } = await open("index.html", 1280, { reducedMotion: "reduce" });
-  await page.waitForSelector("#hearts svg", { state: "attached" });
-  await page.evaluate(() => { const seen = JSON.parse(localStorage.getItem("gt_gf_seen")); seen.pop(); localStorage.setItem("gt_gf_seen", JSON.stringify(seen)); });
-  await page.reload();
-  await page.waitForSelector("#gf");
-  ok(await page.evaluate(() => getComputedStyle(document.getElementById("gf")).animationName) === "none", "animating under reduced motion");
-  await page.keyboard.press("Escape");
-  ok(await page.locator("#gf").count() === 0, "Esc did not close it");
   await ctx.close();
 });
 

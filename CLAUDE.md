@@ -42,9 +42,10 @@ Bot-written files are overwritten wholesale on each run. Anything a human needs 
 `scripts/*.mjs` are run by Actions, not by the pages. `pick.js`, `hearts.js`, `rupees.js`,
 `wrapped-stats.js` and `usage.js` are DOM-free plain scripts that Node tests load directly.
 
-**Rupees.** The shop and (since the 2026-11 face lift) the wallet pill are gone. `rupees.js` stays:
-`isMastered()` decides the gold frames. `rupees.json` stays too: the Home Hub still reads its
-`fairyUntil`.
+**Zelda layer: cut (2026-11 face lift, Jonny's call).** Heart Containers, the Great Fairy scene and
+gold frames, the wallet pill and the title Triforce are gone; only the Koroks (korok.js, plus Hestu) stay.
+`hearts.js` and `rupees.js` are no longer loaded by index.html (kept, with their unit tests, until
+Jonny okays deleting them). `rupees.json` stays: the Home Hub still reads its `fairyUntil`.
 
 **index.html is four tabs** (Now, Library, Pick, Stats), chosen by the `#/name` hash or the last
 tab used (`gt_tab`). Tabs only hide sections, so every section id stays where usage.js and the
