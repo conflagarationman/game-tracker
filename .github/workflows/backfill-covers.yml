@@ -36,7 +36,12 @@ jobs:
   backfill:
     runs-on: ubuntu-latest
     steps:
+      # Check out the branch tip, not the commit that triggered the run. A queued run (see
+      # concurrency above) otherwise starts from the stale trigger commit, redoes the first run's
+      # work and hits a rebase conflict on igdb.json when it pulls (2026-11-30).
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-node@v5
         with:
