@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-01T13:13:05+00:00",
+ "generated": "2026-12-02T13:19:53+00:00",
  "inbox": [
   "page:hakux-ds",
   "page:nova-hd-reborn",
@@ -208,34 +208,6 @@
    "title": "Dark Souls II SOTF - Xbox 360 - Dual Screen - 60fps on Ayn Thor @8W",
    "url": "https://www.reddit.com/r/AynThor/comments/1y2pvua/dark_souls_ii_sotf_xbox_360_dual_screen_60fps_on/"
   },
-  "post:1y3d8pw": {
-   "cat": "",
-   "date": "2026-11-23",
-   "detail": "",
-   "first_seen": "2026-11-24",
-   "game": "Fanmake Pok\u00e9mon Maps v8.0\u2026. 3 Months, 47 New Games, and a LOT of New Features!",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:fanmake pok mon maps v8 0 3 months 47 new games and a lot of new features",
-   "source": "GAFT queue",
-   "title": "Fanmake Pok\u00e9mon Maps v8.0\u2026. 3 Months, 47 New Games, and a LOT of New Features!",
-   "url": "https://www.reddit.com/r/AynThor/comments/1y3d8pw/fanmake_pok\u00e9mon_maps_v80_3_months_47_new_games/"
-  },
-  "post:1y3qt20": {
-   "cat": "",
-   "date": "2026-11-23",
-   "detail": "",
-   "first_seen": "2026-11-24",
-   "game": "NeoStation 1.0 RC Deep Dive",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:neostation 1 0 rc deep dive",
-   "source": "GAFT queue",
-   "title": "NeoStation 1.0 RC Deep Dive",
-   "url": "https://www.reddit.com/r/AynThor/comments/1y3qt20/neostation_10_rc_deep_dive/"
-  },
   "post:1y3tqqm": {
    "cat": "",
    "date": "2026-11-23",
@@ -249,48 +221,6 @@
    "source": "GAFT queue",
    "title": "I recompiled TOTK for native Android on my AYN Thor- I think I like it more than in Eden",
    "url": "https://www.reddit.com/r/AynThor/comments/1y3tqqm/i_recompiled_totk_for_native_android_on_my_ayn/"
-  },
-  "post:1y3x6xt": {
-   "cat": "",
-   "date": "2026-11-23",
-   "detail": "",
-   "first_seen": "2026-11-24",
-   "game": "ThorSport 3.18 is out: live sports on your Thor",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:thorsport 3 18 is out live sports on your thor",
-   "source": "GAFT queue",
-   "title": "ThorSport 3.18 is out: live sports on your Thor",
-   "url": "https://www.reddit.com/r/AynThor/comments/1y3x6xt/thorsport_318_is_out_live_sports_on_your_thor/"
-  },
-  "post:1y3xmsj": {
-   "cat": "",
-   "date": "2026-11-23",
-   "detail": "",
-   "first_seen": "2026-11-24",
-   "game": "iiSU Themes Batch 1",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:iisu themes batch 1",
-   "source": "GAFT queue",
-   "title": "iiSU Themes Batch 1",
-   "url": "https://www.reddit.com/r/AynThor/comments/1y3xmsj/iisu_themes_batch_1/"
-  },
-  "post:1y43o88": {
-   "cat": "",
-   "date": "2026-11-24",
-   "detail": "",
-   "first_seen": "2026-11-24",
-   "game": "Built an open-source launcher that runs WoW Forever on a community server directly on Ayn Thor (native ARM64, no PC)",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:built an open source launcher that runs wow forever on a community server directly on ayn thor native arm64 no pc",
-   "source": "GAFT queue",
-   "title": "Built an open-source launcher that runs WoW Forever on a community server directly on Ayn Thor (native ARM64, no PC)",
-   "url": "https://www.reddit.com/r/AynThor/comments/1y43o88/built_an_opensource_launcher_that_runs_wow/"
   },
   "post:1y48hzm": {
    "cat": "",
@@ -948,12 +878,7 @@
   "post:1y49ocu",
   "post:1y4ie0a",
   "post:1y4pv25",
-  "post:1y4qjbv",
-  "post:1y43o88",
-  "post:1y3d8pw",
-  "post:1y3qt20",
-  "post:1y3x6xt",
-  "post:1y3xmsj"
+  "post:1y4qjbv"
  ],
  "tinker": [
   {
