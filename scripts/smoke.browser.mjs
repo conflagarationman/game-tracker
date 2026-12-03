@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const TYPES = { ".webmanifest": "application/manifest+json", ".png": "image/png", ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".mjs": "text/javascript" };
+const TYPES = { ".webmanifest": "application/manifest+json", ".png": "image/png", ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".mjs": "text/javascript", ".css": "text/css" };
 
 // A counter the service-worker test reads: every request gets a new number, so a stale cached
 // answer is detectable. Nothing in the pages asks for it.
@@ -572,6 +572,27 @@ await test("fill-in finished games: picking a year and rating sends cy/cm/r", as
   const w = writes.at(-1);
   ok(w && w.body.cy === year && w.body.cm === 3, "sent " + JSON.stringify(w));
   ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("press feel: buttons sink while pressed, filled buttons sit on a ledge, cards dip, keyboard gets a ring", async () => {
+  const { page, ctx } = await open("index.html#/now", 1280);
+  await page.waitForSelector("#queue .card");
+  const pressed = async (sel) => {
+    await page.locator(sel).first().hover();
+    await page.mouse.down(); await page.waitForTimeout(120);
+    const t = await page.locator(sel).first().evaluate(e => e.matches(":active") ? getComputedStyle(e).transform : "not pressed: " + document.elementFromPoint(...(r => [r.x + r.width / 2, r.y + r.height / 2])(e.getBoundingClientRect()))?.outerHTML.slice(0, 80));
+    await page.mouse.up(); await page.mouse.move(0, 0); await page.waitForTimeout(150);
+    return t;
+  };
+  { const t = await pressed("#tb-library"); ok(t.startsWith("matrix"), "a tab button doesn't move when pressed: " + t); }
+  await page.click("#tb-now"); await page.waitForTimeout(200);
+  ok(await page.locator("#tb-now").evaluate(e => getComputedStyle(e).boxShadow) !== "none", "the selected tab has no ledge");
+  { const t = await pressed("#queue .card"); ok(t.startsWith("matrix"), "an Up Next tile doesn't dip when pressed: " + t); }
+  await page.keyboard.press("Tab");
+  await page.locator("#tb-library").focus(); await page.keyboard.press("ArrowLeft").catch(() => {});
+  const ring = await page.evaluate(() => { const e = document.activeElement; return e && e.tagName === "BUTTON" ? getComputedStyle(e).outlineStyle : "skip"; });
+  ok(ring === "skip" || ring !== "none", "a focused button has no ring");
   await ctx.close();
 });
 
