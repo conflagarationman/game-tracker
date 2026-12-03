@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; } catch (e) { fail++; console.log(`FAIL ${name}\n  ${e.message}`); } };
 const ok = (c, m) => { if (!c) throw new Error(m); };
 
-const PLATFORMS = ["steam", "steamdeck", "pc", "ps5", "switch", "switch2", "ayn", "retro", "wiiu"];
+const PLATFORMS = ["steam", "steamdeck", "pc", "ps5", "switch", "switch2", "ayn", "retro", "wiiu", "mobile"];
 t("every platform maps to a glyph that exists", () => PLATFORMS.forEach(p => ok(G.ART[G.familyOf(p)], p)));
 t("every platform used in games.json is covered", () => {
   const used = new Set(JSON.parse(readFileSync(new URL("../games.json", import.meta.url), "utf8")).map(g => g.p));

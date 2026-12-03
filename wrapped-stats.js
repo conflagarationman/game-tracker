@@ -14,7 +14,7 @@
 // (scripts/wrapped.test.mjs).
 (function (root) {
   const DEVICE = {
-    handheld: ['steamdeck', 'ayn', 'retro'],      // retro = RetroAchievements on the Thor
+    handheld: ['steamdeck', 'ayn', 'retro', 'mobile'], // retro = RetroAchievements on the Thor; mobile = phone/tablet (Apple Arcade)
     hybrid:   ['switch', 'switch2'],
     desk:     ['steam', 'pc', 'ps5', 'wiiu'],
   };
