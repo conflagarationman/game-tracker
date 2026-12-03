@@ -36,7 +36,12 @@ jobs:
   backfill:
     runs-on: ubuntu-latest
     steps:
+      # Check out the branch tip, not the commit that triggered the run. A queued run (see
+      # concurrency above) otherwise starts from the stale trigger commit, redoes the first run's
+      # work and hits a rebase conflict on igdb.json when it pulls (2026-11-30).
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-node@v5
         with:
@@ -57,11 +62,24 @@ jobs:
         continue-on-error: true
         run: node scripts/backfill-hltb.mjs
 
+      # Game details from IGDB (igdb.json, plus blank genre/year/hours in games.json), after HLTB
+      # so HowLongToBeat keeps first say on hours. The IGDB id is what the library sync joins on.
+      # Skips itself until the IGDB_CLIENT_ID / IGDB_CLIENT_SECRET secrets exist; unmatched games
+      # and how to pin them are on the run summary. Never costs the covers their commit.
+      - name: Backfill game details from IGDB
+        id: igdb
+        continue-on-error: true
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+        run: node scripts/backfill-igdb.mjs
+
       - name: Commit results if anything changed
         run: |
           git config user.name "game-tracker-bot"
           git config user.email "actions@users.noreply.github.com"
           git add covers.json games.json
+          git add igdb.json 2>/dev/null || true
           git diff --staged --quiet || git commit -m "Backfill cover art and HLTB estimates"
           # Bare pull, not "origin main": see the note in sync-games.yml about manual runs on
           # other branches.
@@ -72,4 +90,10 @@ jobs:
         if: steps.hltb.outcome == 'failure'
         run: |
           echo "::error::HowLongToBeat lookups failed - its search protocol has probably changed. See scripts/backfill-hltb.mjs."
+          exit 1
+
+      - name: Fail the run if the IGDB lookup failed
+        if: steps.igdb.outcome == 'failure'
+        run: |
+          echo "::error::IGDB lookups failed (token, quota or a changed field). See scripts/backfill-igdb.mjs."
           exit 1

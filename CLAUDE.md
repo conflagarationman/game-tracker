@@ -29,12 +29,14 @@ Bot-written files are overwritten wholesale on each run. Anything a human needs 
 | `ledger.json` | bot (daily); backfilled once from git on 2026-10-17: every game's `actualHours`, one line per UTC day |
 | `achievements-log.json` | bot: one row per unlock, merged never rebuilt |
 | `wrapped-<year>.json` | bot (`freeze-wrapped.mjs`): a finished year's inputs, written once on Jan 1, never overwritten |
+| `igdb.json` | bot (`backfill-igdb.mjs`, in the backfill workflow): IGDB details per game, keyed by tracker **id** (genres, series, release date, platforms, summary, cover id, rating, time to beat) plus `unmatched` with the reason. The IGDB id is the join key for the VideoGameTrackarr library sync. A person settles a wrong or missing match with the optional `igdb` key in `games.json` (an IGDB id, or `false` for not on IGDB) |
 | `library.json` | bot: every owned Steam game and RA game with progress. **Published in full on purpose (Jonny's call).** Only rewritten when Steam answers |
 | `library-meta.json`, `library-hltb.json` | bot: genres/Metacritic/Deck rating and HLTB lengths for the owl's wildcards; a title already answered is never asked again (delete its entry to retry) |
 | `owl-pick.json` | bot (`owl-pick.mjs`): runs the real `pick.js` for the Home Hub's owl, so the hub never re-implements the ranking |
 | `owl-skips.json` | **Worker only** (`/owl/skip`, `/owl/restore`). Never touches `games.json`; keep human edits out |
 | `thor.json` | the **Home Hub** (home-hub `thor_publish.py`, through the GitHub API): Thor Watch's inbox and Tinker list for `thor.html` and the owl's Thor picks. Never by hand |
 | `thor-decisions.json` | **Worker only** (`/thor/decide`): `thor.html`'s "tinker" / "pass" per project. The hub reads it back |
+| `deku-check.json` | bot (`deku-watch.mjs`, in the daily sync): whether Jonny's public Deku Deals collection and wishlist still answer as JSON. The list id is the `DEKU_DEALS_ID` repo variable, never in this repo; a broken link becomes a `last-synced.json` warning |
 | `rupees.json` | nobody: a leftover of the removed shop |
 | `retro-canon.json`, `worker-config.js` | you (hand-curated retro must-plays; the Worker URL) |
 | `worker/` | you, **deployed by hand with wrangler**. The pages must never call something the deployed Worker lacks, so a page change that needs a Worker change waits for the deploy |
@@ -106,6 +108,7 @@ One flat array. Every record carries every key, `null` for unset.
   "casual": false,        // true = deliberately excluded from achievement display
   "replay": false,        // OPTIONAL (absent = false): "replay" | "100pct" | "1.0" (true = "replay")
   "priorH": null,         // OPTIONAL: hours from before this run (Palworld 75, Brotato 74)
+  "igdb": 119171,         // OPTIONAL: pins the IGDB match (an id), or false = not on IGDB. Absent = automatic
   "note": null,
   "start": null,          // YYYY-MM-DD
   "queued": null,         // YYYY-MM-DD
@@ -180,7 +183,8 @@ silent over-counting as the failure mode. Don't relitigate this with a `continuo
 - **Cover art**: Steam/Steam Deck games ask the Steam store first, then SteamGridDB; uncertain
   matches are declined on purpose (the pages fall back to a platform glyph); misses are listed on
   the run summary, and the fix is an `SGDB_TITLE_ALIASES` entry. `backfill-hltb.mjs` fills a blank
-  `h` and `y` by exact normalized title only. HLTB renames its search endpoint every few months;
+  `h` and `y` by exact normalized title only. `backfill-igdb.mjs` runs after it and fills what is
+  still blank (`g`, `y`, `h`) from IGDB, under the same never-overwrite rule. HLTB renames its search endpoint every few months;
   the script reads the new name from the site's JS, and goes red if no lookup succeeds.
 - Bot pushes use `GITHUB_TOKEN`, which never re-triggers a workflow, so nothing loops.
 - **Never put cover art on a canvas** (`wrapped.html` poster and share image): cross-origin

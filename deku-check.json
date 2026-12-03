@@ -1,0 +1,23 @@
+{
+  "checkedAt": "2026-12-02T11:34:33.755Z",
+  "lists": {
+    "collection": {
+      "state": "ok",
+      "status": 200,
+      "count": 2110,
+      "detail": null,
+      "checkedAt": "2026-12-02T11:34:33.755Z",
+      "lastOkAt": "2026-12-02T11:34:33.755Z",
+      "lastOkCount": 2110
+    },
+    "wishlist": {
+      "state": "ok",
+      "status": 200,
+      "count": 1079,
+      "detail": null,
+      "checkedAt": "2026-12-02T11:34:33.755Z",
+      "lastOkAt": "2026-12-02T11:34:33.755Z",
+      "lastOkCount": 1079
+    }
+  }
+}

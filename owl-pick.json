@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-29",
+  "generated": "2026-12-02",
   "pick": {
     "id": 503,
     "t": "Grapple Dog",
@@ -10,13 +10,13 @@
     ]
   },
   "weekend": {
-    "key": "id:400",
-    "t": "God of War",
-    "p": "ayn",
+    "key": "steam:12120",
+    "t": "Grand Theft Auto: San Andreas",
+    "p": "steam",
     "reasons": [
-      "Could finish it (~9h left)",
-      "#2 in Up Next"
+      "Metacritic 93",
+      "~30h to beat"
     ],
-    "week": "2026-W48"
+    "week": "2026-W49"
   }
 }

@@ -1,0 +1,4369 @@
+{
+ "updatedAt": "2026-12-02T12:14:33.754Z",
+ "games": {
+  "1": {
+   "id": 366893,
+   "name": "Pokémon Pokopia",
+   "url": "https://www.igdb.com/games/pokemon-pokopia",
+   "released": "2026-03-05",
+   "year": 2026,
+   "genres": [
+    "Simulator",
+    "Adventure"
+   ],
+   "themes": [
+    "Sandbox"
+   ],
+   "series": "Pokémon",
+   "platforms": [
+    "Nintendo Switch 2"
+   ],
+   "summary": "Pokémon and people once lived happily together, but the world has withered and the humans are gone. The only remaining resident appears to be a lone Tangrowth. After waking from a long slumber, a peculiar Ditto decides to restore the desolate land using its transformation skills and its surprising new crafting abilities. Play as a Ditto and build a charming world alongside your Pokémon friends. After a satisfying day of crafting, building, and gardening, relax in your very own paradise or invite Pokémon and your friends to visit. As you restore your world and cultivate its natural beauty, you'll encounter more Pokémon who will teach you useful moves! Your Pokémon neighbors are excited to play together, as well as help you build houses to welcome even more friends! Pokémon might even ask for your help – work with them to build a cozy utopia.",
+   "cover": "cobbur",
+   "rating": 87,
+   "ttb": {
+    "hastily": 25.5,
+    "normally": 45.6,
+    "completely": 75
+   },
+   "pinned": false
+  },
+  "2": {
+   "id": 25076,
+   "name": "Red Dead Redemption 2",
+   "url": "https://www.igdb.com/games/red-dead-redemption-2",
+   "released": "2018-10-26",
+   "year": 2018,
+   "genres": [
+    "Shooter",
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Drama",
+    "Open world"
+   ],
+   "series": "Red Dead Redemption",
+   "platforms": [
+    "Google Stadia",
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "Xbox One"
+   ],
+   "summary": "Red Dead Redemption 2 is the epic tale of outlaw Arthur Morgan and the infamous Van der Linde gang, on the run across America at the dawn of the modern age.",
+   "cover": "co1q1f",
+   "rating": 94,
+   "ttb": {
+    "hastily": 48.7,
+    "normally": 89.5,
+    "completely": 208.3
+   },
+   "pinned": false
+  },
+  "3": {
+   "id": 260735,
+   "name": "Red Dead Redemption",
+   "url": "https://www.igdb.com/games/red-dead-redemption--1",
+   "released": "2023-08-17",
+   "year": 2023,
+   "genres": [
+    "Shooter",
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Sandbox",
+    "Open world"
+   ],
+   "series": "Red Dead Redemption",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "Nintendo Switch 2",
+    "Android",
+    "PC (Microsoft Windows)",
+    "iOS",
+    "PlayStation 5",
+    "Nintendo Switch"
+   ],
+   "summary": "A port for several platforms. It lacks the multiplayer modes present in the original release.",
+   "cover": "co6wrm",
+   "rating": 83,
+   "ttb": {
+    "hastily": 19.5,
+    "normally": 25.3,
+    "completely": 41.5
+   },
+   "pinned": false
+  },
+  "10": {
+   "id": 148241,
+   "name": "Lies of P",
+   "url": "https://www.igdb.com/games/lies-of-p",
+   "released": "2023-09-18",
+   "year": 2023,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Horror",
+    "Open world"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Mac",
+    "Xbox One"
+   ],
+   "summary": "Lies of P is an action role-playing game set in a dark, Belle Époque-inspired city overrun by deadly puppets. Players control Pinocchio, reimagined as a mechanical warrior, navigating a decaying world while making choices that affect the unfolding narrative. The game features challenging melee combat, weapon customization, and a mechanical arm with various abilities.",
+   "cover": "co6lxr",
+   "rating": 85,
+   "ttb": {
+    "hastily": 9,
+    "normally": 35.7,
+    "completely": 52.5
+   },
+   "pinned": false
+  },
+  "11": {
+   "id": 331204,
+   "name": "Lies of P: Overture",
+   "url": "https://www.igdb.com/games/lies-of-p-overture",
+   "released": "2025-06-06",
+   "year": 2025,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Horror",
+    "Open world"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Mac",
+    "Xbox One"
+   ],
+   "summary": "Lies of P: Overture is a story expansion for Lies of P that introduces new narrative developments, environments, enemies, and weapons. It builds on the core game's mechanics while expanding the dark reimagining of the Pinocchio tale with additional challenges and lore.",
+   "cover": "co9e24",
+   "rating": 87,
+   "ttb": {
+    "hastily": 15,
+    "normally": 20,
+    "completely": 28.3
+   },
+   "pinned": false
+  },
+  "12": {
+   "id": 296831,
+   "name": "Slay the Spire II",
+   "url": "https://www.igdb.com/games/slay-the-spire-ii",
+   "released": "2026-03-05",
+   "year": 2026,
+   "genres": [
+    "Strategy",
+    "Indie",
+    "Card & Board Game"
+   ],
+   "themes": [
+    "Fantasy"
+   ],
+   "series": "Slay the Spire",
+   "platforms": [
+    "Linux",
+    "PC (Microsoft Windows)",
+    "Mac"
+   ],
+   "summary": "The iconic roguelike deckbuilder returns!\n\nCraft a unique deck, encounter bizarre creatures, and discover relics of immense power in Slay the Spire 2 - featuring new characters, cards, events, alternate acts, and more!",
+   "cover": "cocle0",
+   "rating": 86,
+   "ttb": {
+    "hastily": 6,
+    "normally": 30.5,
+    "completely": null
+   },
+   "pinned": true
+  },
+  "13": {
+   "id": 1032,
+   "name": "The Legend of Zelda: Oracle of Seasons",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-oracle-of-seasons",
+   "released": "2001-02-27",
+   "year": 2001,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Game Boy Color",
+    "Nintendo 3DS"
+   ],
+   "summary": "The Legend of Zelda: Oracle of Seasons is one of two Zelda titles released for the Game Boy Color, the other being Oracle of Ages. The game retain many gameplay elements from Link's Awakening such as the graphics, audio and top-view perspective. It also features eight dungeons and a large overworld to explore like in the previous games. Oracle of Seasons is said to be more action-oriented than its counterpart being more puzzle-oriented. After completing one of the two games, both can be linked to form a single linear plot with an alternate ending. Oracle of Seasons and Oracle of Ages were often credited as being two of the top games for the Game Boy Color.",
+   "cover": "co2tw0",
+   "rating": 87,
+   "ttb": null,
+   "pinned": false
+  },
+  "20": {
+   "id": 1877,
+   "name": "Cyberpunk 2077",
+   "url": "https://www.igdb.com/games/cyberpunk-2077",
+   "released": "2020-12-10",
+   "year": 2020,
+   "genres": [
+    "Shooter",
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction",
+    "Sandbox",
+    "Open world"
+   ],
+   "series": "Cyberpunk",
+   "platforms": [
+    "Google Stadia",
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Mac",
+    "Xbox One"
+   ],
+   "summary": "Cyberpunk 2077 is an open-world action-adventure game set in Night City, a sprawling metropolis driven by power, glamour, and body modification. Players assume the role of V, a mercenary outlaw in pursuit of a unique implant that holds the key to immortality. The game allows extensive customization of cyberware, skills, and playstyle. Choices made throughout the journey influence both the narrative and the world.",
+   "cover": "coaih8",
+   "rating": 79,
+   "ttb": {
+    "hastily": 32.8,
+    "normally": 72.3,
+    "completely": 129.2
+   },
+   "pinned": false
+  },
+  "21": {
+   "id": 1516,
+   "name": "Pokémon LeafGreen Version",
+   "url": "https://www.igdb.com/games/pokemon-leafgreen-version",
+   "released": "2004-01-29",
+   "year": 2004,
+   "genres": [
+    "Role-playing (RPG)",
+    "Turn-based strategy (TBS)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Science fiction",
+    "Kids"
+   ],
+   "series": "Pokémon",
+   "platforms": [
+    "Game Boy Advance",
+    "Nintendo Switch"
+   ],
+   "summary": "Pokémon LeafGreen Version and Pokémon FireRed Version are a pair of core series Generation III games that are set in the Kanto region. They were released in Japan on January 29, 2004, in North America on September 9, 2004, in Australia on September 23, 2004 and in Europe on October 1, 2004.\n\nAs the first remakes in the Pokémon franchise, the games revisit the original pair of Pokémon games, Pokémon Red and Green Versions, and so feature all of the characters, plot elements, and challenges of them, but with several important upgrades to bring them up to speed with other Generation III games.\n\nThe Game Boy Advance Wireless Adapter was initially included with the games when they were first released, eliminating the need for Game Link Cables when trading between the two games (and later Pokémon Emerald Version). In later copies, it was sold separately.\n\nFireRed and LeafGreen went on to become the second best-selling games of the Game Boy Advance, only behind Pokémon Ruby and Sapphire Versions. They also received Nintendo's Player's Choice awards.",
+   "cover": "co1zip",
+   "rating": 77,
+   "ttb": {
+    "hastily": null,
+    "normally": null,
+    "completely": 44
+   },
+   "pinned": true
+  },
+  "22": {
+   "id": 149657,
+   "name": "Blue Prince",
+   "url": "https://www.igdb.com/games/blue-prince",
+   "released": "2025-04-10",
+   "year": 2025,
+   "genres": [
+    "Puzzle",
+    "Strategy",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Mystery"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Mac"
+   ],
+   "summary": "Welcome to Mt. Holly, where every dawn unveils a new mystery. Navigate through shifting corridors and ever-changing chambers in this genre-defying strategy puzzle adventure. But will the unpredictable path you create lead you to the rumored Room 46?",
+   "cover": "co9mzd",
+   "rating": 89,
+   "ttb": {
+    "hastily": 17,
+    "normally": 21.7,
+    "completely": 140.8
+   },
+   "pinned": false
+  },
+  "23": {
+   "id": 215769,
+   "name": "Cyberpunk 2077: Phantom Liberty",
+   "url": "https://www.igdb.com/games/cyberpunk-2077-phantom-liberty",
+   "released": "2023-09-26",
+   "year": 2023,
+   "genres": [
+    "Shooter",
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction",
+    "Sandbox",
+    "Open world"
+   ],
+   "series": "Cyberpunk",
+   "platforms": [
+    "Xbox Series X|S",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Mac"
+   ],
+   "summary": "Phantom Liberty is a spy-thriller expansion for the open-world action RPG Cyberpunk 2077. The narrative centers on the aftermath of the President of the New United States of America's orbital shuttle being shot down over Dogtown, one of Night City’s most dangerous districts. Players control V, a mercenary tasked with navigating a complex web of espionage and political intrigue.\n\nThe expansion introduces Dogtown, a heavily militarized, autonomous zone ruled by a strict and authoritarian leader. With support from NUSA sleeper agent Solomon Reed (voiced by Idris Elba) and returning character Johnny Silverhand (voiced by Keanu Reeves), players engage in a story involving shifting alliances and covert operations. Designed for next-generation hardware, Phantom Liberty features new gameplay mechanics, side activities, and a main storyline centered on themes of power, trust, and survival.",
+   "cover": "co7566",
+   "rating": 92,
+   "ttb": {
+    "hastily": 9.2,
+    "normally": 12.8,
+    "completely": 14.2
+   },
+   "pinned": false
+  },
+  "30": {
+   "id": 54555,
+   "name": "UFO 50",
+   "url": "https://www.igdb.com/games/ufo-50",
+   "released": "2024-09-18",
+   "year": 2024,
+   "genres": [
+    "Shooter",
+    "Platform",
+    "Puzzle",
+    "Role-playing (RPG)",
+    "Strategy",
+    "Adventure",
+    "Indie",
+    "Arcade"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": null,
+   "platforms": [
+    "PC (Microsoft Windows)",
+    "Nintendo Switch"
+   ],
+   "summary": "UFO 50 is a collection of 50 single and multiplayer games from the creators of Spelunky, Downwell, Time Barons, Skorpulac, and Madhouse. Jump in and explore a variety of genres, from platformers and shoot 'em ups to puzzle games and RPGs. Our goal is to combine a familiar 8-bit aesthetic with new ideas and modern game design sensibilities.",
+   "cover": "co24v0",
+   "rating": 74,
+   "ttb": null,
+   "pinned": true
+  },
+  "31": {
+   "id": 217909,
+   "name": "Suikoden I & II HD Remaster: Gate Rune and Dunan Unification Wars",
+   "url": "https://www.igdb.com/games/suikoden-i-and-ii-hd-remaster-gate-rune-and-dunan-unification-wars",
+   "released": "2025-03-06",
+   "year": 2025,
+   "genres": [
+    "Role-playing (RPG)",
+    "Strategy",
+    "Turn-based strategy (TBS)"
+   ],
+   "themes": [
+    "Fantasy",
+    "Historical"
+   ],
+   "series": "Suikoden",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "A hero's destiny is written in the Stars. The legendary Konami JRPGs Suikoden I and Suikoden II have now been remastered in HD!",
+   "cover": "co9zge",
+   "rating": 87,
+   "ttb": null,
+   "pinned": true
+  },
+  "32": {
+   "id": 315804,
+   "name": "Star Wars Outlaws: Wild Card",
+   "url": "https://www.igdb.com/games/star-wars-outlaws-wild-card",
+   "released": "2024-11-21",
+   "year": 2024,
+   "genres": [
+    "Shooter",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction",
+    "Stealth"
+   ],
+   "series": "Star Wars",
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "In the Star Wars Outlaws: Wild Card narrative expansion, keep exploring the world of Star Wars Outlaws with an all-new story, quests, and areas to discover.\n\nKay is hired to infiltrate a high-stakes sabacc tournament, but as she crosses paths with the notorious gambler Lando Calrissian, she soon learns that another game is being played.",
+   "cover": "co92g9",
+   "rating": 70,
+   "ttb": {
+    "hastily": 1,
+    "normally": 2,
+    "completely": 3
+   },
+   "pinned": true
+  },
+  "33": {
+   "id": 428,
+   "name": "Final Fantasy Tactics",
+   "url": "https://www.igdb.com/games/final-fantasy-tactics",
+   "released": "1997-06-20",
+   "year": 1997,
+   "genres": [
+    "Role-playing (RPG)",
+    "Turn-based strategy (TBS)",
+    "Tactical"
+   ],
+   "themes": [
+    "Fantasy",
+    "Thriller",
+    "Historical"
+   ],
+   "series": "Final Fantasy Tactics",
+   "platforms": [
+    "PlayStation 3",
+    "PlayStation",
+    "PlayStation Portable"
+   ],
+   "summary": "Lead epic battles in a new FINAL FANTASY world. Betrayal and darker dealings await in Squaresoft's game of war. Fight hundreds of battles across dangerous 3D terrain as an ancient blood feud awakens a deadlier foe.",
+   "cover": "co2yx4",
+   "rating": 86,
+   "ttb": {
+    "hastily": 35,
+    "normally": 45,
+    "completely": 70
+   },
+   "pinned": false
+  },
+  "34": {
+   "id": 132083,
+   "name": "Everhood",
+   "url": "https://www.igdb.com/games/everhood",
+   "released": "2021-03-03",
+   "year": 2021,
+   "genres": [
+    "Music",
+    "Role-playing (RPG)",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction",
+    "Mystery"
+   ],
+   "series": "Everhood",
+   "platforms": [
+    "PC (Microsoft Windows)",
+    "Nintendo Switch"
+   ],
+   "summary": "Expect the unexpected in an ineffable tale of the inexpressible world of Everhood. Amusing rhythmic battles and with a promise to fulfill all your dreams. To simply put it: You are in for a ride.",
+   "cover": "co47m2",
+   "rating": 76,
+   "ttb": {
+    "hastily": 4,
+    "normally": 5,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "35": {
+   "id": 200903,
+   "name": "Another Crab's Treasure",
+   "url": "https://www.igdb.com/games/another-crabs-treasure",
+   "released": "2024-04-25",
+   "year": 2024,
+   "genres": [
+    "Platform",
+    "Role-playing (RPG)",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Another Crab’s Treasure is a soulslike adventure set in a crumbling underwater world plagued by a mysterious curse. As Kril the hermit crab, you’ll need to wear the trash around you as shells to withstand attacks from enemies many times your size. Embark on an epic treasure hunt to buy back your repossessed shell, and discover the dark secrets behind the polluted ocean.",
+   "cover": "co6mrs",
+   "rating": 79,
+   "ttb": {
+    "hastily": null,
+    "normally": 20,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "50": {
+   "id": 1103,
+   "name": "Super Metroid",
+   "url": "https://www.igdb.com/games/super-metroid",
+   "released": "1994-03-19",
+   "year": 1994,
+   "genres": [
+    "Shooter",
+    "Platform",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction",
+    "Thriller"
+   ],
+   "series": "Metroid",
+   "platforms": [
+    "Super Nintendo Entertainment System",
+    "Wii",
+    "Wii U",
+    "New Nintendo 3DS",
+    "Super Famicom"
+   ],
+   "summary": "The Space Pirates, merciless agents of the evil Mother Brain, have stolen the last Metroid from a research station, and once again Mother Brain threatens the safety of the galaxy! Samus Aran must don her awesome array of high-tech weaponry to retrieve the deadly Metroid hidden deep within the cave-riddled planet Zebes. Super Metroid features excellent graphics, with a huge variety of enemies and worlds to explore. The side-view action will be familiar to many players, only now there are new weapons and items, including the Grappling Beam, which allows Samus to swing across large chasms, and the X-Ray Scope, which reveals secret passages.",
+   "cover": "co5osy",
+   "rating": 96,
+   "ttb": {
+    "hastily": 3.5,
+    "normally": 10.1,
+    "completely": 12.2
+   },
+   "pinned": false
+  },
+  "51": {
+   "id": 6487,
+   "name": "Disney's DuckTales",
+   "url": "https://www.igdb.com/games/disneys-ducktales--2",
+   "released": "1989-09-14",
+   "year": 1989,
+   "genres": [
+    "Platform"
+   ],
+   "themes": [
+    "Comedy",
+    "Kids"
+   ],
+   "series": "DuckTales",
+   "platforms": [
+    "Wii",
+    "Family Computer",
+    "Nintendo Entertainment System"
+   ],
+   "summary": "DuckTales is a platform game developed and published by Capcom and based on the Disney animated TV series of the same name. It was first released in North America for the Nintendo Entertainment System in 1989 and was later ported to the Game Boy in 1990. The story involves Scrooge McDuck traveling around the globe collecting treasure and outwitting his rival Flintheart Glomgold to become the world's richest duck.\n\nProduced by key personnel from the Mega Man series, DuckTales would go on to sell over a million copies worldwide on each system, becoming Capcom's best-selling title for both platforms. The game was praised for its tight control, unique and non-linear gameplay and bright presentation, and is often regarded as one of the best titles for the NES, appearing on numerous \"Best of\" lists.",
+   "cover": "co3wks",
+   "rating": 84,
+   "ttb": null,
+   "pinned": true
+  },
+  "52": {
+   "id": 232908,
+   "name": "SteamWorld Build",
+   "url": "https://www.igdb.com/games/steamworld-build",
+   "released": "2023-12-01",
+   "year": 2023,
+   "genres": [
+    "Simulator",
+    "Strategy"
+   ],
+   "themes": [
+    "Science fiction",
+    "Sandbox",
+    "4X (explore, expand, exploit, and exterminate)"
+   ],
+   "series": "SteamWorld",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "In SteamWorld Build, you must escape a dying planet by building a mining town to dig up vital long-lost technology. Meet the ever-growing needs of your citizens, trade resources and defend your mine from the creatures that lurk below.",
+   "cover": "co65c5",
+   "rating": 73,
+   "ttb": {
+    "hastily": null,
+    "normally": 8.2,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "53": {
+   "id": 3025,
+   "name": "Middle-earth: Shadow of Mordor",
+   "url": "https://www.igdb.com/games/middle-earth-shadow-of-mordor",
+   "released": "2014-09-30",
+   "year": 2014,
+   "genres": [
+    "Role-playing (RPG)",
+    "Hack and slash/Beat 'em up",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Stealth",
+    "Open world"
+   ],
+   "series": "Middle-earth",
+   "platforms": [
+    "PlayStation 3",
+    "PlayStation 4",
+    "Linux",
+    "PC (Microsoft Windows)",
+    "Mac",
+    "Xbox 360",
+    "Xbox One"
+   ],
+   "summary": "Middle-earth: Shadow of Mordor is a open world third-person action role-playing video game developed by Monolith Productions and published by Warner Bros. Interactive Entertainment, which takes place in the world of J.R.R. Tolkien's Legendarium.\n\nThe game takes place in the 60-year gap between the events of Tolkien's The Hobbit and The Lord of The Rings. It is a story of revenge, slaughter, and mystery set entirely in Mordor, the Land of Shadows. At its center is Talion, an ordinary man who loses everything, including his mortal life.\n\nThe game is set in a fully open world, and features various role-playing game elements such as experience points and skills. There are various ways the player can complete their main objective. Aside from the main storyline, there are various side quests and random events the player can complete within Mordor.\n\nThe melee system is inspired by that of the Batman Arkham series. Getting into a good fighting rhythm, using both regular attacks and counter-attacks will improve the player's combo multiplier.\n\nA unique feature of Middle-earth: Shadow of Mordor is the Nemesis system. Every enemy in the game has their own name, rank, and memory. These enemies will continue to do their own jobs and tasks even when they're off screen. If the player does not kill an enemy in an encounter, this enemy will remember the player and change their tactics and conversations based on the encounter.",
+   "cover": "co20pd",
+   "rating": 82,
+   "ttb": {
+    "hastily": null,
+    "normally": 17.9,
+    "completely": 56.7
+   },
+   "pinned": false
+  },
+  "54": {
+   "id": 366900,
+   "name": "Super Mario Galaxy 2",
+   "url": "https://www.igdb.com/games/super-mario-galaxy-2--1",
+   "released": "2025-10-02",
+   "year": 2025,
+   "genres": [
+    "Platform",
+    "Adventure"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Super Mario",
+   "platforms": [
+    "Nintendo Switch 2",
+    "Nintendo Switch"
+   ],
+   "summary": "The version of Super Mario Galaxy 2 released as part of the Super Mario Bros. 40th Anniversary contains added features like an Assist Mode and the addition of Rosalina's Storybook.",
+   "cover": "coag5x",
+   "rating": 79,
+   "ttb": {
+    "hastily": null,
+    "normally": 16,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "55": {
+   "id": 44031,
+   "name": "Sesame Street: Elmo's Number Journey",
+   "url": "https://www.igdb.com/games/sesame-street-elmos-number-journey",
+   "released": "1999-12-30",
+   "year": 1999,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Educational",
+    "Kids"
+   ],
+   "series": "Sesame Street",
+   "platforms": [
+    "Nintendo 64",
+    "PlayStation"
+   ],
+   "summary": "Preschoolers are in for a wonderful number-packed good time. Explore magical worlds with Elmo and his Sesame Street friends as he snowboards, jetskis, and drives off on an exciting video game adventure! Helps children ages 3 - 6 with number recognition and basic math skills. Three skill levels easily adjustable by parent or child. Features voices from the beloved TV show.",
+   "cover": "co2zym",
+   "rating": null,
+   "ttb": null,
+   "pinned": true
+  },
+  "56": {
+   "id": 254327,
+   "name": "Super Mario RPG",
+   "url": "https://www.igdb.com/games/super-mario-rpg",
+   "released": "2023-11-17",
+   "year": 2023,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "Super Mario RPG",
+   "platforms": [
+    "Nintendo Switch"
+   ],
+   "summary": "Mario, Bowser, and Peach partner up to repair the wish-granting Star Road in this approachable role-playing adventure.\n\nTeam up with an oddball group of heroes to save Star Road and stop the troublemaking Smithy Gang. This colorful RPG has updated graphics and cinematics that add even more charm to the unexpected alliance between Mario, Bowser, Peach, and original characters Mallow and Geno.\n\nEnter (or revisit) this world of eccentric allies and offbeat enemies in an RPG for everyone.",
+   "cover": "coba9n",
+   "rating": 81,
+   "ttb": {
+    "hastily": null,
+    "normally": 15,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "57": {
+   "id": 8628,
+   "name": "Age of Zombies",
+   "url": "https://www.igdb.com/games/age-of-zombies",
+   "released": "2010-02-25",
+   "year": 2010,
+   "genres": [
+    "Shooter"
+   ],
+   "themes": [
+    "Action",
+    "Horror",
+    "Survival",
+    "Comedy"
+   ],
+   "series": "Barry Steakfries",
+   "platforms": [
+    "PlayStation 3",
+    "Ouya",
+    "Android",
+    "iOS",
+    "PlayStation Vita",
+    "PlayStation Portable"
+   ],
+   "summary": "From Halfbrick, the creators of Fruit Ninja and Jetpack Joyride, comes an unforgettable comedy adventure!\n\nLock and load through the history of time as wisecracking hero Barry Steakfries, who is looking for nothing more than to shoot some zombies and make it back in time for a hearty dinner.\n\nThe evil Professor Brains has sent hordes of undead to the furthest reaches of time, but Steakfries won’t be taking that lying down. He’ll take it with a gun, a Zombie T-Rex and a whole repertoire of cheesy one-liners!\n\nKEY FEATURES:\n- Shoot up ninjas, mummies and cavemen with a huge variety of weapons and explosives.\n- Single player campaign with six unique time periods: Feudal Japan, Prehistoric Times, Ancient Egypt and more.\n- Bonus Survival Mode to take your zombie-blasting skills to the next level.\n- Massive boss fights, including a Zombie T-Rex!",
+   "cover": "co2j7h",
+   "rating": 67,
+   "ttb": null,
+   "pinned": false
+  },
+  "58": {
+   "id": 314892,
+   "name": "Alien Hominid",
+   "url": "https://www.igdb.com/games/alien-hominid--3",
+   "released": "2002-08-07",
+   "year": 2002,
+   "genres": [
+    "Shooter",
+    "Platform"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction",
+    "Comedy"
+   ],
+   "series": "Alien Hominid",
+   "platforms": [
+    "Web browser"
+   ],
+   "summary": null,
+   "cover": "co8qjt",
+   "rating": null,
+   "ttb": null,
+   "pinned": false
+  },
+  "59": {
+   "id": 241761,
+   "name": "Tetris",
+   "url": "https://www.igdb.com/games/tetris--31",
+   "released": "2009-10-01",
+   "year": 2009,
+   "genres": [
+    "Puzzle"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Tetris",
+   "platforms": [
+    "PlayStation Portable"
+   ],
+   "summary": "Tetris is now available for the first time on the PSP! See why hundreds of millions of players worldwide have made Tetris one of the most popular games ever! It features the famous Marathon Mode along with 12 new mini-versions based on the Tetris gameplay you know & love. Offering 15 levels of difficulty, it records your 'best times' and ‘best scores’ for each variation. Use the Replay Viewer to look up cool moves in the in-game glossary and check out sweet replays of some of the best Tetris players in the world. TETRIS has changed with the times, but after 25 years some things remain the same... it’s captivating, fun, and addictive! Let the Tetris revolution begin!",
+   "cover": "co69ff",
+   "rating": null,
+   "ttb": null,
+   "pinned": false
+  },
+  "60": {
+   "id": 6503,
+   "name": "Mario Pinball Land",
+   "url": "https://www.igdb.com/games/mario-pinball-land",
+   "released": "2004-08-26",
+   "year": 2004,
+   "genres": [
+    "Sport",
+    "Pinball",
+    "Adventure",
+    "Arcade"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Super Mario",
+   "platforms": [
+    "Wii U",
+    "Game Boy Advance"
+   ],
+   "summary": "Jumping has always helped Mario perform heroic feats, but in Mario Pinball Land, the plumber must learn how to roll to rescue the princess. When Bowser kidnaps Peach and escapes to another dimension, a scientist transforms Mario into a ball to chase after the fiend. Now you must use your flippers to shoot a much rounder Mario into doors that lead to new areas. In his new form, Mario is also useful for knocking down enemies, picking up special bonuses, and finding power-ups.",
+   "cover": "co1wsi",
+   "rating": 53,
+   "ttb": null,
+   "pinned": false
+  },
+  "62": {
+   "id": 1026,
+   "name": "The Legend of Zelda: A Link to the Past",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-a-link-to-the-past",
+   "released": "1991-11-21",
+   "year": 1991,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Satellaview",
+    "Super Nintendo Entertainment System",
+    "Wii",
+    "Wii U",
+    "New Nintendo 3DS",
+    "Super Famicom"
+   ],
+   "summary": "Venture back to Hyrule and an age of magic and heroes. The predecessors of Link and Zelda face monsters on the march when a menacing magician takes over the kingdom. Only you can prevent his evil plot from shattering the land of Hyrule.\n\nIn your quest, you'll venture into twisting mazes, dungeons, palaces and shadowy forests. Test your mettle with mighty swords and magical weapons. Or heft a boulder and hurl it at your enemies. If the going gets tough, dive into a river - you can swim to escape! Learn powerful spells, locate magical artifacts and solve the mysteries of the evil magician and the hidden realm of Hyrule.",
+   "cover": "co3vzn",
+   "rating": 96,
+   "ttb": {
+    "hastily": null,
+    "normally": 16,
+    "completely": 8.5
+   },
+   "pinned": false
+  },
+  "63": {
+   "id": 18169,
+   "name": "Paper Mario: Color Splash",
+   "url": "https://www.igdb.com/games/paper-mario-color-splash",
+   "released": "2016-10-06",
+   "year": 2016,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Paper Mario",
+   "platforms": [
+    "Wii U"
+   ],
+   "summary": "A mystery is afoot on Prism Island - and only Paper Mario can solve it by restoring the island's vanishing colors with his new Paint Hammer and the powerful Battle Cards up his sleeve. These fresh layers of strategy, along with the hilarious action adventure gameplay the series is known for, make this one of the most colorful Paper Mario action-adventure games ever.",
+   "cover": "coba8x",
+   "rating": 70,
+   "ttb": {
+    "hastily": null,
+    "normally": 39,
+    "completely": 49
+   },
+   "pinned": false
+  },
+  "64": {
+   "id": 37140,
+   "name": "Metroid: Samus Returns",
+   "url": "https://www.igdb.com/games/metroid-samus-returns",
+   "released": "2017-09-15",
+   "year": 2017,
+   "genres": [
+    "Platform",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction"
+   ],
+   "series": "Metroid",
+   "platforms": [
+    "Nintendo 3DS"
+   ],
+   "summary": "Metroid: Samus Returns is a remake of Metroid 2: Return of Samus.\nIt uses a 3D graphic style with a side view camera that zooms in and changes for cutscenes. It also has new mechanics, items, and abilities.\n\n\"Brave the hostile terrain of an alien planet teeming with vicious life forms as legendary bounty hunter Samus Aran. Her mission? Terminate the Metroid menace in this masterful reimagining of her 1991 Game Boy adventure. Samus Aran’s arsenal has been enhanced with new moves and abilities that are sure to help her face the deadly surprises that await. This intense, side-scrolling action platformer is a great entry point into the Metroid franchise and perfect for returning fans as well, and it’s available only on the Nintendo 3DS family of systems.\"",
+   "cover": "co3j82",
+   "rating": 85,
+   "ttb": {
+    "hastily": 11,
+    "normally": 12.3,
+    "completely": 14.5
+   },
+   "pinned": false
+  },
+  "65": {
+   "id": 36792,
+   "name": "Pokémon Ultra Sun",
+   "url": "https://www.igdb.com/games/pokemon-ultra-sun",
+   "released": "2017-11-17",
+   "year": 2017,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Fantasy",
+    "Kids"
+   ],
+   "series": "Pokémon",
+   "platforms": [
+    "Nintendo 3DS"
+   ],
+   "summary": "\"Take on the role of a Pokémon Trainer and uncover new tales, and unravel the mystery behind the two forms reminiscent of the Legendary Pokémon. With new story additions and features this earns Pokémon Ultra Sun and Pokémon Ultra Moon the name \"Ultra!\" Another adventure is about to begin!\n\nNew Pokémon forms have been discovered in the Alola region in Pokémon Ultra Sun and Pokémon Ultra Moon! These forms are reminiscent of the Legendary Pokémon Solgaleo, Lunala, and Necrozma, first revealed in Pokémon Sun and Pokémon Moon. Head out on an epic journey as you solve the mystery behind these fascinating Pokémon! In this expanded adventure, get ready to explore more of the Alola region, catch more amazing Pokémon, and battle more formidable foes in Pokémon Ultra Sun and Pokémon Ultra Moon!\"",
+   "cover": "co1zjs",
+   "rating": 79,
+   "ttb": {
+    "hastily": null,
+    "normally": 34,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "70": {
+   "id": 4696,
+   "name": "Twisted Metal 2",
+   "url": "https://www.igdb.com/games/twisted-metal-2",
+   "released": "1996-10-31",
+   "year": 1996,
+   "genres": [
+    "Fighting",
+    "Shooter",
+    "Racing"
+   ],
+   "themes": [
+    "Action",
+    "Horror",
+    "Thriller",
+    "Survival",
+    "Comedy"
+   ],
+   "series": "Twisted Metal",
+   "platforms": [
+    "PlayStation 3",
+    "PC (Microsoft Windows)",
+    "PlayStation",
+    "PlayStation Portable"
+   ],
+   "summary": "Twisted Metal 2 is a vehicular combat game released in 1996 for the PlayStation and PC. Players choose from a roster of armed vehicles to battle in destructive arenas across global locations. Each character has a unique backstory and special weapon. The gameplay emphasizes fast-paced action and environmental hazards. It is the second installment in the Twisted Metal series and is built on the formula of its predecessor with expanded content, such as vehicle-common advanced moves. These moves allow players to press button combinations in order to perform special rechargeable maneuvers such as cloak, shield, and a napalm blast.",
+   "cover": "co9412",
+   "rating": 74,
+   "ttb": {
+    "hastily": 3,
+    "normally": 8,
+    "completely": 15
+   },
+   "pinned": false
+  },
+  "71": {
+   "id": 1128,
+   "name": "Castlevania: Symphony of the Night",
+   "url": "https://www.igdb.com/games/castlevania-symphony-of-the-night",
+   "released": "1997-03-20",
+   "year": 1997,
+   "genres": [
+    "Platform",
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Horror",
+    "Open world"
+   ],
+   "series": "Castlevania",
+   "platforms": [
+    "PlayStation 3",
+    "Sega Saturn",
+    "PlayStation",
+    "PlayStation Portable",
+    "Xbox 360"
+   ],
+   "summary": "Having been awoken from his eternal slumber by the reappearance of Castlevania, Alucard must once again face the evil minions of darkness. Use your vampiric powers, along with weapons, potions, and other magical relics to change the tide of battle.\n\nA mixture of platform and role-playing action with many hidden areas and secrets. Can you discover them all?",
+   "cover": "co53m8",
+   "rating": 92,
+   "ttb": {
+    "hastily": 9.5,
+    "normally": 11.8,
+    "completely": 19.6
+   },
+   "pinned": false
+  },
+  "72": {
+   "id": 1134,
+   "name": "Castlevania: Aria of Sorrow",
+   "url": "https://www.igdb.com/games/castlevania-aria-of-sorrow",
+   "released": "2003-05-06",
+   "year": 2003,
+   "genres": [
+    "Platform",
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Horror"
+   ],
+   "series": "Castlevania",
+   "platforms": [
+    "Wii U",
+    "Game Boy Advance"
+   ],
+   "summary": "The year is 2035 and Soma Cruz is about to witness the first solar eclipse of the 21st century when he suddenly blacks out -- only to awaken inside a mysterious castle. As Soma, you must navigate the castle's labyrinths while confronting perilous monsters at every turn. But beware, you must escape before the evil consumes you!",
+   "cover": "cob947",
+   "rating": 87,
+   "ttb": {
+    "hastily": 5,
+    "normally": 7.9,
+    "completely": 20
+   },
+   "pinned": false
+  },
+  "73": {
+   "id": 9543,
+   "name": "Nine Hours, Nine Persons, Nine Doors",
+   "url": "https://www.igdb.com/games/nine-hours-nine-persons-nine-doors",
+   "released": "2009-12-10",
+   "year": 2009,
+   "genres": [
+    "Point-and-click",
+    "Puzzle",
+    "Adventure",
+    "Visual Novel"
+   ],
+   "themes": [
+    "Horror",
+    "Thriller",
+    "Survival",
+    "Mystery"
+   ],
+   "series": "Zero Escape",
+   "platforms": [
+    "Nintendo DS"
+   ],
+   "summary": "The game is a murder mystery visual novel with a heavy story focus that requires multiple playthroughs to figure out and involves puzzle rooms used to progress through the story with dialogue choices to be made inbetween them.",
+   "cover": "co4hsz",
+   "rating": 86,
+   "ttb": null,
+   "pinned": true
+  },
+  "74": {
+   "id": 1691,
+   "name": "Advance Wars",
+   "url": "https://www.igdb.com/games/advance-wars",
+   "released": "2001-09-10",
+   "year": 2001,
+   "genres": [
+    "Simulator",
+    "Strategy",
+    "Turn-based strategy (TBS)",
+    "Tactical"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction",
+    "Warfare"
+   ],
+   "series": "Advance Wars",
+   "platforms": [
+    "Wii U",
+    "Game Boy Advance"
+   ],
+   "summary": "Just because this battle fits in the palm of your hand doesn't mean the stakes are small. On the contrary, this all-or-nothing fight will have you accessing guns, grenades, launchers, and weaponry of all sorts. Players assume command of an army that's out to reclaim a world that's been broken up by warring factions. The battle map is essentially a grid, and moving units is like moving chess pieces on a board -- each of the units can move a specific amount of spaces within this grid, and can only attack at a certain distance from specific enemies. Advance Wars features more than 115 maps, a map editor, head-to-head play via link cable, and an easy-to-understand tutorial mode for beginners.",
+   "cover": "cob9nu",
+   "rating": 92,
+   "ttb": null,
+   "pinned": false
+  },
+  "75": {
+   "id": 1699,
+   "name": "Wario Land 4",
+   "url": "https://www.igdb.com/games/wario-land-4",
+   "released": "2001-08-21",
+   "year": 2001,
+   "genres": [
+    "Platform",
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Wario Land",
+   "platforms": [
+    "Nintendo 3DS",
+    "Wii U",
+    "Game Boy Advance"
+   ],
+   "summary": "Wario's back for more...and more...and MORE!\n\nHey! You! Yeah, you! Listen up when Wario's talking to you! I just read about this legendary Pyramid of Gold, and you're gonna help me go explore it. There's lots of treasure in there for the taking, and I want it all. I'm sure there are gonna be all kinds of weird enemies and big, bad bosses in there, so if you don't think you can hack it, put the game down now. I don't want any losers making me jump into bottomless pits, you hear me?\n\n-Wario invades the Game Boy Advance! See Wario in all his greedy glory as he explores vivid worlds made possible by the power of the GBA!\n-Flex your muscles! Wario is no longer immortal, so you'll have your work cut out as you roll, punch and jump your way to tougher and tougher challenges. Wario will get stung by bees, zombified, bitten by bats, set on fire, and much more - what a way to make a living!\n-Over twenty enormous stages await! Hunt down CDs for your listening pleasure, or collect treasure to spend on all-new items that you can use against the most bizarre bosses ever!",
+   "cover": "co1wpx",
+   "rating": 77,
+   "ttb": {
+    "hastily": 6,
+    "normally": 7,
+    "completely": 9
+   },
+   "pinned": false
+  },
+  "80": {
+   "id": 1802,
+   "name": "Chrono Trigger",
+   "url": "https://www.igdb.com/games/chrono-trigger",
+   "released": "1995-03-11",
+   "year": 1995,
+   "genres": [
+    "Role-playing (RPG)"
+   ],
+   "themes": [
+    "Fantasy",
+    "Science fiction",
+    "Open world"
+   ],
+   "series": "Chrono",
+   "platforms": [
+    "Satellaview",
+    "Super Nintendo Entertainment System",
+    "Wii",
+    "Super Famicom"
+   ],
+   "summary": "In this turn-based Japanese RPG, young Crono must travel through time through a misfunctioning teleporter to rescue his misfortunate companion and take part in an intricate web of past and present perils. The adventure that ensues soon unveils an evil force set to destroy the world, triggering Crono's race against time to change the course of history and bring about a brighter future.",
+   "cover": "co3plw",
+   "rating": 92,
+   "ttb": {
+    "hastily": 17.5,
+    "normally": 29.2,
+    "completely": 45
+   },
+   "pinned": false
+  },
+  "81": {
+   "id": 3718,
+   "name": "Kirby's Dream Land 2",
+   "url": "https://www.igdb.com/games/kirby-s-dream-land-2",
+   "released": "1995-03-21",
+   "year": 1995,
+   "genres": [
+    "Platform",
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Kirby's Dream Land",
+   "platforms": [
+    "Nintendo 3DS",
+    "Game Boy"
+   ],
+   "summary": "Kirby returns and has joined forces with new friends in this thrilling sequel!\n\nThe Rainbow Bridges that connect the seven Rainbow Islands have disappeared! Help Kirby solve the mystery! Search through the different islands while battling King DeDeDe and his horde of evil minions.\n\nAlong the way, meet Rick the Hamster, Kine the Fish, and Coo the Owl. Each possesses important abilities that can multiply the magnitude of Kirby's powers! Earn the mysterious Rainbow Sword, and prepare to face Kirby's most menacing rival ever--the evil Dark Matter!",
+   "cover": "co7crs",
+   "rating": 79,
+   "ttb": {
+    "hastily": null,
+    "normally": 3,
+    "completely": 5
+   },
+   "pinned": false
+  },
+  "82": {
+   "id": 6827,
+   "name": "Devil's Crush",
+   "url": "https://www.igdb.com/games/devil-s-crush",
+   "released": "1990-07-20",
+   "year": 1990,
+   "genres": [
+    "Pinball",
+    "Arcade"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Horror"
+   ],
+   "series": "Crush Pinball",
+   "platforms": [
+    "PlayStation 3",
+    "Wii",
+    "TurboGrafx-16/PC Engine",
+    "Wii U",
+    "PlayStation Portable"
+   ],
+   "summary": "Devil's Crush (known as Devil Crash in Japan) is a pinball video game developed by NAXAT Soft for the TurboGrafx-16 and released in 1990. The second installment in the Crush Pinball series after Alien Crush, the game has an eerie occult theme with skulls, skeletons, and demons. It was later followed by Jaki Crush and Alien Crush Returns.\n\nThe game was ported to the Sega Mega Drive, retitled Dragon's Fury (Devil Crash MD in Japan) which was developed by Technosoft. Devil's Crush was later released on the Wii's Virtual Console, with the European release reverting to its original title; however, the pentagram symbols were removed and replaced with 8-sided star.",
+   "cover": "co6rtt",
+   "rating": 68,
+   "ttb": null,
+   "pinned": false
+  },
+  "90": {
+   "id": 261688,
+   "name": "Summerhouse",
+   "url": "https://www.igdb.com/games/summerhouse",
+   "released": "2024-03-08",
+   "year": 2024,
+   "genres": [
+    "Simulator",
+    "Indie"
+   ],
+   "themes": [
+    "Sandbox"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Mac",
+    "Nintendo Switch"
+   ],
+   "summary": "A tiny building game about beautiful lived-in houses. No rules or restrictions, just pure creativity.",
+   "cover": "co7ws1",
+   "rating": 46,
+   "ttb": {
+    "hastily": 1,
+    "normally": 1,
+    "completely": 1
+   },
+   "pinned": false
+  },
+  "91": {
+   "id": 86148,
+   "name": "Celeste Classic",
+   "url": "https://www.igdb.com/games/celeste-classic",
+   "released": "2015-08-10",
+   "year": 2015,
+   "genres": [
+    "Platform",
+    "Indie"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Celeste Classic",
+   "platforms": [
+    "Web browser",
+    "Linux",
+    "PC (Microsoft Windows)",
+    "Mac"
+   ],
+   "summary": "A hardcore platform game for the PICO-8 fantasy console.",
+   "cover": "co7szb",
+   "rating": 76,
+   "ttb": {
+    "hastily": 0.5,
+    "normally": null,
+    "completely": null
+   },
+   "pinned": true
+  },
+  "92": {
+   "id": 2923,
+   "name": "Donkey Kong Country: Tropical Freeze",
+   "url": "https://www.igdb.com/games/donkey-kong-country-tropical-freeze",
+   "released": "2014-02-13",
+   "year": 2014,
+   "genres": [
+    "Platform"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Donkey Kong Country",
+   "platforms": [
+    "Wii U"
+   ],
+   "summary": "All the challenging ground-pounding, barrel-blasting, side-scrolling mine cart action from the Donkey Kong Country series is back along with a bushel of new game-play elements and features. And now, there are four playable characters! Dixie Kong is back to join the adventure as a playable character alongside Diddy Kong, and for the first time in Donkey Kong Country, bearded old hero Cranky Kong joins the adventure with his bouncy cane. Any of the three can buddy up with Donkey Kong, and each character offers a different gameplay experience. On their journey to reclaim Donkey Kong Island, Donkey Kong and his friends travel across five islands with a variety of stages that include underwater areas and frozen environments.",
+   "cover": "co1wf2",
+   "rating": 85,
+   "ttb": null,
+   "pinned": true
+  },
+  "93": {
+   "id": 133446,
+   "name": "Bzzzt",
+   "url": "https://www.igdb.com/games/bzzzt",
+   "released": "2023-11-13",
+   "year": 2023,
+   "genres": [
+    "Platform",
+    "Adventure",
+    "Indie",
+    "Arcade"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": null,
+   "platforms": [
+    "Linux",
+    "PC (Microsoft Windows)",
+    "Mac",
+    "Nintendo Switch"
+   ],
+   "summary": "Bzzzt is a fast-paced 2D platformer highly inspired by games from 80's. You become an artificial intelligence ZX8000 and in your newly obtained robotic body, you must prove your abilities in a series of testing chambers filled with deadly traps.",
+   "cover": "co70nh",
+   "rating": 80,
+   "ttb": {
+    "hastily": null,
+    "normally": 7,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "200": {
+   "id": 7344,
+   "name": "Ori and the Blind Forest",
+   "url": "https://www.igdb.com/games/ori-and-the-blind-forest",
+   "released": "2015-03-11",
+   "year": 2015,
+   "genres": [
+    "Platform",
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Thriller"
+   ],
+   "series": "Ori",
+   "platforms": [
+    "PC (Microsoft Windows)",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "The forest of Nibel is dying. After a powerful storm sets a series of devastating events in motion, an unlikely hero must journey to find his courage and confront a dark nemesis to save his home. Ori and the Blind Forest tells the tale of a young orphan destined for heroics, through a visually stunning action-platformer crafted by Moon Studios for Xbox One and PC. Featuring hand-painted artwork, meticulously animated character performance, and a fully orchestrated score, Ori and the Blind Forest explores a deeply emotional story about love and sacrifice, and the hope that exists in us all.",
+   "cover": "co1y41",
+   "rating": 87,
+   "ttb": {
+    "hastily": 7,
+    "normally": 8.8,
+    "completely": 12.3
+   },
+   "pinned": false
+  },
+  "201": {
+   "id": 37001,
+   "name": "Ori and the Will of the Wisps",
+   "url": "https://www.igdb.com/games/ori-and-the-will-of-the-wisps",
+   "released": "2020-03-10",
+   "year": 2020,
+   "genres": [
+    "Platform",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "Ori",
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Ori and the Will of the Wisps is a platform-adventure game that combines exploration, traversal, and combat within an interconnected world. Designed in a Metroidvania style, it focuses on navigating varied environments, uncovering hidden areas, and acquiring abilities that expand movement and progression options.\nThe game features a system of upgrades and spirit-based skills that support different playstyles, along with environmental challenges and encounters that require timing and precision. Its presentation emphasizes detailed animation and a cohesive audiovisual design that supports both exploration and gameplay.",
+   "cover": "cocjl7",
+   "rating": 89,
+   "ttb": {
+    "hastily": 15,
+    "normally": 17.2,
+    "completely": 19.9
+   },
+   "pinned": false
+  },
+  "202": {
+   "id": 5025,
+   "name": "To the Moon",
+   "url": "https://www.igdb.com/games/to-the-moon",
+   "released": "2011-11-01",
+   "year": 2011,
+   "genres": [
+    "Point-and-click",
+    "Puzzle",
+    "Role-playing (RPG)",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Science fiction",
+    "Drama",
+    "Romance"
+   ],
+   "series": "To the Moon",
+   "platforms": [
+    "Xbox Series X|S",
+    "Linux",
+    "Android",
+    "PC (Microsoft Windows)",
+    "iOS",
+    "PlayStation 5",
+    "Mac",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Join Dr. Rosalene and Dr. Watts as they enter a patient named Johnny's mind on his death bed to grant his final request. Watch, interact, and change the past as Johnny's life unfolds before you and takes you on a magical journey inside one's head that asks the greatest question of all: \"What if...?\"\nIf you had the chance to relive your life, would you change things? Would you try to achieve some grand goal? Could you find love? Fame? Fortune? Or would you realize that sometimes the past is meant to stay the same. Join Dr. Rosalene and Watts on their journey and travel To The Moon.",
+   "cover": "co25yv",
+   "rating": 82,
+   "ttb": {
+    "hastily": null,
+    "normally": 3.8,
+    "completely": 5.2
+   },
+   "pinned": false
+  },
+  "203": {
+   "id": 204623,
+   "name": "Pentiment",
+   "url": "https://www.igdb.com/games/pentiment",
+   "released": "2022-11-15",
+   "year": 2022,
+   "genres": [
+    "Puzzle",
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Historical",
+    "Mystery"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "A 16th-century narrative adventure set in Upper Bavaria, following Andreas Maler, a journeyman artist working in the bygone scriptorium of Kiersau Abbey during a time of great social unrest. While finishing his masterpiece, Andreas inadvertently becomes entangled in a series of murders that take place over 25 years. Peasants, thieves, craftsmen, monks, nuns, nobles, and even saints must be investigated and interrogated to expose the truth.",
+   "cover": "co4v1e",
+   "rating": 86,
+   "ttb": {
+    "hastily": 15,
+    "normally": 16.5,
+    "completely": 30
+   },
+   "pinned": false
+  },
+  "204": {
+   "id": 71628,
+   "name": "The Messenger",
+   "url": "https://www.igdb.com/games/the-messenger",
+   "released": "2018-08-30",
+   "year": 2018,
+   "genres": [
+    "Platform",
+    "Adventure",
+    "Indie",
+    "Arcade"
+   ],
+   "themes": [
+    "Action",
+    "Comedy"
+   ],
+   "series": null,
+   "platforms": [
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "As a demon army besieges his village, a young ninja ventures through a cursed world, to deliver a scroll paramount to his clan's survival.\nLeveraging players expectations as a core game design ingredient, The Messenger is first presented as an 8-bit action platformer with a simple story, that unravels into an epic time traveling tale, eventually revealing itself as a 16-bit Metroidvania game packed with replay value and deadpan humor.",
+   "cover": "cob1th",
+   "rating": 83,
+   "ttb": {
+    "hastily": 14.5,
+    "normally": 15.5,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "205": {
+   "id": 152242,
+   "name": "A Plague Tale: Requiem",
+   "url": "https://www.igdb.com/games/a-plague-tale-requiem",
+   "released": "2022-10-18",
+   "year": 2022,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Historical",
+    "Stealth",
+    "Drama",
+    "Mystery"
+   ],
+   "series": "A Plague Tale",
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Nintendo Switch"
+   ],
+   "summary": "A Plague Tale: Requiem is an action-adventure game similar to its predecessor. The player assumes control of Amicia and must face against both soldiers from the French Inquisition and hordes of rats that are spreading the black plague. The gameplay is largely similar to the first game, though the combat system is significantly expanded. The game features a progression system in which the player will be awarded additional skills and abilities. Stealth players will unlock skills that allow them to sneak around more efficiently, while those who prefer a more lethal approach will unlock additional combat skills. Locations are also larger, giving players additional options to progress.",
+   "cover": "co5pwb",
+   "rating": 85,
+   "ttb": {
+    "hastily": 13,
+    "normally": 18.2,
+    "completely": 26.7
+   },
+   "pinned": false
+  },
+  "206": {
+   "id": 26820,
+   "name": "Blasphemous",
+   "url": "https://www.igdb.com/games/blasphemous",
+   "released": "2019-09-10",
+   "year": 2019,
+   "genres": [
+    "Platform",
+    "Role-playing (RPG)",
+    "Hack and slash/Beat 'em up",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Horror"
+   ],
+   "series": "Blasphemous",
+   "platforms": [
+    "PlayStation 4",
+    "Linux",
+    "Android",
+    "PC (Microsoft Windows)",
+    "iOS",
+    "Mac",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Blasphemous is a punishing action-platformer that combines the fast-paced, skilled combat of a hack-n-slash game with a deep and evocative narrative core. Explore this nightmarish world of twisted religion and discover its many secrets hidden deep inside. Use devastating combos and brutal executions to smite the hordes of grotesque monsters and titanic bosses, who are all ready to rip your limbs off. Locate and equip relics, rosary beads and prayers that call on the powers of the heavens to aid you in your quest to break your eternal damnation.",
+   "cover": "codc10",
+   "rating": 79,
+   "ttb": {
+    "hastily": 13,
+    "normally": 23.9,
+    "completely": 41
+   },
+   "pinned": false
+  },
+  "207": {
+   "id": 138906,
+   "name": "The Invincible",
+   "url": "https://www.igdb.com/games/the-invincible",
+   "released": "2023-11-06",
+   "year": 2023,
+   "genres": [
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction",
+    "Thriller",
+    "Survival",
+    "Mystery"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "Rethink human’s dominion in The Invincible: a story-driven adventure set in a hard sci-fi world by Stanisław Lem. Discover planet Regis III as scientist Yasna, use atompunk tools looking for a missing crew and face unforeseen threats. Make choices in a philosophical story that’s driven by science.",
+   "cover": "co61ol",
+   "rating": 75,
+   "ttb": {
+    "hastily": null,
+    "normally": 7.2,
+    "completely": 10
+   },
+   "pinned": false
+  },
+  "208": {
+   "id": 148228,
+   "name": "V Rising",
+   "url": "https://www.igdb.com/games/v-rising",
+   "released": "2024-05-08",
+   "year": 2024,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Survival",
+    "Sandbox",
+    "Open world"
+   ],
+   "series": null,
+   "platforms": [
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "Awaken as a vampire. Hunt for blood in nearby settlements to regain your strength and evade the scorching sun to survive. Raise your castle and thrive in an ever-changing open world full of mystery. Gain allies online and conquer the land of the living.",
+   "cover": "coby9v",
+   "rating": 80,
+   "ttb": null,
+   "pinned": false
+  },
+  "209": {
+   "id": 165385,
+   "name": "Mail Time",
+   "url": "https://www.igdb.com/games/mail-time",
+   "released": "2023-04-27",
+   "year": 2023,
+   "genres": [
+    "Platform",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Open world"
+   ],
+   "series": null,
+   "platforms": [
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Mac",
+    "Nintendo Switch"
+   ],
+   "summary": "Cottagecore cozy adventure game about delivering mail to forest animals! take on the role of a fresh-on-the-job Mail Scout given her very first letter to deliver. All you have to do is find out exactly where the recipient Greg lives and deliver the letter, no biggie!",
+   "cover": "co790l",
+   "rating": 62,
+   "ttb": {
+    "hastily": null,
+    "normally": 2,
+    "completely": 2
+   },
+   "pinned": false
+  },
+  "210": {
+   "id": 145028,
+   "name": "Thymesia",
+   "url": "https://www.igdb.com/games/thymesia",
+   "released": "2022-08-18",
+   "year": 2022,
+   "genres": [
+    "Role-playing (RPG)",
+    "Hack and slash/Beat 'em up",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "Thymesia is a grueling action-RPG with fast-paced combat and an intricate plague weapon system. In a kingdom where death spreads, play as a mysterious character known by the code name \"Corvus\". Prey upon your enemies, wield the power of disease and find the truth in your own memories.",
+   "cover": "co2w5c",
+   "rating": 72,
+   "ttb": {
+    "hastily": 10,
+    "normally": 20,
+    "completely": 35
+   },
+   "pinned": false
+  },
+  "211": {
+   "id": 146525,
+   "name": "Born of Bread",
+   "url": "https://www.igdb.com/games/born-of-bread",
+   "released": "2023-12-05",
+   "year": 2023,
+   "genres": [
+    "Platform",
+    "Role-playing (RPG)",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Fantasy",
+    "Comedy"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Nintendo Switch"
+   ],
+   "summary": "Play as a flour golem who possesses a never-ending childlike wonder and a set of odd abilities. Team-up with a colorful cast of characters, explore the different regions of a wonderful world ripe with mysteries and engage in a fun and quirky turn-based combat system.",
+   "cover": "co7ahs",
+   "rating": 65,
+   "ttb": null,
+   "pinned": false
+  },
+  "212": {
+   "id": 378229,
+   "name": "Vampire Crawlers: The Turbo Wildcard from Vampire Survivors",
+   "url": "https://www.igdb.com/games/vampire-crawlers-the-turbo-wildcard-from-vampire-survivors",
+   "released": "2026-04-21",
+   "year": 2026,
+   "genres": [
+    "Strategy",
+    "Turn-based strategy (TBS)",
+    "Adventure",
+    "Indie",
+    "Card & Board Game"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "Vampire Survivors",
+   "platforms": [
+    "Xbox Series X|S",
+    "Nintendo Switch 2",
+    "Android",
+    "PC (Microsoft Windows)",
+    "iOS",
+    "PlayStation 5",
+    "Mac",
+    "Nintendo Switch"
+   ],
+   "summary": "Deal world-ending combos and blitz through infested dungeons! Vampire Crawlers: The Turbo Wildcard from Vampire Survivors is a casual, turnbased deckbuilder with roguelite elements. Master the Turboturn with your own hand of cards!",
+   "cover": "cobyj9",
+   "rating": 63,
+   "ttb": {
+    "hastily": null,
+    "normally": 20,
+    "completely": 24
+   },
+   "pinned": true
+  },
+  "213": {
+   "id": 199116,
+   "name": "Brotato",
+   "url": "https://www.igdb.com/games/brotato",
+   "released": "2023-03-28",
+   "year": 2023,
+   "genres": [
+    "Shooter",
+    "Role-playing (RPG)",
+    "Indie",
+    "Arcade"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction",
+    "Survival"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "Nintendo Switch 2",
+    "Android",
+    "PC (Microsoft Windows)",
+    "iOS",
+    "PlayStation 5",
+    "Mac",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Brotato is a top-down arena shooter roguelite where you play a potato wielding up to 6 weapons at a time to fight off hordes of aliens.",
+   "cover": "coaauv",
+   "rating": 74,
+   "ttb": {
+    "hastily": null,
+    "normally": null,
+    "completely": 58.6
+   },
+   "pinned": false
+  },
+  "214": {
+   "id": 320140,
+   "name": "Subnautica 2",
+   "url": "https://www.igdb.com/games/subnautica-2",
+   "released": "2026-05-14",
+   "year": 2026,
+   "genres": [
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction",
+    "Survival"
+   ],
+   "series": "Subnautica",
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)"
+   ],
+   "summary": "Subnautica 2 is an underwater survival adventure set on an all-new alien world, developed by Unknown Worlds. Play alone or with friends in 4-player co-op. Adapt to survive by building custom bases and crafting tools. Explore the unknown to uncover the mysteries hidden within the depths.",
+   "cover": "co8yd0",
+   "rating": 90,
+   "ttb": {
+    "hastily": 11,
+    "normally": 21,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "215": {
+   "id": 348263,
+   "name": "Far Far West",
+   "url": "https://www.igdb.com/games/far-far-west",
+   "released": "2026-04-28",
+   "year": 2026,
+   "genres": [
+    "Shooter",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": null,
+   "platforms": [
+    "PC (Microsoft Windows)"
+   ],
+   "summary": "Yee-haw, Cowboys! Team up in this chaotic 4-player co-op shooter. Journey to the Far Far West to blast monsters, sling spells, complete missions, and collect bounties. Work as a team to get in, get paid and get out (mostly) alive.",
+   "cover": "coaqrh",
+   "rating": 93,
+   "ttb": null,
+   "pinned": false
+  },
+  "216": {
+   "id": 133236,
+   "name": "Final Fantasy VII Rebirth",
+   "url": "https://www.igdb.com/games/final-fantasy-vii-rebirth",
+   "released": "2024-02-29",
+   "year": 2024,
+   "genres": [
+    "Role-playing (RPG)",
+    "Strategy",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Open world"
+   ],
+   "series": "Final Fantasy",
+   "platforms": [
+    "Xbox Series X|S",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "Final Fantasy VII Rebirth is the second entry in the Final Fantasy VII remake project, which retells the story of the genre-redefining RPG across three distinct games. Iconic heroes Cloud, Barret, Tifa, Aerith and Red XIII have escaped from the dystopian city Midgar and are now in pursuit of Sephiroth, the vengeful swordsman from Cloud’s past who was thought to be dead.",
+   "cover": "cob9k6",
+   "rating": 89,
+   "ttb": {
+    "hastily": 53.7,
+    "normally": 97.3,
+    "completely": 101
+   },
+   "pinned": false
+  },
+  "217": {
+   "id": 151665,
+   "name": "Palworld",
+   "url": "https://www.igdb.com/games/palworld",
+   "released": "2026-07-10",
+   "year": 2026,
+   "genres": [
+    "Shooter",
+    "Role-playing (RPG)",
+    "Hack and slash/Beat 'em up",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Action",
+    "Survival",
+    "Sandbox",
+    "Open world"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Mac",
+    "Xbox One"
+   ],
+   "summary": "Palworld is a multiplayer open-world survival game that combines creature-collecting with crafting, base-building, and combat. Set on the Palpagos Islands, players capture and tame animal-like creatures called Pals, which can be used as mounts, combat partners, or workers at player-built bases. The game incorporates firearms and darker satirical elements into the monster-taming formula.",
+   "cover": "co7n02",
+   "rating": 72,
+   "ttb": {
+    "hastily": 82.5,
+    "normally": 80,
+    "completely": 138.7
+   },
+   "pinned": false
+  },
+  "218": {
+   "id": 270354,
+   "name": "Deep Rock Galactic: Rogue Core",
+   "url": "https://www.igdb.com/games/deep-rock-galactic-rogue-core",
+   "released": "2026-05-20",
+   "year": 2026,
+   "genres": [
+    "Shooter"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Deep Rock Galactic",
+   "platforms": [
+    "PC (Microsoft Windows)"
+   ],
+   "summary": "DEEP ROCK GALACTIC: ROGUE CORE is a 1-4 player co-op FPS roguelite featuring 100% destructible environments and procedurally-generated caves. Join a team of dwarven Reclaimers tasked with reestablishing control over lost deep mining operations on Hoxxes IV.",
+   "cover": "coay8u",
+   "rating": 65,
+   "ttb": null,
+   "pinned": false
+  },
+  "219": {
+   "id": 20280,
+   "name": "The Legendary Starfy",
+   "url": "https://www.igdb.com/games/the-legendary-starfy",
+   "released": "2008-07-10",
+   "year": 2008,
+   "genres": [
+    "Platform",
+    "Adventure"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "The Legendary Starfy",
+   "platforms": [
+    "Nintendo DS"
+   ],
+   "summary": "He may be the prince of a kingdom in the clouds, but Starfy's not afraid to get his pointy hands dirty pummeling bad guys. Watch out, villains - Starfy and his gruff-talking sidekick clam, Moe, are setting out on another astonishing adventure: to help a mysterious, bunny-eared visitor find his lost memory. There's nothing he can't handle! Jetting through powerful ocean currents, gliding over bottomless pits, swimming straight up glittering rainbows, plowing into packs of shadowy evildoers, it's all in a day's work for the legendary Starfy. And when danger strikes, Starfy can team up with his friend to shape shift into four unstoppable forms. Is a tangle of overgrown bushes blocking the way? Starfy can transform into Monster and torch it with his scorching Fire Belly ability! Is a small army of baddies guarding a treasure? He can shape shift into Rooster and let out a Super Gawk! Mix it up with some mini-games! Hook up with your friends over local wireless (existing connection is required) and face off in fabulous mini-games, Race to the ocean floor in Depth Chargers, hook the big one in Fishing Derby, rush to trace shapes in Sand Tracer, and shoot some change in Coin Slinger, or challenge yourself to see how many tasty octopus snacks you can cook up in Dumpling Master! You can also team up with a friend over Local Wireless and play levels from the main adventure together as Starfy and his sister, Starly.",
+   "cover": "co92i7",
+   "rating": 73,
+   "ttb": null,
+   "pinned": false
+  },
+  "220": {
+   "id": 228542,
+   "name": "Armored Core VI: Fires of Rubicon",
+   "url": "https://www.igdb.com/games/armored-core-vi-fires-of-rubicon",
+   "released": "2023-08-24",
+   "year": 2023,
+   "genres": [
+    "Shooter"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction"
+   ],
+   "series": "Armored Core",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One"
+   ],
+   "summary": "By combining FromSoftware’s longstanding expertise in mech games and their signature robust gameplay, Armored Core VI: Fires of Rubicon will be a new action experience.",
+   "cover": "coc408",
+   "rating": 83,
+   "ttb": {
+    "hastily": 28.6,
+    "normally": 62.4,
+    "completely": 117.3
+   },
+   "pinned": false
+  },
+  "221": {
+   "id": 11208,
+   "name": "NieR:Automata",
+   "url": "https://www.igdb.com/games/nier-automata",
+   "released": "2017-02-23",
+   "year": 2017,
+   "genres": [
+    "Role-playing (RPG)",
+    "Hack and slash/Beat 'em up"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Science fiction",
+    "Drama",
+    "Open world"
+   ],
+   "series": "NieR",
+   "platforms": [
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "Xbox One"
+   ],
+   "summary": "NieR: Automata tells the story of androids 2B, 9S and A2 and their battle to reclaim the machine-driven dystopia overrun by powerful machines.",
+   "cover": "co5pcj",
+   "rating": 88,
+   "ttb": {
+    "hastily": 21.8,
+    "normally": 33.3,
+    "completely": 76.9
+   },
+   "pinned": false
+  },
+  "222": {
+   "id": 1942,
+   "name": "The Witcher 3: Wild Hunt",
+   "url": "https://www.igdb.com/games/the-witcher-3-wild-hunt",
+   "released": "2015-05-19",
+   "year": 2015,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Open world"
+   ],
+   "series": "The Witcher",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "The Witcher 3: Wild Hunt is an open-world action role-playing game developed by CD Projekt Red.\n\nSet in a dark fantasy world, the game follows Geralt of Rivia, a monster hunter searching for his adopted daughter, Ciri, while navigating political conflicts and supernatural threats. Gameplay features exploration, combat, character progression, and branching narratives shaped by player choices. Widely acclaimed for its writing, world-building, and depth, it is considered one of the most influential RPGs of its generation.",
+   "cover": "coaarl",
+   "rating": 93,
+   "ttb": {
+    "hastily": 37.6,
+    "normally": 71.9,
+    "completely": 161.8
+   },
+   "pinned": true
+  },
+  "223": {
+   "id": 37094,
+   "name": "Shadow of the Colossus",
+   "url": "https://www.igdb.com/games/shadow-of-the-colossus--1",
+   "released": "2018-02-06",
+   "year": 2018,
+   "genres": [
+    "Platform",
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Drama",
+    "Open world"
+   ],
+   "series": "Ico",
+   "platforms": [
+    "PlayStation 4"
+   ],
+   "summary": "Tales speak of an ancient land where creatures the size of mountains, roam the majestic landscape. Bound to the land, these creatures hold a key to a mystical power of revival - a power you must obtain to waken a loved one.\n\nShadow of the Colossus is a majestic journey through ancient lands to seek out and destroy gigantic mythical beasts. With your trusty horse at your side, explore the spacious lands and unearth each Colossi. Armed with your wits, a sword and a bow, use cunning and strategy to topple each behemoth.\n\nA remake of the critically-claimed game of the same title. Also from the minds that brought you The Last Guardian & ICO",
+   "cover": "cobmel",
+   "rating": 89,
+   "ttb": {
+    "hastily": null,
+    "normally": 5.9,
+    "completely": 21.4
+   },
+   "pinned": false
+  },
+  "224": {
+   "id": 2276,
+   "name": "The Legend of Zelda: The Wind Waker HD",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-the-wind-waker-hd",
+   "released": "2013-09-20",
+   "year": 2013,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Kids",
+    "Open world"
+   ],
+   "series": "The Legend of Zelda: The Wind Waker",
+   "platforms": [
+    "Wii U"
+   ],
+   "summary": "The Legend of Zelda: The Wind Waker HD is a remaster of The Wind Waker with an alternate recreation of the original's art style, several gameplay adjustments, a new lighting engine and higher resolution textures.",
+   "cover": "co3ozi",
+   "rating": 90,
+   "ttb": {
+    "hastily": 20,
+    "normally": 30,
+    "completely": 40
+   },
+   "pinned": true
+  },
+  "225": {
+   "id": 266683,
+   "name": "Tomb Raider I•II•III Remastered",
+   "url": "https://www.igdb.com/games/tomb-raider-i-star-ii-star-iii-remastered",
+   "released": "2024-02-14",
+   "year": 2024,
+   "genres": [
+    "Shooter",
+    "Puzzle",
+    "Strategy",
+    "Adventure"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Tomb Raider",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "Nintendo Switch 2",
+    "Android",
+    "PC (Microsoft Windows)",
+    "iOS",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Tomb Raider I•II•III Remastered is a collection of the first three Tomb Raider games, originally released between 1996 and 1998, updated with enhanced visuals and modern controls.\n\nPlayers follow Lara Croft across global locations, solving puzzles, exploring tombs, and engaging in combat. The remasters allow switching between original and updated graphics during gameplay.\n\nIncluded game titles:\n- Tomb Raider I + The Unfinished Business Expansion\n- Tomb Raider II + The Gold Mask Expansion\n- Tomb Raider III + The Lost Artifact Expansion",
+   "cover": "co8xte",
+   "rating": 75,
+   "ttb": {
+    "hastily": null,
+    "normally": null,
+    "completely": 50
+   },
+   "pinned": true
+  },
+  "226": {
+   "id": 6401,
+   "name": "NES Remix",
+   "url": "https://www.igdb.com/games/nes-remix",
+   "released": "2013-12-18",
+   "year": 2013,
+   "genres": [
+    "Platform",
+    "Puzzle",
+    "Racing",
+    "Sport",
+    "Adventure",
+    "Arcade"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "NES Remix",
+   "platforms": [
+    "Wii U"
+   ],
+   "summary": "Take on lightning-fast challenges based on some of the most popular games of all time in the new NES Remix game.\n\nWhether you grew up with games like The Legend of Zelda and Super Mario Bros., or you're playing them for the first time, this is your chance to see what made them legends.",
+   "cover": "co2qtl",
+   "rating": 70,
+   "ttb": null,
+   "pinned": false
+  },
+  "227": {
+   "id": 6402,
+   "name": "NES Remix 2",
+   "url": "https://www.igdb.com/games/nes-remix-2",
+   "released": "2014-04-24",
+   "year": 2014,
+   "genres": [
+    "Fighting",
+    "Music",
+    "Platform",
+    "Racing",
+    "Sport",
+    "Adventure",
+    "Arcade"
+   ],
+   "themes": [
+    "Action",
+    "Party"
+   ],
+   "series": "NES Remix",
+   "platforms": [
+    "Wii U"
+   ],
+   "summary": "This second installment of the mashup of classic Nintendo games. NES Remix 2 features challenges from later NES games like Super Mario Bros. 3, Kirby’s Adventure and Metroid. Just like NES Remix, the sequel includes stages from the original games with new challenges, as well as modified stages that introduce new elements.\n\nBest of all, players can unlock a free bonus game: Super Luigi Bros.! This is a full game based on a challenge from NES Remix. It contains all the levels from the original Super Mario Bros. game, only now it stars Luigi and requires players to navigate familiar levels in an unheard-of way -- by running to the left! The game even incorporates Luigi’s signature high jump. It’s a fun new way to jump into this classic game.",
+   "cover": "co2qtn",
+   "rating": 81,
+   "ttb": null,
+   "pinned": false
+  },
+  "228": {
+   "id": 189781,
+   "name": "Mina the Hollower",
+   "url": "https://www.igdb.com/games/mina-the-hollower",
+   "released": "2026-05-29",
+   "year": 2026,
+   "genres": [
+    "Platform",
+    "Role-playing (RPG)",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Horror"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "Linux",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Mac",
+    "Nintendo Switch"
+   ],
+   "summary": "Mina the Hollower is a bone-chilling action-adventure game featuring classic gameplay and an 8-bit aesthetic in the style of Game Boy Color, refined for the modern era.\n\nQuick and deliberate 60fps action combat, captivating world design, and top-down adventuring combine in a nostalgic blend. Whip foes, burrow through the ground, and explore a pixel-perfect world in Mina the Hollower, a brand new game from the developers who brought you Shovel Knight!",
+   "cover": "co4g15",
+   "rating": 86,
+   "ttb": {
+    "hastily": 13.5,
+    "normally": 20.7,
+    "completely": 35
+   },
+   "pinned": false
+  },
+  "229": {
+   "id": 21593,
+   "name": "Lords of the Fallen",
+   "url": "https://www.igdb.com/games/lords-of-the-fallen--2",
+   "released": "2023-10-13",
+   "year": 2023,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "Lords of the Fallen",
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "Lords of the Fallen is an action role-playing game set in a dark fantasy world split between the living realm (Axiom) and the dead (Umbral). Players battle through brutal combat, uncover secrets, and shape the world’s fate with a lantern that bridges both realms. Inspired by Soulsborne games, it offers deep exploration, punishing difficulty, and a haunting atmosphere where choices matter.",
+   "cover": "co72u9",
+   "rating": 72,
+   "ttb": {
+    "hastily": 22.5,
+    "normally": 33.7,
+    "completely": 62.5
+   },
+   "pinned": false
+  },
+  "230": {
+   "id": 125165,
+   "name": "Diablo IV",
+   "url": "https://www.igdb.com/games/diablo-iv",
+   "released": "2023-06-06",
+   "year": 2023,
+   "genres": [
+    "Role-playing (RPG)",
+    "Hack and slash/Beat 'em up"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Horror"
+   ],
+   "series": "Diablo",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One"
+   ],
+   "summary": "Endless demons to slaughter. Deep customization through Talents, Skill Points, Runes, and Legendary loot. Randomized dungeons contained in a dynamic open world. Survive and conquer darkness—or succumb to the shadows.",
+   "cover": "co69sm",
+   "rating": 83,
+   "ttb": {
+    "hastily": 15.5,
+    "normally": 40.5,
+    "completely": 47.3
+   },
+   "pinned": false
+  },
+  "231": {
+   "id": 1073,
+   "name": "Super Mario World 2: Yoshi's Island",
+   "url": "https://www.igdb.com/games/super-mario-world-2-yoshi-s-island",
+   "released": "1995-08-05",
+   "year": 1995,
+   "genres": [
+    "Platform",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Kids"
+   ],
+   "series": "Super Mario World",
+   "platforms": [
+    "Satellaview",
+    "Super Nintendo Entertainment System",
+    "Super Famicom"
+   ],
+   "summary": "Super Mario World 2: Yoshi's Island is a platform video game acting as a prequel to 1990's Super Mario World. The game casts players as Yoshi as he escorts Baby Mario through 48 levels in order to reunite him with his brother Luigi, who had been kidnapped by Baby Bowser's minions. As a Super Mario series platformer, Yoshi runs and jumps to reach the end of the level while solving puzzles and collecting items. In a style new to the series, the game has a hand-drawn aesthetic and is the first to have Yoshi as its main character. The game introduces his signature abilities to flutter jump, produce eggs from swallowed enemies, and transform into vehicles.",
+   "cover": "co2kn9",
+   "rating": 94,
+   "ttb": null,
+   "pinned": false
+  },
+  "232": {
+   "id": 1037,
+   "name": "The Legend of Zelda: Phantom Hourglass",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-phantom-hourglass",
+   "released": "2007-06-23",
+   "year": 2007,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "The Legend of Zelda: The Wind Waker",
+   "platforms": [
+    "Wii U",
+    "Nintendo DS"
+   ],
+   "summary": "The Legend of Zelda: Phantom Hourglass is the first Zelda game for the Nintendo DS and a direct sequel to The Wind Waker. The art direction is the same cel-shaded style as the Wind Waker but is displayed from a classic top-down perspective. The gameplay is structured similarly to other games in the series and is divided into two major gameplay sections: sailing between islands and exploring the islands and their dungeons on foot. The touch screen is used to make Link move and attack instead of buttons, you can also make notes of secret treasures and items on the map simply by writing them down. The game received critical acclaim from reviewers, who agreed that the game was a worthy sequel to The Wind Waker.",
+   "cover": "co3ocu",
+   "rating": 83,
+   "ttb": {
+    "hastily": null,
+    "normally": 20,
+    "completely": 25
+   },
+   "pinned": false
+  },
+  "300": {
+   "id": 1022,
+   "name": "The Legend of Zelda",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda",
+   "released": "1986-02-21",
+   "year": 1986,
+   "genres": [
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Open world"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Family Computer Disk System",
+    "Nintendo 3DS",
+    "Wii",
+    "Family Computer",
+    "Wii U",
+    "Nintendo Entertainment System"
+   ],
+   "summary": "The Legend of Zelda is the first title in the Zelda series, it has marked the history of video games particularly for it's game mechanics and universe. The player controls Link and must make his way through the forests, graveyards, plains and deserts of the Otherworld to find the secret entrances to the eight dungeons and try to restore the broken Triforce. Among the game's mechanics, it was the first time we saw a continuous world that could be freely explored, power-ups that permanently enhanced the main character's abilities and a battery save feature that allowed players to keep their progress instead of having to start over. The gameplay balanced action sequences with discovery, secrets and exploration.",
+   "cover": "co1uii",
+   "rating": 81,
+   "ttb": {
+    "hastily": 9.5,
+    "normally": 7,
+    "completely": 8.5
+   },
+   "pinned": false
+  },
+  "301": {
+   "id": 1025,
+   "name": "Zelda II: The Adventure of Link",
+   "url": "https://www.igdb.com/games/zelda-ii-the-adventure-of-link",
+   "released": "1987-01-14",
+   "year": 1987,
+   "genres": [
+    "Platform",
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Family Computer Disk System",
+    "Nintendo 3DS",
+    "Wii",
+    "Wii U",
+    "Nintendo Entertainment System"
+   ],
+   "summary": "Zelda II: The Adventure of Link is the second major installment in The Legend of Zelda series and the direct sequel to the first game. Like its predecessor, it features dungeons that must be located in the overworld and searched for an item that will prove useful. However, the game presents many very important gameplay changes compared to the previous one, affecting especially the movements and the combat. Moving around the world map involves encounters with enemies that take place on a side-scrolling playfield rather than the top-down perspective for which the series became known.",
+   "cover": "co1uje",
+   "rating": 65,
+   "ttb": {
+    "hastily": 12.6,
+    "normally": null,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "302": {
+   "id": 163572,
+   "name": "The Legend of Zelda: Four Swords",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-four-swords",
+   "released": "2002-12-02",
+   "year": 2002,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Game Boy Advance"
+   ],
+   "summary": "The Legend of Zelda: Four Swords is a multiplayer game in the Zelda series originally released together with The Legend of Zelda: A Link to the Past for the Game Boy Advance. The game has many features not seen in the series and it requires at least two people to play and uses randomly generated dungeons. During the game, players must collect as many Ruppees as possible while solving puzzles and defeating enemies. When enough Ruppees are collected, the Great Fairy will give the players a key to open the unlockable level. At the end of each level, the one who collects the most Ruppees will be the winner.",
+   "cover": "co5w9w",
+   "rating": 70,
+   "ttb": null,
+   "pinned": false
+  },
+  "303": {
+   "id": 1034,
+   "name": "The Legend of Zelda: Four Swords Adventures",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-four-swords-adventures",
+   "released": "2004-06-07",
+   "year": 2004,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Nintendo GameCube"
+   ],
+   "summary": "The Legend of Zelda: Four Swords Adventures is the only console Zelda title to date to incorporate multiplayer elements into its main campaign. Because of its single-player elements, Four Swords Adventures is also the first game in the series to allow a single player to control more than one Link at once, and it utilizes various methods to allow the player to make use of the four Links, such as formations. Also it is the only title to break locations and temples up into succinct, separate stages and levels which can be replayed even after beating them once. The game itself, though an innovation in Zelda gameplay, is heavily inspired by the music, graphics, and locations of A Link to the Past.",
+   "cover": "cob9xf",
+   "rating": 78,
+   "ttb": null,
+   "pinned": false
+  },
+  "304": {
+   "id": 1038,
+   "name": "The Legend of Zelda: Spirit Tracks",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-spirit-tracks",
+   "released": "2009-12-07",
+   "year": 2009,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Wii U",
+    "Nintendo DS"
+   ],
+   "summary": "The Legend of Zelda: Spirit Tracks is the second Zelda game for the Nintendo DS. The art direction is still cel-shading, but the game have notable changes from Phantom Hourglass with more puzzles and a new mode of transportation by train. You have to draw your route to the next area on the map and then let the train run its course. While the train is moving, caution will be needed to avoid obstacles, animals and enemies on the tracks. In certain dungeons, both Link and Zelda will be playable as they will need to work together to solve puzzles.",
+   "cover": "co3oj6",
+   "rating": 84,
+   "ttb": {
+    "hastily": null,
+    "normally": 19.1,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "305": {
+   "id": 11194,
+   "name": "The Legend of Zelda: Tri Force Heroes",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-tri-force-heroes",
+   "released": "2015-10-22",
+   "year": 2015,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Nintendo 3DS"
+   ],
+   "summary": "The Legend of Zelda: Tri Force Heroes is the direct sequel to The Legend of Zelda: A Link Between Worlds. The game is similar to the Four Swords games in which Link is accompanied by two other Links in the game's multiplayer mode, but it also allows for a single-player mode in which the other Links are replaced by animated dolls that can be swapped out during the game. The three Link can cooperate in a variety of ways to solve puzzles and coordinate their attacks with the help of on-screen notifications that give clues on what to do.",
+   "cover": "co3p1a",
+   "rating": 68,
+   "ttb": {
+    "hastily": null,
+    "normally": 17.3,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "311": {
+   "id": 1028,
+   "name": "The Legend of Zelda: Link's Awakening",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-links-awakening",
+   "released": "1993-06-06",
+   "year": 1993,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Game Boy"
+   ],
+   "summary": "The Legend of Zelda: Link's Awakening is the first title in the series to be released on a handheld system and the only Zelda title on the original Game Boy. The gameplay is mostly similar to its predecessor with a top-down perspective, however there are short sections in dungeons where the game switches to a side-scrolling view with platforming elements. For this new adventure, Link must go onto each of the 7 temples to retrieve a musical instrument that will help awaken the Wind Fish. Along the way, he must search the land and uncover hidden treasures and items that will allow him to progress on his journey. Since its release, Link's Awakening has been popular among fans and critics.",
+   "cover": "co3nnt",
+   "rating": 83,
+   "ttb": {
+    "hastily": null,
+    "normally": 12,
+    "completely": 8.5
+   },
+   "pinned": false
+  },
+  "312": {
+   "id": 1029,
+   "name": "The Legend of Zelda: Ocarina of Time",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-ocarina-of-time",
+   "released": "1998-11-21",
+   "year": 1998,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Sandbox",
+    "Open world"
+   ],
+   "series": "The Legend of Zelda: Ocarina of Time",
+   "platforms": [
+    "Wii",
+    "Nintendo 64",
+    "64DD",
+    "Wii U"
+   ],
+   "summary": "The Legend of Zelda: Ocarina of Time is the fifth main installment of The Legend of Zelda series and the first to be released for the Nintendo 64. It was one of the most highly anticipated games of its age, and is listed among the greatest video games ever created by numerous websites and magazines. The gameplay of Ocarina of Time was revolutionary for its time, it has arguably made more of an impact on later games in the series than any of its predecessors even though they had the same cores of exploration, dungeons, puzzles and item usage. Among the gameplay mechanics, one of the most noteworthy is the time-traveling system. The game begins with the player controlling the child Link, but later on an adult Link becomes a playable character as well and each of them has certain unique abilities. Ocarina of Time also introduces the use of music to solve puzzles: as new songs are learned, they can be used to solve puzzles, gain access to new areas and warp to different locations. Dungeon exploration is somewhat more puzzle-oriented than in earlier games but they are not too complex.",
+   "cover": "co3nnx",
+   "rating": 92,
+   "ttb": {
+    "hastily": 8.7,
+    "normally": 31.1,
+    "completely": 45.8
+   },
+   "pinned": false
+  },
+  "313": {
+   "id": 1030,
+   "name": "The Legend of Zelda: Majora's Mask",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-majora-s-mask",
+   "released": "2000-04-27",
+   "year": 2000,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Horror",
+    "Open world"
+   ],
+   "series": "The Legend of Zelda: Ocarina of Time",
+   "platforms": [
+    "Wii",
+    "Nintendo 64",
+    "64DD",
+    "Wii U"
+   ],
+   "summary": "The Legend of Zelda: Majora's Mask is a direct sequel to Ocarina of Time, it utilizes the same engine and visual style as its predecessor. The game retains the traditional elements of Zelda games as well as those introduced in Ocarina of Time, such as active blocking with a shield, various throwing items, and the usage of melodies played on the ocarina to solve puzzles. Compared to the previous Zelda games, this installment is more oriented towards interaction with NPCs and has a larger variety of items, optional quests, and mini-games. It also includes a time system that spans three days, and this cycle must be reset periodically to progress through the game.",
+   "cover": "co3pah",
+   "rating": 88,
+   "ttb": {
+    "hastily": null,
+    "normally": 23.4,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "314": {
+   "id": 1041,
+   "name": "The Legend of Zelda: Oracle of Ages",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-oracle-of-ages",
+   "released": "2001-02-27",
+   "year": 2001,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Game Boy Color",
+    "Nintendo 3DS"
+   ],
+   "summary": "The Legend of Zelda: Oracle of Ages is one of two Zelda titles released for the Game Boy Color, the other being Oracle of Seasons. The game retain many gameplay elements from Link's Awakening such as the graphics, audio and top-view perspective. It also features eight dungeons and a large overworld to explore like in the previous games. Oracle of Ages is said to be more puzzle-oriented than its counterpart being more action-oriented. After completing one of the two games, both can be linked to form a single linear plot with an alternate ending. Oracle of Ages and Oracle of Seasons were often credited as being two of the top games for the Game Boy Color.",
+   "cover": "co2tw1",
+   "rating": 90,
+   "ttb": {
+    "hastily": null,
+    "normally": null,
+    "completely": 15
+   },
+   "pinned": false
+  },
+  "315": {
+   "id": 1035,
+   "name": "The Legend of Zelda: The Minish Cap",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-the-minish-cap",
+   "released": "2004-11-04",
+   "year": 2004,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Nintendo 3DS",
+    "Wii U",
+    "Game Boy Advance"
+   ],
+   "summary": "The Legend of Zelda: The Minish Cap is a top-down action adventure game that tells the origins of the evil Vaati from Four Swords. Like most other titles in the series, The Minish Cap features the fully explorable land of Hyrule, although it can be viewed from the eyes of a human or the eyes of a Minish, a race of tiny people and an alternate form that Link can transform into. Unlike the multiplayer focus of the other games in the series, The Minish Cap retains the original form of exploration and dungeons as seen in A Link to the Past, Oracle of Seasons, and Oracle of Ages, as well as returning characters and game mechanics such as Malon and the Spin Attack. New features include fusing Kinstones and shrinking to the size of a Minish.",
+   "cover": "co3nsk",
+   "rating": 87,
+   "ttb": {
+    "hastily": 3,
+    "normally": 16,
+    "completely": 22
+   },
+   "pinned": false
+  },
+  "316": {
+   "id": 1036,
+   "name": "The Legend of Zelda: Twilight Princess",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-twilight-princess",
+   "released": "2006-12-02",
+   "year": 2006,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Open world"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Nintendo GameCube"
+   ],
+   "summary": "The Legend of Zelda: Twilight Princess is the last Zelda game for GameCube, it was highly anticipated by many members of the gaming community and was regarded as finally fulfilling the dreams of those who wanted a much more realistic and mature game than the ones before. The art is similar to the naturalistic style of Ocarina of Time, rather than the cel-shaded look of The Wind Waker. The main adventure takes place in several provinces with dungeons and temples. New to this game is the ability for Link to transform into a Wolf when entering the Twilight. As a wolf, Link can use his senses to solve puzzles and get past obstacles, he can also dig holes to find hearts and rupees. Twilight Princess has received universal acclaim from reviewers and journalists, who cited it as the greatest Zelda game of all time.",
+   "cover": "co3mtv",
+   "rating": 91,
+   "ttb": {
+    "hastily": null,
+    "normally": 30,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "317": {
+   "id": 534,
+   "name": "The Legend of Zelda: Skyward Sword",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-skyward-sword",
+   "released": "2011-11-18",
+   "year": 2011,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Historical",
+    "Open world"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Wii",
+    "Wii U"
+   ],
+   "summary": "The Legend of Zelda: Skyward Sword is the first Zelda game created specifically with the Wii in mind. The game makes use of the Wii MotionPlus peripheral for sword fighting, with a revised Wii Remote pointing system used for targeting. Skyward Sword is structured very similar to previous Zelda games, as you travel through an overworld in search of temples to visit and once in you solve a series of puzzles before fighting a boss at the end and receive the next bit of plot. The biggest change is that the overworld is more focused on puzzles with only a handful of action.",
+   "cover": "co5wrj",
+   "rating": 87,
+   "ttb": {
+    "hastily": 46,
+    "normally": 45.7,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "318": {
+   "id": 2909,
+   "name": "The Legend of Zelda: A Link Between Worlds",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-a-link-between-worlds",
+   "released": "2013-11-22",
+   "year": 2013,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Historical",
+    "Sandbox",
+    "Open world"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Nintendo 3DS"
+   ],
+   "summary": "The Legend of Zelda: A Link Between Worlds is the first Zelda game made exclusively for the Nintendo 3DS. It is an indirect sequel to A Link to the Past with the same version of Hyrule but with new characters and gameplay elements. Unlike the series' tradition, many areas of the world are accessible from the beginning of the game and the dungeons can be visited in any order. Puzzles are encountered not only in dungeons but also in the open world, a part of them revolves around the game's 3D visual effect. The 3DS touch-screen display shows the world, dungeon or map depending on where you are.",
+   "cover": "co3p0j",
+   "rating": 90,
+   "ttb": {
+    "hastily": null,
+    "normally": 16.8,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "319": {
+   "id": 7346,
+   "name": "The Legend of Zelda: Breath of the Wild",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-breath-of-the-wild",
+   "released": "2017-03-03",
+   "year": 2017,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Science fiction",
+    "Sandbox",
+    "Open world"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Wii U",
+    "Nintendo Switch"
+   ],
+   "summary": "The Legend of Zelda: Breath of the Wild is the first 3D open-world game in the Zelda series. Link can travel anywhere and be equipped with weapons and armor found throughout the world to grant him various bonuses. Unlike many games in the series, Breath of the Wild does not impose a specific order in which quests or dungeons must be completed. While the game still has environmental obstacles such as weather effects, inhospitable lands, or powerful enemies, many of them can be overcome using the right method. A lot of critics ranked Breath of the Wild as one of the best video games of all time.",
+   "cover": "co3p2d",
+   "rating": 95,
+   "ttb": {
+    "hastily": 37.5,
+    "normally": 92.8,
+    "completely": 246.8
+   },
+   "pinned": false
+  },
+  "320": {
+   "id": 116419,
+   "name": "Cadence of Hyrule: Crypt of the NecroDancer Featuring the Legend of Zelda",
+   "url": "https://www.igdb.com/games/cadence-of-hyrule-crypt-of-the-necrodancer-featuring-the-legend-of-zelda",
+   "released": "2019-06-13",
+   "year": 2019,
+   "genres": [
+    "Music",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "Crypt of the Necrodancer",
+   "platforms": [
+    "Nintendo Switch"
+   ],
+   "summary": "Cadence of Hyrule: Crypt of the NecroDancer Featuring The Legend of Zelda is a rhythmic action-adventure game where you can enjoy the gameplay of Crypt of the NecroDancer in the setting of The Legend of Zelda series. As Link - or even as Princess Zelda - you'll explore the randomly generated overworld and procedurally generated dungeons on a quest to save Hyrule. Every beat of each remixed Legend of Zelda tune is a chance to move, attack, defend, and more, so stay one step ahead of each enemy and boss… or face the music.",
+   "cover": "cob88s",
+   "rating": 78,
+   "ttb": null,
+   "pinned": true
+  },
+  "321": {
+   "id": 115284,
+   "name": "The Legend of Zelda: Link's Awakening",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-links-awakening--1",
+   "released": "2019-09-20",
+   "year": 2019,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Nintendo Switch 2",
+    "Nintendo Switch"
+   ],
+   "summary": "As Link, you awaken in a strange land away from Hyrule, where animals talk and monsters roam. To uncover the truth behind your whereabouts and rouse the legendary Wind Fish, explore Koholint Island and all its trap-ridden dungeons, reimagined in stunning detail for this new release of one of the most beloved The Legend of Zelda games. Along the way, you'll meet a hilarious assortment of charming characters to which you'll never want to say goodbye.\n\nIn this new version of the game, the classic soundtrack has been reborn with new arrangements, and now you can equip more items at once, review key conversations, and navigate the map in new ways. Try your hand at the renovated mini-games to earn dolls based on the Super Mario series...or Chamber Stones, which you can use to arrange your own Chamber Dungeons. Each one is a puzzle in and of itself!",
+   "cover": "co1qve",
+   "rating": 85,
+   "ttb": {
+    "hastily": null,
+    "normally": 17.5,
+    "completely": 20.8
+   },
+   "pinned": true
+  },
+  "322": {
+   "id": 119388,
+   "name": "The Legend of Zelda: Tears of the Kingdom",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-tears-of-the-kingdom",
+   "released": "2023-05-12",
+   "year": 2023,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Science fiction",
+    "Sandbox",
+    "Open world"
+   ],
+   "series": "The Legend of Zelda: Breath of the Wild",
+   "platforms": [
+    "Nintendo Switch"
+   ],
+   "summary": "An epic adventure across the land and skies of Hyrule awaits in The Legend of Zelda: Tears of the Kingdom for Nintendo Switch. The adventure is yours to create in a world fueled by your imagination.\n\nIn this sequel to The Legend of Zelda: Breath of the Wild, you'll decide your own path through the sprawling landscapes of Hyrule and the mysterious islands floating in the vast skies above. Can you harness the power of Link's new abilities to fight back against the malevolent forces that threaten the kingdom?",
+   "cover": "co5vmg",
+   "rating": 94,
+   "ttb": {
+    "hastily": 52.6,
+    "normally": 113,
+    "completely": 176.3
+   },
+   "pinned": false
+  },
+  "323": {
+   "id": 306149,
+   "name": "The Legend of Zelda: Echoes of Wisdom",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-echoes-of-wisdom",
+   "released": "2024-09-26",
+   "year": 2024,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "The Legend of Zelda",
+   "platforms": [
+    "Nintendo Switch 2",
+    "Nintendo Switch"
+   ],
+   "summary": "The people of Hyrule are being stolen away by strange rifts that have appeared, and with a certain swordsman among those missing, it’s up to Princess Zelda to save her kingdom.\n\nTeam up with the mysterious fairy, Tri, and use the power of the Tri Rod to learn how to create echoes, imitations of things found in the environment. You can then recreate those echoes whenever you like to solve puzzles and defeat enemies.\n\nCreate echoes like water blocks to reach new heights, make bridges out of old beds, throw rocks at foes, or find your own creative combination of echoes to do things your way. You can even create echoes of monsters to fight at your side in combat!",
+   "cover": "co8d9b",
+   "rating": 84,
+   "ttb": {
+    "hastily": null,
+    "normally": 24,
+    "completely": 30
+   },
+   "pinned": false
+  },
+  "400": {
+   "id": 549,
+   "name": "God of War",
+   "url": "https://www.igdb.com/games/god-of-war",
+   "released": "2005-03-22",
+   "year": 2005,
+   "genres": [
+    "Puzzle",
+    "Hack and slash/Beat 'em up",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Historical"
+   ],
+   "series": "God of War",
+   "platforms": [
+    "PlayStation 2"
+   ],
+   "summary": "God of War is an action-adventure hack-and-slash video game developed by Santa Monica Studio and published by Sony Computer Entertainment (SCE). Initially launched for the PlayStation 2, the game stands as the first instalment in the God of War series and the third in chronological order. Loosely inspired by Greek mythology, it unfolds in ancient Greece with vengeance as its central theme. The player takes on the role of Kratos, the protagonist, a Spartan warrior devoted to the Olympian gods. Tasked by the goddess Athena, Kratos is assigned to eliminate Ares, the God of War and Kratos' former mentor. Ares had deceitfully manipulated Kratos into killing his wife and daughter. As Ares attacks Athens fueled by hatred for Athena, Kratos embarks on a quest to locate Pandora's Box, the sole object capable of permanently stopping the vengeful god.",
+   "cover": "co3ddc",
+   "rating": 88,
+   "ttb": {
+    "hastily": null,
+    "normally": 9.2,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "401": {
+   "id": 1029,
+   "name": "The Legend of Zelda: Ocarina of Time",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-ocarina-of-time",
+   "released": "1998-11-21",
+   "year": 1998,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Sandbox",
+    "Open world"
+   ],
+   "series": "The Legend of Zelda: Ocarina of Time",
+   "platforms": [
+    "Wii",
+    "Nintendo 64",
+    "64DD",
+    "Wii U"
+   ],
+   "summary": "The Legend of Zelda: Ocarina of Time is the fifth main installment of The Legend of Zelda series and the first to be released for the Nintendo 64. It was one of the most highly anticipated games of its age, and is listed among the greatest video games ever created by numerous websites and magazines. The gameplay of Ocarina of Time was revolutionary for its time, it has arguably made more of an impact on later games in the series than any of its predecessors even though they had the same cores of exploration, dungeons, puzzles and item usage. Among the gameplay mechanics, one of the most noteworthy is the time-traveling system. The game begins with the player controlling the child Link, but later on an adult Link becomes a playable character as well and each of them has certain unique abilities. Ocarina of Time also introduces the use of music to solve puzzles: as new songs are learned, they can be used to solve puzzles, gain access to new areas and warp to different locations. Dungeon exploration is somewhat more puzzle-oriented than in earlier games but they are not too complex.",
+   "cover": "co3nnx",
+   "rating": 92,
+   "ttb": {
+    "hastily": 8.7,
+    "normally": 31.1,
+    "completely": 45.8
+   },
+   "pinned": true
+  },
+  "402": {
+   "id": 356430,
+   "name": "Shelldiver",
+   "url": "https://www.igdb.com/games/shelldiver",
+   "released": "2025-11-16",
+   "year": 2025,
+   "genres": [
+    "Adventure"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "Xbox One"
+   ],
+   "summary": "Take a deep breath and dive right into this cozy incremental game about a senior turtle trying to start a business selling jellyfish. Upgrade your equipment, explore biomes, and help your turtly village!",
+   "cover": "coa5io",
+   "rating": 70,
+   "ttb": null,
+   "pinned": false
+  },
+  "403": {
+   "id": 314649,
+   "name": "Nodebuster",
+   "url": "https://www.igdb.com/games/nodebuster",
+   "released": "2024-08-13",
+   "year": 2024,
+   "genres": [
+    "Simulator",
+    "Strategy",
+    "Indie"
+   ],
+   "themes": [
+    "Science fiction"
+   ],
+   "series": null,
+   "platforms": [
+    "PC (Microsoft Windows)"
+   ],
+   "summary": "Nodebuster is a short, experimental incremental game about busting nodes and destroying reality.",
+   "cover": "co8uqu",
+   "rating": 75,
+   "ttb": null,
+   "pinned": false
+  },
+  "404": {
+   "id": 117271,
+   "name": "Chained Echoes",
+   "url": "https://www.igdb.com/games/chained-echoes",
+   "released": "2022-12-08",
+   "year": 2022,
+   "genres": [
+    "Role-playing (RPG)",
+    "Strategy",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": null,
+   "platforms": [
+    "PlayStation 4",
+    "Linux",
+    "PC (Microsoft Windows)",
+    "Mac",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Take up your sword, channel your magic or board your Mech. Chained Echoes is a 16-bit SNES style RPG set in a fantasy world where dragons are as common as piloted mechanical suits.",
+   "cover": "co544u",
+   "rating": 87,
+   "ttb": null,
+   "pinned": false
+  },
+  "405": {
+   "id": 400709,
+   "name": "Star Fox",
+   "url": "https://www.igdb.com/games/star-fox--5",
+   "released": "2026-06-25",
+   "year": 2026,
+   "genres": [
+    "Shooter",
+    "Adventure"
+   ],
+   "themes": [
+    "Science fiction"
+   ],
+   "series": "Star Fox",
+   "platforms": [
+    "Nintendo Switch 2"
+   ],
+   "summary": "Star Fox is an action-packed adventure based on Star Fox 64, featuring newly overhauled character designs, freshly revamped looks for each stage, plus detailed cutscenes, fully voiced dialogue and a sweeping orchestral soundtrack. The game also includes Joy-Con 2 mouse controls and a brand-new GameChat feature that puts you in the cockpit as your favorite characters from the Star Fox universe.",
+   "cover": "coc11a",
+   "rating": 82,
+   "ttb": {
+    "hastily": 2,
+    "normally": 3,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "406": {
+   "id": 325317,
+   "name": "Digseum",
+   "url": "https://www.igdb.com/games/digseum",
+   "released": "2024-12-09",
+   "year": 2024,
+   "genres": [
+    "Point-and-click",
+    "Simulator",
+    "Indie"
+   ],
+   "themes": [],
+   "series": null,
+   "platforms": [
+    "PC (Microsoft Windows)"
+   ],
+   "summary": "Digseum is a short, unique incremental journey about digging up ancient relics and building the greatest museum ever! Excavate for ancient relics across the world, manage your resources and upgrade your abilities, and build the biggest and greatest museum the world has ever seen!",
+   "cover": "co9pc4",
+   "rating": 87,
+   "ttb": {
+    "hastily": null,
+    "normally": 3,
+    "completely": 3
+   },
+   "pinned": false
+  },
+  "407": {
+   "id": 127985,
+   "name": "LEGO Builder's Journey",
+   "url": "https://www.igdb.com/games/lego-builders-journey",
+   "released": "2019-12-20",
+   "year": 2019,
+   "genres": [
+    "Puzzle",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Kids"
+   ],
+   "series": "LEGO",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "visionOS",
+    "PC (Microsoft Windows)",
+    "iOS",
+    "PlayStation 5",
+    "Mac",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "A story about play, connections and adventure.\n\nStep through levels brick by brick with puzzles that ask us to sometimes follow the instructions… and sometimes to be creative and break the rules.\n\nBuilder’s Journey is a poetic puzzle that takes place in a LEGO brick world, brought to life with the most accurately rendered LEGO elements yet to feature on screens. Be taken through a breathtaking world filled with brick-by-brick effects, accompanied by a beautiful soundtrack.\n\nThroughout the narrative, there will be ups and downs, challenges and celebrations. Take the time to experiment, and most importantly, to play as figuring out who we are and what we become is the Builder’s Journey.",
+   "cover": "co84pn",
+   "rating": 76,
+   "ttb": {
+    "hastily": 2.3,
+    "normally": 3.5,
+    "completely": 3
+   },
+   "pinned": false
+  },
+  "408": {
+   "id": 1030,
+   "name": "The Legend of Zelda: Majora's Mask",
+   "url": "https://www.igdb.com/games/the-legend-of-zelda-majora-s-mask",
+   "released": "2000-04-27",
+   "year": 2000,
+   "genres": [
+    "Puzzle",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Horror",
+    "Open world"
+   ],
+   "series": "The Legend of Zelda: Ocarina of Time",
+   "platforms": [
+    "Wii",
+    "Nintendo 64",
+    "64DD",
+    "Wii U"
+   ],
+   "summary": "The Legend of Zelda: Majora's Mask is a direct sequel to Ocarina of Time, it utilizes the same engine and visual style as its predecessor. The game retains the traditional elements of Zelda games as well as those introduced in Ocarina of Time, such as active blocking with a shield, various throwing items, and the usage of melodies played on the ocarina to solve puzzles. Compared to the previous Zelda games, this installment is more oriented towards interaction with NPCs and has a larger variety of items, optional quests, and mini-games. It also includes a time system that spans three days, and this cycle must be reset periodically to progress through the game.",
+   "cover": "co3pah",
+   "rating": 88,
+   "ttb": {
+    "hastily": null,
+    "normally": 23.4,
+    "completely": null
+   },
+   "pinned": true
+  },
+  "409": {
+   "id": 89378,
+   "name": "Itta",
+   "url": "https://www.igdb.com/games/itta",
+   "released": "2020-04-22",
+   "year": 2020,
+   "genres": [
+    "Shooter",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": null,
+   "platforms": [
+    "PC (Microsoft Windows)",
+    "Nintendo Switch"
+   ],
+   "summary": "A girl, her cat, her gun, and a search for answers. Featuring challenging bullet-hell style gameplay and a thoughtful narrative steeped in otherworldly mythology, Itta will test your skills and your resolve. At the end of the world, who else can you rely on but yourself?",
+   "cover": "co2m90",
+   "rating": 79,
+   "ttb": null,
+   "pinned": false
+  },
+  "410": {
+   "id": 375232,
+   "name": "Halo: Campaign Evolved",
+   "url": "https://www.igdb.com/games/halo-campaign-evolved",
+   "released": "2026-07-28",
+   "year": 2026,
+   "genres": [
+    "Shooter",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction",
+    "Warfare"
+   ],
+   "series": "Halo",
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "Halo: Campaign Evolved is a faithful yet modernized remake of Halo: Combat Evolved’s campaign. Experience the original story rebuilt with high-definition visuals, updated cinematics, and refined controls, plus three brand-new prequel missions featuring the Master Chief and Sgt. Johnson. A broader arsenal of weapons, vehicles, enemies, and gameplay-modifying “Skulls” – optional modifiers that change combat in fun and challenging ways – add fresh tactics and endless replayability.",
+   "cover": "coaqxe",
+   "rating": 79,
+   "ttb": {
+    "hastily": 9,
+    "normally": 11,
+    "completely": 20.5
+   },
+   "pinned": false
+  },
+  "500": {
+   "id": 90055,
+   "name": "Carrion",
+   "url": "https://www.igdb.com/games/carrion",
+   "released": "2020-07-23",
+   "year": 2020,
+   "genres": [
+    "Platform",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction",
+    "Horror"
+   ],
+   "series": null,
+   "platforms": [
+    "PlayStation 4",
+    "Linux",
+    "Android",
+    "PC (Microsoft Windows)",
+    "iOS",
+    "PlayStation 5",
+    "Mac",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Carrion is a reverse horror game in which you assume the role of an amorphous alien being. Use your unique otherworldly abilities to your advantage and hunt down your prey!",
+   "cover": "co2eau",
+   "rating": 75,
+   "ttb": {
+    "hastily": 5,
+    "normally": 6.2,
+    "completely": 7.5
+   },
+   "pinned": false
+  },
+  "501": {
+   "id": 348977,
+   "name": "Splatoon Raiders",
+   "url": "https://www.igdb.com/games/splatoon-raiders",
+   "released": "2026-07-23",
+   "year": 2026,
+   "genres": [
+    "Shooter",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Survival"
+   ],
+   "series": "Splatoon",
+   "platforms": [
+    "Nintendo Switch 2"
+   ],
+   "summary": "Splat scores of enemies and hunt for treasure in this single-player focused action shooter.\n\nPlay as a mechanic working with Deep Cut – a trio of swashbuckling musicians – and venture out into the mysterious Spirhalite Islands! Customize your character, kit yourself out with mechanical gadgets and ink-splattering weapons, and take on waves of foes called Salmonids as you raid the islands for salvage.\n\nThis is mainly a single-player adventure, but you won’t be alone: one member of Deep Cut will raid alongside you in a powerful bot. You can also join with up to three other players online or via local wireless.",
+   "cover": "cobyho",
+   "rating": 84,
+   "ttb": {
+    "hastily": null,
+    "normally": null,
+    "completely": 25
+   },
+   "pinned": false
+  },
+  "502": {
+   "id": 349463,
+   "name": "Pathogenic",
+   "url": "https://www.igdb.com/games/pathogenic",
+   "released": "2026-07-16",
+   "year": 2026,
+   "genres": [
+    "Shooter",
+    "Role-playing (RPG)",
+    "Simulator",
+    "Indie"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": null,
+   "platforms": [
+    "Linux",
+    "PC (Microsoft Windows)",
+    "Mac"
+   ],
+   "summary": "You are a disease. Infect the human body as a lone pathogen in this cellular roguelike shooter. Collect organelles to evolve your parasite in a microscopic arms race against your host's immune system. Conquer a beautiful, procedurally generated world of tiny proportions.",
+   "cover": "cocapg",
+   "rating": 70,
+   "ttb": null,
+   "pinned": false
+  },
+  "503": {
+   "id": 144028,
+   "name": "Grapple Dog",
+   "url": "https://www.igdb.com/games/grapple-dog",
+   "released": "2022-02-10",
+   "year": 2022,
+   "genres": [
+    "Platform",
+    "Adventure",
+    "Indie",
+    "Arcade"
+   ],
+   "themes": [
+    "Action",
+    "Kids"
+   ],
+   "series": "Grapple Dog",
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "Nintendo Switch"
+   ],
+   "summary": "Grapple Dog is an exhilarating 2D pixel-art platformer. Use your awesome grappling hook to clear tricky challenges as Pablo, the Grapple Dog! Sail across 6 colourful worlds with a crew of fearless adventurers to stop the robotic overlord Nul from destroying the world!",
+   "cover": "co6eh2",
+   "rating": 79,
+   "ttb": {
+    "hastily": null,
+    "normally": 11,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "504": {
+   "id": 8247,
+   "name": "Marvel vs. Capcom 2: New Age of Heroes",
+   "url": "https://www.igdb.com/games/marvel-vs-capcom-2-new-age-of-heroes",
+   "released": "2000-02-24",
+   "year": 2000,
+   "genres": [
+    "Fighting",
+    "Arcade"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Marvel vs. Capcom",
+   "platforms": [
+    "Arcade",
+    "Xbox",
+    "Dreamcast",
+    "PlayStation 2"
+   ],
+   "summary": "Marvel vs. Capcom 2: New Age of Heroes is the fourth game in the Marvel vs. Capcom series of fighting games. The player's controls were simplified to make the gameplay more accessible to the wider audience of casual players and the button configuration was trimmed down to 4 main buttons and 2 assist buttons. The game also features a different air-combo system and 3 on 3 tag, compared to the 2 on 2 tag from previous games in the series.",
+   "cover": "co870e",
+   "rating": 82,
+   "ttb": null,
+   "pinned": true
+  },
+  "505": {
+   "id": 331929,
+   "name": "Kabuto Park",
+   "url": "https://www.igdb.com/games/kabuto-park",
+   "released": "2025-05-28",
+   "year": 2025,
+   "genres": [
+    "Fighting",
+    "Role-playing (RPG)",
+    "Simulator",
+    "Strategy",
+    "Indie",
+    "Arcade"
+   ],
+   "themes": [
+    "Kids"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "Linux",
+    "PC (Microsoft Windows)",
+    "Mac",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Enjoy summer in Kabuto Park! Capture the cutest bugs, train them and win the Summer Beetle Battles Championship in this little bug collection game! Upgrade your equipment to find rarer, stronger and shinier beetles, butterflies, bees or dragonflies.",
+   "cover": "co9ewb",
+   "rating": 71,
+   "ttb": {
+    "hastily": null,
+    "normally": null,
+    "completely": 3
+   },
+   "pinned": false
+  },
+  "506": {
+   "id": 123,
+   "name": "World of Warcraft",
+   "url": "https://www.igdb.com/games/world-of-warcraft",
+   "released": "2004-11-23",
+   "year": 2004,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Open world",
+    "Warfare"
+   ],
+   "series": "Warcraft",
+   "platforms": [
+    "PC (Microsoft Windows)",
+    "Mac"
+   ],
+   "summary": "World of Warcraft is a massively multiplayer online roleplaying game (MMORPG) set in the Warcraft universe. Players assume the roles of Warcraft heroes as they explore, adventure, and quest across a vast world. Being \"Massively Multiplayer,\" World of Warcraft allows thousands of players to interact within the same world. Whether adventuring together or fighting against each other in epic battles, players will form friendships, forge alliances, and compete with enemies for power and glory.",
+   "cover": "co2l7z",
+   "rating": 85,
+   "ttb": {
+    "hastily": 4124,
+    "normally": 6616.7,
+    "completely": 14780
+   },
+   "pinned": false
+  },
+  "507": {
+   "id": 165271,
+   "name": "Fall of Porcupine",
+   "url": "https://www.igdb.com/games/fall-of-porcupine",
+   "released": "2023-06-15",
+   "year": 2023,
+   "genres": [
+    "Platform",
+    "Puzzle",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Guide young Finley through his first weeks at a provincial hospital. He is on fire for his apprenticeship as an internist. But a lot of pressure makes Finley's life difficult and our gameplay challenging.",
+   "cover": "co6lvj",
+   "rating": 56,
+   "ttb": {
+    "hastily": null,
+    "normally": 7,
+    "completely": 10
+   },
+   "pinned": false
+  },
+  "508": {
+   "id": 165347,
+   "name": "Marvel's Midnight Suns",
+   "url": "https://www.igdb.com/games/marvels-midnight-suns",
+   "released": "2022-12-02",
+   "year": 2022,
+   "genres": [
+    "Role-playing (RPG)",
+    "Strategy",
+    "Tactical"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Marvel",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Marvel's Midnight Suns is a tactical role-playing game developed by Firaxis Games and published by 2K Games. The game is set in the Marvel Universe and features a blend of strategy, role-playing, and card-based combat mechanics.\n\nIn the game, players take on the role of \"The Hunter,\" a customisable original character, and lead a team of Marvel superheroes. The story revolves around battling the demonic forces of Lilith, the Mother of Demons, who has been resurrected by the nefarious group Hydra.\n\nThe gameplay involves strategic, turn-based combat, where players use a deck of ability cards to perform attacks, skills, and buffs. Between missions, players can explore the Abbey, the game's hub area, where they can interact with other heroes, upgrade abilities, and make decisions that affect the story and character relationships.",
+   "cover": "co3ofr",
+   "rating": 80,
+   "ttb": {
+    "hastily": 47.5,
+    "normally": 70,
+    "completely": 106
+   },
+   "pinned": false
+  },
+  "509": {
+   "id": 106847,
+   "name": "Coffee Talk",
+   "url": "https://www.igdb.com/games/coffee-talk",
+   "released": "2020-01-29",
+   "year": 2020,
+   "genres": [
+    "Simulator",
+    "Adventure",
+    "Indie",
+    "Visual Novel"
+   ],
+   "themes": [
+    "Fantasy"
+   ],
+   "series": "Coffee Talk",
+   "platforms": [
+    "PlayStation 4",
+    "Android",
+    "PC (Microsoft Windows)",
+    "iOS",
+    "PlayStation 5",
+    "Mac",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Coffee Talk is a coffee brewing and heart-to-heart talking simulator about listening to fantasy-inspired modern peoples’ problems, and helping them by serving up a warm drink or two.",
+   "cover": "co55rx",
+   "rating": 71,
+   "ttb": {
+    "hastily": null,
+    "normally": 6,
+    "completely": 8.8
+   },
+   "pinned": false
+  },
+  "512": {
+   "id": 204627,
+   "name": "Cocoon",
+   "url": "https://www.igdb.com/games/cocoon",
+   "released": "2023-09-29",
+   "year": 2023,
+   "genres": [
+    "Puzzle",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Science fiction"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Cocoon is a puzzle adventure game developed by Geometric Interactive and published by Annapurna Interactive. Players control a small insect-like creature navigating interconnected worlds contained within orbs, solving environmental puzzles by carrying and using these orbs to manipulate space and progression.",
+   "cover": "co4v2z",
+   "rating": 86,
+   "ttb": {
+    "hastily": 3,
+    "normally": 5.5,
+    "completely": 5.3
+   },
+   "pinned": false
+  },
+  "513": {
+   "id": 264865,
+   "name": "Sid Meier's Civilization Revolution",
+   "url": "https://www.igdb.com/games/sid-meiers-civilization-revolution--2",
+   "released": "2008-07-08",
+   "year": 2008,
+   "genres": [
+    "Strategy"
+   ],
+   "themes": [
+    "Historical"
+   ],
+   "series": "Civilization",
+   "platforms": [
+    "Nintendo DS"
+   ],
+   "summary": "Experience the journey of a civilization's birth to it's rise of power. Learn new technologies, conquer your foes, meet great people, and build Wonders of the World.",
+   "cover": "co7zew",
+   "rating": null,
+   "ttb": null,
+   "pinned": true
+  },
+  "514": {
+   "id": 382412,
+   "name": "Space Rock Breaker",
+   "url": "https://www.igdb.com/games/space-rock-breaker",
+   "released": "2025-12-19",
+   "year": 2025,
+   "genres": [
+    "Arcade"
+   ],
+   "themes": [],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Space Rock Breaker is a short incremental game about mining asteroids in space. Mine asteroids with guns, unlock new materials, process the ore by dropping it into a Plinko machine, and spend your credits on upgrades in a massive skill tree.",
+   "cover": "cob3gb",
+   "rating": null,
+   "ttb": {
+    "hastily": null,
+    "normally": 3,
+    "completely": 3
+   },
+   "pinned": false
+  },
+  "515": {
+   "id": 202279,
+   "name": "Marvel Snap",
+   "url": "https://www.igdb.com/games/marvel-snap",
+   "released": "2022-10-18",
+   "year": 2022,
+   "genres": [
+    "Strategy",
+    "Card & Board Game"
+   ],
+   "themes": [
+    "Fantasy",
+    "Science fiction"
+   ],
+   "series": "Marvel",
+   "platforms": [
+    "Android",
+    "PC (Microsoft Windows)",
+    "iOS"
+   ],
+   "summary": "Marvel Snap: The fastest card battler in the multiverse!\n\nBuild your Marvel dream team in this fast-paced, action-packed, collectible card game available on Mobile and PC.",
+   "cover": "co8l47",
+   "rating": 80,
+   "ttb": {
+    "hastily": 12.1,
+    "normally": 24.7,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "516": {
+   "id": 204122,
+   "name": "Placid Plastic Duck Simulator",
+   "url": "https://www.igdb.com/games/placid-plastic-duck-simulator",
+   "released": "2022-07-06",
+   "year": 2022,
+   "genres": [
+    "Music",
+    "Puzzle",
+    "Simulator"
+   ],
+   "themes": [
+    "Comedy",
+    "Sandbox",
+    "Kids",
+    "Party"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "The ultimate high-tech rubber duck simulation, Placid Plastic Duck brings you dangerous levels of relaxation. With chill music, dreamy 3D graphics, and many different happy ducks, your only priority is to float around. Zero Ducks given.",
+   "cover": "co4yq5",
+   "rating": 79,
+   "ttb": null,
+   "pinned": false
+  },
+  "517": {
+   "id": 18182,
+   "name": "Momodora: Reverie Under the Moonlight",
+   "url": "https://www.igdb.com/games/momodora-reverie-under-the-moonlight",
+   "released": "2016-03-04",
+   "year": 2016,
+   "genres": [
+    "Platform",
+    "Role-playing (RPG)",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "Momodora",
+   "platforms": [
+    "PlayStation 4",
+    "Linux",
+    "PC (Microsoft Windows)",
+    "Mac",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Momodora: Reverie Under the Moonlight is a sidescrolling platformer, and is the fourth installment of the Momodora series. Focusing on gameplay, melee combos, dodge mechanics, travel forwards in the search to save everyone. With your trusty leave, find a variety of items and spells to use to assist you on your journey.\n\nThis game is a prequel to the previous Momodora games.",
+   "cover": "co2xu6",
+   "rating": 84,
+   "ttb": {
+    "hastily": 4,
+    "normally": 5,
+    "completely": 12.3
+   },
+   "pinned": false
+  },
+  "518": {
+   "id": 171233,
+   "name": "Deltarune",
+   "url": "https://www.igdb.com/games/deltarune",
+   "released": "2025-06-04",
+   "year": 2025,
+   "genres": [
+    "Music",
+    "Puzzle",
+    "Role-playing (RPG)",
+    "Turn-based strategy (TBS)",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Action",
+    "Comedy",
+    "Drama",
+    "Mystery"
+   ],
+   "series": "Undertale",
+   "platforms": [
+    "PlayStation 4",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Mac",
+    "Nintendo Switch"
+   ],
+   "summary": "Dive into the parallel story to UNDERTALE! Fight or spare your way through action-packed battles as you explore a mysterious world alongside an endearing cast of new and familiar characters.",
+   "cover": "co9m71",
+   "rating": 84,
+   "ttb": {
+    "hastily": 17,
+    "normally": 23,
+    "completely": 43
+   },
+   "pinned": false
+  },
+  "519": {
+   "id": 145784,
+   "name": "Oxenfree II: Lost Signals",
+   "url": "https://www.igdb.com/games/oxenfree-ii-lost-signals",
+   "released": "2023-07-12",
+   "year": 2023,
+   "genres": [
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Fantasy",
+    "Science fiction",
+    "Horror",
+    "Drama"
+   ],
+   "series": "Oxenfree",
+   "platforms": [
+    "PlayStation 4",
+    "Android",
+    "PC (Microsoft Windows)",
+    "iOS",
+    "PlayStation 5",
+    "Nintendo Switch"
+   ],
+   "summary": "Five years after the events of Oxenfree, Riley returns to her hometown of Camena to investigate mysterious radio signals. What she finds is more than she bargained for.",
+   "cover": "co6eks",
+   "rating": 76,
+   "ttb": {
+    "hastily": 6,
+    "normally": 9,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "520": {
+   "id": 417648,
+   "name": "Warcraft III: Reforged - Forsaken Kingdom",
+   "url": "https://www.igdb.com/games/warcraft-iii-reforged-forsaken-kingdom",
+   "released": "2026-09-12",
+   "year": 2026,
+   "genres": [
+    "Real Time Strategy (RTS)"
+   ],
+   "themes": [
+    "Fantasy"
+   ],
+   "series": "Warcraft",
+   "platforms": [
+    "PC (Microsoft Windows)",
+    "Mac"
+   ],
+   "summary": null,
+   "cover": "cocwbl",
+   "rating": null,
+   "ttb": null,
+   "pinned": false
+  },
+  "521": {
+   "id": 417650,
+   "name": "World of Warcraft: Forever",
+   "url": "https://www.igdb.com/games/world-of-warcraft-forever",
+   "released": "2026-11-04",
+   "year": 2026,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Open world",
+    "Warfare"
+   ],
+   "series": "Warcraft",
+   "platforms": [
+    "PC (Microsoft Windows)",
+    "Mac"
+   ],
+   "summary": "World of Warcraft: Forever is an invitation to take your first steps in a legendary world of untamed frontiers, warring factions, untold perils, and unseen mysteries. Experience an Azeroth that grows from the roots of WoW’s first age, continually evolving through regular content patches and updates that promise never-ending adventure.",
+   "cover": "cocxj2",
+   "rating": 94,
+   "ttb": {
+    "hastily": null,
+    "normally": null,
+    "completely": 100
+   },
+   "pinned": false
+  },
+  "523": {
+   "id": 9943,
+   "name": "The Universim",
+   "url": "https://www.igdb.com/games/the-universim",
+   "released": "2024-01-22",
+   "year": 2024,
+   "genres": [
+    "Simulator",
+    "Strategy",
+    "Indie"
+   ],
+   "themes": [
+    "Survival",
+    "Open world"
+   ],
+   "series": null,
+   "platforms": [
+    "Linux",
+    "PC (Microsoft Windows)",
+    "Mac"
+   ],
+   "summary": "The Universim aims to revive the glory days of the god-game genre and bring it into the next generation with fresh ideas and ambitious gameplay. With the powers of a god, you are unleashed upon the universe to begin forging your galactic empire in the stars. From dust to the cosmos beyond, your civilization will rise through the ages under your guidance. Yet this is not the same static world you may be accustomed to, this is a dynamic, living world that is just as unpredictable as it is beautiful. Everything in The Universim revolves around dynamic gameplay, including the civilization AI. You may have unparalleled power, but you cannot control the AI directly as you would in a typical strategy game. The AI will make its own decisions and always seek to better the civilization in some way, but at times their decisions may end badly without your intervention.",
+   "cover": "co3wjs",
+   "rating": 51,
+   "ttb": null,
+   "pinned": false
+  },
+  "524": {
+   "id": 9674,
+   "name": "Star Fox 2",
+   "url": "https://www.igdb.com/games/star-fox-2",
+   "released": "2017-09-29",
+   "year": 2017,
+   "genres": [
+    "Shooter",
+    "Platform",
+    "Real Time Strategy (RTS)",
+    "Strategy"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction"
+   ],
+   "series": "Star Fox",
+   "platforms": [
+    "Super Nintendo Entertainment System",
+    "Super Famicom"
+   ],
+   "summary": "After the success of Star Fox, Nintendo decided to make a sequel on the same system. However, with the release of the Nintendo 64 looming close, Nintendo decided to cancel the game despite it being nearly complete. Many features of this game were later reused in Star Fox 64, most notably Star Wolf, and the game itself was later leaked as source code and compiled into a working ROM.\nThe game was later released for the SNES Classic console as an unlockable game, marking its first official release. Since then, the game was also released for the Nintendo Switch Online service.",
+   "cover": "co1u6b",
+   "rating": 66,
+   "ttb": null,
+   "pinned": false
+  },
+  "525": {
+   "id": 7357,
+   "name": "Parasite Eve",
+   "url": "https://www.igdb.com/games/parasite-eve",
+   "released": "1998-03-29",
+   "year": 1998,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Science fiction",
+    "Horror",
+    "Survival",
+    "Historical",
+    "Stealth"
+   ],
+   "series": "Parasite Eve",
+   "platforms": [
+    "PlayStation 3",
+    "PlayStation",
+    "PlayStation Portable"
+   ],
+   "summary": "Parasite Eve is a survival horror role-playing video game developed and published by SquareSoft (now Square Enix) for the Sony PlayStation console. The game follows the story of Aya Brea, a rookie NYPD officer who becomes embroiled in a series of bizarre and deadly events related to a genetic mutation known as mitochondria. The game combines elements of horror, science fiction, and RPG gameplay, featuring real-time battles, exploration, puzzle-solving, and character development. The game's plot is inspired by the novel of the same name by Hideaki Sena, and its gameplay mechanics were influenced by the Final Fantasy series. Parasite Eve was critically acclaimed upon its release in 1998, and is widely regarded as a classic of the survival horror genre.",
+   "cover": "co4pup",
+   "rating": 71,
+   "ttb": {
+    "hastily": null,
+    "normally": 10,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "526": {
+   "id": 191435,
+   "name": "Animal Well",
+   "url": "https://www.igdb.com/games/animal-well",
+   "released": "2024-05-09",
+   "year": 2024,
+   "genres": [
+    "Platform",
+    "Puzzle",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Action",
+    "Horror",
+    "Survival",
+    "Mystery"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Nintendo Switch"
+   ],
+   "summary": "What lurks beneath the surface of this deceptively minimalistic adventure? In Animal Well there is more than what you see. Explore a dense interconnected labyrinth, and unravel its many secrets. Collect items to manipulate your environment in surprising and meaningful ways. Encounter creatures both beautiful and unsettling, and try to survive what lurks in the dark.",
+   "cover": "co4hdh",
+   "rating": 85,
+   "ttb": {
+    "hastily": 6,
+    "normally": 9.7,
+    "completely": 19
+   },
+   "pinned": false
+  },
+  "527": {
+   "id": 191761,
+   "name": "Minishoot' Adventures",
+   "url": "https://www.igdb.com/games/minishoot-adventures",
+   "released": "2024-04-02",
+   "year": 2024,
+   "genres": [
+    "Shooter",
+    "Role-playing (RPG)",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "Nintendo Switch 2",
+    "Android",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Minishoot' is a cute and unique adventure game that mixes up open exploration with crispy twin-stick shooter action. Fight your way from the shiny overworld to the deepest caves, improve your ship and overcome the dungeons' bosses to rescue your friends!",
+   "cover": "co7udo",
+   "rating": 88,
+   "ttb": null,
+   "pinned": false
+  },
+  "528": {
+   "id": 19554,
+   "name": "Steep",
+   "url": "https://www.igdb.com/games/steep",
+   "released": "2016-12-01",
+   "year": 2016,
+   "genres": [
+    "Simulator",
+    "Sport",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Open world"
+   ],
+   "series": null,
+   "platforms": [
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Ride a massive open world of the Alps and Alaska, where the powder is always fresh and the run never ends.Defy and master the world’s most epic mountains on skis, wingsuit, snowboard, and in paraglide. Go solo or drop in side by side with other players. Record and share the most insane stunts ever captured, then challenge the world to beat your best tricks, ride your custom lines, and relive your most epic wipeouts.",
+   "cover": "cod3sc",
+   "rating": 75,
+   "ttb": {
+    "hastily": null,
+    "normally": null,
+    "completely": 30
+   },
+   "pinned": false
+  },
+  "529": {
+   "id": 389434,
+   "name": "Castlevania: Belmont's Curse",
+   "url": "https://www.igdb.com/games/castlevania-belmonts-curse",
+   "released": "2026-10-15",
+   "year": 2026,
+   "genres": [
+    "Platform",
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Horror"
+   ],
+   "series": "Castlevania",
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Nintendo Switch"
+   ],
+   "summary": "1499. Paris is engulfed in flames as monstrous creatures suddenly emerge from the shadows. Trevor Belmont, the hero who defeated Dracula, ventures into the burning streets with his daughter, Rose Belmont. Armed with the legendary holy whip, the Vampire Killer, they hunt down the beasts bleeding from the looming castle.",
+   "cover": "codded",
+   "rating": 82,
+   "ttb": {
+    "hastily": null,
+    "normally": 28,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "530": {
+   "id": 9546,
+   "name": "Zombie Night Terror",
+   "url": "https://www.igdb.com/games/zombie-night-terror",
+   "released": "2016-07-20",
+   "year": 2016,
+   "genres": [
+    "Platform",
+    "Puzzle",
+    "Strategy",
+    "Indie"
+   ],
+   "themes": [
+    "Action",
+    "Horror",
+    "Comedy"
+   ],
+   "series": null,
+   "platforms": [
+    "Linux",
+    "Android",
+    "PC (Microsoft Windows)",
+    "iOS",
+    "Mac",
+    "Nintendo Switch"
+   ],
+   "summary": "Blood, tears, non-sexual moans, inappropriate laughter, and tons of puzzles that will literally blow your brains out... This is Zombie Night Terror!",
+   "cover": "co1j2e",
+   "rating": 78,
+   "ttb": null,
+   "pinned": false
+  },
+  "531": {
+   "id": 250616,
+   "name": "Helldivers 2",
+   "url": "https://www.igdb.com/games/helldivers-2",
+   "released": "2024-02-08",
+   "year": 2024,
+   "genres": [
+    "Shooter",
+    "Tactical"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction"
+   ],
+   "series": "Helldivers",
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "Helldivers 2 is a cooperative third-person shooter in which squads of up to four players are deployed from orbit onto hostile planets to complete strategic missions. Players select loadouts of weapons, armor, and stratagems that allow them to call in orbital strikes, supply drops, vehicles, and turrets during combat. Friendly fire is always active, requiring coordination between teammates. The game features a persistent galactic war where community-wide performance determines which planets are liberated or lost.",
+   "cover": "coabbf",
+   "rating": 84,
+   "ttb": {
+    "hastily": null,
+    "normally": null,
+    "completely": 40
+   },
+   "pinned": false
+  },
+  "533": {
+   "id": 2485,
+   "name": "Luigi's Mansion",
+   "url": "https://www.igdb.com/games/luigi-s-mansion",
+   "released": "2001-09-14",
+   "year": 2001,
+   "genres": [
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Horror",
+    "Comedy"
+   ],
+   "series": "Luigi's Mansion",
+   "platforms": [
+    "Nintendo GameCube"
+   ],
+   "summary": "Luigi steps out from the shadow of his brother Mario and into the gloomy shadows of a very haunted house in this, his first-ever starring role. When Luigi learns that he's the proud new owner of a creepy old mansion, he's thrilled. Of course, his feelings immediately shift when his brother, the storied Mario, disappears from the house. Now, you'll have to help Luigi track his brother down, making your way through expansive 3D levels. Each stage is packed with ghosts and ghouls to put you on edge; and you'll be armed with a flashlight and a vacuum cleaner to help you capture your foes. Armed with a flashlight and a customized vacuum cleaner, Luigi must rid the mansion of Boos and ghouls -- and find his missing brother to boot!",
+   "cover": "co1wr1",
+   "rating": 75,
+   "ttb": {
+    "hastily": 20.3,
+    "normally": 5,
+    "completely": 12
+   },
+   "pinned": false
+  },
+  "534": {
+   "id": 36157,
+   "name": "Marvin's Mittens",
+   "url": "https://www.igdb.com/games/marvins-mittens",
+   "released": "2014-12-17",
+   "year": 2014,
+   "genres": [
+    "Platform",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [],
+   "series": null,
+   "platforms": [
+    "PC (Microsoft Windows)"
+   ],
+   "summary": "Marvin's Mittens presents a soothing world to explore, free from enemies and danger. Go on an adventure!",
+   "cover": "co3npl",
+   "rating": 70,
+   "ttb": null,
+   "pinned": false
+  },
+  "535": {
+   "id": 144024,
+   "name": "Final Fantasy VII Remake Intergrade",
+   "url": "https://www.igdb.com/games/final-fantasy-vii-remake-intergrade",
+   "released": "2021-06-10",
+   "year": 2021,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Science fiction"
+   ],
+   "series": "Final Fantasy",
+   "platforms": [
+    "Xbox Series X|S",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "Final Fantasy VII Remake Intergrade is an enhanced and expanded version of Final Fantasy VII Remake that features a new episode starring Yuffie and introduces an exhilarating new story arc with numerous gameplay additions for players to enjoy.",
+   "cover": "cob9hh",
+   "rating": 89,
+   "ttb": {
+    "hastily": 30,
+    "normally": 39.3,
+    "completely": 76.5
+   },
+   "pinned": true
+  },
+  "536": {
+   "id": 404721,
+   "name": "Final Fantasy VII Revelation",
+   "url": "https://www.igdb.com/games/final-fantasy-vii-revelation",
+   "released": "2027-04-08",
+   "year": 2027,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Open world"
+   ],
+   "series": "Final Fantasy VII Remake",
+   "platforms": [
+    "Xbox Series X|S",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "As the world teeters on the brink of annihilation, the final battle against Sephiroth begins.\nA meteor mars the sky, monstrous planetary guardians wreak havoc across the globe, and the fires of war rage. Now, Cloud and his companions must stand against this chaos to not only decide the planet's fate, but bring a legendary conflict to its conclusion.\n\nIn the final chapter of the FINAL FANTASY VII remake project, the scale has never been larger and the stakes have never been higher. Take to the skies and explore a boundless world, fight alongside a fully assembled party, master strategic and dynamic combat, and prepare yourself for the climactic finale.\n\nA vast planet awaits. Everything leads here.",
+   "cover": "cocbgb",
+   "rating": null,
+   "ttb": null,
+   "pinned": false
+  },
+  "537": {
+   "id": 338105,
+   "name": "Kirby Air Riders",
+   "url": "https://www.igdb.com/games/kirby-air-riders",
+   "released": "2025-11-20",
+   "year": 2025,
+   "genres": [
+    "Racing",
+    "Adventure",
+    "Arcade"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "Kirby Air Ride",
+   "platforms": [
+    "Nintendo Switch 2"
+   ],
+   "summary": "Kirby Air Riders is the long-awaited sequel to Kirby Air Ride on the Gamecube.\n\nPick your rider, pick your machine, and mount up for competition! Take on your rivals in frantic arena battles or fast-paced races on the ground and in the air. Use the Boost Charge button to brake and control your turns as your machine automatically fights for top speed. Fill your Boost Charge Gauge as you drift around the bend and release it to trigger an explosive dash!",
+   "cover": "coaauz",
+   "rating": 89,
+   "ttb": {
+    "hastily": 99999,
+    "normally": 2772,
+    "completely": 99999
+   },
+   "pinned": false
+  }
+ },
+ "unmatched": {
+  "522": {
+   "title": "Zelda: Ocarina of Time (2026)",
+   "reason": "no exact title match",
+   "candidates": [],
+   "triedAt": "2026-11-30T02:37:31.533Z",
+   "v": 2
+  },
+  "538": {
+   "title": "Linux_Assassin Presents: Bonk's Revenge",
+   "reason": "no exact title match",
+   "candidates": [],
+   "triedAt": "2026-11-30T22:41:38.953Z",
+   "v": 2
+  }
+ }
+}

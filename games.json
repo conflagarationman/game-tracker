@@ -81,7 +81,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": false
   },
   {
     "id": 62,
@@ -162,7 +163,8 @@
     "note": "Tabled until OoT remake releases",
     "start": "2026-07-29",
     "queued": "2026-07-26",
-    "release": null
+    "release": null,
+    "igdb": 1030
   },
   {
     "id": 213,
@@ -354,7 +356,8 @@
     "note": null,
     "start": "2026-05-01",
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 2276
   },
   {
     "id": 226,
@@ -619,7 +622,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "igdb": 266683
   },
   {
     "id": 227,
@@ -816,7 +820,7 @@
     "r": 10,
     "g": "Soulslike",
     "y": 2025,
-    "h": null,
+    "h": "20h",
     "cy": 2026,
     "cm": 4,
     "gotm": null,
@@ -934,7 +938,8 @@
     "note": "Remaster. Also on PC (cross-progression), mainly Switch 2.",
     "start": null,
     "queued": "2026-06-16",
-    "release": "2026-09-29"
+    "release": "2026-09-29",
+    "igdb": 1942
   },
   {
     "id": 223,
@@ -1171,7 +1176,7 @@
     "r": 0,
     "g": "Roguelike",
     "y": 2025,
-    "h": null,
+    "h": "31h",
     "cy": null,
     "cm": null,
     "gotm": null,
@@ -1186,7 +1191,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "igdb": 296831
   },
   {
     "id": 231,
@@ -1292,7 +1298,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "igdb": 1516
   },
   {
     "id": 22,
@@ -1370,7 +1377,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "igdb": 54555
   },
   {
     "id": 31,
@@ -1395,7 +1403,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "igdb": 217909
   },
   {
     "id": 32,
@@ -1405,7 +1414,7 @@
     "r": 0,
     "g": "Action-Adventure",
     "y": 2025,
-    "h": null,
+    "h": "2h",
     "cy": null,
     "cm": null,
     "gotm": null,
@@ -1420,7 +1429,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "igdb": 315804
   },
   {
     "id": 33,
@@ -1626,7 +1636,8 @@
     "note": "100% run complete — everything found",
     "start": "2026-06-22",
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 1029
   },
   {
     "id": 71,
@@ -1710,7 +1721,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "igdb": 9543
   },
   {
     "id": 74,
@@ -2258,7 +2270,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 6487
   },
   {
     "id": 52,
@@ -2364,7 +2377,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 44031
   },
   {
     "id": 56,
@@ -2554,7 +2568,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 86148
   },
   {
     "id": 92,
@@ -2579,7 +2594,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 2923
   },
   {
     "id": 93,
@@ -2642,7 +2658,7 @@
     "r": 8,
     "g": "Roguelike",
     "y": 2026,
-    "h": null,
+    "h": "20h",
     "cy": 2026,
     "cm": 4,
     "gotm": null,
@@ -2660,7 +2676,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 378229
   },
   {
     "id": 214,
@@ -2965,7 +2982,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 116419
   },
   {
     "id": 321,
@@ -2990,7 +3008,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 115284
   },
   {
     "id": 322,
@@ -3062,10 +3081,11 @@
     "t": "Marvel vs. Capcom 2",
     "p": "ayn",
     "s": "soon",
-    "g": null,
-    "y": null,
+    "g": "Fighting",
+    "y": 2000,
     "gotmFlair": false,
-    "id": 504
+    "id": 504,
+    "igdb": 8247
   },
   {
     "id": 505,
@@ -3144,7 +3164,7 @@
     "t": "Fall of Porcupine",
     "p": "steam",
     "s": "queue",
-    "g": null,
+    "g": "Platformer",
     "y": 2023,
     "id": 507
   },
@@ -3172,7 +3192,7 @@
     "t": "Midnight Suns",
     "p": "steam",
     "s": "soon",
-    "g": null,
+    "g": "RPG",
     "y": 2022,
     "id": 508
   },
@@ -3230,7 +3250,8 @@
     "s": "done",
     "g": "RPG",
     "id": 510,
-    "y": null
+    "y": null,
+    "igdb": false
   },
   {
     "r": 9,
@@ -3258,7 +3279,8 @@
     "s": "done",
     "g": "Puzzle",
     "id": 511,
-    "y": 2026
+    "y": 2026,
+    "igdb": false
   },
   {
     "id": 512,
@@ -3311,7 +3333,8 @@
     "note": null,
     "start": null,
     "queued": "2026-09-01",
-    "release": null
+    "release": null,
+    "igdb": 264865
   },
   {
     "id": 514,
@@ -3418,7 +3441,7 @@
     "t": "Momodora: Reverie Under the Moonlight",
     "p": "steam",
     "s": "soon",
-    "g": null,
+    "g": "Platformer",
     "y": 2016,
     "id": 517
   },
@@ -3443,7 +3466,7 @@
     "t": "Deltarune",
     "p": "switch2",
     "s": "soon",
-    "g": null,
+    "g": "RPG",
     "y": 2025,
     "id": 518
   },
@@ -3493,8 +3516,8 @@
     "t": "Warcraft III: Reforged - Forsaken Kingdom",
     "p": "pc",
     "s": "done",
-    "g": null,
-    "y": null,
+    "g": "RTS",
+    "y": 2026,
     "id": 520
   },
   {
@@ -3763,7 +3786,8 @@
     "note": "Spooky season pick. No RA set yet.",
     "start": "2026-10-29",
     "queued": "2026-11-24",
-    "release": null
+    "release": null,
+    "igdb": false
   },
   {
     "id": 533,
@@ -3825,7 +3849,7 @@
     "r": 8,
     "g": "Action RPG",
     "y": 2021,
-    "h": null,
+    "h": "39h",
     "cy": 2023,
     "cm": null,
     "gotm": null,
@@ -3840,7 +3864,8 @@
     "note": "Finished around 2023 (approximate, month unknown).",
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "igdb": 144024
   },
   {
     "id": 536,
@@ -3893,5 +3918,32 @@
     "y": 2025,
     "priorH": null,
     "id": 537
+  },
+  {
+    "r": 0,
+    "h": null,
+    "cy": null,
+    "cm": null,
+    "gotm": "Nov 2026",
+    "gotmFlair": false,
+    "mastery": null,
+    "diff": null,
+    "achPct": null,
+    "achCount": null,
+    "actualHours": null,
+    "lastPlayed": null,
+    "casual": false,
+    "replay": false,
+    "note": null,
+    "start": null,
+    "queued": null,
+    "release": null,
+    "t": "Linux_Assassin Presents: Bonk's Revenge",
+    "p": "steam",
+    "s": "soon",
+    "g": null,
+    "y": null,
+    "priorH": null,
+    "id": 538
   }
 ]
