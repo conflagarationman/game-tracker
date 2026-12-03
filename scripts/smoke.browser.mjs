@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const TYPES = { ".webmanifest": "application/manifest+json", ".png": "image/png", ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".mjs": "text/javascript" };
+const TYPES = { ".webmanifest": "application/manifest+json", ".png": "image/png", ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".mjs": "text/javascript", ".css": "text/css" };
 
 // A counter the service-worker test reads: every request gets a new number, so a stale cached
 // answer is detectable. Nothing in the pages asks for it.
@@ -395,28 +395,33 @@ for (const width of [390, 1280]) {
     await ctx.close();
   });
 
-  await test(`index.html at ${width}px: Up Next cards are one height, numbered 1..N in array order, with only the essential pills`, async () => {
+  await test(`index.html at ${width}px: Up Next is cover thumbnails, one height, numbered 1..N in array order, title only`, async () => {
     const games = await READ("games.json");
     const { page, ctx } = await open("index.html", width);
     await page.waitForSelector("#queue .card");
     const hs = await page.locator("#queue .card").evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().height)));
-    ok(new Set(hs).size === 1, `card heights differ: ${[...new Set(hs)]}`);
+    ok(new Set(hs).size === 1, `tile heights differ: ${[...new Set(hs)]}`);
+    ok(Math.max(...hs) <= 150, `tiles are too tall for thumbnails: ${Math.max(...hs)}px`);
     const queue = games.filter(g => g.s === "queue");
     const nums = await page.locator("#queue .qnum").allInnerTexts();
     ok(nums.join() === queue.map((_, i) => i + 1).join(), "queue numbering isn't 1..N");
     const titles = await page.locator("#queue .gtitle").allInnerTexts();
     ok(titles.join("|") === queue.map(g => g.t).join("|"), "queue order doesn't follow games.json");
-    const extra = await page.locator("#queue .genre-tag, #queue .yr, #queue .gotm, #queue .mast, #queue .diff, #queue .casual-pill, #queue .replay-pill").count();
-    ok(extra === 0, `${extra} non-essential pills still on Up Next cards`);
+    const extra = await page.locator("#queue .plat, #queue .hltb, #queue .note-pill, #queue .queued-pill, #queue .ach, #queue .genre-tag, #queue .yr").count();
+    ok(extra === 0, `${extra} pills still on Up Next tiles (they belong in the sheet)`);
     const withNote = queue.find(g => g.note);
-    if (withNote) {
-      const note = page.locator(`#queue .card[data-id="${withNote.id}"] .note-pill`);
-      ok(await note.getAttribute("title") === withNote.note, "full note isn't in its title");
-      ok(await note.evaluate(e => e.getBoundingClientRect().height < 30), "the note wraps past one line");
-    }
-    const detail = queue.find(g => g.g || g.y);
-    ok(await page.locator(`#queue .card[data-id="${detail.id}"]`).getAttribute("title") !== null, "dropped detail didn't move to the title");
+    if (withNote) ok((await page.locator(`#queue .card[data-id="${withNote.id}"]`).getAttribute("title")).includes(withNote.note), "the note isn't in the tooltip");
     ok(await noSideScroll(page), "page scrolls sideways");
+    await ctx.close();
+  });
+
+  await test(`index.html at ${width}px: Now Playing is compact (title on the art, card at most 300px tall)`, async () => {
+    const { page, ctx } = await open("index.html", width);
+    await page.waitForSelector("#now .hero-card");
+    ok(await page.locator("#now .hero-art .hero-title").count() === await page.locator("#now .hero-card").count(), "title isn't on the art");
+    const h = await page.locator("#now .hero-card").evaluateAll(els => Math.max(...els.map(e => e.getBoundingClientRect().height)));
+    ok(h <= 300, `a Now Playing card is ${Math.round(h)}px tall`);
+    ok(await page.locator("#now .genre-tag, #now .yr, #now .note-pill").count() === 0, "sheet-only facts are back on the Now card");
     await ctx.close();
   });
 
@@ -466,7 +471,7 @@ await test("platform glyphs: pixel SVGs replace the emoji fallbacks on index, wr
   const a = await open("index.html", 390);
   await a.page.waitForSelector("#now .hero-bg-fallback");
   ok(await a.page.locator("#now .hero-bg-fallback svg.pglyph").count() > 0, "no glyph on Now Playing");
-  ok(await a.page.locator("#queue .thumb-placeholder svg.pglyph").count() > 0, "no glyph on Up Next");
+  ok(await a.page.locator("#queue .hero-bg-fallback svg.pglyph").count() > 0, "no glyph on Up Next");
   const fb = await a.page.locator(".thumb-placeholder, .hero-bg-fallback").allInnerTexts();
   ok(!fb.some(t => EMOJI.test(t)), "an emoji fallback is still showing");
   ok(await a.page.locator(".pglyph").first().evaluate(e => e.getBoundingClientRect().width > 8), "glyph has no size");
@@ -567,6 +572,59 @@ await test("fill-in finished games: picking a year and rating sends cy/cm/r", as
   const w = writes.at(-1);
   ok(w && w.body.cy === year && w.body.cm === 3, "sent " + JSON.stringify(w));
   ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
+for (const width of [390, 1280]) {
+  await test(`Coming soon at ${width}px: unfinished games with a future release, soonest first, dated, and a tap opens the sheet`, async () => {
+    const games = await READ("games.json");
+    const { page, ctx } = await open("index.html#/now", width);
+    await page.waitForSelector("#queue .card");
+    const today = await page.evaluate(() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`; });
+    const want = games.filter(g => g.release && g.release >= today && !["done", "dropped"].includes(g.s)).sort((a, b) => a.release.localeCompare(b.release));
+    if (!want.length) { ok(await page.locator("#coming-sec").isHidden(), "Coming soon shows with nothing coming"); await ctx.close(); return; }
+    ok(await page.locator("#coming-sec").isVisible(), "Coming soon is hidden");
+    const titles = await page.locator("#coming .gtitle").allInnerTexts();
+    ok(titles.join("|") === want.map(g => g.t).join("|"), `wrong games or order: ${titles}`);
+    ok((await page.locator("#coming .cs-when").allInnerTexts()).every(t => t.trim().length > 0), "a tile has no date");
+    ok(await noSideScroll(page), "page scrolls sideways");
+    await page.locator("#coming .card").first().click();
+    ok(await page.locator("dialog[open] .sh-title").count() === 1, "a tap didn't open the game sheet");
+    await ctx.close();
+  });
+}
+
+await test("press feel: buttons sink while pressed, filled buttons sit on a ledge, cards dip, keyboard gets a ring", async () => {
+  const { page, ctx } = await open("index.html#/now", 1280);
+  await page.waitForSelector("#queue .card");
+  const pressed = async (sel) => {
+    await page.locator(sel).first().hover();
+    await page.mouse.down(); await page.waitForTimeout(120);
+    const t = await page.locator(sel).first().evaluate(e => e.matches(":active") ? getComputedStyle(e).transform : "not pressed: " + document.elementFromPoint(...(r => [r.x + r.width / 2, r.y + r.height / 2])(e.getBoundingClientRect()))?.outerHTML.slice(0, 80));
+    await page.mouse.up(); await page.mouse.move(0, 0); await page.waitForTimeout(150);
+    return t;
+  };
+  { const t = await pressed("#tb-library"); ok(t.startsWith("matrix"), "a tab button doesn't move when pressed: " + t); }
+  await page.click("#tb-now"); await page.waitForTimeout(200);
+  ok(await page.locator("#tb-now").evaluate(e => getComputedStyle(e).boxShadow) !== "none", "the selected tab has no ledge");
+  { const t = await pressed("#queue .card"); ok(t.startsWith("matrix"), "an Up Next tile doesn't dip when pressed: " + t); }
+  await page.keyboard.press("Tab");
+  await page.locator("#tb-library").focus(); await page.keyboard.press("ArrowLeft").catch(() => {});
+  const ring = await page.evaluate(() => { const e = document.activeElement; return e && e.tagName === "BUTTON" ? getComputedStyle(e).outlineStyle : "skip"; });
+  ok(ring === "skip" || ring !== "none", "a focused button has no ring");
+  await ctx.close();
+});
+
+await test("play check at 390px: folded to one line that counts the rows, and opens on a tap", async () => {
+  const { page, ctx } = await open("index.html", 390);
+  await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
+  const n = await page.locator("#play-check .pc-item").count();
+  if (n === 0) { await ctx.close(); return; }
+  ok(!(await page.locator("#play-check details").evaluate(d => d.open)), "the play check isn't folded on a phone");
+  ok((await page.locator("#play-check summary").innerText()).includes(String(n)), "the summary doesn't count the rows");
+  ok(await page.locator("#play-check").evaluate(e => e.getBoundingClientRect().height) < 60, "the folded play check is too tall");
+  await page.click("#play-check summary");
+  ok(await page.locator("#play-check .pc-item").first().isVisible(), "a tap didn't open it");
   await ctx.close();
 });
 

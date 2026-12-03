@@ -37,6 +37,7 @@
     switch: { label: 'Switch',   plats: ['switch2', 'switch'] },
     ps5:    { label: 'PS5',      plats: ['ps5'] },
     wiiu:   { label: 'Wii U',    plats: ['wiiu'] },
+    iphone: { label: 'iPhone',   plats: ['mobile'] },
   };
 
   const TIMES = {

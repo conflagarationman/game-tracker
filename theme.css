@@ -71,3 +71,47 @@ body h1,body h2{font-family:'Cinzel',Georgia,serif;font-weight:700;letter-spacin
   --heart:#e2574c;--rupee:#7fd36b;--info:#8fd0e8;--ok:#7fd36b;--warn:#f0b45a;--fairy:#e9a3d6;--on-accent:#14261a;--plat-pct:100%;
   color-scheme:dark;
 }
+
+/* ─── Press feel (2026-12) ───────────────────────────────────────────────────────────────────
+   Every button and button-like link answers a tap: it sinks a little while pressed, lifts its
+   border on hover (mouse only), and shows a clear ring for the keyboard. Filled buttons sit on a
+   2px "ledge" they press down into. Cards and tiles dip slightly. Motion is skipped for people
+   who ask for reduced motion; the colour change still shows the press. */
+:is(button, [role="button"], .add-link, a.sh-btn, .pc-btn, .tn-go, .tn-owl, .thor-pill, .ysub, .ec-act, .banner-btn, .card-link, .lib-tile){
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+:is(button, [role="button"], .add-link, a.sh-btn, .pc-btn, .tn-go, .tn-owl, .thor-pill, .ysub, .ec-act, .banner-btn):focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px;
+}
+:is(button, .add-link, a.sh-btn, .pc-btn, .tn-go, .thor-pill, .banner-btn):disabled,
+:is(button)[aria-disabled="true"]{opacity:0.5;cursor:not-allowed;}
+@media (hover:hover){
+  :is(.add-link, .edit-toggle, .chip, .lib-chip, .mini-btn, .tn-go, .pc-btn, .sh-btn, .banner-btn, .gotm-toggle, .thor-pill):not(:disabled):hover{
+    border-color:var(--text);
+  }
+  :is(.sh-btn.primary, .tabbar button[aria-selected="true"]):not(:disabled):hover{filter:brightness(1.06);}
+}
+/* The ledge under filled buttons, and the press into it. */
+:is(.sh-btn.primary, .tabbar button[aria-selected="true"]){
+  box-shadow:0 2px 0 color-mix(in srgb, var(--accent) 55%, #000);
+}
+@media (prefers-reduced-motion:no-preference){
+  :where(button, [role="button"], .add-link, a.sh-btn, .pc-btn, .tn-go, .tn-owl, .thor-pill, .ysub, .ec-act, .banner-btn){
+    transition:transform 0.12s cubic-bezier(0.2,0.8,0.3,1), box-shadow 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, filter 0.15s ease;
+  }
+  :is(button, [role="button"], .add-link, a.sh-btn, .pc-btn, .tn-go, .tn-owl, .thor-pill, .ysub, .ec-act, .banner-btn):not(:disabled):active{
+    transform:translateY(1px) scale(0.96);transition-duration:0.05s;
+  }
+  :is(.sh-btn.primary, .tabbar button[aria-selected="true"]):not(:disabled):active{
+    transform:translateY(2px);box-shadow:0 0 0 color-mix(in srgb, var(--accent) 55%, #000);
+  }
+  /* Cards and tiles: a gentle dip, never in edit mode (that's a drag, not a press). */
+  body:not(.edit-mode) :where(.lib-tile, #queue .card, #coming .card, #now .hero-card, #ongoing .card){transition:transform 0.14s cubic-bezier(0.2,0.8,0.3,1);}
+  body:not(.edit-mode) :is(.lib-tile, #queue .card, #coming .card, #now .hero-card, #ongoing .card):active{transform:scale(0.97);transition-duration:0.05s;}
+}
+:is(button, .add-link, a.sh-btn, .pc-btn, .tn-go, .chip, .lib-chip, .mini-btn, .sh-btn, .edit-toggle, .gotm-toggle, .banner-btn):not(:disabled):active{
+  background-color:color-mix(in srgb, var(--text) 8%, var(--surface, transparent));
+}
+:is(.sh-btn.primary, .tabbar button[aria-selected="true"], .lib-chip[aria-pressed="true"], .edit-toggle.active):not(:disabled):active{
+  background-color:color-mix(in srgb, var(--accent) 85%, #000);
+}
