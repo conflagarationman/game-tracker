@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-02T12:14:33.754Z",
+ "updatedAt": "2026-12-03T10:41:26.619Z",
  "games": {
   "1": {
    "id": 366893,
@@ -4348,6 +4348,123 @@
     "completely": 99999
    },
    "pinned": false
+  },
+  "540": {
+   "id": 408719,
+   "name": "Metroid Ravenous",
+   "url": "https://www.igdb.com/games/metroid-ravenous",
+   "released": "2027-01-28",
+   "year": 2027,
+   "genres": [
+    "Shooter",
+    "Platform",
+    "Adventure"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Metroid",
+   "platforms": [
+    "Nintendo Switch 2"
+   ],
+   "summary": "It’s eat or be eaten! Take control of Samus Aran, a renowned bounty hunter ambushed by unknown attackers and marooned on an unfamiliar moon. Gather your arsenal, navigate a maze of corridors, hunt down powerful bosses, and use your newly awakened Metroid instincts to devour your foes. You’ll need to strike quickly and aggressively with beams, missiles, and more—lest you become the enemy’s next meal.",
+   "cover": "cocvge",
+   "rating": null,
+   "ttb": null,
+   "pinned": false
+  },
+  "542": {
+   "id": 358529,
+   "name": "Plants vs. Zombies: Replanted",
+   "url": "https://www.igdb.com/games/plants-vs-zombies-replanted",
+   "released": "2025-10-23",
+   "year": 2025,
+   "genres": [
+    "Strategy"
+   ],
+   "themes": [],
+   "series": "Plants vs. Zombies",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "The classic Plants vs. Zombies returns in glorious HD! DANG! After years in Crazy Dave’s attic, the original battle between Plants and Zombies is back — bigger, brighter, and crazier than ever before! Experience the game that started it all, now remastered with upscaled HD graphics and packed with new secrets to uncover.\n\nRevisit the epic backyard standoffs you remember, this time with new levels, fresh twists, and 15 years of never-before-seen franchise history at your fingertips. Relive the glory days of peashooters, sunflowers, and brain-hungry chaos! Rejoin the ultimate garden defense and experience the backyard brawl that started a phenomenon — now back for a new era!",
+   "cover": "coa7ic",
+   "rating": 80,
+   "ttb": null,
+   "pinned": false
+  },
+  "543": {
+   "id": 150462,
+   "name": "Lost in Play",
+   "url": "https://www.igdb.com/games/lost-in-play",
+   "released": "2022-08-10",
+   "year": 2022,
+   "genres": [
+    "Point-and-click",
+    "Puzzle",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Fantasy",
+    "Mystery"
+   ],
+   "series": null,
+   "platforms": [
+    "PlayStation 4",
+    "Android",
+    "PC (Microsoft Windows)",
+    "iOS",
+    "PlayStation 5",
+    "Mac",
+    "Nintendo Switch"
+   ],
+   "summary": "Go on a feel-good adventure with a brother and sister as they explore dreamscapes and befriend magical creatures. Lost in their imagination, Toto and Gal must stick together and solve puzzles to journey back home. This whimsical puzzle adventure game will make you feel like you're playing a cartoon!",
+   "cover": "co52ks",
+   "rating": 85,
+   "ttb": {
+    "hastily": null,
+    "normally": 5,
+    "completely": 4
+   },
+   "pinned": false
+  },
+  "544": {
+   "id": 26809,
+   "name": "Hidden Folks",
+   "url": "https://www.igdb.com/games/hidden-folks",
+   "released": "2017-02-15",
+   "year": 2017,
+   "genres": [
+    "Point-and-click",
+    "Puzzle",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Comedy",
+    "Party"
+   ],
+   "series": null,
+   "platforms": [
+    "Linux",
+    "Android",
+    "PC (Microsoft Windows)",
+    "iOS",
+    "Mac",
+    "Nintendo Switch"
+   ],
+   "summary": "Search for hidden folks in hand-drawn, interactive, miniature landscapes. Unfurl tent flaps, cut through bushes, slam doors, and poke some crocodiles!",
+   "cover": "co1h5i",
+   "rating": 78,
+   "ttb": null,
+   "pinned": false
   }
  },
  "unmatched": {
@@ -4363,6 +4480,28 @@
    "reason": "no exact title match",
    "candidates": [],
    "triedAt": "2026-11-30T22:41:38.953Z",
+   "v": 2
+  },
+  "539": {
+   "title": "Hollow Knight: Silksong - Sea of Sorrow",
+   "reason": "no exact title match",
+   "candidates": [
+    "Hollow Knight: Silksong - Sea of Sorrow (2026, id 381684)"
+   ],
+   "triedAt": "2026-12-03T10:41:26.619Z",
+   "v": 2
+  },
+  "541": {
+   "title": "Prince of Persia: The Lost Crown+",
+   "reason": "no exact title match",
+   "candidates": [
+    "Prince of Persia: The Lost Crown - Dark Prince Skin (2024, id 317689)",
+    "Prince of Persia: The Lost Crown (2024, id 252476)",
+    "Prince of Persia: The Lost Crown (2025, id 341533)",
+    "Prince of Persia: The Lost Crown - Divine Trials (2024, id 305239)",
+    "Prince of Persia: The Lost Crown - Immortal Skin (2024, id 350094)"
+   ],
+   "triedAt": "2026-12-03T10:41:26.619Z",
    "v": 2
   }
  }
