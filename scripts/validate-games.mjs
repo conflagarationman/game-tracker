@@ -23,7 +23,7 @@ export const OPTIONAL_KEYS = ["replay", "priorH", "igdb"];
 // What kind of return trip a game is: a replay, a run back to 100% it, or its 1.0 launch after
 // early access. `true` is the first version's plain "replay" and still means that.
 export const RETURN_KINDS = ["replay", "100pct", "1.0"];
-const PLATFORMS = ["steam", "steamdeck", "pc", "ps5", "switch", "switch2", "ayn", "retro", "wiiu"];
+const PLATFORMS = ["steam", "steamdeck", "pc", "ps5", "switch", "switch2", "ayn", "retro", "wiiu", "mobile"];
 const STATUSES = ["playing", "ongoing", "queue", "soon", "done", "dropped"];
 const MASTERY = [null, "in-progress", "mastered", "platinum", "100pct"];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

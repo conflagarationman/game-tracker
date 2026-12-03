@@ -575,6 +575,25 @@ await test("fill-in finished games: picking a year and rating sends cy/cm/r", as
   await ctx.close();
 });
 
+for (const width of [390, 1280]) {
+  await test(`Coming soon at ${width}px: unfinished games with a future release, soonest first, dated, and a tap opens the sheet`, async () => {
+    const games = await READ("games.json");
+    const { page, ctx } = await open("index.html#/now", width);
+    await page.waitForSelector("#queue .card");
+    const today = await page.evaluate(() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`; });
+    const want = games.filter(g => g.release && g.release >= today && !["done", "dropped"].includes(g.s)).sort((a, b) => a.release.localeCompare(b.release));
+    if (!want.length) { ok(await page.locator("#coming-sec").isHidden(), "Coming soon shows with nothing coming"); await ctx.close(); return; }
+    ok(await page.locator("#coming-sec").isVisible(), "Coming soon is hidden");
+    const titles = await page.locator("#coming .gtitle").allInnerTexts();
+    ok(titles.join("|") === want.map(g => g.t).join("|"), `wrong games or order: ${titles}`);
+    ok((await page.locator("#coming .cs-when").allInnerTexts()).every(t => t.trim().length > 0), "a tile has no date");
+    ok(await noSideScroll(page), "page scrolls sideways");
+    await page.locator("#coming .card").first().click();
+    ok(await page.locator("dialog[open] .sh-title").count() === 1, "a tap didn't open the game sheet");
+    await ctx.close();
+  });
+}
+
 await test("press feel: buttons sink while pressed, filled buttons sit on a ledge, cards dip, keyboard gets a ring", async () => {
   const { page, ctx } = await open("index.html#/now", 1280);
   await page.waitForSelector("#queue .card");

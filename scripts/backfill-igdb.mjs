@@ -33,7 +33,7 @@ const OK_TYPES = new Set(["Main Game", "Remake", "Remaster", "Port", "Expanded G
 // still matches. ayn/retro are emulated, so they don't narrow anything.
 export const PLATFORM_NAMES = {
   steam: ["PC (Microsoft Windows)"], steamdeck: ["PC (Microsoft Windows)"], pc: ["PC (Microsoft Windows)"],
-  ps5: ["PlayStation 5"], switch: ["Nintendo Switch"], switch2: ["Nintendo Switch 2"], wiiu: ["Wii U"],
+  ps5: ["PlayStation 5"], switch: ["Nintendo Switch"], switch2: ["Nintendo Switch 2"], wiiu: ["Wii U"], mobile: ["iOS", "Android"],
 };
 // IGDB's genre names are long; the tracker's `g` is short free text.
 const GENRE_SHORT = {

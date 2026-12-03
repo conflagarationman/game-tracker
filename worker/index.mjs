@@ -52,7 +52,7 @@ const UA = "game-tracker-admin";
 // "pc" is deliberately distinct from "steam": it means a PC game that is not in the Steam
 // library — Battle.net, GOG, itch, a private/offline server. The sync only looks at steam and
 // steamdeck entries, so a pc game is skipped outright rather than fruitlessly searched for.
-const VALID_PLATFORMS = new Set(["steam", "steamdeck", "pc", "ps5", "switch", "switch2", "ayn", "retro", "wiiu"]);
+const VALID_PLATFORMS = new Set(["steam", "steamdeck", "pc", "ps5", "switch", "switch2", "ayn", "retro", "wiiu", "mobile"]);
 // "ongoing" is a status, not a `casual`-style boolean modifier on "playing": every consumer in
 // this codebase filters statuses by strict equality, so a new enum value excludes itself from
 // all of them for free, where a flag would need remembering in each one. It marks a

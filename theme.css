@@ -106,8 +106,8 @@ body h1,body h2{font-family:'Cinzel',Georgia,serif;font-weight:700;letter-spacin
     transform:translateY(2px);box-shadow:0 0 0 color-mix(in srgb, var(--accent) 55%, #000);
   }
   /* Cards and tiles: a gentle dip, never in edit mode (that's a drag, not a press). */
-  body:not(.edit-mode) :where(.lib-tile, #queue .card, #now .hero-card, #ongoing .card){transition:transform 0.14s cubic-bezier(0.2,0.8,0.3,1);}
-  body:not(.edit-mode) :is(.lib-tile, #queue .card, #now .hero-card, #ongoing .card):active{transform:scale(0.97);transition-duration:0.05s;}
+  body:not(.edit-mode) :where(.lib-tile, #queue .card, #coming .card, #now .hero-card, #ongoing .card){transition:transform 0.14s cubic-bezier(0.2,0.8,0.3,1);}
+  body:not(.edit-mode) :is(.lib-tile, #queue .card, #coming .card, #now .hero-card, #ongoing .card):active{transform:scale(0.97);transition-duration:0.05s;}
 }
 :is(button, .add-link, a.sh-btn, .pc-btn, .tn-go, .chip, .lib-chip, .mini-btn, .sh-btn, .edit-toggle, .gotm-toggle, .banner-btn):not(:disabled):active{
   background-color:color-mix(in srgb, var(--text) 8%, var(--surface, transparent));

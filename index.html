@@ -320,6 +320,7 @@ section:first-of-type .slabel{margin-top:0;}
 .p-ayn      {background:#ff4af022;color:color-mix(in srgb,#ff4af0 var(--plat-pct),black);border:1px solid #ff4af044;}
 .p-retro    {background:#ffb84a22;color:color-mix(in srgb,#ffb84a var(--plat-pct),black);border:1px solid #ffb84a44;}
 .p-wiiu     {background:#009ac722;color:color-mix(in srgb,#009ac7 var(--plat-pct),black);border:1px solid #009ac744;}
+.p-mobile   {background:#ff375f22;color:color-mix(in srgb,#ff375f var(--plat-pct),black);border:1px solid #ff375f44;}
 /* Slate, kept clear of every other platform hue so a PC entry never reads as Steam. */
 .p-pc       {background:#9aa7b822;color:color-mix(in srgb,#9aa7b8 var(--plat-pct),black);border:1px solid #9aa7b844;}
 
@@ -627,6 +628,9 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
   body.edit-mode .queue-grid{flex-wrap:wrap;}
   body.edit-mode .queue-grid > *{flex-basis:calc(50% - 4px);}
 }
+.cs-when{position:absolute;left:5px;bottom:5px;z-index:2;padding:0.15rem 0.45rem;border-radius:99px;background:color-mix(in srgb, var(--surface) 92%, transparent);
+  color:var(--text);font-family:'DM Mono',monospace;font-size:0.75rem;font-weight:500;white-space:nowrap;}
+.cs-near .cs-when{background:var(--accent);color:var(--on-accent);}
 </style>
 </head>
 <body>
@@ -655,6 +659,10 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 <section aria-labelledby="up-next-heading">
   <h2 class="slabel" id="up-next-heading">Up next</h2>
   <div class="queue-grid" id="queue"></div>
+</section>
+<section id="coming-sec" aria-labelledby="coming-heading" hidden>
+  <h2 class="slabel" id="coming-heading">Coming soon</h2>
+  <div class="queue-grid" id="coming"></div>
 </section>
 <section aria-labelledby="ongoing-heading">
   <h2 class="slabel" id="ongoing-heading">Ongoing</h2>
@@ -732,8 +740,8 @@ let COVERS = {};
 let G = [];
 
 const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const PL={steam:'Steam',steamdeck:'Steam Deck',pc:'PC',ps5:'PS5',switch:'Switch',switch2:'Switch 2',ayn:'AYN Thor',retro:'Retro',wiiu:'Wii U'};
-const PC={steam:'#00e5ff',steamdeck:'#a06bff',pc:'#9aa7b8',ps5:'#ff6b4a',switch:'#ff4a6b',switch2:'#4aff8c',ayn:'#ff4af0',retro:'#ffb84a',wiiu:'#009ac7'};
+const PL={steam:'Steam',steamdeck:'Steam Deck',pc:'PC',ps5:'PS5',switch:'Switch',switch2:'Switch 2',ayn:'AYN Thor',retro:'Retro',wiiu:'Wii U',mobile:'Mobile'};
+const PC={steam:'#00e5ff',steamdeck:'#a06bff',pc:'#9aa7b8',ps5:'#ff6b4a',switch:'#ff4a6b',switch2:'#4aff8c',ayn:'#ff4af0',retro:'#ffb84a',wiiu:'#009ac7',mobile:'#ff375f'};
 const DIFF_LABELS={1:'Easy',2:'Normal',3:'Hard',4:'Expert',5:'Brutal'};
 let NOW = new Date();
 let LOADED = false; // set once games.json has arrived
@@ -1020,6 +1028,27 @@ function qTile(g,n){
     <div class="qt-art${getCover(g)?'':' no-cover'}">${heroArt(g)}<span class="qnum">${n}</span></div>
     <div class="gtitle">${esc(g.t)}</div>
   </div>`);
+}
+
+// Coming soon (2026-12): any unfinished game with a future release date, soonest first. To follow a
+// game, add it as Someday with its release date. It drops off the day after it comes out.
+function comingList(){
+  return G.filter(g=>g.release && g.s!=='done' && g.s!=='dropped' && -daysSince(g.release)>=0)
+    .sort((a,b)=>a.release.localeCompare(b.release));
+}
+function comingTile(g){
+  const d=-daysSince(g.release);
+  const when=d===0?'Out today 🎉':d===1?'Tomorrow':d<=60?`in ${d} days`:fmtDate(g.release)+(g.release.slice(0,4)!==String(NOW.getFullYear())?' '+g.release.slice(0,4):'');
+  const tip=[g.t, PL[g.p]||g.p, `releases ${g.release}`, g.note?`📌 ${g.note}`:''].filter(Boolean).join(' · ');
+  return cardLink(g, `<div class="card qtile cs-tile${d<=7?' cs-near':''}" data-id="${g.id}" title="${esc(tip)}">
+    <div class="qt-art${getCover(g)?'':' no-cover'}">${heroArt(g)}<span class="cs-when">${when}</span></div>
+    <div class="gtitle">${esc(g.t)}</div>
+  </div>`);
+}
+function renderComing(){
+  const list=comingList();
+  document.getElementById('coming-sec').hidden=!list.length;
+  document.getElementById('coming').innerHTML=list.map(comingTile).join('');
 }
 
 // A live-service game has no queue number, no HLTB estimate, and no achievement bar to earn —
@@ -1330,6 +1359,7 @@ function render(){
   `;
   document.getElementById('now').innerHTML=playing.length?playing.map(nowC).join(''):emptyCard('⚔️','No adventure underway.','Start one from Up next, or add a game.',true);
   document.getElementById('queue').innerHTML=queue.length?queue.map((g,i)=>qTile(g,i+1)).join(''):emptyCard('🗺️','The road ahead is clear.','Queue a game and it shows up here, numbered in order.',false);
+  renderComing();
   document.getElementById('ongoing').innerHTML=ongoing.length?ongoing.map(ongC).join(''):emptyCard('🌙','No long-running games.','Live-service and evergreen games you dip into live here.',false);
   SOON_LIST=soon; renderSomeday();
   renderPlayCheck();
@@ -2114,7 +2144,7 @@ function openGame(id){
 // Outside edit mode a tap on any game opens its sheet instead of jumping to add.html.
 document.addEventListener('click', (e) => {
   if (editMode || clickGuard.suppress) return;
-  const el = e.target.closest('.lib-tile, #now .hero-card, #queue .card, #ongoing .card, #soon .card, #ar-list .card, #yl-panel .card');
+  const el = e.target.closest('.lib-tile, #now .hero-card, #queue .card, #coming .card, #ongoing .card, #soon .card, #ar-list .card, #yl-panel .card');
   if (!el || !el.dataset.id) return;
   e.preventDefault();
   openGame(Number(el.dataset.id));

@@ -14,10 +14,11 @@
     pad: ['...XX..XX...', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', 'XXoXXXXXXoXX', 'XoooXXXXoooX', 'XXoXXXXXXoXX', 'XXXXXXXXXXXX', 'XXXX....XXXX', '.XX......XX.', '............'],
     joycons: ['............', 'XXXXXXXXXXXX', 'XoXooooooXXX', 'XXXooooooXoX', 'XXXooooooXXX', 'XXXooooooXXX', 'XXXXXXXXXXXX', '............', '............', '............'],
     tablet: ['............', 'XXXXXXXXXXXX', 'XXooooooooXX', 'XXooooooooXX', 'XXooooooooXX', 'XXooooooooXX', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '............', '............'],
+    phone: ['...XXXXXX...', '...XooooX...', '...XooooX...', '...XooooX...', '...XooooX...', '...XooooX...', '...XXXXXX...', '...XXooXX...', '...XXXXXX...', '............'],
     cart: ['.XXXXXXXXXX.', '.XXXXXXXXXX.', '.XooooooooX.', '.XooooooooX.', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '..X.X.X.X.X.', '............', '............']
   };
   // Platform key (games.json "p") -> glyph. Unknown platforms get the gamepad.
-  const FAMILY = { steam: 'monitor', pc: 'laptop', steamdeck: 'handheld', ayn: 'handheld', ps5: 'pad', switch: 'joycons', switch2: 'joycons', wiiu: 'tablet', retro: 'cart' };
+  const FAMILY = { steam: 'monitor', pc: 'laptop', steamdeck: 'handheld', ayn: 'handheld', ps5: 'pad', switch: 'joycons', switch2: 'joycons', wiiu: 'tablet', retro: 'cart', mobile: 'phone' };
 
   function familyOf(p) { return Object.prototype.hasOwnProperty.call(FAMILY, p) ? FAMILY[p] : 'pad'; }
 
