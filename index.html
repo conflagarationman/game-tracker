@@ -4,7 +4,7 @@
 The read surface: reads games.json and friends and renders them. Things the code alone doesn't say:
 - Writes go through the Worker's /games/edit, /games/delete and /games/add; per-viewer choices
   (picker chips, dismissed play-check rows, Someday games you chose to keep `gt_*`, panel state
-  `gt_panels`, edit mode `gt_edit_mode`, hearts seen `gt_hearts_seen`, Great Fairy seen `gt_gf_seen`)
+  `gt_panels`, edit mode `gt_edit_mode`)
   live in localStorage only.
 - A save outlives a reload before Pages publishes it: the commit lands in seconds but Pages serves the
   new games.json about a minute later, which looked like a failed save. Each successful saveEdit is
@@ -23,10 +23,17 @@ The read surface: reads games.json and friends and renders them. Things the code
 - The "Up next ETA" stat is Up Next + Now Playing hours left divided by the hours finished per month
   over the last 12 months; the whole-backlog figure is in its tooltip.
 - Dormant = 30 days since lastPlayed, which only means something for Steam and RetroAchievements
-  games. The wallet pill is the lifetime rupee total (rupees.js); Heart Containers are hearts.js;
-  a game whose mastery is mastered/platinum/100pct gets a gold frame and the Great Fairy scene once.
-- Reduced motion: moving effects live behind @media (prefers-reduced-motion:no-preference) (Heart
-  Piece, Great Fairy, card hover lift, skeleton shimmer) and the smoke test fails on anything that
+  games. The Zelda layer (Heart Containers, Great Fairy and gold frames, the title Triforce) was cut
+  in the 2026-11 face lift at Jonny's call; only the Koroks (korok.js) stay. hearts.js and rupees.js
+  are no longer loaded here; rupees.json is still published because the Home Hub reads it.
+- Four tabs (face lift, 2026-11): Now (Now playing, Up next, Ongoing), Library (a cover grid of every
+  game with search, status/platform chips and sort, plus the Someday and Archive panels), Pick (picker,
+  GOTM) and Stats (stats row, Year log). The tab is in the URL hash (#/now #/library #/pick #/stats) and
+  `gt_tab`; library filters are `gt_lib`. Every section id is unchanged (usage.js and the smoke test
+  count on them); a tab only hides its sections. Tapping a game outside edit mode opens the game sheet
+  (details, igdb.json when present, Start / Finish, and Edit when this device can write).
+- Reduced motion: moving effects live behind @media (prefers-reduced-motion:no-preference) (card
+  hover lift, skeleton shimmer) and the smoke test fails on anything that
   keeps animating under "reduce". Keep new motion inside that pattern.
 -->
 <head>
@@ -509,54 +516,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,0.7);}
   .narrow-only{display:inline;}
 }
 
-/* Heart Containers: the finished-games meter under the title. Pixel-art hearts drawn as SVG
-   rects (shape-rendering crispEdges); colours are page variables so a theme can retarget them. */
-.hearts{display:flex;align-items:center;gap:2px;flex-wrap:nowrap;margin:0 0 0.9rem;padding:0.3rem 0.5rem;border:1px solid var(--border);border-radius:99px;background:var(--surface);width:fit-content;max-width:100%;cursor:pointer;font:inherit;color:inherit;}
-.hearts:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
-.hearts svg{width:16px;height:15px;display:block;shape-rendering:crispEdges;}
-.hearts-tip{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);letter-spacing:0.04em;margin:-0.5rem 0 0.9rem 0.25rem;display:none;}
-.hearts-tip.show{display:block;}
-/* Compact form (too many hearts for one row): one heart and a count; the full row opens on tap. */
-.hearts-n{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);margin-left:6px;white-space:nowrap;letter-spacing:0.02em;}
-.hearts-full{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:6px;}
-.hearts-full svg{width:16px;height:15px;display:block;shape-rendering:crispEdges;}
-.heart-full{fill:var(--heart);}.heart-empty{fill:var(--border2);}.heart-shine{fill:color-mix(in srgb,var(--heart) 30%,white);}
-.hp-banner{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:1200;display:flex;flex-direction:column;align-items:center;gap:0.5rem;padding:1rem 1.6rem;border-radius:14px;background:var(--surface);border:2px solid var(--heart);box-shadow:0 12px 40px rgba(0,0,0,0.5);pointer-events:none;text-align:center;max-width:calc(100vw - 2rem);}
-.hp-banner svg{width:56px;height:52px;shape-rendering:crispEdges;}
-.hp-banner.big svg{width:96px;height:90px;}
-.hp-banner b{font-size:1.05rem;color:var(--text);}
-.hp-banner small{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);}
-@media (prefers-reduced-motion:no-preference){
-  .hp-banner{animation:hp-in 0.35s cubic-bezier(.2,1.4,.4,1) both, hp-out 0.4s 3.2s ease-in forwards;}
-  .hp-banner svg{animation:hp-bob 0.7s ease-in-out 3;}
-  .hp-banner.big svg{animation:hp-bob 0.55s ease-in-out 6;}
-  @keyframes hp-in{from{opacity:0;transform:translate(-50%,16px) scale(.8);}to{opacity:1;transform:translate(-50%,0) scale(1);}}
-  @keyframes hp-out{to{opacity:0;transform:translate(-50%,-10px);}}
-  @keyframes hp-bob{50%{transform:translateY(-8px) scale(1.08);}}
-}
-
-/* Rupee wallet and Great Fairy. Gold = the mastery frame; everything else uses page variables. */
 .meters{display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin:0 0 0.9rem;}
-.meters .hearts{margin:0;}
-.wallet{display:inline-flex;align-items:center;gap:0.4rem;padding:0.3rem 0.7rem;border:1px solid var(--border);border-radius:99px;background:var(--surface);color:var(--text);font-family:'DM Mono',monospace;font-size:0.75rem;cursor:default;}
-.wallet svg{width:11px;height:16px;shape-rendering:crispEdges;}
-.wallet small{color:var(--muted);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;}
-.gf-gold{outline:2px solid var(--accent);outline-offset:-2px;box-shadow:0 0 14px color-mix(in srgb, var(--accent) 25%, transparent);}
-.gf{position:fixed;inset:0;z-index:1400;background:radial-gradient(70% 60% at 50% 40%,#5a2a7a,#1d0b33 70%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1.5rem;text-align:center;cursor:pointer;overflow:hidden;}
-.gf svg.gf-art{width:min(260px,60vw);height:auto;}
-.gf p{font-size:1.05rem;line-height:1.5;max-width:30rem;min-height:3.2em;}
-.gf p b{color:#ffd96b;}
-.gf button{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.08em;padding:0.55rem 1.1rem;border-radius:99px;border:1px solid color-mix(in srgb, var(--text) 50%, transparent);background:color-mix(in srgb, var(--text) 8%, transparent);color:#fff;cursor:pointer;}
-.gf button:focus-visible{outline:2px solid #ffd96b;outline-offset:2px;}
-.gf-spark{position:absolute;width:6px;height:6px;background:#ffe9a8;border-radius:1px;opacity:0.8;}
-@media (prefers-reduced-motion:no-preference){
-  .gf{animation:gf-in 1s ease-out both;}
-  .gf svg.gf-art{animation:gf-hover 3s ease-in-out infinite alternate;}
-  .gf-spark{animation:gf-rise 5s linear infinite;}
-  @keyframes gf-in{from{opacity:0}to{opacity:1}}
-  @keyframes gf-hover{to{transform:translateY(-14px)}}
-  @keyframes gf-rise{from{transform:translateY(105vh) scale(.6)}to{transform:translateY(-10vh) scale(1.2)}}
-}
 /* Phones: every control is at least 44px in both directions (Apple's and WCAG's thumb size).
    Text links that sit in a line of text grow an invisible 44px hit area with padding and a matching
    negative margin, so the layout doesn't move. scripts/visual-capture.mjs gates this. */
@@ -564,8 +524,6 @@ dialog.sheet::backdrop{background:rgba(0,0,0,0.7);}
   .add-link,.edit-toggle,.gotm-toggle,.mini-btn,.chip,.tn-go,.banner-btn,.sh-sel,.toast button,.pc-btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;}
   .chip,.sh-chips .chip{min-width:44px;}
   .pc-btn.x{min-width:44px;}
-  .gf button{min-height:44px;}
-  .hearts{min-height:44px;min-width:44px;}
   .search-box{min-height:44px;}
   .sh-close{min-width:44px;min-height:44px;}
   .tn-owl,.ysub,.gotm-sub a,.gotm-name a{display:inline-block;padding:14px 0;margin:-14px 0;}
@@ -573,6 +531,77 @@ dialog.sheet::backdrop{background:rgba(0,0,0,0.7);}
   .gotm-state.act.link a{min-height:44px;}
   .gotm-state.act.link{margin:-9px 0;}
 }
+
+/* family-auth.js's "View only" pill floated over cards and text here. On this page it is a small round
+   lock (its aria-label still says what it does); family-auth.js itself is shared with Steph's tracker. */
+html body .fh-pill{width:44px;height:44px;padding:0;overflow:hidden;white-space:nowrap;color:transparent;opacity:.85;}
+html body .fh-pill::before{content:"\1F512";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1;color:#eef1f7;}
+html body .fh-pill.on::before{content:"\1F513";}
+
+/* ─── Tabs (2026-11 face lift). Top pills on desktop, a bottom bar on phones. ─── */
+.tabbar{display:flex;gap:0.3rem;margin:0 0 1.1rem;padding:0.3rem;border:1px solid var(--border);border-radius:99px;background:var(--surface);width:max-content;max-width:100%;}
+.tabbar button{font-family:'DM Mono',monospace;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.08em;border:0;background:transparent;color:var(--muted);padding:0.5rem 1rem;border-radius:99px;cursor:pointer;display:flex;align-items:center;gap:0.4rem;min-height:40px;}
+.tabbar button:hover{color:var(--text);}
+.tabbar button[aria-selected="true"]{background:var(--accent);color:var(--on-accent);font-weight:700;}
+.tabbar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.tb-ic{font-size:1rem;line-height:1;}
+.tab[hidden]{display:none !important;}
+.tab > section:first-child .slabel,.tab > .lib-sec .slabel{margin-top:0;}
+@media (max-width:760px){
+  body{padding-bottom:calc(5.5rem + env(safe-area-inset-bottom));}
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;margin:0;width:auto;max-width:none;border-radius:0;border-width:1px 0 0;justify-content:space-around;
+    padding:0.3rem 0.4rem calc(0.3rem + env(safe-area-inset-bottom));background:color-mix(in srgb, var(--surface) 94%, transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+  .tabbar button{flex:1;flex-direction:column;gap:0.15rem;font-size:0.75rem;letter-spacing:0.04em;padding:0.3rem 0.2rem;border-radius:12px;min-height:50px;justify-content:center;}
+  .tb-ic{font-size:1.2rem;}
+  /* family-auth.js's corner pill and the undo toast would sit under the bar; lift them above it. */
+  html body .fh-pill{bottom:calc(4.4rem + env(safe-area-inset-bottom));}
+  html body .fh-menu{bottom:calc(4.4rem + 44px + env(safe-area-inset-bottom));}
+  .toast{bottom:calc(4.8rem + env(safe-area-inset-bottom));}
+}
+/* Now playing on a phone: one swipeable row instead of three full-width cards stacked down two screens. */
+@media (max-width:600px){
+  .hero-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0.75rem;margin:0 -1rem;padding:0 1rem 0.4rem;scrollbar-width:none;overscroll-behavior-x:contain;}
+  .hero-grid::-webkit-scrollbar{display:none;}
+  .hero-grid > *{flex:0 0 86%;min-width:0;scroll-snap-align:center;}
+  .hero-grid > :only-child,.hero-grid > .empty-card{flex-basis:100%;}
+  .hero-grid .hero-meta .note-pill{display:none;}
+}
+/* Library: every game as a cover tile, with search, chips and sort. */
+.lib-head{display:flex;flex-direction:column;gap:0.6rem;margin-bottom:0.9rem;}
+.lib-row{display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;}
+.lib-row .search-box{flex:1;min-width:11rem;margin:0;}
+.lib-sort{font-family:'DM Mono',monospace;font-size:0.75rem;padding:0.5rem 0.6rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);min-height:40px;}
+.lib-chips{display:flex;gap:0.35rem;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}
+.lib-chips::-webkit-scrollbar{display:none;}
+.lib-chip{flex:0 0 auto;font-family:'DM Mono',monospace;font-size:0.75rem;padding:0.4rem 0.75rem;border:1px solid var(--border);border-radius:99px;background:var(--surface);color:var(--muted);cursor:pointer;min-height:36px;white-space:nowrap;}
+.lib-chip[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:500;}
+.lib-chip small{font-size:0.75rem;opacity:0.7;margin-left:0.3rem;}
+.lib-count{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:0.75rem;margin-bottom:1.5rem;}
+@media (max-width:480px){.lib-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0.5rem;}}
+.lib-tile{display:flex;flex-direction:column;text-align:left;border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow:hidden;cursor:pointer;padding:0;color:inherit;font:inherit;}
+.lib-tile:hover{border-color:var(--border2);}
+.lib-tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.lt-art{position:relative;aspect-ratio:460/215;background:var(--surface2);overflow:hidden;}
+.lt-art .hero-bg-fallback{font-size:1.6rem;}
+.lt-art .hero-bg-fallback svg{width:30px;height:30px;}
+.lt-body{padding:0.5rem 0.6rem 0.6rem;display:flex;flex-direction:column;gap:0.35rem;flex:1;}
+.lt-title{font-weight:700;font-size:0.85rem;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.lt-meta{display:flex;gap:0.3rem;flex-wrap:wrap;align-items:center;margin-top:auto;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);}
+.lt-st{white-space:nowrap;}
+.lib-more{display:block;margin:0 auto 1.5rem;}
+.lib-tools{display:flex;flex-direction:column;gap:0.25rem;}
+/* The game sheet: everything about one game in one place. */
+.gs-sum{font-size:0.85rem;line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;}
+.gs-sum.open{display:block;}
+.gs-facts{display:grid;grid-template-columns:auto 1fr;gap:0.35rem 0.9rem;font-size:0.85rem;margin:0;}
+.gs-facts dt{font-family:'DM Mono',monospace;color:var(--dim);text-transform:uppercase;font-size:0.75rem;letter-spacing:0.06em;padding-top:0.1rem;}
+.gs-facts dd{margin:0;}
+.gs-src{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);}
+.gs-src a{color:var(--muted);}
+a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;}
+.stats-cta{display:flex;gap:0.5rem;flex-wrap:wrap;margin:-1rem 0 1.5rem;}
+.stats-cta a{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;padding:0.5rem 0.9rem;border:1px solid var(--border);border-radius:99px;color:var(--accent);text-decoration:none;background:var(--surface);min-height:40px;display:inline-flex;align-items:center;}
 </style>
 </head>
 <body>
@@ -585,8 +614,14 @@ dialog.sheet::backdrop{background:rgba(0,0,0,0.7);}
 <div class="updated" id="updated-stamp">loading…</div>
 <div class="edit-hint" role="status"><span class="hint-touch">Edit mode: tap a game to pick it up, then tap the section it should move to.</span><span class="hint-mouse">Edit mode: drag a game into another section to move it.</span></div>
 <div class="banner" id="load-error" role="alert"></div>
-<div class="meters"><button type="button" class="hearts" id="hearts" style="display:none;" aria-expanded="false" onclick="toggleHeartTip()"></button><span class="wallet" id="wallet" style="display:none;" role="img"></span><a id="thor-pill" class="thor-pill" href="thor.html" title="Thor Watch: new for the AYN Thor" hidden>⚡ Thor <b></b></a></div>
-<div class="hearts-tip" id="hearts-tip" role="status"></div>
+<div class="meters"><a id="thor-pill" class="thor-pill" href="thor.html" title="Thor Watch: new for the AYN Thor" hidden>⚡ Thor <b></b></a></div>
+<nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections">
+  <button type="button" role="tab" id="tb-now" data-tab="now" aria-controls="tab-now" aria-selected="true"><span class="tb-ic" aria-hidden="true">🎮</span>Now</button>
+  <button type="button" role="tab" id="tb-library" data-tab="library" aria-controls="tab-library" aria-selected="false"><span class="tb-ic" aria-hidden="true">📚</span>Library</button>
+  <button type="button" role="tab" id="tb-pick" data-tab="pick" aria-controls="tab-pick" aria-selected="false"><span class="tb-ic" aria-hidden="true">🦉</span>Pick</button>
+  <button type="button" role="tab" id="tb-stats" data-tab="stats" aria-controls="tab-stats" aria-selected="false"><span class="tb-ic" aria-hidden="true">📊</span>Stats</button>
+</nav>
+<div class="tab" id="tab-now" role="tabpanel" aria-labelledby="tb-now">
 <section aria-labelledby="now-playing-heading">
   <h2 class="slabel" id="now-playing-heading">Now playing</h2>
   <div class="hero-grid" id="now"></div>
@@ -600,14 +635,23 @@ dialog.sheet::backdrop{background:rgba(0,0,0,0.7);}
   <h2 class="slabel" id="ongoing-heading">Ongoing</h2>
   <div class="ong-list" id="ongoing"></div>
 </section>
-<section class="tonight" id="tonight-sec" style="display:none;" aria-labelledby="tonight-heading">
-  <div class="tn-head"><h2 id="tonight-heading">What should I play?</h2><span class="tn-links"><a class="tn-owl" href="owl.html" title="Kaepora Gaebora: one pick at a time, by mood">🦉 Ask the owl</a><a class="tn-owl tn-thor" id="thorLink" href="thor.html" title="Thor Watch: what's new for the AYN Thor" hidden>⚡ Thor Watch</a></span></div>
-  <div class="chips" id="tn-time" role="group" aria-label="How long have you got"></div>
-  <div class="chips" id="tn-device" role="group" aria-label="Which device"></div>
-  <div class="tn-list" id="tn-list" aria-live="polite"></div>
+</div>
+<div class="tab" id="tab-library" role="tabpanel" aria-labelledby="tb-library" hidden>
+<section class="lib-sec" id="library" aria-labelledby="library-heading">
+  <h2 class="slabel" id="library-heading">Library</h2>
+  <div class="lib-head">
+    <div class="lib-row"><input type="search" id="lib-search" class="search-box" placeholder="Search title, genre, series…" aria-label="Search the library" autocomplete="off" oninput="libSet('q', this.value)">
+      <select id="lib-sort" class="lib-sort" aria-label="Sort" onchange="libSet('sort', this.value)">
+        <option value="order">Your order</option><option value="title">Title A-Z</option><option value="recent">Recently finished</option>
+        <option value="rating">Your rating</option><option value="short">Shortest first</option><option value="release">Newest release</option></select></div>
+    <div class="lib-chips" id="lib-status" role="group" aria-label="Status"></div>
+    <div class="lib-chips" id="lib-plat" role="group" aria-label="Platform"></div>
+    <div class="lib-count" id="lib-count" aria-live="polite"></div>
+  </div>
+  <div class="lib-grid" id="lib-grid"></div>
+  <div id="lib-more"></div>
 </section>
-<section class="gotm-sec" id="gotm-sec" style="display:none;" aria-labelledby="gotm-heading"></section>
-<div class="stats-row" id="stats"></div>
+<div class="lib-tools">
 <section aria-label="Soon">
   <div class="cr" id="so-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="so-panel" onclick="tog('so')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tog('so');}"><span id="so-arr" aria-hidden="true">▶</span><span id="so-lbl">Someday (0)</span></div>
   <div id="so-panel" style="display:none;margin-top:0.75rem;">
@@ -625,10 +669,26 @@ dialog.sheet::backdrop{background:rgba(0,0,0,0.7);}
     <div id="ar-list"></div>
   </div>
 </section>
+</div>
+</div>
+<div class="tab" id="tab-pick" role="tabpanel" aria-labelledby="tb-pick" hidden>
+<section class="tonight" id="tonight-sec" style="display:none;" aria-labelledby="tonight-heading">
+  <div class="tn-head"><h2 id="tonight-heading">What should I play?</h2><span class="tn-links"><a class="tn-owl" href="owl.html" title="The owl: one pick at a time, by mood">🦉 Ask the owl</a><a class="tn-owl tn-thor" id="thorLink" href="thor.html" title="Thor Watch: what's new for the AYN Thor" hidden>⚡ Thor Watch</a></span></div>
+  <div class="chips" id="tn-time" role="group" aria-label="How long have you got"></div>
+  <div class="chips" id="tn-device" role="group" aria-label="Which device"></div>
+  <div class="tn-list" id="tn-list" aria-live="polite"></div>
+</section>
+<section class="gotm-sec" id="gotm-sec" style="display:none;" aria-labelledby="gotm-heading"></section>
+</div>
+<div class="tab" id="tab-stats" role="tabpanel" aria-labelledby="tb-stats" hidden>
+<div class="stats-row" id="stats"></div>
+<div class="stats-cta"><a href="wrapped.html">✨ Year in review</a><a href="owl.html">🦉 Ask the owl</a></div>
+
 <section aria-label="Year log">
   <div class="cr" id="yl-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="yl-panel" onclick="tog('yl')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tog('yl');}"><span id="yl-arr" aria-hidden="true">▶</span><span>Year log</span></div>
   <div id="yl-panel" style="display:none;margin-top:0.75rem;"></div>
 </section>
+</div>
 
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-kicker"></dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -637,8 +697,6 @@ dialog.sheet::backdrop{background:rgba(0,0,0,0.7);}
 <script src="worker-config.js"></script>
 <script src="pick.js"></script>
 <script src="glyphs.js"></script>
-<script src="hearts.js"></script>
-<script src="rupees.js"></script>
 <script>
 // Data lives in games.json/covers.json, kept current by the daily GitHub Action
 // (scripts/sync-apis.mjs) instead of being hand-edited into a `const G=[...]` here.
@@ -653,8 +711,8 @@ const PL={steam:'Steam',steamdeck:'Steam Deck',pc:'PC',ps5:'PS5',switch:'Switch'
 const PC={steam:'#00e5ff',steamdeck:'#a06bff',pc:'#9aa7b8',ps5:'#ff6b4a',switch:'#ff4a6b',switch2:'#4aff8c',ayn:'#ff4af0',retro:'#ffb84a',wiiu:'#009ac7'};
 const DIFF_LABELS={1:'Easy',2:'Normal',3:'Hard',4:'Expert',5:'Brutal'};
 let NOW = new Date();
-let LOADED = false; // set once games.json has arrived; hearts only celebrate real data
-let ACH = []; // achievements-log.json unlocks, for the wallet
+let LOADED = false; // set once games.json has arrived
+let IGDB = {}; // igdb.json games by tracker id (bot file; {} until it exists)
 let PLAY = null; // play-check.json; null when absent, and every consumer tolerates that
 let open={ar:false,yl:false,so:false,gm:false};
 // Whether the Worker is configured. Cards only become links to their edit form when it is,
@@ -874,7 +932,7 @@ function pcHide(kind,i){
 function nowC(g){
   const dormant=isDormant(g);
   const cover=getCover(g);
-  return cardLink(g, `<div class="hero-card ${dormant?'dormant':'now'}${gfc(g)}" data-id="${g.id}">
+  return cardLink(g, `<div class="hero-card ${dormant?'dormant':'now'}" data-id="${g.id}">
     ${cover?`<img class="hero-blur" src="${cover}" alt="" aria-hidden="true" loading="lazy" onerror="this.remove()">`:''}
     <div class="hero-art${cover?'':' no-cover'}">
       ${heroArt(g)}
@@ -916,7 +974,7 @@ function qDetail(g){
 function qC(g,n,showNum=true){
   const num=showNum?`<span class="qnum">${n}</span>`:'';
   const detail=qDetail(g);
-  return cardLink(g, `<div class="card${gfc(g)}" data-id="${g.id}"${detail?` title="${esc(detail)}"`:''}>
+  return cardLink(g, `<div class="card" data-id="${g.id}"${detail?` title="${esc(detail)}"`:''}>
     ${thumbEl(g)}
     <div class="card-content">
       <div class="row1">${num}<span class="gtitle" title="${esc(g.t)}">${esc(g.t)}</span></div>
@@ -933,7 +991,7 @@ function qC(g,n,showNum=true){
 // which syncSteam skips by design) just shows nothing rather than a guessed pill — falling
 // back to `start` would falsely read a daily-played game as cold months after it began.
 function ongC(g){
-  return cardLink(g, `<div class="card ong${gfc(g)}" data-id="${g.id}">
+  return cardLink(g, `<div class="card ong" data-id="${g.id}">
     ${thumbEl(g)}
     <div class="card-content">
       <div class="row1"><span class="gtitle" title="${esc(g.t)}">${esc(g.t)}</span></div>
@@ -948,7 +1006,7 @@ function ongC(g){
 function aC(g){
   const gap=(g.y&&g.cy)?(g.cy-g.y):null;
   const dropped=g.s==='dropped';
-  return cardLink(g, `<div class="card faded${gfc(g)}">
+  return cardLink(g, `<div class="card faded" data-id="${g.id}">
     ${thumbEl(g)}
     <div class="card-content">
       <div class="row1"><span class="gtitle" title="${esc(g.t)}">${esc(g.t)}</span></div>
@@ -1210,9 +1268,6 @@ function renderGotm(){
 
 // ─── Main render ───────────────────────────────────────
 function render(){
-  renderWallet();
-  renderHearts();
-  checkHearts();
   const playing=G.filter(g=>g.s==='playing');
   const queue=G.filter(g=>g.s==='queue');
   const soon=G.filter(g=>g.s==='soon');
@@ -1245,6 +1300,7 @@ function render(){
   renderTonight();
   renderPanelActions();
   renderPanels();
+  renderLibrary();
 }
 
 // "1153h of backlog" says nothing you can act on. How long Up Next takes at the rate you
@@ -1311,127 +1367,6 @@ function applySaved(games){
     keep.push(e);
   }
   storeSaved(keep);
-}
-
-// ─── Heart Containers ──────────────────────────────────
-// Original pixel heart: 9x8 cells, one rect per row run. `frac` fills from the bottom up
-// (0..1) so a partial heart shows how far the next container is.
-const HEART_ROWS = ['.XX...XX.','XXXXXXXXX','XXXXXXXXX','XXXXXXXXX','.XXXXXXX.','..XXXXX..','...XXX...','....X....'];
-function heartSvg(frac){
-  const rects = (cls, test) => HEART_ROWS.map((row,y) => {
-    const out=[]; let x=0;
-    while(x<9){ if(row[x]==='X' && test(y)){ let e=x; while(e<9 && row[e]==='X') e++; out.push(`<rect class="${cls}" x="${x}" y="${y}" width="${e-x}" height="1"/>`); x=e; } else x++; }
-    return out.join('');
-  }).join('');
-  const filledFrom = 8 - Math.round(frac*8); // rows at or below this are full
-  const shine = frac>=1 ? '<rect class="heart-shine" x="1" y="1" width="2" height="1"/><rect class="heart-shine" x="1" y="2" width="1" height="1"/>' : '';
-  return `<svg viewBox="0 0 9 8" aria-hidden="true">${frac<1?rects('heart-empty',()=>true):''}${rects('heart-full',y=>y>=filledFrom)}${shine}</svg>`;
-}
-let HEART_TIP_TIMER = null;
-function toggleHeartTip(){
-  const tip=document.getElementById('hearts-tip'), btn=document.getElementById('hearts');
-  const show=!tip.classList.contains('show');
-  tip.classList.toggle('show',show); btn.setAttribute('aria-expanded',show?'true':'false');
-}
-function renderHearts(){
-  if(typeof GTHearts==='undefined') return;
-  const m=GTHearts.heartMath(GTHearts.countDone(G));
-  const el=document.getElementById('hearts'), tip=document.getElementById('hearts-tip');
-  const hearts=[];
-  for(let i=0;i<m.containers;i++) hearts.push(heartSvg(1));
-  if(m.pieces) hearts.push(heartSvg(m.pieces/GTHearts.PER));
-  el.style.display=hearts.length?'':'none';
-  // One row that never wraps: at most GTHearts.MAX_ROW hearts, and only as many as fit beside the
-  // wallet pill. Past that it's one heart and a count, with the full row in the tap-open note.
-  const lay=GTHearts.heartLayout(GTHearts.countDone(G), heartsRoom());
-  const compact=lay.mode==='compact' && hearts.length>0;
-  el.classList.toggle('compact',compact);
-  el.innerHTML=compact?`${heartSvg(1)}<span class="hearts-n">${lay.text}</span>`:hearts.join('');
-  el.title=m.label; el.setAttribute('aria-label',`${m.label}. ${m.total} finished games.`);
-  tip.innerHTML=(compact?`<span class="hearts-full" aria-hidden="true">${hearts.join('')}</span>`:'')+esc(`${m.label} · ${m.total} finished`);
-}
-// Pixels the hearts pill can use on one line: the header meters' width, less the wallet pill and
-// its gap when it's showing, less the pill's own padding and border.
-function heartsRoom(){
-  const meters=document.getElementById('hearts').parentElement, w=document.getElementById('wallet');
-  let room=meters.clientWidth-20;
-  if(w && w.style.display!=='none' && w.offsetWidth) room-=w.offsetWidth+8;
-  return room;
-}
-let HEARTS_RESIZE=null;
-window.addEventListener('resize',()=>{ clearTimeout(HEARTS_RESIZE); HEARTS_RESIZE=setTimeout(()=>{ if(LOADED) renderHearts(); },120); });
-function celebrateHearts(kind){
-  if(!kind || kind==='none') return;
-  const m=GTHearts.heartMath(GTHearts.countDone(G));
-  const big = kind==='container';
-  const old=document.getElementById('hp-banner'); if(old) old.remove();
-  const b=document.createElement('div');
-  b.id='hp-banner'; b.className='hp-banner'+(big?' big':''); b.setAttribute('role','status');
-  b.innerHTML=heartSvg(1)+(big
-    ? `<b>Heart Container!</b><small>${esc(m.label)}</small>`
-    : `<b>You got a Heart Piece!</b><small>${m.pieces}/${GTHearts.PER} to the next container</small>`);
-  document.body.appendChild(b);
-  setTimeout(()=>b.remove(), 3800);
-}
-// Once per change in the finished count, per browser. localStorage trouble is harmless (the
-// check treats it as a first visit); a first-ever visit seeds the count without celebrating.
-function checkHearts(){
-  if(typeof GTHearts==='undefined' || !LOADED) return;
-  let storage=null; try{ storage=localStorage; }catch(e){}
-  celebrateHearts(GTHearts.check(storage||{getItem(){throw 0;},setItem(){throw 0;}}, G));
-}
-
-// ─── Rupee wallet ──────────────────────────────────────
-// Lifetime rupees earned from achievements (see rupees.js). Nothing is for sale, so this is a score.
-function gemSvg(color){ return `<svg viewBox="0 0 7 10" aria-hidden="true"><path style="fill:${color}" d="M3 0h1v1h1v1h1v5H5v1H4v1H3V8H2V7H1V2h1V1h1z"/><path fill="#fff8" d="M2 2h1v3H2z"/></svg>`; }
-function renderWallet(){
-  if(typeof GTRupees==='undefined') return;
-  const el=document.getElementById('wallet');
-  if(!ACH.length){ el.style.display='none'; return; }
-  const life=GTRupees.earned(ACH), t=GTRupees.walletTier(life);
-  const tip=`Lifetime rupees earned from achievements (rarer unlocks are worth more). ${t.name}'s Wallet`+(t.next?` · ${t.next.need} more for the ${t.next.name}'s Wallet`:'');
-  el.style.display='';
-  el.innerHTML=`${gemSvg('var(--rupee)')}<span>${life}</span><small>${t.name}</small>`;
-  el.title=tip; el.setAttribute('aria-label',`${life} rupees earned. ${tip}.`);
-}
-
-// ─── Great Fairy ───────────────────────────────────────
-// Mastering a game earns a permanent gold frame; the first time you see a new mastery, the Great
-// Fairy's fountain. Seeded silently on a first visit, like the hearts.
-const gfc=(g)=>typeof GTRupees!=='undefined'&&GTRupees.isMastered(g)?' gf-gold':'';
-const GF_ART=`<svg class="gf-art" viewBox="0 0 120 150" aria-hidden="true">
-  <defs><radialGradient id="gfg" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#f2a0d8" stop-opacity="0"/></radialGradient></defs>
-  <ellipse cx="60" cy="62" rx="58" ry="62" fill="url(#gfg)" opacity=".7"/>
-  <path d="M60 52C26 18 4 38 8 72c14-4 30-4 46 6zM60 52C94 18 116 38 112 72c-14-4-30-4-46 6z" fill="#cfeaff" opacity=".6"/>
-  <path d="M60 28c-22 0-30 22-26 46 2 14-4 30-14 44 14 4 26-2 32-12 6 10 18 16 32 12-10-14-16-30-14-44 4-24-4-46-10-46z" fill="#ff8ac4"/>
-  <circle cx="60" cy="48" r="14" fill="#ffe0cf"/>
-  <path d="M46 44c4-12 24-12 28 0-8-4-20-4-28 0z" fill="#ff8ac4"/>
-  <circle cx="55" cy="50" r="1.6" fill="#5a2a4a"/><circle cx="65" cy="50" r="1.6" fill="#5a2a4a"/><path d="M56 56q4 3 8 0" stroke="#c4506e" stroke-width="1.4" fill="none"/>
-  <path d="M46 66c-4 22 0 42 14 60 14-18 18-38 14-60-8 6-20 6-28 0z" fill="#ffe8f4"/>
-  <ellipse cx="60" cy="140" rx="46" ry="8" fill="#7ee0ff" opacity=".7"/><ellipse cx="60" cy="138" rx="30" ry="5" fill="#d8f6ff" opacity=".8"/>
-</svg>`;
-let GF_TIMER=null;
-function closeGreatFairy(){ const e=document.getElementById('gf'); if(e) e.remove(); clearTimeout(GF_TIMER); document.removeEventListener('keydown',gfKey); }
-function gfKey(e){ if(e.key==='Escape') closeGreatFairy(); }
-function showGreatFairy(games){
-  closeGreatFairy();
-  const first=games[0], more=games.length-1;
-  const el=document.createElement('div'); el.id='gf'; el.className='gf'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','The Great Fairy');
-  const sparks=Array.from({length:14},(_,i)=>`<i class="gf-spark" style="left:${(i*37+11)%100}%;animation-delay:${-(i*0.7)}s;animation-duration:${4+(i%4)}s"></i>`).join('');
-  el.innerHTML=`${sparks}${GF_ART}<p>Hee hee hee… you mastered <b>${esc(first.t)}</b>${more>0?` (and ${more} more)`:''}! How wonderful. A golden frame for your hero.</p><button type="button" id="gf-skip">Skip</button>`;
-  el.addEventListener('click',closeGreatFairy);
-  document.body.appendChild(el);
-  document.addEventListener('keydown',gfKey);
-  document.getElementById('gf-skip').focus({preventScroll:true});
-  GF_TIMER=setTimeout(closeGreatFairy,12000);
-}
-function checkGreatFairy(){
-  if(typeof GTRupees==='undefined') return;
-  let st; try{ st=localStorage; }catch(e){ st={getItem(){throw 0;},setItem(){throw 0;}}; }
-  const fresh=GTRupees.checkMastery(st,G).map(byId).filter(Boolean);
-  if(!fresh.length) return;
-  // Let a Heart Piece banner finish first: two big moments at once spoil both.
-  setTimeout(()=>showGreatFairy(fresh), document.getElementById('hp-banner')?4000:300);
 }
 
 function byId(id){ return G.find(x => x.id === Number(id)); }
@@ -2006,6 +1941,148 @@ if (WORKER.url && WORKER.key){
   setEditMode(stored === '1' && FamilyAuth.canWrite());
 }
 
+
+// ─── Tabs ──────────────────────────────────────────────
+// A tab only hides its sections; every id stays put. The hash wins (a shared link opens its tab),
+// then the last tab used on this device, then Now.
+const TABS = ['now', 'library', 'pick', 'stats'];
+function showTab(name, { push = true } = {}){
+  if (!TABS.includes(name)) name = 'now';
+  for (const t of TABS){
+    document.getElementById('tab-' + t).hidden = t !== name;
+    document.getElementById('tb-' + t).setAttribute('aria-selected', String(t === name));
+  }
+  try { localStorage.setItem('gt_tab', name); } catch(e){}
+  if (push && location.hash !== '#/' + name) history.replaceState(null, '', '#/' + name);
+  if (name === 'library') renderLibrary();
+}
+document.getElementById('tabbar').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  showTab(b.dataset.tab); window.scrollTo(0, 0);
+});
+document.getElementById('tabbar').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const cur = TABS.findIndex(t => document.getElementById('tb-' + t).getAttribute('aria-selected') === 'true');
+  const next = TABS[(cur + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+  showTab(next); document.getElementById('tb-' + next).focus();
+});
+// The hash is "#/library", not "#library": #now and #stats are element ids already, and a bare
+// "#now" would also make the browser scroll to that element.
+const hashTab = () => location.hash.replace(/^#\/?/, '');
+window.addEventListener('hashchange', () => { if (TABS.includes(hashTab())) showTab(hashTab(), { push: false }); });
+(function(){
+  let start = hashTab();
+  const fromHash = TABS.includes(start);
+  if (!fromHash) { try { start = localStorage.getItem('gt_tab') || 'now'; } catch(e){ start = 'now'; } }
+  showTab(start, { push: fromHash });
+})();
+
+// ─── Library ───────────────────────────────────────────
+// Every tracked game as a cover tile. Filters live in gt_lib so the view is how you left it.
+const ST_LABEL = { playing:'▶ Playing', queue:'Up next', soon:'Someday', ongoing:'Ongoing', done:'✓ Done', dropped:'Dropped' };
+const LIB_STATUSES = [['all','All'],['playing','Playing'],['queue','Up next'],['soon','Someday'],['ongoing','Ongoing'],['done','Done'],['dropped','Dropped']];
+const LIB_PAGE = 60;
+let LIB = { q:'', st:'all', p:'all', sort:'order', shown:LIB_PAGE };
+try { Object.assign(LIB, JSON.parse(localStorage.getItem('gt_lib') || '{}'), { shown: LIB_PAGE }); } catch(e){}
+function libSet(k, v){
+  LIB[k] = v; LIB.shown = LIB_PAGE;
+  try { const { q, st, p, sort } = LIB; localStorage.setItem('gt_lib', JSON.stringify({ q, st, p, sort })); } catch(e){}
+  renderLibrary();
+}
+function libMatches(g, q){
+  if (!q) return true;
+  const d = IGDB[g.id];
+  const extra = d ? ` ${(d.genres||[]).join(' ')} ${d.series||''}` : '';
+  const words = foldText(q).split(/\s+/).filter(Boolean);
+  const hay = foldText(`${g.t} ${g.g||''} ${g.p||''} ${PL[g.p]||''}${extra}`);
+  return words.every(w => hay.includes(w));
+}
+function libSorted(list){
+  const by = {
+    order: null,
+    title: (a, b) => a.t.localeCompare(b.t),
+    recent: (a, b) => ((b.cy||0) - (a.cy||0)) || ((b.cm ?? -1) - (a.cm ?? -1)),
+    rating: (a, b) => (b.r||0) - (a.r||0) || a.t.localeCompare(b.t),
+    short: (a, b) => (parseHltb(a.h) ?? 1e9) - (parseHltb(b.h) ?? 1e9),
+    release: (a, b) => (b.y||0) - (a.y||0),
+  }[LIB.sort];
+  return by ? [...list].sort(by) : list;
+}
+function libTile(g){
+  const st = g.s === 'done' && g.r ? `✓ ${g.r}/10` : (ST_LABEL[g.s] || g.s);
+  return `<button type="button" class="lib-tile" data-id="${g.id}" aria-label="${esc(g.t)}, ${esc(PL[g.p]||g.p)}, ${esc(ST_LABEL[g.s]||g.s)}">
+    <div class="lt-art${getCover(g)?'':' no-cover'}">${heroArt(g)}</div>
+    <div class="lt-body"><div class="lt-title">${esc(g.t)}</div><div class="lt-meta">${pb(g.p)}<span class="lt-st">${st}</span></div></div>
+  </button>`;
+}
+function renderLibrary(){
+  const grid = document.getElementById('lib-grid');
+  if (!grid || !LOADED || document.getElementById('tab-library').hidden) return;
+  const search = document.getElementById('lib-search');
+  if (search.value !== LIB.q) search.value = LIB.q;
+  document.getElementById('lib-sort').value = LIB.sort;
+  const base = G.filter(g => libMatches(g, LIB.q));
+  const count = (f) => base.filter(f).length;
+  document.getElementById('lib-status').innerHTML = LIB_STATUSES.map(([k, label]) =>
+    `<button type="button" class="lib-chip" aria-pressed="${LIB.st===k}" onclick="libSet('st','${k}')">${label}<small>${k==='all' ? base.length : count(g => g.s===k)}</small></button>`).join('');
+  const plats = Object.keys(PL).filter(p => G.some(g => g.p === p));
+  document.getElementById('lib-plat').innerHTML = [['all','All platforms'], ...plats.map(p => [p, PL[p]])].map(([k, label]) =>
+    `<button type="button" class="lib-chip" aria-pressed="${LIB.p===k}" onclick="libSet('p','${k}')">${label}</button>`).join('');
+  const list = libSorted(base.filter(g => (LIB.st === 'all' || g.s === LIB.st) && (LIB.p === 'all' || g.p === LIB.p)));
+  document.getElementById('lib-count').textContent = `${list.length} game${list.length===1?'':'s'}` + (list.length < G.length ? ` of ${G.length}` : '');
+  grid.innerHTML = list.length ? list.slice(0, LIB.shown).map(libTile).join('') : `<div class="empty">No games match.</div>`;
+  document.getElementById('lib-more').innerHTML = list.length > LIB.shown
+    ? `<button type="button" class="sh-btn lib-more" onclick="LIB.shown+=${LIB_PAGE};renderLibrary()">Show ${Math.min(LIB_PAGE, list.length - LIB.shown)} more</button>` : '';
+}
+
+// ─── Game sheet ────────────────────────────────────────
+// One place for everything about a game: what the tracker knows, IGDB's details when the backfill
+// has them, and the next action. Editing itself stays on add.html.
+function ttbLine(d){
+  if (!d || !d.ttb) return '';
+  const t = d.ttb, bits = [];
+  if (t.hastily) bits.push(`${t.hastily}h rushed`);
+  if (t.normally) bits.push(`${t.normally}h main`);
+  if (t.completely) bits.push(`${t.completely}h completionist`);
+  return bits.join(' · ');
+}
+function openGame(id){
+  const g = byId(id); if (!g) return;
+  const d = IGDB[g.id];
+  SHEET = { mode:'game', g };
+  const facts = [];
+  const add = (k, v) => { if (v) facts.push(`<dt>${k}</dt><dd>${v}</dd>`); };
+  add('Status', esc(ST_LABEL[g.s] || g.s) + (g.s==='done' && g.cm!=null ? ` · ${M[g.cm]} ${g.cy}` : '') + (g.r ? ` · ${g.r}/10` : ''));
+  add('Platform', pb(g.p));
+  add('Genre', esc((d && d.genres && d.genres.length ? d.genres.join(', ') : g.g) || ''));
+  if (d && d.series) add('Series', esc(d.series));
+  add('Released', d && d.released ? esc(fmtDate(d.released)+', '+d.released.slice(0,4)) : (g.y ? String(g.y) : ''));
+  add('Length', [g.h ? `⏱ ${esc(g.h)} est` : '', ttbLine(d) ? `IGDB: ${ttbLine(d)}` : ''].filter(Boolean).join('<br>'));
+  if (g.actualHours) add('Played', `▶ ${g.actualHours}h${g.lastPlayed ? ` · last ${esc(fmtDate(g.lastPlayed))}` : ''}`);
+  if (g.achCount) add('Achievements', `${g.achCount[0]}/${g.achCount[1]} (${g.achPct ?? 0}%)`);
+  if (g.gotm) add('Club', `GOTM ${esc(g.gotm)}${g.gotmFlair ? ' · flair ✓' : ''}`);
+  if (g.note) add('Note', `📌 ${esc(g.note)}`);
+  const acts = [];
+  if (CAN_EDIT && (g.s === 'queue' || g.s === 'soon')) acts.push(`<button type="button" class="sh-btn up" onclick="closeSheet();startGame(${g.id})">▶ Start playing</button>`);
+  if (CAN_EDIT && g.s === 'playing') acts.push(`<button type="button" class="sh-btn up" onclick="openFinish(${g.id})">✓ Mark finished</button>`);
+  if (CAN_EDIT) acts.push(`<a class="sh-btn" href="add.html?id=${g.id}">✎ Edit</a>`);
+  acts.push(`<button type="button" class="sh-btn" data-autofocus onclick="closeSheet()">Close</button>`);
+  paintSheet(`${sheetTop(esc(ST_LABEL[g.s] || 'Game'))}${sheetArt(g)}<div class="sh-body">
+    <div class="sh-title">${esc(g.t)}</div>
+    ${d && d.summary ? `<p class="gs-sum" onclick="this.classList.toggle('open')" title="Tap for the full summary">${esc(d.summary)}</p>` : ''}
+    <dl class="gs-facts">${facts.join('')}</dl>
+    ${d && d.url ? `<div class="gs-src">Details from <a href="${esc(d.url)}" target="_blank" rel="noopener">IGDB</a></div>` : ''}
+    <div class="sh-actions">${acts.join('')}</div></div>`);
+}
+// Outside edit mode a tap on any game opens its sheet instead of jumping to add.html.
+document.addEventListener('click', (e) => {
+  if (editMode || clickGuard.suppress) return;
+  const el = e.target.closest('.lib-tile, #now .hero-card, #queue .card, #ongoing .card, #soon .card, #ar-list .card, #yl-panel .card');
+  if (!el || !el.dataset.id) return;
+  e.preventDefault();
+  openGame(Number(el.dataset.id));
+});
+
 // ─── Bootstrap ─────────────────────────────────────────
 // Restored before the first render so a panel that was left open doesn't flash shut and then
 // reopen once data arrives.
@@ -2040,18 +2117,17 @@ Promise.all([
   fresh('covers.json').then(r=>r.ok?r.json():{}).catch(()=>({})),
   fresh('gotm.json').then(r=>r.ok?r.json():null).catch(()=>null),
   fresh('play-check.json').then(r=>r.ok?r.json():null).catch(()=>null),
-  fresh('achievements-log.json').then(r=>r.ok?r.json():null).catch(()=>null),
-]).then(([games,covers,gotm,play,ach])=>{
+  fresh('igdb.json').then(r=>r.ok?r.json():null).catch(()=>null),
+]).then(([games,covers,gotm,play,igdb])=>{
   G=games;
   applySaved(G);
   PLAY=play;
   COVERS=covers;
   GOTM=refreshGotmWindows(gotm);
   NOW=new Date();
-  ACH=(ach&&Array.isArray(ach.unlocks))?ach.unlocks:[];
+  IGDB=(igdb&&igdb.games)||{};
   LOADED=true;
   render();
-  checkGreatFairy();
 }).catch(err=>{
   console.error('Failed to load game data', err);
   // Page-level, not tucked into #now: previously the stats row and every other section were

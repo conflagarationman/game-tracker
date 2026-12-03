@@ -60,6 +60,9 @@ const ok = (cond, msg) => { if (!cond) throw new Error(msg); };
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 
+// index.html is four tabs; a test shows the one it is about before touching it.
+const tab = (page, name) => page.evaluate(n => showTab(n), name);
+
 // A page with the Worker stubbed and the outside world cut off. Returns the page, the writes
 // it attempted, and the uncaught errors it hit.
 async function open(path, width, { clock = false, reducedMotion = "no-preference", init = null } = {}) {
@@ -160,14 +163,21 @@ await test("service worker: network-first, one cache entry per file, offline fal
 for (const width of [390, 1280]) {
   await test(`index.html renders at ${width}px with no sideways scroll and no errors`, async () => {
     const { page, errors, ctx } = await open("index.html", width);
-    await page.waitForSelector("#stats .stat-n");
-    await page.waitForSelector("#tn-list .tn-row");
+    await page.waitForSelector("#stats .stat-n", { state: "attached" });
+    await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
     ok(await noSideScroll(page), "page scrolls sideways");
-    for (const id of ["now", "queue", "gotm-sec", "tonight-sec"])
-      ok(await page.locator("#" + id).isVisible(), `#${id} not visible`);
+    for (const [t, ids] of [["now", ["now", "queue"]], ["pick", ["gotm-sec", "tonight-sec"]], ["library", ["library", "lib-grid"]], ["stats", ["stats"]]]) {
+      await tab(page, t);
+      for (const id of ids) ok(await page.locator("#" + id).isVisible(), `#${id} not visible on the ${t} tab`);
+      ok(await noSideScroll(page), `the ${t} tab scrolls sideways`);
+    }
     // Open every panel too: their contents only render once expanded.
-    for (const k of ["so", "ar", "yl"]) await page.click(`#${k}-toggle`);
-    ok(await noSideScroll(page), "page scrolls sideways with every panel open");
+    await tab(page, "library");
+    for (const k of ["so", "ar"]) await page.click(`#${k}-toggle`);
+    ok(await noSideScroll(page), "library scrolls sideways with its panels open");
+    await tab(page, "stats");
+    await page.click("#yl-toggle");
+    ok(await noSideScroll(page), "stats scrolls sideways with the Year log open");
     ok(errors.length === 0, errors.join(" | "));
     await ctx.close();
   });
@@ -175,7 +185,8 @@ for (const width of [390, 1280]) {
 
 await test("picker: chips change the suggestions and Start writes s:playing", async () => {
   const { page, writes, errors, ctx } = await open("index.html", 1280);
-  await page.waitForSelector("#tn-list .tn-row");
+  await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
+  await tab(page, "pick");
   const before = await page.locator("#tn-list").innerText();
   await page.click('#tn-time .chip:has-text("30 min")');
   ok(await page.locator('#tn-time .chip:has-text("30 min")').getAttribute("aria-pressed") === "true", "chip not pressed");
@@ -195,18 +206,19 @@ await test("picker: chips change the suggestions and Start writes s:playing", as
 await test("a save survives a reload before Pages publishes it, and stands aside once stale", async () => {
   // games.json here never changes, exactly like the minute before Pages republishes.
   const { page, writes, errors, ctx } = await open("index.html", 1280);
-  await page.waitForSelector("#tn-list .tn-row");
+  await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
+  await tab(page, "pick");
   await page.click('#tn-time .chip:has-text("Long haul")');
   await page.locator("#tn-list .tn-go").first().click();
   await page.waitForTimeout(100);
   const id = writes.at(-1).body.id;
   const status = () => page.evaluate(id => G.find(g => g.id === id).s, id);
   ok(await status() === "playing", "Start didn't apply");
-  await page.reload(); await page.waitForSelector("#tn-list .tn-row");
+  await page.reload(); await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
   ok(await status() === "playing", "the started game reverted on reload");
   // Ten minutes on with the file still unchanged, the published copy wins again.
   await page.evaluate(() => { const l = JSON.parse(localStorage.getItem("gt_saved_edits")); l.forEach(e => e.ts -= 11*60*1000); localStorage.setItem("gt_saved_edits", JSON.stringify(l)); });
-  await page.reload(); await page.waitForSelector("#tn-list .tn-row");
+  await page.reload(); await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
   ok(await status() !== "playing", "an expired save still overrode games.json");
   ok(await page.evaluate(() => localStorage.getItem("gt_saved_edits")) === null, "expired save wasn't cleared");
   ok(errors.length === 0, errors.join(" | "));
@@ -215,7 +227,8 @@ await test("a save survives a reload before Pages publishes it, and stands aside
 
 await test("someday triage: keep, up next, and remove-with-undo", async () => {
   const { page, writes, errors, ctx } = await open("index.html", 390, { clock: true });
-  await page.waitForSelector("#tn-list .tn-row");
+  await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
+  await tab(page, "library");
   await page.click("#so-toggle");
   await page.click('#so-actions .mini-btn');
   ok(await page.locator("#sheet").isVisible(), "triage sheet did not open");
@@ -252,7 +265,8 @@ for (const width of [390, 1280]) {
     const games = JSON.parse(await readFile(join(ROOT, "games.json"), "utf8"));
     const someday = games.filter(g => g.s === "soon"), arch = games.filter(g => g.s === "done" || g.s === "dropped");
     const { page, errors, ctx } = await open("index.html", width);
-    await page.waitForSelector("#tn-list .tn-row");
+    await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
+    await tab(page, "library");
     // Someday
     ok(!(await page.locator("#so-search").isVisible()), "Someday search shows before the panel opens");
     await page.click("#so-toggle");
@@ -314,16 +328,24 @@ for (const width of [390, 1280]) {
 // ── Visual cleanup of index.html ────────────────────────────────────────────────────────────────
 const READ = async (f) => JSON.parse(await readFile(join(ROOT, f), "utf8"));
 
-await test("index.html layout: Now Playing first, then Up Next, Ongoing, picker, GOTM, stats, panels; section ids intact", async () => {
+await test("index.html layout: four tabs in order, each holding its sections in order; section ids intact", async () => {
   const { page, errors, ctx } = await open("index.html", 390);
-  await page.waitForSelector("#tn-list .tn-row");
-  const order = ["now", "queue", "ongoing", "tonight-sec", "gotm-sec", "stats", "so-toggle", "ar-toggle", "yl-toggle"];
-  const tops = [];
-  for (const id of order) tops.push(await page.locator("#" + id).evaluate(e => e.getBoundingClientRect().top + scrollY));
-  ok(tops.every((t, i) => i === 0 || t > tops[i - 1]), "sections out of order: " + order.map((id, i) => `${id}@${Math.round(tops[i])}`).join(" "));
+  await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
+  ok((await page.locator("#tabbar [role=tab]").evaluateAll(els => els.map(e => e.dataset.tab))).join() === "now,library,pick,stats", "tab order");
+  const groups = { now: ["now", "queue", "ongoing"], library: ["library", "so-toggle", "ar-toggle"], pick: ["tonight-sec", "gotm-sec"], stats: ["stats", "yl-toggle"] };
+  for (const [t, order] of Object.entries(groups)) {
+    await tab(page, t);
+    const tops = [];
+    for (const id of order) {
+      ok(await page.locator("#" + id).evaluate((e, t) => !!e.closest("#tab-" + t), t), `#${id} isn't in the ${t} tab`);
+      tops.push(await page.locator("#" + id).evaluate(e => e.getBoundingClientRect().top + scrollY));
+    }
+    ok(tops.every((v, i) => i === 0 || v > tops[i - 1]), `${t} out of order: ` + order.map((id, i) => `${id}@${Math.round(tops[i])}`).join(" "));
+  }
   // The ids usage.js counts taps on must all still exist (a renamed id silently stops its counts).
   const usage = await page.evaluate(() => TrackerUsage.SECTIONS.index.map(id => [id, !!document.getElementById(id)]));
   ok(usage.every(([, here]) => here), "usage.js section id missing: " + usage.filter(([, h]) => !h).map(([i]) => i));
+  await tab(page, "now");
   ok(await page.locator("#play-check").evaluate(e => e.previousElementSibling.id === "now"), "play-check isn't directly under Now Playing");
   ok(await page.locator("#now").evaluate(e => e.getBoundingClientRect().top) < 300, "Now Playing starts too low on a phone");
   ok(await noSideScroll(page), "page scrolls sideways");
@@ -345,7 +367,8 @@ await test("index.html at 390x844: the first Now Playing card is on the first sc
 for (const width of [390, 1280]) {
   await test(`index.html at ${width}px: stats in Cinzel, six in a row on desktop, 3x2 on a phone`, async () => {
     const { page, ctx } = await open("index.html", width);
-    await page.waitForSelector("#stats .stat-n");
+    await page.waitForSelector("#stats .stat-n", { state: "attached" });
+    await tab(page, "stats");
     ok(await page.locator("#stats .stat-n").first().evaluate(e => /Cinzel/.test(getComputedStyle(e).fontFamily)), "stat numbers aren't Cinzel");
     const tops = await page.locator("#stats .stat").evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
     const rows = [...new Set(tops)].length;
@@ -358,8 +381,10 @@ for (const width of [390, 1280]) {
 
   await test(`index.html at ${width}px: nothing a person reads is under 12px`, async () => {
     const { page, ctx } = await open("index.html", width);
-    await page.waitForSelector("#tn-list .tn-row");
+    await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
     await page.evaluate(() => { for (const k of ["so", "ar", "yl"]) if (!open[k]) tog(k); });
+    // Every tab at once for this check: un-hide them all, as if each were the one showing.
+    await page.evaluate(() => { document.querySelectorAll(".tab").forEach(t => { t.hidden = false; }); renderLibrary(); });
     const small = await page.evaluate(() => [...document.querySelectorAll("body *")]
       .filter(e => !e.closest("svg,script,style,[hidden],.korok-spot,#korok-hestu") && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden")
       .filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
@@ -395,23 +420,20 @@ for (const width of [390, 1280]) {
     await ctx.close();
   });
 
-  await test(`index.html at ${width}px: the heart row never wraps`, async () => {
+  await test(`index.html at ${width}px: the Zelda layer stays cut (no hearts, wallet, fairy frames or title Triforce)`, async () => {
     const { page, ctx } = await open("index.html", width);
-    await page.waitForSelector("#hearts svg");
-    // Every heart on one line. (Not the pill's height: on a touch screen the pill is 44px tall on
-    // purpose, the thumb-size floor, so height no longer tells a wrap apart.)
-    const tops = await page.locator("#hearts svg").evaluateAll(els => [...new Set(els.map(e => Math.round(e.getBoundingClientRect().top)))]);
-    ok(tops.length === 1, `hearts sit on ${tops.length} lines: the row wrapped`);
-    const wallet = await page.locator("#wallet").evaluate(e => e.getBoundingClientRect().top);
-    const hearts = await page.locator("#hearts").evaluate(e => e.getBoundingClientRect().top);
-    ok(Math.abs(wallet - hearts) < 12, "the wallet pill dropped to its own line");
+    await page.waitForSelector("#now .hero-card, #now .empty-card", { state: "attached" });
+    ok(await page.locator("#hearts, #wallet, .gf-gold, #gf").count() === 0, "a Zelda piece is back");
+    const mark = await page.evaluate(() => getComputedStyle(document.querySelector("h1"), "::after").getPropertyValue("mask-image") || "none");
+    ok(!/svg/.test(mark), "the title Triforce is back");
     await ctx.close();
   });
 }
 
 await test("index.html GOTM: three least-time-left picks, '+N more' expands and is remembered; rules and links stay", async () => {
   const { page, ctx } = await open("index.html", 390);
-  await page.waitForSelector("#gotm-sec .gotm-row");
+  await page.waitForSelector("#gotm-sec .gotm-row", { state: "attached" });
+  await tab(page, "pick");
   const gotm = await READ("gotm.json");
   const games = await READ("games.json");
   const flair = new Set(games.filter(g => g.gotmFlair).map(g => g.gotm));
@@ -427,7 +449,8 @@ await test("index.html GOTM: three least-time-left picks, '+N more' expands and 
     await btn.click();
     ok(await page.locator("#gotm-more .gotm-row").count() === left.length - 3, "expanding didn't show the rest");
     ok(await page.evaluate(() => JSON.parse(localStorage.getItem("gt_panels")).gm === true), "choice wasn't saved with the panel state");
-    await page.reload(); await page.waitForSelector("#gotm-sec .gotm-row");
+    await page.reload(); await page.waitForSelector("#gotm-sec .gotm-row", { state: "attached" });
+    ok(await page.locator("#tab-pick").isVisible(), "the Pick tab wasn't remembered across the reload");
     ok(await page.locator("#gotm-more").isVisible(), "the expanded choice didn't survive a reload");
     await page.click("#gotm-toggle");
     ok(await page.locator("#gotm-more").isHidden(), "collapsing didn't hide the rest");
@@ -501,7 +524,7 @@ await test("Korok contract: every page keeps its spot ids, repo and a total of 1
 });
 
 // Reduced motion: nothing on any page keeps moving, hover doesn't shift a card, and the
-// content is still there. (The Heart Piece, Great Fairy and Hestu moments have their own tests.)
+// content is still there. (The Hestu moment has its own test.)
 for (const path of ["index.html", "add.html", "owl.html", "wrapped.html"]) {
   await test(`${path}: reduced motion leaves no animation running`, async () => {
     const { page, errors, ctx } = await open(path, 390, { reducedMotion: "reduce" });
@@ -525,7 +548,8 @@ await test("index.html: reduced motion keeps card hover from moving the card", a
 
 await test("fill-in finished games: picking a year and rating sends cy/cm/r", async () => {
   const { page, writes, errors, ctx } = await open("index.html", 390);
-  await page.waitForSelector("#tn-list .tn-row");
+  await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
+  await tab(page, "library");
   await page.click("#ar-toggle");
   const btn = page.locator('#ar-actions .mini-btn');
   ok(await btn.count() === 1, "no Fill in button (are there still finished games missing data?)");
@@ -548,7 +572,7 @@ await test("fill-in finished games: picking a year and rating sends cy/cm/r", as
 
 await test("play check: Playing writes s:playing; ✕ hides the row and survives a reload", async () => {
   const { page, writes, errors, ctx } = await open("index.html", 1280);
-  await page.waitForSelector("#tn-list .tn-row");
+  await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
   const items = page.locator("#play-check .pc-item");
   const n = await items.count();
   if (n === 0) { await ctx.close(); return; }            // nothing to check today; not a failure
@@ -564,7 +588,7 @@ await test("play check: Playing writes s:playing; ✕ hides the row and survives
     await page.locator("#play-check .pc-btn.x").first().click();
     ok(await items.count() === left - 1, "✕ didn't hide the row");
     await page.reload();
-    await page.waitForSelector("#tn-list .tn-row");
+    await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
     // The stubbed Worker answers 200, so a game "started" above is remembered as saved and
     // stays started across the reload, and the hidden row stays gone.
     ok(await page.locator("#play-check .pc-item").count() === n - 1 - started, "a row came back after reload");
@@ -797,56 +821,12 @@ for (const width of [390, 1280]) {
   });
 }
 
-// Heart Containers: a first visit seeds silently, a higher count plays the moment once, and a
-// reduced-motion visitor still gets the text.
-for (const width of [390, 1280]) {
-  await test(`hearts at ${width}px: header meter, silent first visit, one celebration per new finish`, async () => {
-    const { page, errors, ctx } = await open("index.html", width);
-    await page.waitForSelector("#hearts svg");
-    const hn = await page.locator("#hearts svg").count();
-    if (width === 390) ok(hn === 1 && await page.locator("#hearts .hearts-n").count() === 1, "a phone shows one heart and a count");
-    else ok(hn > 1, "a desktop shows the row of hearts");
-    ok(/Heart Container/.test(await page.getAttribute("#hearts", "title")), "no tooltip title");
-    ok(await page.locator("#hp-banner").count() === 0, "celebrated on a first-ever visit");
-    ok(await noSideScroll(page), "sideways scroll");
-    await page.click("#hearts");
-    ok(await page.locator("#hearts-tip.show").count() === 1, "tap did not show the tip");
-    if (width === 390) {
-      const full = await page.locator("#hearts-tip .hearts-full svg").count();
-      ok(full === await page.evaluate(() => { const m = GTHearts.heartMath(GTHearts.countDone(G)); return m.containers + (m.pieces ? 1 : 0); }), `the tap-open row has ${full} hearts`);
-    }
-    const done = await page.evaluate(() => GTHearts.countDone(G));
-    await page.evaluate(n => localStorage.setItem("gt_hearts_seen", String(n - 1)), done);
-    await page.reload();
-    await page.waitForSelector("#hp-banner");
-    await page.reload();
-    await page.waitForSelector("#hearts svg");
-    ok(await page.locator("#hp-banner").count() === 0, "celebrated twice for one finish");
-    ok(errors.length === 0, errors.join(" | "));
-    await ctx.close();
-  });
-}
-
-await test("hearts: a finish that completes a container is the big banner; reduced motion still shows it", async () => {
-  const { page, errors, ctx } = await open("index.html", 390, { reducedMotion: "reduce" });
-  await page.waitForSelector("#hearts svg");
-  const done = await page.evaluate(() => GTHearts.countDone(G));
-  // Last seen = one short of the current container's first piece, so this visit crosses it.
-  await page.evaluate(n => localStorage.setItem("gt_hearts_seen", String(Math.floor(n / 4) * 4 - 1)), done);
-  await page.reload();
-  await page.waitForSelector("#hp-banner");
-  ok(await page.locator("#hp-banner.big").count() === 1, "completing a container should be the big banner");
-  ok(/Heart/.test(await page.locator("#hp-banner").innerText()), "banner has no text");
-  ok(errors.length === 0, errors.join(" | "));
-  await ctx.close();
-});
-
-// Dropped games live in the Archive (the graveyard that once held them is gone).
 await test("archive: dropped games are listed with the finished ones, and the count includes them", async () => {
   const { page, errors, ctx } = await open("index.html", 1280);
-  await page.waitForSelector("#stats .stat-n");
+  await page.waitForSelector("#stats .stat-n", { state: "attached" });
   const [n, t] = await page.evaluate(() => { const d = G.filter(g => g.s === "dropped"); return [G.filter(g => g.s === "done" || g.s === "dropped").length, d[0] && d[0].t]; });
   ok(t, "fixture has no dropped games");
+  await tab(page, "library");
   ok((await page.locator("#ar-lbl").innerText()).includes(`(${n})`), "archive count should include dropped games");
   await page.click("#ar-toggle");
   ok((await page.locator("#ar-list").innerText()).includes(t), `dropped game ${t} missing from the Archive`);
@@ -856,21 +836,90 @@ await test("archive: dropped games are listed with the finished ones, and the co
 });
 
 for (const width of [390, 1280]) {
-  await test(`wallet at ${width}px: lifetime rupees and tier in the header, honest tooltip, not a button, no sideways scroll`, async () => {
-    const { page, errors, ctx } = await open("index.html", width);
-    await page.waitForSelector("#wallet:not([style*='none'])");
-    ok(/\d+/.test(await page.locator("#wallet").innerText()), "no total");
-    const tip = await page.getAttribute("#wallet", "title");
-    ok(/earned/i.test(tip) && /Wallet/.test(tip), "tooltip should say these are lifetime earnings: " + tip);
-    ok(await page.evaluate(() => document.getElementById("wallet").tagName !== "BUTTON"), "wallet still looks like a button");
+  await test(`tabs at ${width}px: the hash and the last tab pick the tab, arrows move between them, no wallet pill`, async () => {
+    const { page, errors, ctx } = await open("index.html#/stats", width);
+    await page.waitForSelector("#stats .stat-n", { state: "attached" });
+    ok(await page.locator("#tab-stats").isVisible() && await page.locator("#tab-now").isHidden(), "#/stats didn't open the Stats tab");
+    ok(await page.locator("#tb-stats").getAttribute("aria-selected") === "true", "Stats tab not marked selected");
+    await page.click("#tb-library");
+    ok(await page.evaluate(() => location.hash) === "#/library", "hash didn't follow the tab");
+    ok(await page.evaluate(() => scrollY) === 0, "switching tabs left the page scrolled");
+    await page.focus("#tb-library"); await page.keyboard.press("ArrowRight");
+    ok(await page.locator("#tab-pick").isVisible(), "ArrowRight didn't move to Pick");
+    await page.goto(BASE + "/index.html");
+    await page.waitForSelector("#stats .stat-n", { state: "attached" });
+    ok(await page.locator("#tab-pick").isVisible(), "the last tab wasn't remembered");
+    ok(await page.locator("#wallet").count() === 0, "rupee wallet pill still in the page");
+    if (width === 390) {
+      const bar = await page.locator("#tabbar").boundingBox();
+      ok(Math.round(bar.y + bar.height) === 900, `the tab bar isn't on the bottom edge on a phone (${Math.round(bar.y + bar.height)})`);
+    } else {
+      const bar = await page.locator("#tabbar").boundingBox();
+      ok(bar.y < 300, "the tab bar isn't at the top on desktop");
+    }
     ok(await noSideScroll(page), "sideways scroll");
-    await page.click("#wallet");
-    ok(await page.locator("dialog[open]").count() === 0, "clicking the wallet opened something");
-    ok(await page.locator("#shop, .shop-btn, #worn-mask").count() === 0, "shop leftovers in the page");
+    ok(errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+
+  await test(`library at ${width}px: every game as a tile; search, status and platform chips and sort narrow it; a tile opens the game sheet`, async () => {
+    const games = await READ("games.json");
+    const { page, errors, ctx } = await open("index.html#/library", width);
+    await page.waitForSelector("#lib-grid .lib-tile");
+    const tiles = () => page.locator("#lib-grid .lib-tile").count();
+    ok(await tiles() === Math.min(60, games.length), `${await tiles()} tiles on the first page`);
+    ok((await page.locator("#lib-count").innerText()).startsWith(`${games.length} game`), "count line");
+    if (games.length > 60) { await page.click("#lib-more button"); ok(await tiles() === Math.min(120, games.length), "Show more didn't add tiles"); }
+    const soon = games.filter(g => g.s === "soon").length;
+    await page.click('#lib-status .lib-chip:has-text("Someday")');
+    ok((await page.locator("#lib-count").innerText()).startsWith(`${soon} game`), "Someday chip count");
+    const plat = games.find(g => g.s === "soon").p;
+    const both = games.filter(g => g.s === "soon" && g.p === plat).length;
+    await page.click(`#lib-plat .lib-chip >> nth=${await page.evaluate(p => ["all", ...Object.keys(PL).filter(k => G.some(g => g.p === k))].indexOf(p), plat)}`);
+    ok((await page.locator("#lib-count").innerText()).startsWith(`${both} game`), "status and platform don't combine");
+    await page.click('#lib-status .lib-chip:has-text("All")');
+    await page.click("#lib-plat .lib-chip >> nth=0");
+    const pick = games.find(g => /\w{5,}/.test(g.t));
+    const word = pick.t.match(/\w{5,}/)[0];
+    await page.fill("#lib-search", word.toUpperCase());
+    const want = games.filter(g => (g.t + " " + (g.g || "")).toLowerCase().includes(word.toLowerCase())).length;
+    ok(await tiles() >= Math.min(want, 1), "search found nothing");
+    await page.selectOption("#lib-sort", "title");
+    const titles = await page.locator("#lib-grid .lt-title").allInnerTexts();
+    ok(titles.join("|") === [...titles].sort((a, b) => a.localeCompare(b)).join("|"), "Title sort isn't A-Z");
+    await page.reload(); await page.waitForSelector("#lib-grid .lib-tile");
+    ok(await page.inputValue("#lib-search") === word.toUpperCase() && await page.inputValue("#lib-sort") === "title", "filters weren't remembered");
+    await page.locator("#lib-grid .lib-tile").first().click();
+    ok(await page.locator("dialog[open] .sh-title").count() === 1, "a tile didn't open the game sheet");
+    ok(await page.locator("dialog[open] .gs-facts dt").count() >= 3, "the sheet has too few facts");
+    await page.keyboard.press("Escape");
+    await page.fill("#lib-search", "qzxjv no such game");
+    ok(await page.locator("#lib-grid .empty").isVisible(), "no-match state missing");
+    await page.fill("#lib-search", "");
+    ok(await noSideScroll(page), "sideways scroll");
     ok(errors.length === 0, errors.join(" | "));
     await ctx.close();
   });
 }
+
+await test("game sheet: a tap on Up Next opens the sheet (no trip to add.html), IGDB details show when igdb.json has them", async () => {
+  const games = await READ("games.json");
+  const q = games.find(g => g.s === "queue");
+  const { page, writes, errors, ctx } = await open("index.html#/now", 390);
+  await page.waitForSelector("#queue .card");
+  await page.evaluate(id => { IGDB[id] = { id: 1, name: "X", url: "https://www.igdb.com/games/x", summary: "A test summary.", genres: ["Adventure"], series: "Test Saga", released: "2020-06-01", year: 2020, ttb: { hastily: 5, normally: 10, completely: 20 } }; }, q.id);
+  await page.locator(`#queue .card[data-id="${q.id}"]`).click();
+  ok(await page.locator("dialog[open]").count() === 1, "no sheet");
+  ok(page.url().includes("index.html"), "navigated away: " + page.url());
+  const text = await page.locator("dialog[open]").innerText();
+  ok(/A test summary/.test(text) && /Test Saga/.test(text) && /10h main/.test(text), "IGDB details missing: " + text.slice(0, 200));
+  ok(await page.locator('dialog[open] .gs-src a[href*="igdb.com"]').count() === 1, "no IGDB credit link");
+  ok(/Start playing/.test(text), "no Start action for an Up Next game");
+  await page.click('dialog[open] .sh-btn:has-text("Start playing")');
+  ok(writes.at(-1) && writes.at(-1).body.id === q.id && writes.at(-1).body.s === "playing", "Start didn't send s:playing: " + JSON.stringify(writes.at(-1)));
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
 
 for (const width of [390, 1280]) {
   await test(`leftover shop state at ${width}px: a worn skin and mask change nothing and are cleared`, async () => {
@@ -903,40 +952,6 @@ await test("owl: the mood question offers the three moods and suggests none (a w
   ok(await page.evaluate(() => document.activeElement === document.body || !document.activeElement.classList.contains("choice")), "a mood button was auto-focused");
   ok(await noSideScroll(page), "sideways scroll");
   ok(errors.length === 0, errors.join(" | "));
-  await ctx.close();
-});
-
-await test("Great Fairy: a first visit is silent, a new mastery plays once and can be skipped, mastered cards are gold", async () => {
-  const { page, errors, ctx } = await open("index.html", 390);
-  await page.waitForSelector("#wallet:not([style*='none'])");
-  ok(await page.locator("#gf").count() === 0, "played on a first visit");
-  const m = await page.evaluate(() => G.filter(g => GTRupees.isMastered(g)).length);
-  ok(m > 0, "fixture has no mastered game");
-  await page.evaluate(() => { if (!open.ar) tog("ar"); });
-  ok(await page.locator("#ar-list .gf-gold").count() > 0, "no gold frames on mastered cards in the Archive");
-  await page.evaluate(() => { const seen = JSON.parse(localStorage.getItem("gt_gf_seen")); seen.pop(); localStorage.setItem("gt_gf_seen", JSON.stringify(seen)); });
-  await page.reload();
-  await page.waitForSelector("#gf");
-  ok(await noSideScroll(page), "sideways scroll");
-  await page.click("#gf-skip");
-  ok(await page.locator("#gf").count() === 0, "skip did not close it");
-  await page.reload();
-  await page.waitForSelector("#wallet:not([style*='none'])");
-  await page.waitForTimeout(500);
-  ok(await page.locator("#gf").count() === 0, "played twice");
-  ok(errors.length === 0, errors.join(" | "));
-  await ctx.close();
-});
-
-await test("Great Fairy: Esc skips it, and reduced motion still shows the scene", async () => {
-  const { page, ctx } = await open("index.html", 1280, { reducedMotion: "reduce" });
-  await page.waitForSelector("#wallet:not([style*='none'])");
-  await page.evaluate(() => { const seen = JSON.parse(localStorage.getItem("gt_gf_seen")); seen.pop(); localStorage.setItem("gt_gf_seen", JSON.stringify(seen)); });
-  await page.reload();
-  await page.waitForSelector("#gf");
-  ok(await page.evaluate(() => getComputedStyle(document.getElementById("gf")).animationName) === "none", "animating under reduced motion");
-  await page.keyboard.press("Escape");
-  ok(await page.locator("#gf").count() === 0, "Esc did not close it");
   await ctx.close();
 });
 
