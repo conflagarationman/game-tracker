@@ -29,7 +29,7 @@ Bot-written files are overwritten wholesale on each run. Anything a human needs 
 | `ledger.json` | bot (daily); backfilled once from git on 2026-10-17: every game's `actualHours`, one line per UTC day |
 | `achievements-log.json` | bot: one row per unlock, merged never rebuilt |
 | `wrapped-<year>.json` | bot (`freeze-wrapped.mjs`): a finished year's inputs, written once on Jan 1, never overwritten |
-| `igdb.json` | bot (`backfill-igdb.mjs`, in the backfill workflow): IGDB details per game, keyed by tracker **id** (genres, series, release date, platforms, summary, cover id, rating, time to beat) plus `unmatched` with the reason. The IGDB id is the join key for the VideoGameTrackarr library sync. A person settles a wrong or missing match with the optional `igdb` key in `games.json` (an IGDB id, or `false` for not on IGDB) |
+| `igdb.json` | bot (`backfill-igdb.mjs`, in the backfill workflow): IGDB details per game, keyed by tracker **id** (genres, series, release date, platforms, summary, cover id, rating, time to beat) plus `unmatched` with the reason. The Shelf uses the IGDB id to match a copy to a tracked game. A person settles a wrong or missing match with the optional `igdb` key in `games.json` (an IGDB id, or `false` for not on IGDB) |
 | `library.json` | bot: every owned Steam game and RA game with progress. **Published in full on purpose (Jonny's call).** Only rewritten when Steam answers |
 | `library-meta.json`, `library-hltb.json` | bot: genres/Metacritic/Deck rating and HLTB lengths for the owl's wildcards; a title already answered is never asked again (delete its entry to retry) |
 | `owl-pick.json` | bot (`owl-pick.mjs`): runs the real `pick.js` for the Home Hub's owl, so the hub never re-implements the ranking |
@@ -38,6 +38,7 @@ Bot-written files are overwritten wholesale on each run. Anything a human needs 
 | `thor-decisions.json` | **Worker only** (`/thor/decide`): `thor.html`'s "tinker" / "pass" per project. The hub reads it back |
 | `deku-check.json` | bot (`deku-watch.mjs`, in the daily sync): whether Jonny's public Deku Deals collection and wishlist still answer as JSON. The list id is the `DEKU_DEALS_ID` repo variable, never in this repo; a broken link becomes a `last-synced.json` warning |
 | `rupees.json` | nobody: a leftover of the removed shop |
+| **The Shelf** (not a file) | **Worker only**, in KV (`worker/shelf.mjs`), behind Face ID even for reads. What Jonny owns: physical and non-Steam digital copies, consoles, accessories. **Never put ownership in this repo** (public); `shelf.js` renders it only for an unlocked device. Replaced VideoGameTrackarr in 2026-12. Steam ownership comes from `library.json`, not the Shelf |
 | `retro-canon.json`, `worker-config.js` | you (hand-curated retro must-plays; the Worker URL) |
 | `worker/` | you, **deployed by hand with wrangler**. The pages must never call something the deployed Worker lacks, so a page change that needs a Worker change waits for the deploy |
 
