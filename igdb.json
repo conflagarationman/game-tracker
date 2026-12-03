@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-03T10:41:56.227Z",
+ "updatedAt": "2026-12-03T11:26:26.102Z",
  "games": {
   "1": {
    "id": 366893,
@@ -4349,6 +4349,34 @@
    },
    "pinned": false
   },
+  "539": {
+   "id": 381684,
+   "name": "Hollow Knight: Silksong - Sea of Sorrow",
+   "url": "https://www.igdb.com/games/hollow-knight-silksong-sea-of-sorrow",
+   "released": "2026-12-11",
+   "year": 2026,
+   "genres": [
+    "Adventure"
+   ],
+   "themes": [],
+   "series": "Hollow Knight",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "Linux",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Mac",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Voyage across and beneath the salt-stricken seas in this thrilling nautically-themed expansion of Hollow Knight: Silksong, free for all players in 2026!",
+   "cover": "cob1ng",
+   "rating": null,
+   "ttb": null,
+   "pinned": true
+  },
   "540": {
    "id": 408719,
    "name": "Metroid Ravenous",
@@ -4372,6 +4400,40 @@
    "rating": null,
    "ttb": null,
    "pinned": false
+  },
+  "541": {
+   "id": 252476,
+   "name": "Prince of Persia: The Lost Crown",
+   "url": "https://www.igdb.com/games/prince-of-persia-the-lost-crown",
+   "released": "2024-01-18",
+   "year": 2024,
+   "genres": [
+    "Platform",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "Prince of Persia",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Mac",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Dash into a stylish and thrilling action-adventure platformer set in a mythological Persian world where the boundaries of time and space are yours to manipulate. Play as Sargon and evolve from sword-wielding prodigy to extraordinary legend as you master acrobatic combat and unlock new Time Powers and unique super abilities.",
+   "cover": "co6lli",
+   "rating": 86,
+   "ttb": {
+    "hastily": 10,
+    "normally": 29.4,
+    "completely": 23
+   },
+   "pinned": true
   },
   "542": {
    "id": 358529,
@@ -4480,28 +4542,6 @@
    "reason": "no exact title match",
    "candidates": [],
    "triedAt": "2026-11-30T22:41:38.953Z",
-   "v": 2
-  },
-  "539": {
-   "title": "Hollow Knight: Silksong - Sea of Sorrow",
-   "reason": "no exact title match",
-   "candidates": [
-    "Hollow Knight: Silksong - Sea of Sorrow (2026, id 381684)"
-   ],
-   "triedAt": "2026-12-03T10:41:26.619Z",
-   "v": 2
-  },
-  "541": {
-   "title": "Prince of Persia: The Lost Crown+",
-   "reason": "no exact title match",
-   "candidates": [
-    "Prince of Persia: The Lost Crown - Dark Prince Skin (2024, id 317689)",
-    "Prince of Persia: The Lost Crown (2024, id 252476)",
-    "Prince of Persia: The Lost Crown (2025, id 341533)",
-    "Prince of Persia: The Lost Crown - Divine Trials (2024, id 305239)",
-    "Prince of Persia: The Lost Crown - Immortal Skin (2024, id 350094)"
-   ],
-   "triedAt": "2026-12-03T10:41:26.619Z",
    "v": 2
   }
  }
