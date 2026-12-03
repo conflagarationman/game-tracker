@@ -602,6 +602,31 @@ html body .fh-pill.on::before{content:"\1F513";}
 a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;}
 .stats-cta{display:flex;gap:0.5rem;flex-wrap:wrap;margin:-1rem 0 1.5rem;}
 .stats-cta a{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;padding:0.5rem 0.9rem;border:1px solid var(--border);border-radius:99px;color:var(--accent);text-decoration:none;background:var(--surface);min-height:40px;display:inline-flex;align-items:center;}
+/* Compact Now (2026-12): title on the art, shorter art, one meta line. */
+.hero-art{aspect-ratio:460/170;}
+.hero-art .hero-title{position:absolute;left:0;right:0;bottom:0;z-index:2;margin:0;padding:1.6rem 12px 8px;color:#fff;font-size:1rem;
+  background:linear-gradient(to top,rgba(0,0,0,0.78),rgba(0,0,0,0));text-shadow:0 1px 2px rgba(0,0,0,0.6);white-space:nowrap;text-overflow:ellipsis;display:block;}
+.hero-art.no-cover{height:96px;}
+.hero-content{padding:8px 12px 10px;gap:6px;}
+/* Up Next as a row of cover thumbnails. */
+.queue-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));grid-auto-rows:auto;gap:8px;}
+.queue-grid > .card-link{display:block;}
+.queue-grid .card.qtile{display:flex;flex-direction:column;min-height:0;padding:0;gap:0;border-radius:8px;overflow:hidden;cursor:pointer;}
+.qt-art{position:relative;aspect-ratio:460/215;background:var(--surface2);overflow:hidden;}
+.qt-art .hero-bg-fallback svg{width:26px;height:26px;}
+.qtile .qnum{position:absolute;top:5px;left:5px;z-index:2;min-width:1.4rem;height:1.4rem;padding:0 0.3rem;border-radius:99px;display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb, var(--surface) 90%, transparent);color:var(--text);font-family:'DM Mono',monospace;font-size:0.75rem;font-weight:500;margin:0;}
+.qtile .gtitle{flex:none;font-weight:700;font-size:0.8rem;line-height:1.2;margin:0.4rem 0.5rem 0.5rem;padding:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;height:2.4em;}
+.pc-fold > summary{cursor:pointer;color:var(--text);font-weight:600;list-style-position:inside;min-height:28px;display:list-item;}
+.pc-fold[open] > summary{margin-bottom:4px;}
+.pc-fold > div{margin-top:2px;}
+@media (max-width:600px){
+  .queue-grid{display:flex;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -1rem;padding:0 1rem 0.4rem;scrollbar-width:none;overscroll-behavior-x:contain;}
+  .queue-grid::-webkit-scrollbar{display:none;}
+  .queue-grid > *{flex:0 0 40%;min-width:0;scroll-snap-align:start;}
+  body.edit-mode .queue-grid{flex-wrap:wrap;}
+  body.edit-mode .queue-grid > *{flex-basis:calc(50% - 4px);}
+}
 </style>
 </head>
 <body>
@@ -919,7 +944,10 @@ function renderPlayCheck(){
   const rows=[];
   if(off.length) rows.push(`<div><b>Played in the last ${days} days, not marked playing:</b> ${off.map(offItem).join(' ')}</div>`);
   if(un.length) rows.push(`<div><b>Not in the tracker:</b> ${un.map(unItem).join(' ')}</div>`);
-  el.innerHTML=rows.join('');
+  // Folded to one line on phones (it was the tallest thing on the Now tab); open on wider screens.
+  const n=off.length+un.length;
+  const wide=window.matchMedia('(min-width:601px)').matches;
+  el.innerHTML=`<details class="pc-fold"${wide?' open':''}><summary>🎮 ${n} game${n===1?'':'s'} played lately ${n===1?'needs':'need'} a status</summary>${rows.join('')}</details>`;
   el.style.display='flex';
 }
 let PC_ROWS={off:[],un:[]};
@@ -929,6 +957,8 @@ function pcHide(kind,i){
   if(kind==='off') pcDismiss('id:'+x.id, pcSig(x)); else pcDismiss('t:'+x.title, unSig(x));
 }
 
+// Now Playing, compact (2026-12): the title sits on the art and one line of play facts sits under
+// it. Year, genre, club badges, release and the note live in the game sheet (tap the card).
 function nowC(g){
   const dormant=isDormant(g);
   const cover=getCover(g);
@@ -937,19 +967,15 @@ function nowC(g){
     <div class="hero-art${cover?'':' no-cover'}">
       ${heroArt(g)}
       <div class="hero-top">${pb(g.p)}</div>
+      <div class="hero-title" title="${esc(g.t)}">${esc(g.t)}</div>
     </div>
     <div class="hero-content">
-      <div class="hero-title" title="${esc(g.t)}">${esc(g.t)}</div>
       <div class="hero-meta">
-        ${g.y?`<span class="yr">${g.y}</span>`:''}
-        ${g.g?`<span class="genre-tag">${esc(g.g)}</span>`:''}
-        ${gotmBadge(g.gotm)}${masteryBadge(g.mastery)}${diffBadge(g.diff)}
-        ${releaseEl(g)}${startEl(g)}
+        ${startEl(g)}
         ${dormant?'<span class="dormant-pill">💤 dormant</span>':lastPlayedEl(g)}
         ${g.casual?'<span class="casual-pill">casual play</span>':''}${returnPill(g)}
-        ${g.note?`<span class="note-pill" title="${esc(g.note)}">📌 ${esc(g.note)}</span>`:''}
+        ${hltbEl(g)}${recentEl(g)}
       </div>
-      ${hltbEl(g)||recentEl(g)?`<div class="hero-hltb">${hltbEl(g)}${recentEl(g)}</div>`:''}
       ${achBar(g)}
     </div>
   </div>`);
@@ -982,6 +1008,17 @@ function qC(g,n,showNum=true){
       ${g.note?`<div class="row-note"><span class="note-pill" title="${esc(g.note)}">📌 ${esc(g.note)}</span></div>`:''}
       ${achBar(g)?`<div class="row3">${achBar(g)}</div>`:''}
     </div>
+  </div>`);
+}
+
+// Up Next as thumbnails (2026-12): cover, number and title only; everything else is one tap away
+// in the game sheet, and the dropped detail stays in the tooltip. Someday still uses qC above.
+function qTile(g,n){
+  const detail=qDetail(g);
+  const tip=[g.t, PL[g.p]||g.p, g.h?`${g.h} est`:'', detail, g.note?`📌 ${g.note}`:''].filter(Boolean).join(' · ');
+  return cardLink(g, `<div class="card qtile" data-id="${g.id}" title="${esc(tip)}">
+    <div class="qt-art${getCover(g)?'':' no-cover'}">${heroArt(g)}<span class="qnum">${n}</span></div>
+    <div class="gtitle">${esc(g.t)}</div>
   </div>`);
 }
 
@@ -1292,7 +1329,7 @@ function render(){
     <div class="stat"><div class="stat-n" style="color:var(--accent)">${avg}</div><div class="stat-l">Avg${rated.length?` · ${rated.length} rated`:' rating'}</div></div>
   `;
   document.getElementById('now').innerHTML=playing.length?playing.map(nowC).join(''):emptyCard('⚔️','No adventure underway.','Start one from Up next, or add a game.',true);
-  document.getElementById('queue').innerHTML=queue.length?queue.map((g,i)=>qC(g,i+1,true)).join(''):emptyCard('🗺️','The road ahead is clear.','Queue a game and it shows up here, numbered in order.',false);
+  document.getElementById('queue').innerHTML=queue.length?queue.map((g,i)=>qTile(g,i+1)).join(''):emptyCard('🗺️','The road ahead is clear.','Queue a game and it shows up here, numbered in order.',false);
   document.getElementById('ongoing').innerHTML=ongoing.length?ongoing.map(ongC).join(''):emptyCard('🌙','No long-running games.','Live-service and evergreen games you dip into live here.',false);
   SOON_LIST=soon; renderSomeday();
   renderPlayCheck();
