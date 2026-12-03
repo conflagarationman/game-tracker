@@ -90,3 +90,15 @@ git log --oneline -- games.json     # every add/edit/delete/sync, in order
 git show <sha>:games.json           # any past state
 git revert <sha>                    # undo one specific change
 ```
+
+## The Shelf (private)
+
+`shelf.mjs` keeps what Jonny owns (physical and non-Steam digital copies, consoles,
+accessories) in its own KV namespace, binding `SHELF`. It is the one thing this Worker serves
+that is **not** public: `GET /shelf`, `POST /shelf/save` and `POST /shelf/delete` all need a
+Face ID session for this site. Nothing about ownership is ever committed to this repo.
+
+KV has no history, so: every write first keeps the previous document under `hist:<time>` for
+30 days, and Linux-beast copies the live document nightly (outside this repo). To restore,
+put a `hist:` value (or a nightly copy) back under the key `shelf` with
+`wrangler kv key put --binding SHELF shelf --path <file> --remote`.

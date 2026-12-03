@@ -53,10 +53,12 @@ jobs:
             if ! node "$s"; then failed+=("$s"); fi
             echo "::endgroup::"
           done
-          echo "::group::worker/index.test.mjs"
-          if ! (cd worker && node index.test.mjs); then failed+=("worker/index.test.mjs"); fi
-          echo "::endgroup::"
-          echo "Ran $(( ${#suites[@]} + 1 )) suites."
+          for w in index auth shelf; do
+            echo "::group::worker/$w.test.mjs"
+            if ! (cd worker && node "$w.test.mjs"); then failed+=("worker/$w.test.mjs"); fi
+            echo "::endgroup::"
+          done
+          echo "Ran $(( ${#suites[@]} + 3 )) suites."
           if [ "${#failed[@]}" -gt 0 ]; then
             for f in "${failed[@]}"; do echo "::error::suite failed: $f"; done
             exit 1
