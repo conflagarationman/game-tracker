@@ -1,0 +1,132 @@
+// The private Shelf (shelf.mjs) through the real Worker, offline: KV is an in-memory stand-in and
+// a Face ID session is seeded straight into it the way auth.mjs stores one (sess:<sha256 hex>).
+import worker from './index.mjs';
+import { cleanCopy } from './shelf.mjs';
+import assert from 'node:assert/strict';
+
+let pass = 0, fail = 0;
+const test = async (name, fn) => {
+  try { await fn(); pass++; console.log(`PASS  ${name}`); }
+  catch (e) { fail++; console.log(`FAIL  ${name}\n        ${e.message}`); }
+};
+
+const ORIGIN = 'https://family-holocron.pages.dev';
+function fakeKV() {
+  const m = new Map();
+  return {
+    m,
+    async get(k, type) { const v = m.get(k); return v == null ? null : type === 'json' ? JSON.parse(v) : v; },
+    async put(k, v, opts) { m.set(k, v); if (opts) m.set('__opts:' + k, JSON.stringify(opts)); },
+    async delete(k) { m.delete(k); },
+  };
+}
+const hex = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))]
+  .map((b) => b.toString(16).padStart(2, '0')).join('');
+
+async function setup({ sites = ['games'] } = {}) {
+  const env = {
+    REPO: 'conflagarationman/game-tracker', BRANCH: 'main', GITHUB_TOKEN: 'fake', SYNC_KEY: 'k',
+    ALLOWED_ORIGINS: ORIGIN, REQUIRE_AUTH: 'true', RP_ID: 'family-holocron.pages.dev', RP_ORIGIN: ORIGIN,
+    SITE: 'games', AUTH_SECRET: 'x', FAMILY_AUTH: fakeKV(), SHELF: fakeKV(),
+  };
+  await env.FAMILY_AUTH.put('sess:' + await hex('tok'), JSON.stringify({ cred: 'c1' }));
+  await env.FAMILY_AUTH.put('cred:c1', JSON.stringify({ sites, label: 'iPhone' }));
+  // The Shelf must never touch GitHub: any fetch is a test failure.
+  globalThis.fetch = async (u) => { throw new Error('unexpected fetch ' + u); };
+  return env;
+}
+const call = (env, path, { method = 'POST', body, session = 'tok' } = {}) =>
+  worker.fetch(new Request('https://w.dev' + path, {
+    method,
+    headers: { Origin: ORIGIN, 'X-Sync-Key': 'k', 'Content-Type': 'application/json', ...(session ? { 'X-Session': session } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }), env);
+
+const zelda = { t: 'The Legend of Zelda', p: 'nes', f: 'physical' };
+
+await test('reading the shelf needs Face ID', async () => {
+  const env = await setup();
+  const r = await call(env, '/shelf', { method: 'GET', session: null });
+  assert.equal(r.status, 401);
+  assert.equal((await r.json()).locked, true);
+});
+
+await test('a device without this site may not read it', async () => {
+  const env = await setup({ sites: ['steph'] });
+  assert.equal((await call(env, '/shelf', { method: 'GET' })).status, 403);
+});
+
+await test('an empty shelf reads as no copies', async () => {
+  const env = await setup();
+  const r = await call(env, '/shelf', { method: 'GET' });
+  assert.equal(r.status, 200);
+  assert.deepEqual((await r.json()).copies, []);
+  assert.equal(r.headers.get('Cache-Control'), 'no-store');
+});
+
+await test('save adds a copy with a fresh id and date, read returns it', async () => {
+  const env = await setup();
+  const s = await (await call(env, '/shelf/save', { body: { copy: zelda } })).json();
+  assert.equal(s.copies.length, 1);
+  assert.match(s.copies[0].id, /^c[0-9a-f]{8}$/);
+  assert.match(s.copies[0].add, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(s.copies[0].k, 'game');
+  const r = await (await call(env, '/shelf', { method: 'GET' })).json();
+  assert.deepEqual(r.copies, s.copies);
+});
+
+await test('save with an existing id edits it in place and keeps its added date', async () => {
+  const env = await setup();
+  const a = (await (await call(env, '/shelf/save', { body: { copy: zelda } })).json()).copies[0];
+  const s = await (await call(env, '/shelf/save', { body: { copy: { ...a, f: 'digital', add: '2030-01-01', n: 'gold cart' } } })).json();
+  assert.equal(s.copies.length, 1);
+  assert.equal(s.copies[0].f, 'digital');
+  assert.equal(s.copies[0].n, 'gold cart');
+  assert.equal(s.copies[0].add, a.add);
+});
+
+await test('every write keeps the previous shelf for 30 days', async () => {
+  const env = await setup();
+  const a = (await (await call(env, '/shelf/save', { body: { copy: zelda } })).json()).copies[0];
+  await call(env, '/shelf/delete', { body: { id: a.id } });
+  const hist = [...env.SHELF.m.keys()].filter((k) => k.startsWith('hist:'));
+  assert.equal(hist.length, 1, 'first save has nothing before it; the delete keeps the one-copy shelf');
+  assert.equal(JSON.parse(env.SHELF.m.get(hist[0])).copies.length, 1);
+  assert.equal(JSON.parse(env.SHELF.m.get('__opts:' + hist[0])).expirationTtl, 30 * 86400);
+});
+
+await test('delete removes the copy; an unknown id is a 404', async () => {
+  const env = await setup();
+  const a = (await (await call(env, '/shelf/save', { body: { copy: zelda } })).json()).copies[0];
+  assert.equal((await call(env, '/shelf/delete', { body: { id: 'c00000000' } })).status, 404);
+  const s = await (await call(env, '/shelf/delete', { body: { id: a.id } })).json();
+  assert.deepEqual(s.copies, []);
+});
+
+await test('writes need Face ID', async () => {
+  const env = await setup();
+  assert.equal((await call(env, '/shelf/save', { body: { copy: zelda }, session: 'wrong' })).status, 401);
+  assert.equal(env.SHELF.m.size, 0);
+});
+
+await test('bad copies are refused with a 400 and nothing is written', async () => {
+  const env = await setup();
+  for (const copy of [{}, { ...zelda, p: 'atari' }, { ...zelda, f: 'boxed' }, { ...zelda, t: ' ' },
+    { ...zelda, k: 'toy' }, { ...zelda, id: 'x1' }, { ...zelda, igdb: -3 }, { ...zelda, add: 'today' }]) {
+    assert.equal((await call(env, '/shelf/save', { body: { copy } })).status, 400, JSON.stringify(copy));
+  }
+  assert.equal(env.SHELF.m.size, 0);
+});
+
+await test('cleanCopy drops unknown keys and trims text', () => {
+  assert.deepEqual(cleanCopy({ ...zelda, t: '  Zelda ', n: ' x ', evil: 1 }), { t: 'Zelda', p: 'nes', f: 'physical', k: 'game', n: 'x' });
+});
+
+await test('a Worker without the SHELF binding answers 503, not a crash', async () => {
+  const env = await setup();
+  delete env.SHELF;
+  assert.equal((await call(env, '/shelf', { method: 'GET' })).status, 503);
+});
+
+console.log(`\n${pass}/${pass + fail} passing`);
+process.exit(fail ? 1 : 0);

@@ -34,6 +34,12 @@ SITE = "games"
 binding = "FAMILY_AUTH"
 id = "5fddcde369a74c2dbb48923fc0702d75"
 
+# The Shelf (what Jonny owns): its own namespace so nothing else shares it. Private: every
+# route that touches it needs a Face ID session. See shelf.mjs.
+[[kv_namespaces]]
+binding = "SHELF"
+id = "bfb760e5533247638d944ea2575c903f"
+
 [secrets]
 required = ["AUTH_SECRET", "GITHUB_TOKEN", "SYNC_KEY"]
 
