@@ -102,6 +102,7 @@ button{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercas
   .check label{min-height:44px;display:flex;align-items:center;}
   .sub a{display:inline-block;padding:15px 0;margin:-15px 0;}
 }
+.own-hint{color:#b26b00;font-weight:600;min-height:0;}
 </style>
 </head>
 <body>
@@ -120,6 +121,7 @@ button{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercas
 
   <label for="t">Title</label>
   <input type="text" id="t" placeholder="Game title">
+  <div class="hint own-hint" id="own-hint" aria-live="polite"></div>
 
   <div class="row">
     <div>
@@ -273,6 +275,7 @@ button{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercas
 
 <script src="family-auth.js"></script>
 <script src="worker-config.js"></script>
+<script src="shelf.js"></script>
 <script>
 // WORKER (url/key) comes from worker-config.js, shared with index.html's edit mode so the
 // deployed Worker only needs to be configured in one committed file. Until it's filled in,
@@ -820,5 +823,25 @@ if (!WORKER.url || !WORKER.key) {
 <script src="korok.js" data-repo="game-tracker" data-forest="--bg:#0e2f12;--surface:#153c18;--surface2:#1c4a1f;--border:#2c6a2e;--border2:#3d8a3d;--text:#f2ffe3;--muted:#b3e0a4;--dim:#88c07c;--accent:#a6f05a;--on-accent:#0e2f12;--yellow:#c9e87a;--blue:#7ad6a0;" data-total="12" data-spots="add:88%,add-hang:30%:top"></script>
 <script src="usage.js" defer></script>
 <script src="pwa.js" defer></script>
+<script>
+// Re-buy check (shelf.js): if this device is unlocked with Face ID, warn when the title is
+// already on the private Shelf or in the Steam library. A warning, never a block (sometimes you
+// re-buy on purpose).
+(function () {
+  var t = document.getElementById('t'), out = document.getElementById('own-hint'), timer;
+  if (!t || !out || typeof Shelf === 'undefined') return;
+  function check() {
+    Shelf.lookup(t.value, function (r) {
+      if (!r || (!r.copies.length && !r.steam)) { out.textContent = ''; return; }
+      var bits = r.copies.slice();
+      if (r.steam) bits.push('Steam' + (r.steam.hours ? ' (' + r.steam.hours + 'h played)' : ' (never played)'));
+      out.textContent = '\u26A0 You already own this: ' + bits.join(' \u00B7 ');
+    });
+  }
+  t.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(check, 350); });
+  t.addEventListener('change', check);
+  document.getElementById('existing').addEventListener('change', function () { setTimeout(check, 0); });
+})();
+</script>
 </body>
 </html>

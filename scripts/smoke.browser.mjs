@@ -9,6 +9,7 @@
 //   node scripts/smoke.browser.mjs
 //
 // PLAYWRIGHT_MODULE overrides where playwright is imported from (e.g. a global install).
+import assert from "node:assert/strict";
 import http from "node:http";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -65,7 +66,7 @@ const tab = (page, name) => page.evaluate(n => showTab(n), name);
 
 // A page with the Worker stubbed and the outside world cut off. Returns the page, the writes
 // it attempted, and the uncaught errors it hit.
-async function open(path, width, { clock = false, reducedMotion = "no-preference", init = null } = {}) {
+async function open(path, width, { clock = false, reducedMotion = "no-preference", init = null, routes = null } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width < 500, isMobile: width < 500, reducedMotion });
   const page = await ctx.newPage();
   const writes = [], errors = [];
@@ -83,6 +84,7 @@ async function open(path, width, { clock = false, reducedMotion = "no-preference
     }
     return route.abort();
   });
+  if (routes) await routes(page);   // registered after the catch-all, so these win
   if (init) await page.addInitScript(init);
   if (clock) await page.clock.install();
   await page.goto(BASE + "/" + path);
@@ -1010,6 +1012,48 @@ await test("owl: the mood question offers the three moods and suggests none (a w
   ok(await page.evaluate(() => document.activeElement === document.body || !document.activeElement.classList.contains("choice")), "a mood button was auto-focused");
   ok(await noSideScroll(page), "sideways scroll");
   ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
+// The Shelf is private (shelf.js, worker/shelf.mjs): a visitor who hasn't unlocked with Face ID
+// sees a locked card, and the page never even asks the Worker for it.
+await test("shelf: a locked visitor sees the private card and the page never requests the shelf", async () => {
+  const { page, errors, ctx } = await open("index.html", 390);
+  const asked = [];
+  page.on("request", r => { if (/workers\.dev\/shelf/.test(r.url())) asked.push(r.url()); });
+  await tab(page, "library");
+  await page.waitForTimeout(500);
+  const txt = await page.locator("#shelf").innerText();
+  assert(/Your shelf is private/.test(txt), `shelf card says: ${txt.slice(0, 120)}`);
+  assert(!/copies|physical|digital/i.test(txt), "a locked shelf shows no collection details");
+  assert.equal(asked.length, 0, `requested: ${asked.join(", ")}`);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("shelf: an unlocked device sees platform tiles and Do I own it? answers from the shelf and Steam", async () => {
+  const shelf = { v: 1, updatedAt: "2026-12-03T00:00:00Z", skip: [], copies: [
+    { id: "c00000001", t: "Super Mario Kart", p: "snes", f: "physical", k: "game" },
+    { id: "c00000002", t: "Celeste", p: "switch", f: "digital", k: "game" }] };
+  const { page, errors, ctx } = await open("index.html", 390, { init: () => {
+    localStorage.setItem("fh_session", "t"); localStorage.setItem("fh_sites", '["games"]'); }, routes: async (page) => {
+  await page.route(/workers\.dev\/auth\/me$/, r => r.fulfill({ status: 200, contentType: "application/json",
+    headers: { "Access-Control-Allow-Origin": "*" }, body: '{"sites":["games"]}' }));
+  await page.route(/workers\.dev\/shelf$/, r => r.fulfill({ status: 200, contentType: "application/json",
+    headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(shelf) }));
+  await page.route(/\/library\.json/, r => r.fulfill({ status: 200, contentType: "application/json",
+    body: JSON.stringify({ steam: [{ appid: 1, name: "Hades", hours: 6.8 }], ra: [] }) }));
+  } });
+  await tab(page, "library");
+  await page.waitForSelector(".shelf-tile");
+  assert.equal(await page.locator(".shelf-tile").count(), 2);
+  await page.fill("#own-q", "mario kart");
+  assert.match(await page.locator("#own-res").innerText(), /Super Mario Kart\s+SNES, physical/);
+  await page.fill("#own-q", "hades");
+  assert.match(await page.locator("#own-res").innerText(), /Hades\s+Steam, 6\.8h played/);
+  await page.fill("#own-q", "zzzz");
+  assert.match(await page.locator("#own-res").innerText(), /Not on your shelf/);
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
 

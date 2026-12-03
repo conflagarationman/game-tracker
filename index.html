@@ -592,6 +592,41 @@ html body .fh-pill.on::before{content:"\1F513";}
 .lt-st{white-space:nowrap;}
 .lib-more{display:block;margin:0 auto 1.5rem;}
 .lib-tools{display:flex;flex-direction:column;gap:0.25rem;}
+/* The Shelf (shelf.js): private, so it only ever renders for a device unlocked with Face ID. */
+.shelf-sec{border-top:1px solid var(--border);padding-top:1rem;margin-bottom:1.5rem;display:flex;flex-direction:column;gap:0.6rem;}
+.shelf-lock{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);text-transform:none;letter-spacing:0;margin-left:0.4rem;}
+.own-check .search-box{margin:0;width:100%;}
+.own-list{list-style:none;margin:0.5rem 0 0;padding:0;display:flex;flex-direction:column;gap:0.3rem;}
+.own-list li{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.5rem 0.7rem;font-size:0.9rem;}
+.own-list li span,.own-none{color:var(--muted);font-size:0.85rem;}
+.own-none{margin-top:0.5rem;}
+.shelf-plat h3{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--dim);margin:0.9rem 0 0.35rem;font-weight:500;}
+.shelf-plat h3 small{opacity:0.7;margin-left:0.3rem;}
+.shelf-row,.rv-row{display:flex;align-items:center;justify-content:space-between;gap:0.6rem;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.7rem;margin-bottom:0.3rem;color:inherit;font:inherit;min-height:44px;}
+.shelf-row{cursor:pointer;}
+.shelf-row:hover{border-color:var(--border2);}
+.sr-t{display:flex;flex-direction:column;min-width:0;}
+.sr-t small{color:var(--muted);font-size:0.78rem;}
+.sr-f{font-family:'DM Mono',monospace;font-size:0.75rem;padding:0.15rem 0.5rem;border-radius:99px;border:1px solid var(--border2);color:var(--muted);flex:0 0 auto;}
+.sr-physical{color:var(--text);border-color:var(--text);}
+.rv-acts{display:flex;gap:0.3rem;flex-wrap:wrap;justify-content:flex-end;}
+.rv-acts .sh-btn{padding:0.35rem 0.6rem;font-size:0.75rem;}
+.shelf-review .cr{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;}
+.shelf-review .mut{color:var(--muted);font-size:0.85rem;margin:0 0 0.5rem;}
+.shelf-form{display:flex;flex-direction:column;gap:0.6rem;}
+.shelf-form label{display:flex;flex-direction:column;gap:0.25rem;font-size:0.8rem;color:var(--muted);}
+.shelf-form label small{opacity:0.7;}
+.shelf-form input,.shelf-form select{font:inherit;font-size:1rem;padding:0.55rem 0.6rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);min-height:44px;}
+.sh-btn.danger{color:#ff8a80;border-color:#ff8a8066;}
+.shelf-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:0.5rem;}
+.shelf-tile{display:flex;flex-direction:column;align-items:flex-start;gap:0.1rem;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0.7rem 0.8rem;cursor:pointer;color:inherit;font:inherit;text-align:left;min-height:44px;}
+.shelf-tile:hover{border-color:var(--border2);}
+.shelf-tile b{font-size:0.85rem;}
+.shelf-tile span{font-size:1.5rem;font-weight:600;line-height:1.1;}
+.shelf-tile small{color:var(--muted);font-size:0.75rem;}
+.rv-stack{flex-direction:column;align-items:stretch;gap:0.4rem;}
+.rv-stack .rv-acts{justify-content:flex-start;flex-wrap:nowrap;}
+.shelf-form .sh-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:0.5rem;}
 /* The game sheet: everything about one game in one place. */
 .gs-sum{font-size:0.85rem;line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;}
 .gs-sum.open{display:block;}
@@ -684,6 +719,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
   <div class="lib-grid" id="lib-grid"></div>
   <div id="lib-more"></div>
 </section>
+<section class="lib-sec shelf-sec" id="shelf" aria-labelledby="shelf-heading"></section>
 <div class="lib-tools">
 <section aria-label="Soon">
   <div class="cr" id="so-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="so-panel" onclick="tog('so')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tog('so');}"><span id="so-arr" aria-hidden="true">▶</span><span id="so-lbl">Someday (0)</span></div>
@@ -728,6 +764,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 
 <script src="family-auth.js"></script>
 <script src="worker-config.js"></script>
+<script src="shelf.js"></script>
 <script src="pick.js"></script>
 <script src="glyphs.js"></script>
 <script>
@@ -2098,6 +2135,7 @@ function renderLibrary(){
   const list = libSorted(base.filter(g => (LIB.st === 'all' || g.s === LIB.st) && (LIB.p === 'all' || g.p === LIB.p)));
   document.getElementById('lib-count').textContent = `${list.length} game${list.length===1?'':'s'}` + (list.length < G.length ? ` of ${G.length}` : '');
   grid.innerHTML = list.length ? list.slice(0, LIB.shown).map(libTile).join('') : `<div class="empty">No games match.</div>`;
+  Shelf.render();
   document.getElementById('lib-more').innerHTML = list.length > LIB.shown
     ? `<button type="button" class="sh-btn lib-more" onclick="LIB.shown+=${LIB_PAGE};renderLibrary()">Show ${Math.min(LIB_PAGE, list.length - LIB.shown)} more</button>` : '';
 }
@@ -2129,6 +2167,7 @@ function openGame(id){
   if (g.achCount) add('Achievements', `${g.achCount[0]}/${g.achCount[1]} (${g.achPct ?? 0}%)`);
   if (g.gotm) add('Club', `GOTM ${esc(g.gotm)}${g.gotmFlair ? ' · flair ✓' : ''}`);
   if (g.note) add('Note', `📌 ${esc(g.note)}`);
+  add('Owned', Shelf.ownedLine(g));   // only on a device unlocked with Face ID (shelf.js)
   const acts = [];
   if (CAN_EDIT && (g.s === 'queue' || g.s === 'soon')) acts.push(`<button type="button" class="sh-btn up" onclick="closeSheet();startGame(${g.id})">▶ Start playing</button>`);
   if (CAN_EDIT && g.s === 'playing') acts.push(`<button type="button" class="sh-btn up" onclick="openFinish(${g.id})">✓ Mark finished</button>`);
