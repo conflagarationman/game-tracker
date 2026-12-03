@@ -12,6 +12,9 @@
 // POST /shelf/save     body: {copy} -> adds it (no id, or an id not on the shelf) or patches the
 //                      copy with that id. Answers the whole shelf.
 // POST /shelf/delete   body: {id} -> removes that copy. Answers the whole shelf.
+// POST /shelf/skip     body: {g, on} -> marks tracker game g as "don't own it" (on: true) so the
+//                      page's "Tracked, not on your shelf" list stops asking, or clears that
+//                      (on: false). Kept in the document's `skip` list of tracker ids.
 //
 // Safety net, since KV has no git history: before every write the previous document is kept
 // under hist:<ISO time> for 30 days, and Beast copies the live document nightly
@@ -54,17 +57,17 @@ export function cleanCopy(c) {
   return out;
 }
 
-const empty = () => ({ v: 1, updatedAt: null, copies: [] });
+const empty = () => ({ v: 1, updatedAt: null, copies: [], skip: [] });
 
 export async function readShelf(env) {
   if (!env.SHELF) throw httpError('the shelf is not set up on this server', 503);
   return (await env.SHELF.get(SHELF_KEY, 'json')) || empty();
 }
 
-async function writeShelf(env, prev, copies, now) {
+async function writeShelf(env, prev, copies, now, skip = prev.skip || []) {
   const at = now.toISOString();
   if (prev.updatedAt) await env.SHELF.put('hist:' + at, JSON.stringify(prev), { expirationTtl: HIST_TTL });
-  const next = { v: 1, updatedAt: at, copies };
+  const next = { v: 1, updatedAt: at, copies, skip };
   await env.SHELF.put(SHELF_KEY, JSON.stringify(next));
   return next;
 }
@@ -97,4 +100,15 @@ export async function deleteCopy(env, body, now = new Date()) {
   const shelf = await readShelf(env);
   if (!shelf.copies.some((c) => c.id === id)) throw httpError(`no copy with id ${id}`, 404);
   return writeShelf(env, shelf, shelf.copies.filter((c) => c.id !== id), now);
+}
+
+export async function skipGame(env, body, now = new Date()) {
+  const g = body && body.g, on = body && body.on;
+  if (!Number.isInteger(g) || g <= 0) throw httpError('g (tracker game id) must be a positive integer', 400);
+  if (typeof on !== 'boolean') throw httpError('on must be true or false', 400);
+  const shelf = await readShelf(env);
+  const skip = new Set(shelf.skip || []);
+  if (skip.has(g) === on) return { ...shelf, skip: [...skip] };
+  if (on) skip.add(g); else skip.delete(g);
+  return writeShelf(env, shelf, shelf.copies, now, [...skip].sort((a, b) => a - b));
 }

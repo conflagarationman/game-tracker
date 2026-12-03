@@ -128,5 +128,18 @@ await test('a Worker without the SHELF binding answers 503, not a crash', async 
   assert.equal((await call(env, '/shelf', { method: 'GET' })).status, 503);
 });
 
+await test('skip marks a tracked game as not owned, and un-skip clears it', async () => {
+  const env = await setup();
+  let s = await (await call(env, '/shelf/skip', { body: { g: 42, on: true } })).json();
+  assert.deepEqual(s.skip, [42]);
+  s = await (await call(env, '/shelf/skip', { body: { g: 42, on: true } })).json();
+  assert.deepEqual(s.skip, [42], 'skipping twice is a no-op');
+  s = await (await call(env, '/shelf/save', { body: { copy: zelda } })).json();
+  assert.deepEqual(s.skip, [42], 'saving a copy keeps the skip list');
+  s = await (await call(env, '/shelf/skip', { body: { g: 42, on: false } })).json();
+  assert.deepEqual(s.skip, []);
+  assert.equal((await call(env, '/shelf/skip', { body: { g: 'x', on: true } })).status, 400);
+});
+
 console.log(`\n${pass}/${pass + fail} passing`);
 process.exit(fail ? 1 : 0);

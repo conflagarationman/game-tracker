@@ -30,7 +30,7 @@
 // POST /owl/restore   body: {key} -> deletes that game's entry: un-snoozes or un-drops it and
 //                      zeroes its count. Restoring a key that isn't there is a no-op, not an
 //                      error. A drop is only ever a flag, so this always undoes it.
-// GET  /shelf, POST /shelf/save, POST /shelf/delete -> the private Shelf (what Jonny owns),
+// GET  /shelf, POST /shelf/save, /shelf/delete, /shelf/skip -> the private Shelf (what Jonny owns),
 //                      kept in KV, never in the repo. Reads need Face ID too. See shelf.mjs.
 // POST /thor/decide   body: {key, t, d, url?} -> thor.html's choice on a Thor Watch project:
 //                      d "tinker" (keep it on the Tinker list) or "pass" (not interested), or
@@ -47,7 +47,7 @@
 // Actions:read-and-write (to dispatch those two workflows on add) — see worker/README.md.
 
 import { corsOrigin, writeGate, handleAuth } from "./auth.mjs";
-import { readShelf, saveCopy, deleteCopy } from "./shelf.mjs";
+import { readShelf, saveCopy, deleteCopy, skipGame as skipShelfGame } from "./shelf.mjs";
 
 const FILE = "games.json";
 const UA = "game-tracker-admin";
@@ -462,6 +462,7 @@ export default {
       if (url.pathname.endsWith("/owl/restore")) return json(await restoreGame(env, body), 200, origin);
       if (url.pathname.endsWith("/shelf/save")) return json(await saveCopy(env, body), 200, origin);
       if (url.pathname.endsWith("/shelf/delete")) return json(await deleteCopy(env, body), 200, origin);
+      if (url.pathname.endsWith("/shelf/skip")) return json(await skipShelfGame(env, body), 200, origin);
       if (url.pathname.endsWith("/thor/decide")) return json(await decideThor(env, body), 200, origin);
       return json({ error: "not found" }, 404, origin);
     } catch (e) {
