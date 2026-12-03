@@ -67,6 +67,11 @@ export const SGDB_TITLE_ALIASES = {
   "The Witcher 3: Wild Hunt - Remastered": "The Witcher 3: Wild Hunt",
   // A custom campaign played inside Reforged; it has no catalogue entry of its own.
   "Warcraft III: Reforged - Forsaken Kingdom": "Warcraft III: Reforged",
+  // Apple Arcade's "+" edition of the same game; the library has no separate Lost Crown record.
+  "Prince of Persia: The Lost Crown+": "Prince of Persia: The Lost Crown",
+  // A free DLC tracked for its release date. The base game has no record of its own here, so
+  // nothing else ends up sharing this art.
+  "Hollow Knight: Silksong - Sea of Sorrow": "Hollow Knight: Silksong",
 };
 
 // The titles that remain uncovered after all of the above, and why. Recorded so the next
