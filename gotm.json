@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-03T15:36:15.264Z",
+  "fetchedAt": "2026-12-04T00:56:10.571Z",
   "sourceUrl": "https://www.reddit.com/r/SBCGaming/comments/1y9pkbw/dec_26_gotm_the_legend_of_zelda_ocarina_of_time/",
   "generatedFor": "2026-12",
   "current": {
@@ -285,5 +285,5 @@
       "isCurrent": true
     }
   ],
-  "error": null
+  "error": "arctic shift search author=hbi2k -> 530 (after 3 attempts): HTML page \"Cloudflare Tunnel error | arctic-shift.photon-reddit.com | Cloudflare\"; arctic shift search \"Game of the Month\" -> 530: HTML page \"Cloudflare Tunnel error | arctic-shift.photon-reddit.com | Cloudflare\"; arctic shift search \"GotM\" -> 530: HTML page \"Cloudflare Tunnel error | arctic-shift.photon-reddit.com | Cloudflare\""
 }
