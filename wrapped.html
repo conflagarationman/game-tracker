@@ -265,7 +265,6 @@ body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-he
 const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const PL={steam:'Steam',steamdeck:'Steam Deck',pc:'PC',ps5:'PS5',switch:'Switch',switch2:'Switch 2',ayn:'AYN Thor',retro:'Retro',wiiu:'Wii U',mobile:'Mobile'};
 const PC={steam:'#00e5ff',steamdeck:'#a06bff',pc:'#9aa7b8',ps5:'#ff6b4a',switch:'#ff4a6b',switch2:'#4aff8c',ayn:'#ff4af0',retro:'#ffb84a',wiiu:'#009ac7',mobile:'#ff375f'};
-const DEV_COL={handheld:'#ff4af0',hybrid:'#4aff8c',desk:'#00e5ff'};
 let G=[], COVERS={}, Y=null, D=null, ASF=null, POSTER_D=null, LEDGER=null, UNLOCKS=[];
 // wrapped-<year>.json: a finished year's inputs as they stood on Jan 1 (scripts/freeze-wrapped.mjs).
 // Preferred over the live files, which keep moving after the year is over.
@@ -431,12 +430,10 @@ function render(){
   </div>
 
   <div class="grid">
-    <section class="panel" aria-labelledby="h-how"><h2 id="h-how">How you played</h2>
-      ${d.deviceSplit.length?`<div class="stack" role="img" aria-label="${d.deviceSplit.map(x=>`${x.label}: ${Math.round(x.pct)}%`).join(', ')}">${d.deviceSplit.map(x=>`<div style="width:${x.pct}%;background:${DEV_COL[x.k]}"></div>`).join('')}</div>
-      <div class="legend" style="margin-bottom:0.9rem">${d.deviceSplit.map(x=>`<span class="lg"><span class="dot" style="background:${DEV_COL[x.k]}"></span>${x.label} ${Math.round(x.pct)}%</span>`).join('')}</div>`:''}
-      <div class="stack thin" role="img" aria-label="${d.plats.map(([p,n])=>`${PL[p]||p}: ${n}`).join(', ')}">${d.plats.map(([p,n])=>`<div style="width:${n/totalP*100}%;background:${PC[p]||'#888'}"></div>`).join('')}</div>
+    <section class="panel" aria-labelledby="h-how"><h2 id="h-how">Where you played</h2>
+      <div class="stack" role="img" aria-label="${d.plats.map(([p,n])=>`${PL[p]||p}: ${n}`).join(', ')}">${d.plats.map(([p,n])=>`<div style="width:${n/totalP*100}%;background:${PC[p]||'#888'}"></div>`).join('')}</div>
       <div class="legend">${d.plats.map(([p,n])=>`<span class="lg"><span class="dot" style="background:${PC[p]||'#888'}"></span>${PL[p]||p} ${n}</span>`).join('')}</div>
-      <p class="note" style="margin-top:0.6rem">By hours, then by games. Steam counts as PC: the tracker can't tell Deck play from desk play.</p>
+      <p class="note" style="margin-top:0.6rem">Finished games by platform. Steam counts as PC: the tracker can't tell Deck play from desk play.</p>
     </section>
     <section class="panel" aria-labelledby="h-genre"><h2 id="h-genre">Genres</h2>
       ${genres.map(([gn,n])=>`<div class="brow"><span class="bname" title="${esc(gn)}">${esc(gn)}</span><div class="btrack"><div class="bfill" style="width:${n/maxG*100}%"></div></div><span class="bval">${n}</span></div>`).join('')||'<div class="note">No genres recorded.</div>'}

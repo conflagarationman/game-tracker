@@ -18,7 +18,7 @@
     hybrid:   ['switch', 'switch2'],
     desk:     ['steam', 'pc', 'ps5', 'wiiu'],
   };
-  const DEVICE_LABEL = { handheld: 'Handheld', hybrid: 'Switch (either way)', desk: 'PC & TV' };
+  const DEVICE_LABEL = { handheld: 'Handheld', hybrid: 'Switch (either way)', desk: 'PC & home consoles' };
   // Steam Replay splits playtime at roughly eight years back; same rule here.
   const RECENT_YEARS = 8;
   const PERFECT = new Set(['mastered', 'platinum', '100pct']);
