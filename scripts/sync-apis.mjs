@@ -11,7 +11,7 @@
 
 import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { syncPsn, applySwitchPlay, SWITCH_PLATFORMS } from "./consoles.mjs";
+import { syncPsn, applySwitchPlay, consoleRecent, SWITCH_PLATFORMS } from "./consoles.mjs";
 import { appendLedgerDay, formatLedger, steamUnlockRows, raUnlockRows, mergeUnlocks, raWindowStart, formatUnlocks } from "./ledger.mjs";
 
 // Read inside functions, not cached as module-level consts at import time: ESM import
@@ -538,7 +538,7 @@ export const UNTRACKED_MIN_MINUTES = 60;   // below this, a stray launch isn't w
 // (a desktop pet) logged 13.8h in the first run's window. Only affects the untracked list.
 const PLAY_CHECK_IGNORE = new Set(["Bongo Cat"].map(normalize));
 
-export function buildPlayCheck(games, { steamOwned = [], farmedAppids = new Set(), raPlayed = new Map(), asf = null } = {}, today = new Date()) {
+export function buildPlayCheck(games, { steamOwned = [], farmedAppids = new Set(), raPlayed = new Map(), asf = null, consoles = [], tracking = ["steam", "ra"] } = {}, today = new Date()) {
   // Title lookup across every platform: a game tracked as "switch" but played on Steam is
   // still a known game, and reporting it as untracked would be wrong.
   const byName = new Map();
@@ -566,8 +566,21 @@ export function buildPlayCheck(games, { steamOwned = [], farmedAppids = new Set(
   for (const [raTitle, date] of raPlayed) {
     if (date < cutoff) continue;
     const g = raToGame.get(raTitle) || byName.get(normalize(raTitle));
-    if (g) recent[g.id] = { ...recent[g.id], lastPlayed: date };
+    if (g) recent[g.id] = { ...recent[g.id], lastPlayed: date, src: recent[g.id]?.src || "ra" };
     else untracked.push({ title: raTitle, source: "ra", lastPlayed: date });
+  }
+
+  // PS5 and Switch (consoles.mjs consoleRecent): minutes add to a tracked game's, the latest
+  // date wins, and a console game the tracker doesn't have is listed like an untracked Steam one.
+  for (const x of consoles) {
+    const g = byName.get(normalize(x.title));
+    if (g) {
+      const r = recent[g.id] || {};
+      recent[g.id] = { ...r, ...(x.mins ? { mins: (r.mins || 0) + x.mins } : {}),
+        ...(x.lastPlayed && (!r.lastPlayed || x.lastPlayed > r.lastPlayed) ? { lastPlayed: x.lastPlayed } : {}), src: r.src || x.src };
+    } else if (!PLAY_CHECK_IGNORE.has(normalize(x.title)) && ((x.mins || 0) >= UNTRACKED_MIN_MINUTES || (!x.mins && x.lastPlayed))) {
+      untracked.push({ title: x.title, source: x.src, ...(x.mins ? { mins: x.mins } : {}), lastPlayed: x.lastPlayed });
+    }
   }
 
   const offList = games
@@ -577,13 +590,14 @@ export function buildPlayCheck(games, { steamOwned = [], farmedAppids = new Set(
   const byMins = (a, b) => (b.mins || 0) - (a.mins || 0) || String(b.lastPlayed).localeCompare(String(a.lastPlayed));
   offList.sort(byMins);
   untracked.sort(byMins);
-  return { windowDays: PLAY_CHECK_DAYS, recent, offList, untracked };
+  return { windowDays: PLAY_CHECK_DAYS, tracking, recent, offList, untracked };
 }
 
+const SRC_LABEL = { ra: "RA", ps5: "PS5", switch: "Switch" };
 function fmtActivity(x) {
   const bits = [];
   if (x.mins) bits.push(`${Math.round(x.mins / 6) / 10}h in ${PLAY_CHECK_DAYS}d`);
-  if (x.lastPlayed) bits.push(`RA ${x.lastPlayed}`);
+  if (x.lastPlayed) bits.push(`${SRC_LABEL[x.src || x.source] || "last"} ${x.lastPlayed}`);
   return bits.join(", ");
 }
 
@@ -593,7 +607,7 @@ export function playCheckSummary(check, games) {
   lines.push(`**Now Playing, last ${check.windowDays} days**`, "");
   for (const g of playing) {
     const r = check.recent[g.id];
-    lines.push(`- ${g.t}: ${r ? fmtActivity(r) : "no Steam/RA play"}`);
+    lines.push(`- ${g.t}: ${r ? fmtActivity(r) : "no tracked play"}`);
   }
   if (!playing.length) lines.push("- (nothing marked playing)");
   lines.push("", "**Played lately but not marked playing**", "");
@@ -618,7 +632,7 @@ async function main() {
   const raPlayed = await syncRA(games, log, raSink);
   // Console hours (consoles.mjs): PS5 from PlayStation's play-time list, Switch from the
   // Home Assistant log Beast copies into switch-play.json.
-  await syncPsn(games, log, warnings);
+  const psn = await syncPsn(games, log, warnings);
 
   // The year in review's two ledgers (see ledger.mjs). Read back if they exist, merged, written.
   const readJson = async (f) => { try { return JSON.parse(await fs.readFile(f, "utf8")); } catch { return null; } };
@@ -633,7 +647,9 @@ async function main() {
   await fillGlobalPcts(unlocks.rows, steamSink.appidOf, log);
   await fs.writeFile("achievements-log.json", formatUnlocks(unlocks.rows));
   if (unlocks.added) log.push(`Unlock log: ${unlocks.added} new unlocks (${unlocks.rows.length} in all)`);
-  const check = buildPlayCheck(games, { steamOwned, farmedAppids, raPlayed, asf });
+  const consoles = consoleRecent({ play: switchPlay, psnTitles: psn.titles || [], ledger, games });
+  const tracking = ["steam", "ra", ...(psn.ok ? ["ps5"] : []), ...(switchPlay && switchPlay.days ? ["switch"] : [])];
+  const check = buildPlayCheck(games, { steamOwned, farmedAppids, raPlayed, asf, consoles, tracking });
   const asfIdle = buildAsfIdle(games, steamOwned, asf);
   // Only rewritten when the ledger answered, so a hub outage keeps the last good copy.
   if (asfIdle) await fs.writeFile("asf-idle.json", JSON.stringify(asfIdle, null, 2) + "\n");

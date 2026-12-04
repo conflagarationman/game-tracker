@@ -333,7 +333,7 @@ await test("buildPlayCheck uses RA dates inside the window only, via RA_TITLE_MA
     ["Metroid Fusion", "2026-08-01"],
   ]);
   const c = buildPlayCheck(games, { raPlayed }, TODAY);
-  assert.deepEqual(c.offList, [{ id: 10, t: "Zelda: Oracle of Ages", s: "queue", lastPlayed: "2026-09-20" }]);
+  assert.deepEqual(c.offList, [{ id: 10, t: "Zelda: Oracle of Ages", s: "queue", lastPlayed: "2026-09-20", src: "ra" }]);
   assert.deepEqual(c.untracked, [{ title: "Kirby's Dream Land", source: "ra", lastPlayed: "2026-09-25" }], "old RA rows drop out");
 });
 
@@ -355,7 +355,7 @@ await test("playCheckSummary names Now Playing games with no recorded play", asy
   const games = [baseGame({ id: 1, t: "Brotato", s: "playing" }), baseGame({ id: 2, t: "Hades", s: "playing" })];
   const out = playCheckSummary(buildPlayCheck(games, { steamOwned: [{ appid: 1, name: "Brotato", playtime_2weeks: 90 }] }, TODAY), games);
   assert.ok(out.includes("- Brotato: 1.5h in 14d"));
-  assert.ok(out.includes("- Hades: no Steam/RA play"));
+  assert.ok(out.includes("- Hades: no tracked play"));
 });
 
 // ─── RA title matching (no hand-maintained map) ───
@@ -413,7 +413,7 @@ await test("buildPlayCheck resolves RA titles with the same rules, so a Zelda ga
   const games = [baseGame({ id: 29, t: "Zelda: Oracle of Seasons", p: "ayn", s: "playing" })];
   const c = buildPlayCheck(games, { raPlayed: new Map([["The Legend of Zelda: Oracle of Seasons", "2026-09-24"]]) }, TODAY);
   assert.deepEqual(c.untracked, []);
-  assert.deepEqual(c.recent[29], { lastPlayed: "2026-09-24" });
+  assert.deepEqual(c.recent[29], { lastPlayed: "2026-09-24", src: "ra" });
 });
 
 // ─── ASF farm ledger ───
@@ -605,6 +605,21 @@ await test("missing hub tokens are a warning, not silence", async () => {
     assert.equal(await getAsfLedger([], warnings), null);
     assert.equal(warnings.length, 1);
   } finally { process.env.HUB_ASF_TOKEN = saved; }
+});
+
+
+await test("buildPlayCheck folds in PS5 and Switch play: minutes add up, unknown console games are listed", () => {
+  const games = [baseGame({ id: 41, t: "Kirby Air Riders", p: "switch2", s: "queue" }), baseGame({ id: 42, t: "Astro Bot", p: "ps5", s: "soon" })];
+  const c = buildPlayCheck(games, { consoles: [
+    { title: "Kirby Air Riders", src: "switch", mins: 95, lastPlayed: "2026-09-27" },
+    { title: "Astro Bot", src: "ps5", lastPlayed: "2026-09-26" },
+    { title: "Mario Kart World", src: "switch", mins: 120, lastPlayed: "2026-09-28" },
+    { title: "Quick Peek", src: "switch", mins: 3, lastPlayed: "2026-09-28" }], tracking: ["steam", "ra", "ps5", "switch"] }, new Date("2026-09-29T12:00:00Z"));
+  assert.deepEqual(c.recent[41], { mins: 95, lastPlayed: "2026-09-27", src: "switch" });
+  assert.deepEqual(c.recent[42], { lastPlayed: "2026-09-26", src: "ps5" });
+  assert.deepEqual(c.untracked.map(x => x.title), ["Mario Kart World"], "a few minutes is not a game to track");
+  assert.deepEqual(c.tracking, ["steam", "ra", "ps5", "switch"]);
+  assert.match(playCheckSummary(c, games), /Astro Bot \(soon\): PS5 2026-09-26/);
 });
 
 console.log(`\n${pass}/${pass + fail} passing`);

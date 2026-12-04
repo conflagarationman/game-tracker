@@ -97,7 +97,7 @@ export async function syncPsn(games, log, warnings, npsso = process.env.PSN_NPSS
     const titles = await psnTitles(await psnAccessToken(npsso));
     const n = applyPsnTitles(games, titles, log);
     log.push(`PSN: ${titles.length} titles read, ${n} updates`);
-    return { ok: true, titles: titles.length };
+    return { ok: true, titles };
   } catch (e) {
     log.push(`PSN failed: ${e.message}`);
     warnings.push(`PS5 hours not updated: ${e.message}`);
@@ -113,9 +113,13 @@ export const SWITCH_NAME_ALIASES = {};
 // Total tracked hours per tracked Switch game, as `trackedH`. Returns the number changed.
 export function applySwitchPlay(games, play, log = []) {
   if (!play || !play.days) return 0;
-  const mins = new Map();
-  for (const day of Object.values(play.days))
-    for (const [name, m] of Object.entries(day)) { const k = normalize(name); mins.set(k, (mins.get(k) || 0) + (Number(m) || 0)); }
+  const mins = new Map(), lastDay = new Map();
+  for (const [date, day] of Object.entries(play.days))
+    for (const [name, m] of Object.entries(day)) {
+      const k = normalize(name), n = Number(m) || 0;
+      mins.set(k, (mins.get(k) || 0) + n);
+      if (n > 0 && (!lastDay.get(k) || date > lastDay.get(k))) lastDay.set(k, date);
+    }
   let changed = 0;
   const seen = new Set();
   for (const g of games) {
@@ -125,7 +129,51 @@ export function applySwitchPlay(games, play, log = []) {
     seen.add(k);
     const h = r1(mins.get(k) / 60);
     if (g.trackedH !== h) { g.trackedH = h; changed++; }
+    const lp = lastDay.get(k);
+    if (lp && (!g.lastPlayed || lp > g.lastPlayed)) { g.lastPlayed = lp; changed++; }
   }
   for (const k of mins.keys()) if (!seen.has(k)) log.push(`Switch: played "${k}" but no tracked Switch game has that title`);
   return changed;
+}
+
+// ─── Recent play, for the play check (sync-apis.mjs buildPlayCheck) ──
+// The last `days` days of console play as [{title, src, mins?, lastPlayed}]: the Switch log's
+// minutes, and for PlayStation the last-played date of every title plus, for tracked games, the
+// minutes the ledger saw their lifetime hours grow (PSN only reports lifetime totals).
+export function consoleRecent({ play, psnTitles = [], ledger, games = [] }, today = new Date(), days = 14) {
+  const cutoff = new Date(today.getTime() - days * 86400000).toISOString().slice(0, 10);
+  const out = [];
+  if (play && play.days) {
+    const by = new Map();
+    for (const [date, day] of Object.entries(play.days)) {
+      if (date < cutoff) continue;
+      for (const [name, m] of Object.entries(day)) {
+        const n = Number(m) || 0; if (!n) continue;
+        const x = by.get(name) || { title: name, src: "switch", mins: 0, lastPlayed: null };
+        x.mins += n; if (!x.lastPlayed || date > x.lastPlayed) x.lastPlayed = date;
+        by.set(name, x);
+      }
+    }
+    out.push(...by.values());
+  }
+  if (psnTitles.length) {
+    const grew = new Map();
+    if (ledger && ledger.days) {
+      const dates = Object.keys(ledger.days).sort();
+      const now = ledger.days[dates[dates.length - 1]] || {};
+      const base = [...dates].reverse().find((d) => d <= cutoff) || dates[0];
+      for (const g of games) if (PSN_PLATFORMS.has(g.p) && now[g.id] != null) {
+        const was = (ledger.days[base] || {})[g.id];
+        if (was != null && now[g.id] > was) grew.set(normalize(g.t), Math.round((now[g.id] - was) * 60));
+      }
+    }
+    const seen = new Set();
+    for (const t of psnTitles) {
+      const name = t.name || t.localizedName, k = normalize(name), lp = (t.lastPlayedDateTime || "").slice(0, 10);
+      if (!lp || lp < cutoff || seen.has(k)) continue;
+      seen.add(k);
+      out.push({ title: name, src: "ps5", ...(grew.get(k) ? { mins: grew.get(k) } : {}), lastPlayed: lp });
+    }
+  }
+  return out;
 }

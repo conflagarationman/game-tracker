@@ -195,6 +195,7 @@ body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-he
 .st-count li{display:flex;align-items:center;gap:10px;font-size:clamp(0.95rem,4.2vw,1.15rem);font-weight:700;min-width:0;animation:st-rise .5s cubic-bezier(.2,.8,.2,1) both;}
 .st-count .r{font-family:'DM Mono',monospace;color:var(--muted);font-size:0.8rem;width:1.8em;flex-shrink:0;}
 .st-count .t{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;}
+.ptag{font-family:'DM Mono',monospace;font-size:0.75em;color:var(--muted);font-weight:400;white-space:nowrap;}
 .st-count .v{font-family:'DM Mono',monospace;font-size:0.85rem;flex-shrink:0;}
 .st-row-c{width:84px;flex-shrink:0;aspect-ratio:460/215;border-radius:6px;overflow:hidden;background:var(--surface2);}
 .st-wall{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;}
@@ -304,6 +305,8 @@ const hourName=h=>`${(h%12)||12} ${h<12?'AM':'PM'}`;
 const NIGHT_H=h=>h>=22||h<4;
 const RETURN_LABEL={replay:'replay','100pct':'100% run','1.0':'1.0 launch'};
 const kindLabel=g=>g?RETURN_LABEL[GTWrapped.returnKind(g)]||'':'';
+// Where a game was played, when it's not Steam: " · PS5", " · Switch 2".
+const PTAG=(g,sep=' · ')=>g&&!['steam','steamdeck','pc'].includes(g.p)?`<span class="ptag">${sep}${PL[g.p]||g.p}</span>`:'';
 const RP=g=>kindLabel(g)?`<span class="rp">↻ ${kindLabel(g)}</span>`:'';
 const monthSpan=(a,b)=>a===b?M[a]:`${M[a]}–${M[b]}`;
 
@@ -369,7 +372,7 @@ function render(){
     <section class="panel" aria-labelledby="h-hours"><h2 id="h-hours">Where the hours went</h2>
       ${share.map(x=>`<div class="srow"><span class="sname" title="${esc(x.g.t)}">${esc(x.g.t)}${RP(x.g)}</span><span class="sval">${Math.round(x.pct)}%${x.real?'':'<span class="dim" title="HowLongToBeat estimate, not tracked playtime">*</span>'}</span>
         <div class="strack"><div style="width:${x.pct/maxS*100}%;background:var(--accent)"></div></div></div>`).join('')||'<div class="note">No hours recorded.</div>'}
-      <p class="note" style="margin-top:0.6rem">Share of ${fmtH(d.totalH)}h across ${d.done.length} finished games. Steam hours are real play (lifetime, with ASF card idling taken out); <span class="dim">*</span> is a HowLongToBeat estimate.${d.idleGames.length?` Idle games left out: ${d.idleGames.map(g=>esc(g.t)).join(', ')}.`:''}</p>
+      <p class="note" style="margin-top:0.6rem">Share of ${fmtH(d.totalH)}h across ${d.done.length} finished games. Steam and PS5 hours are real play (lifetime; Steam with ASF card idling taken out); <span class="dim">*</span> is a HowLongToBeat estimate.${d.idleGames.length?` Idle games left out: ${d.idleGames.map(g=>esc(g.t)).join(', ')}.`:''}</p>
     </section>
     <section class="panel" aria-labelledby="h-eras"><h2 id="h-eras">Old and new</h2>
       <div class="stack" role="img" aria-label="Hours by release age: new ${Math.round(e.new.pct)}%, recent ${Math.round(e.recent.pct)}%, classic ${Math.round(e.classic.pct)}%">
@@ -384,9 +387,9 @@ function render(){
     ${d.played?`<section class="panel" aria-labelledby="h-played"><h2 id="h-played">Hours played this year</h2>
       <div class="facts" style="margin-bottom:0.75rem">${factN('Tracked play',`${fmtH(d.played.total)}h`,`across ${d.played.games.length} games, finished or not`)}
         ${d.played.games[0]?factN('Most played',esc(d.played.games[0].g.t),`${fmtH(d.played.games[0].hours)}h`):''}</div>
-      ${d.played.games.slice(0,6).map(x=>`<div class="srow"><span class="sname" title="${esc(x.g.t)}">${esc(x.g.t)}${RP(x.g)}</span><span class="sval">${fmtH(x.hours)}h</span>
+      ${d.played.games.slice(0,6).map(x=>`<div class="srow"><span class="sname" title="${esc(x.g.t)}">${esc(x.g.t)}${RP(x.g)}${PTAG(x.g)}</span><span class="sval">${fmtH(x.hours)}h</span>
         <div class="strack"><div style="width:${x.hours/d.played.games[0].hours*100}%;background:var(--accent)"></div></div></div>`).join('')}
-      <p class="note" style="margin-top:0.6rem">Steam play, card idling taken out, from the daily log${d.played.since?` kept since ${fmtDay(d.played.since)}`:''}. A game that came out this year counts its hours from before the log too. A replay, 100% run or 1.0 launch counts only this year’s play: what the log saw, plus earlier hours beyond the ones marked as from before the run.</p>
+      <p class="note" style="margin-top:0.6rem">Steam (card idling taken out), PS5 and Switch play, from the daily log${d.played.since?` kept since ${fmtDay(d.played.since)}`:''}. PS5 and the Switch joined it in December 2026. A game that came out this year counts its hours from before the log too. A replay, 100% run or 1.0 launch counts only this year’s play: what the log saw, plus earlier hours beyond the ones marked as from before the run.</p>
     </section>`:''}
     ${d.unlocks?`<section class="panel" aria-labelledby="h-clock"><h2 id="h-clock">When you played</h2>
       <div class="clock" role="img" aria-label="Unlocks by hour of day, Eastern time. Peak: ${hourName(d.unlocks.peakHour)}">${d.unlocks.hours.map((n,h)=>`<div class="ccol"><div class="cbar${NIGHT_H(h)?' night':''}" style="height:${Math.max(2,n/Math.max(...d.unlocks.hours)*64)}px"></div></div>`).join('')}</div>
@@ -730,12 +733,12 @@ function buildCards(d){
     const rest=top.slice(1).reverse();
     C(BG(COL.pink,'100% 0%'),
       `<div class="st-k rise">Your most played</div>
-       <ol class="st-count">${rest.map((x,i)=>`<li style="animation-delay:${0.25+i*0.45}s">${art(x.g,'st-row-c')}<span class="r">#${top.indexOf(x)+1}</span><span class="t">${esc(x.g.t)}</span><span class="v">${fmtH(x.hours)}h</span></li>`).join('')}</ol>
+       <ol class="st-count">${rest.map((x,i)=>`<li style="animation-delay:${0.25+i*0.45}s">${art(x.g,'st-row-c')}<span class="r">#${top.indexOf(x)+1}</span><span class="t">${esc(x.g.t)}${PTAG(x.g)}</span><span class="v">${fmtH(x.hours)}h</span></li>`).join('')}</ol>
        <div class="st-s rise" style="animation-delay:${0.4+rest.length*0.45}s">And your number one…</div>`);
     const one=top[0];
     C(BG(COL.gold,'50% 0%'),
       `<div class="st-k rise">#1 most played</div>${art(one.g,'st-art rise')}<div class="st-n mid rise">${esc(one.g.t)}</div>
-       <div class="st-l rise">${fmtH(one.hours)} hours${one.replay?` (${RETURN_LABEL[one.replay]})`:''}. ${Math.round(one.hours/P.total*100)}% of all your ${WHERE} time.</div>`);
+       <div class="st-l rise">${fmtH(one.hours)} hours${PTAG(one.g,' on ')}${one.replay?` (${RETURN_LABEL[one.replay]})`:''}. ${Math.round(one.hours/P.total*100)}% of all your ${WHERE} time.</div>`);
   }
   // 5. The binge.
   if(S&&S.binge.hours>=1) C(BG(COL.rose,'0% 0%'),
