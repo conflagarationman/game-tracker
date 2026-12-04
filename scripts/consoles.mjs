@@ -108,7 +108,13 @@ export async function syncPsn(games, log, warnings, npsso = process.env.PSN_NPSS
 // ─── Switch ─────────────────────────────────────────────
 // switch-play.json: {"version":1, "player": "<nickname counted>", "days": {"2027-01-04": {"Title": minutes}}}
 export const SWITCH_PLATFORMS = new Set(["switch", "switch2"]);
-export const SWITCH_NAME_ALIASES = {};
+// Tracker title -> the title Nintendo's play history uses, where normalize() alone can't match them.
+export const SWITCH_NAME_ALIASES = {
+  "Zelda: Ocarina of Time (2026)": "The Legend of Zelda: Ocarina of Time",
+  "Zelda: Breath of the Wild": "The Legend of Zelda: Breath of the Wild – Nintendo Switch 2 Edition",
+  "The Witcher 3: Wild Hunt - Remastered": "The Witcher 3: Wild Hunt — Remastered",
+  "Pokemon LeafGreen": "Pokémon LeafGreen Version",
+};
 
 // Total tracked hours per tracked Switch game, as `trackedH`. Returns the number changed.
 export function applySwitchPlay(games, play, log = []) {
