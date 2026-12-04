@@ -1,5 +1,11 @@
 {
   "windowDays": 14,
+  "tracking": [
+    "steam",
+    "ra",
+    "ps5",
+    "switch"
+  ],
   "recent": {
     "204": {
       "mins": 2
@@ -26,6 +32,11 @@
     }
   ],
   "untracked": [
+    {
+      "title": "Bluey: The Videogame",
+      "source": "ps5",
+      "lastPlayed": "2026-11-29"
+    },
     {
       "title": "~Hack~ Pokémon Emerald Seaglass",
       "source": "ra",
