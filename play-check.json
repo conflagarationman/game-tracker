@@ -11,7 +11,7 @@
       "mins": 2
     },
     "216": {
-      "mins": 55,
+      "mins": 690,
       "lastPlayed": "2026-12-03",
       "src": "switch"
     },
@@ -20,6 +20,16 @@
     },
     "529": {
       "mins": 14
+    },
+    "537": {
+      "mins": 355,
+      "lastPlayed": "2026-12-02",
+      "src": "switch"
+    },
+    "545": {
+      "mins": 25,
+      "lastPlayed": "2026-11-21",
+      "src": "switch"
     }
   },
   "offList": [
@@ -37,6 +47,12 @@
     }
   ],
   "untracked": [
+    {
+      "title": "Super Mega Baseball 4",
+      "source": "switch",
+      "mins": 85,
+      "lastPlayed": "2026-11-22"
+    },
     {
       "title": "Bluey: The Videogame",
       "source": "ps5",
