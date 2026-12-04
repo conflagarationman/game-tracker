@@ -138,9 +138,11 @@ var Shelf = (function () {
     var list = pool.filter(function (c) { return (F.p === 'all' || c.p === F.p) && (F.f === 'all' || c.f === F.f); });
     var phys = pool.filter(function (c) { return c.f === 'physical'; }).length;
     var rv = review();
+    var nHw = data.copies.filter(function (c) { return c.k !== 'game'; }).length;
     box.innerHTML = head() +
       '<div class="own-check"><input type="search" id="own-q" class="search-box" placeholder="Do I own it? Type a title" aria-label="Do I own it? Search your shelf and Steam" autocomplete="off" value="' + h(F.q) + '" oninput="Shelf.set(\'q\', this.value)"><div id="own-res" aria-live="polite">' + ownResults() + '</div></div>' +
-      chips('k', [['game', KIND.game + '<small>' + data.copies.filter(function (c) { return c.k === 'game'; }).length + '</small>'], ['hw', KIND.hw + '<small>' + data.copies.filter(function (c) { return c.k !== 'game'; }).length + '</small>']], 'Kind') +
+      // The Kind row only shows once there is hardware to switch to (a "Hardware 0" chip was noise).
+      (nHw || F.k === 'hw' ? chips('k', [['game', KIND.game + '<small>' + (data.copies.length - nHw) + '</small>'], ['hw', KIND.hw + '<small>' + nHw + '</small>']], 'Kind') : '') +
       chips('f', [['all', 'Any format'], ['physical', 'Physical<small>' + phys + '</small>'], ['digital', 'Digital<small>' + (pool.length - phys) + '</small>']], 'Format') +
       chips('p', [['all', 'All platforms']].concat(plats.map(function (p) {
         return [p, h(PLAT[p]) + '<small>' + pool.filter(function (c) { return c.p === p; }).length + '</small>'];

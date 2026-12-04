@@ -1,5 +1,5 @@
-// Contrast and consistency checks for theme.css (WCAG 2.x), in both modes and in the Korok
-// Forest. Pure Node, no browser: the tokens are plain hex in the stylesheet.
+// Contrast and consistency checks for theme.css (WCAG 2.x): the slate theme (always dark since
+// 2026-12-03, Jonny's pick "B, Slate & Sea glass") and the Korok Forest. Pure Node, no browser: the tokens are plain hex in the stylesheet.
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 
@@ -14,8 +14,6 @@ const test = async (name, fn) => {
 
 const tokens = (block) => Object.fromEntries([...block.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\b/g)].map(m => [m[1], m[2].toLowerCase()]));
 const dark = tokens(css.match(/:root\{([\s\S]*?)\n\}/)[1]);
-const lightMedia = tokens(css.match(/prefers-color-scheme:light\)\{\s*:root:not\(\[data-theme="dark"\]\)\{([\s\S]*?)\n  \}/)[1]);
-const lightForced = tokens(css.match(/:root\[data-theme="light"\]\{([\s\S]*?)\n\}/)[1]);
 const forestHex = (await readFile(root("index.html"), "utf8")).match(/data-forest="([^"]+)"/)[1];
 const forest = { ...dark, ...tokens(forestHex), ...tokens(css.match(/:root\.korok-forest\{([\s\S]*?)\n\}/)[1]) };
 
@@ -25,7 +23,7 @@ const lum = (hex) => {
 };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
-const MODES = { dark, light: lightMedia, forest };
+const MODES = { slate: dark, forest };
 // Text-like tokens must clear AA (4.5) on the page and card backgrounds; icons and hearts need 3.
 const TEXT = ["text", "muted", "dim", "accent", "info", "ok", "warn", "fairy", "playing", "done", "dropped"];
 const GRAPHIC = ["heart", "rupee", "border2"];
@@ -33,20 +31,16 @@ const SURFACES = ["bg", "surface"];
 // Status chips: foreground on its own background.
 const CHIPS = [["playing", "playing-bg"], ["done", "done-bg"], ["dropped", "dropped-bg"]];
 
-await test("the parchment tokens match whether set by prefers-color-scheme or data-theme=light", () => {
-  assert.deepEqual(lightMedia, lightForced);
-  assert.deepEqual(Object.keys(lightMedia).sort(), Object.keys(dark).sort().filter(k => k !== "bad"));
+await test("there is no light mode any more (always dark)", () => {
+  assert.ok(!/prefers-color-scheme:\s*light/.test(css), "theme.css still has a prefers-color-scheme:light block");
+  assert.ok(!/data-theme="light"/.test(css), "theme.css still has a data-theme=light block");
+  assert.ok(/color-scheme:dark/.test(css), "theme.css should declare color-scheme:dark");
 });
-await test("the spec's headline colours are in place", () => {
-  assert.equal(dark.bg, "#14261a"); assert.equal(dark.surface, "#1c3323"); assert.equal(dark.border, "#2f4a34");
-  assert.equal(dark.text, "#eaf2e3"); assert.equal(dark.accent, "#e8c547"); assert.equal(dark.heart, "#e2574c"); assert.equal(dark.rupee, "#7fd36b");
-  assert.equal(lightMedia.bg, "#f3ead3"); assert.equal(lightMedia.surface, "#faf4e4"); assert.equal(lightMedia.text, "#3b2a1a");
-  assert.equal(lightMedia.accent, "#6b3f1d"); assert.equal(lightMedia.heart, "#b3352e"); assert.equal(lightMedia.rupee, "#2f7d4a");
-  const chips = { dark: { playing: ["#2c5a2a", "#c9f0b4"], done: ["#4a3e12", "#f3dc84"], dropped: ["#4a1f1c", "#f2a49c"] },
-    light: { playing: ["#d9ecd8", "#22572f"], done: ["#f3e1a8", "#6b4a06"], dropped: ["#f2d3cc", "#7a2318"] } };
-  for (const [mode, set] of Object.entries(chips)) for (const [k, [bg, fg]] of Object.entries(set)) {
-    assert.equal(MODES[mode][`${k}-bg`], bg, `${mode} ${k} bg`); assert.equal(MODES[mode][k], fg, `${mode} ${k} fg`);
-  }
+await test("the slate palette's headline colours are in place", () => {
+  assert.equal(dark.bg, "#0d1117"); assert.equal(dark.surface, "#161c25"); assert.equal(dark.border, "#29333f");
+  assert.equal(dark.text, "#e6edf3"); assert.equal(dark.accent, "#4fd1c5"); assert.equal(dark.heart, "#ef6b6b"); assert.equal(dark.rupee, "#5fd6a2");
+  const chips = { playing: ["#123a32", "#8fe3c4"], done: ["#3a3015", "#f2d27c"], dropped: ["#432024", "#f3a5a8"] };
+  for (const [k, [bg, fg]] of Object.entries(chips)) { assert.equal(dark[`${k}-bg`], bg, `${k} bg`); assert.equal(dark[k], fg, `${k} fg`); }
 });
 for (const [mode, t] of Object.entries(MODES)) {
   await test(`${mode}: text colours reach AA (4.5:1) on the page and cards`, () => {
@@ -66,7 +60,7 @@ for (const [mode, t] of Object.entries(MODES)) {
     const gap = (a, b) => { const d = Math.abs(hue(a) - hue(b)); return Math.min(d, 360 - d); };
     for (const [a, b] of [["playing-bg", "done-bg"], ["done-bg", "dropped-bg"], ["playing-bg", "dropped-bg"]]) assert.ok(gap(t[a], t[b]) >= 25, `${a} vs ${b}: ${gap(t[a], t[b]).toFixed(0)} degrees apart`);
   });
-  await test(`${mode}: gold-on-button text (on-accent on accent) reaches AA`, () => {
+  await test(`${mode}: button text (on-accent on accent) reaches AA`, () => {
     assert.ok(ratio(t["on-accent"], t.accent) >= 4.5, ratio(t["on-accent"], t.accent).toFixed(2));
   });
 }

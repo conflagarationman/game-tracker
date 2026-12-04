@@ -448,7 +448,7 @@ await test("index.html GOTM: three least-time-left picks, '+N more' expands and 
   const shown = await page.locator("#gotm-sec .gotm-rows:not(.gotm-more) .gotm-row").count();
   ok(shown === Math.min(3, left.length), `${shown} rows shown, ${left.length} claimable`);
   const labels = await page.locator("#gotm-sec .gotm-rows:not(.gotm-more) .gotm-left").allInnerTexts();
-  ok(labels.every((l, i) => l.trim() === (left[i] === 1 ? "LAST" : left[i] + "mo")), `shown picks aren't the least time left: ${labels} vs ${left.slice(0, 3)}`);
+  ok(labels.every((l, i) => l.trim() === (left[i] === 1 ? "LAST" : left[i] + "mo left")), `shown picks aren't the least time left: ${labels} vs ${left.slice(0, 3)}`);
   if (left.length > 3) {
     const btn = page.locator("#gotm-toggle");
     ok((await btn.innerText()).trim() === `+${left.length - 3} more`, "toggle label");

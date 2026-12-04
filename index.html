@@ -51,7 +51,17 @@ The read surface: reads games.json and friends and renders them. Things the code
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;padding:2rem 1rem;padding-bottom:max(2rem,env(safe-area-inset-bottom));}
-.header{display:flex;align-items:baseline;gap:1rem;margin-bottom:0.5rem;position:sticky;top:0;z-index:10;background:var(--bg);padding:0.75rem 0;}
+.header{display:flex;align-items:baseline;gap:1rem;margin-bottom:0.5rem;position:sticky;top:0;z-index:10;padding:0.75rem 52px 0.75rem 0;}
+/* The sticky title used to sit on a solid box that cut a hard rectangle out of the seasonal glow.
+   Now it is frosted glass: translucent and blurred inside the column (where cards scroll under it),
+   carried to both screen edges by a spread shadow that clip-path trims to the bar's height. Shadows
+   never widen the page, so there is no sideways scroll. */
+.header{--hb:color-mix(in srgb, var(--bg) 78%, transparent);--hl:color-mix(in srgb, var(--border) 60%, transparent);
+  transition:background-color .2s,box-shadow .2s;}
+/* At the top of the page the title sits straight on the glow, no bar at all. The glass only
+   appears once it is stuck and cards are sliding under it (.stuck is set by a scroll check). */
+.header.stuck{background:var(--hb);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  box-shadow:0 0 0 100vmax var(--hb),0 1px 0 100vmax var(--hl);clip-path:inset(0 -100vmax -1px);}
 h1{font-size:2rem;font-weight:800;letter-spacing:-0.04em;color:var(--accent);}
 .edit-toggle{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.08em;padding:0.4rem 0.8rem;border-radius:99px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;}
 .edit-toggle.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700;}
@@ -60,8 +70,8 @@ h1{font-size:2rem;font-weight:800;letter-spacing:-0.04em;color:var(--accent);}
 /* Thor Watch (thor.html), always shown once the hub has published, with a count only while something
    waits: in the meters row under the title (not the header, which is already full at 375px). */
 .thor-pill{margin-left:auto;font-family:'DM Mono',monospace;font-size:0.75rem;letter-spacing:0.04em;padding:0.4rem 0.7rem;border-radius:99px;
-  border:1px solid #ff4af0;background:color-mix(in srgb, #ff4af0 10%, transparent);color:#d61fc4;text-decoration:none;white-space:nowrap;}
-.thor-pill b{font-weight:700;}
+  border:1px solid var(--border2);background:var(--surface);color:var(--muted);text-decoration:none;white-space:nowrap;}
+.thor-pill b{font-weight:700;color:var(--accent);}
 .thor-pill b:empty{display:none;}
 .thor-pill[hidden]{display:none;}
 
@@ -160,7 +170,7 @@ body.load-failed .korok-spot:not(.korok-top){display:none;}
 .gotm-row.urgent{border-left-color:var(--dropped);background:color-mix(in srgb, var(--dropped) 7%, transparent);}
 .gotm-row.soonish{border-left-color:var(--warn);background:color-mix(in srgb, var(--warn) 6%, transparent);}
 .gotm-row.current{border-left-color:var(--accent);}
-.gotm-left{font-family:'DM Mono',monospace;font-size:0.75rem;font-weight:700;min-width:4.4em;flex-shrink:0;}
+.gotm-left{font-family:'DM Mono',monospace;font-size:0.75rem;font-weight:700;min-width:6.6em;flex-shrink:0;}
 .gotm-row.urgent .gotm-left{color:var(--dropped);}
 .gotm-row.soonish .gotm-left{color:var(--warn);}
 .gotm-row:not(.urgent):not(.soonish) .gotm-left{color:var(--muted);}
@@ -198,7 +208,7 @@ body.load-failed .korok-spot:not(.korok-top){display:none;}
 .stats-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0.5rem;margin-bottom:2rem;}
 .stat{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.6rem 0.4rem;text-align:center;min-width:0;}
 /* Numbers in Cinzel (already loaded for headings): Syne's wide figures looked squashed next to it. */
-.stat-n{font-family:'Cinzel',Georgia,serif;font-size:1.5rem;font-weight:700;line-height:1;letter-spacing:0;font-variant-numeric:lining-nums;}
+.stat-n{color:var(--text);font-family:'Cinzel',Georgia,serif;font-size:1.85rem;font-weight:700;line-height:1;letter-spacing:0;font-variant-numeric:lining-nums;}
 .stat-l{font-size:0.75rem;font-family:'DM Mono',monospace;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:0.05em;line-height:1.25;}
 @media (max-width:760px){.stats-row{grid-template-columns:repeat(3,minmax(0,1fr));}}
 .slabel{font-size:0.75rem;font-weight:400;font-family:'DM Mono',monospace;color:var(--dim);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:0.6rem;margin-top:1.5rem;}
@@ -257,7 +267,7 @@ section:first-of-type .slabel{margin-top:0;}
 .hero-bg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;}
 .hero-bg-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:3rem;}
 .hero-top{position:absolute;top:8px;right:8px;z-index:2;}
-/* The platform tag sits on cover art, so it gets an opaque backing: the parchment theme's darkened
+/* The platform tag sits on cover art, so it gets an opaque backing: the old parchment theme's darkened
    tag colours vanished into dark art ("Switch 2" read as "witch 2"). */
 .hero-top .plat{background:color-mix(in srgb, var(--surface) 88%, transparent);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
 .hero-content{padding:10px 12px;display:flex;flex-direction:column;gap:6px;}
@@ -308,21 +318,25 @@ section:first-of-type .slabel{margin-top:0;}
 /* HLTB + playtime */
 .hltb{font-family:'DM Mono',monospace;font-size:0.78rem;font-weight:700;color:var(--info);white-space:nowrap;flex-shrink:0;letter-spacing:-0.02em;}
 .hltb-sm{font-size:0.75rem;font-weight:400;opacity:0.65;}
-.actual-time{font-family:'DM Mono',monospace;font-size:0.75rem;color:color-mix(in srgb,#a06bff var(--plat-pct),black);white-space:nowrap;flex-shrink:0;}
+.actual-time{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--text);white-space:nowrap;flex-shrink:0;}
 
 /* Platform badges */
-.plat{font-family:'DM Mono',monospace;font-size:0.75rem;padding:3px 7px;border-radius:99px;white-space:nowrap;flex-shrink:0;letter-spacing:0.04em;}
-.p-steam    {background:#00e5ff22;color:color-mix(in srgb,#00e5ff var(--plat-pct),black);border:1px solid #00e5ff44;}
-.p-steamdeck{background:#a06bff22;color:color-mix(in srgb,#a06bff var(--plat-pct),black);border:1px solid #a06bff44;}
-.p-ps5      {background:#ff6b4a22;color:color-mix(in srgb,#ff6b4a var(--plat-pct),black);border:1px solid #ff6b4a44;}
-.p-switch   {background:#ff4a6b22;color:color-mix(in srgb,#ff4a6b var(--plat-pct),black);border:1px solid #ff4a6b44;}
-.p-switch2  {background:#4aff8c22;color:color-mix(in srgb,#4aff8c var(--plat-pct),black);border:1px solid #4aff8c44;}
-.p-ayn      {background:#ff4af022;color:color-mix(in srgb,#ff4af0 var(--plat-pct),black);border:1px solid #ff4af044;}
-.p-retro    {background:#ffb84a22;color:color-mix(in srgb,#ffb84a var(--plat-pct),black);border:1px solid #ffb84a44;}
-.p-wiiu     {background:#009ac722;color:color-mix(in srgb,#009ac7 var(--plat-pct),black);border:1px solid #009ac744;}
-.p-mobile   {background:#ff375f22;color:color-mix(in srgb,#ff375f var(--plat-pct),black);border:1px solid #ff375f44;}
+/* One accent for the whole site (critic consensus, 2026-12): platforms keep their colour only as a
+   small dot, so a row of badges no longer reads as a rainbow. */
+.plat{font-family:'DM Mono',monospace;font-size:0.75rem;padding:3px 8px 3px 7px;border-radius:99px;white-space:nowrap;flex-shrink:0;letter-spacing:0.04em;
+  background:var(--surface2);color:var(--muted);border:1px solid var(--border);--pc:var(--dim);}
+.plat::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pc);margin-right:5px;vertical-align:1px;}
+.p-steam    {--pc:#00e5ff;}
+.p-steamdeck{--pc:#a06bff;}
+.p-ps5      {--pc:#ff6b4a;}
+.p-switch   {--pc:#ff4a6b;}
+.p-switch2  {--pc:#4aff8c;}
+.p-ayn      {--pc:#ff4af0;}
+.p-retro    {--pc:#ffb84a;}
+.p-wiiu     {--pc:#009ac7;}
+.p-mobile   {--pc:#ff375f;}
 /* Slate, kept clear of every other platform hue so a PC entry never reads as Steam. */
-.p-pc       {background:#9aa7b822;color:color-mix(in srgb,#9aa7b8 var(--plat-pct),black);border:1px solid #9aa7b844;}
+.p-pc       {--pc:#9aa7b8;}
 
 /* Meta pills */
 .yr{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);}
@@ -330,7 +344,7 @@ section:first-of-type .slabel{margin-top:0;}
 .rating{font-family:'DM Mono',monospace;font-size:0.75rem;font-weight:600;color:var(--accent);}
 .gotm{font-size:0.75rem;font-family:'DM Mono',monospace;padding:2px 7px;border-radius:99px;background:color-mix(in srgb, var(--accent) 9%, transparent);color:var(--accent);border:1px solid color-mix(in srgb, var(--accent) 19%, transparent);white-space:nowrap;}
 .dropped-pill{font-size:0.75rem;font-family:'DM Mono',monospace;padding:2px 7px;border-radius:99px;background:var(--dropped-bg);color:var(--dropped);border:1px solid color-mix(in srgb, var(--dropped) 35%, transparent);white-space:nowrap;}
-.note-pill{font-size:0.75rem;font-family:'DM Mono',monospace;padding:2px 7px;border-radius:8px;background:#a06bff18;color:color-mix(in srgb,#a06bff var(--plat-pct),black);border:1px solid #a06bff30;max-width:100%;line-height:1.45;overflow:hidden;
+.note-pill{font-size:0.75rem;font-family:'DM Mono',monospace;padding:2px 7px;border-radius:8px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);max-width:100%;line-height:1.45;overflow:hidden;
   display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;}
 .dormant-pill{font-size:0.75rem;font-family:'DM Mono',monospace;padding:2px 7px;border-radius:99px;background:color-mix(in srgb, var(--dim) 9%, transparent);color:var(--dim);border:1px solid color-mix(in srgb, var(--dim) 19%, transparent);white-space:nowrap;}
 .replay-pill{font-size:0.75rem;font-family:'DM Mono',monospace;padding:2px 7px;border-radius:99px;background:color-mix(in srgb, var(--accent) 6%, transparent);color:color-mix(in srgb, var(--accent) 69%, transparent);border:1px solid color-mix(in srgb, var(--accent) 19%, transparent);white-space:nowrap;}
@@ -517,7 +531,11 @@ dialog.sheet::backdrop{background:rgba(0,0,0,0.7);}
   .narrow-only{display:inline;}
 }
 
-.meters{display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin:0 0 0.9rem;}
+.meters{display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin:0;}
+/* The sync stamp and the Thor pill share one line (the pill used to float alone on its own row). */
+.subrow{display:flex;align-items:center;justify-content:space-between;gap:0.6rem;margin:0 0 0.9rem;}
+.subrow .updated{margin:0;min-width:0;}
+body.load-failed .updated{display:none;}
 /* Phones: every control is at least 44px in both directions (Apple's and WCAG's thumb size).
    Text links that sit in a line of text grow an invisible 44px hit area with padding and a matching
    negative margin, so the layout doesn't move. scripts/visual-capture.mjs gates this. */
@@ -555,8 +573,6 @@ html body .fh-pill.on::before{content:"\1F513";}
   .tabbar button{flex:1;flex-direction:column;gap:0.15rem;font-size:0.75rem;letter-spacing:0.04em;padding:0.3rem 0.2rem;border-radius:12px;min-height:50px;justify-content:center;}
   .tb-ic{font-size:1.2rem;}
   /* family-auth.js's corner pill and the undo toast would sit under the bar; lift them above it. */
-  html body .fh-pill{bottom:calc(4.4rem + env(safe-area-inset-bottom));}
-  html body .fh-menu{bottom:calc(4.4rem + 44px + env(safe-area-inset-bottom));}
   .toast{bottom:calc(4.8rem + env(safe-area-inset-bottom));}
 }
 /* Now playing on a phone: one swipeable row instead of three full-width cards stacked down two screens. */
@@ -617,7 +633,7 @@ html body .fh-pill.on::before{content:"\1F513";}
 .shelf-form label{display:flex;flex-direction:column;gap:0.25rem;font-size:0.8rem;color:var(--muted);}
 .shelf-form label small{opacity:0.7;}
 .shelf-form input,.shelf-form select{font:inherit;font-size:1rem;padding:0.55rem 0.6rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);min-height:44px;}
-.sh-btn.danger{color:#ff8a80;border-color:#ff8a8066;}
+.sh-btn.danger{color:var(--dropped);border-color:color-mix(in srgb, var(--dropped) 40%, transparent);}
 .shelf-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:0.5rem;}
 .shelf-tile{display:flex;flex-direction:column;align-items:flex-start;gap:0.1rem;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0.7rem 0.8rem;cursor:pointer;color:inherit;font:inherit;text-align:left;min-height:44px;}
 .shelf-tile:hover{border-color:var(--border2);}
@@ -670,15 +686,20 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 </head>
 <body>
 <div class="header"><h1>GAME LOG</h1><a id="add-link" class="add-link" href="add.html" style="display:none;">+ Add<span class="wide-only"> game</span></a><button id="edit-toggle" class="edit-toggle" style="display:none;" aria-pressed="false" onclick="toggleEditMode()">Edit mode: Off</button></div>
+<script>
+// Frosted header only while stuck: it is stuck once the page has scrolled past its resting spot.
+(function(){const h=document.querySelector('.header');let top=null;
+  const f=()=>{if(top==null)top=h.offsetTop;h.classList.toggle('stuck',window.scrollY>top+1);};
+  addEventListener('scroll',f,{passive:true});addEventListener('resize',()=>{top=null;f();});f();})();
+</script>
 <div class="move-bar" id="move-bar" style="display:none;" role="status">
   <span class="move-bar-title" id="move-bar-title"></span>
   <span class="move-bar-hint">Tap a section, or</span>
   <button type="button" onclick="cancelMoveMode()">Cancel</button>
 </div>
-<div class="updated" id="updated-stamp">loading…</div>
+<div class="subrow"><div class="updated" id="updated-stamp">loading…</div><div class="meters"><a id="thor-pill" class="thor-pill" href="thor.html" title="Thor Watch: new for the AYN Thor" hidden>⚡ Thor <b></b></a></div></div>
 <div class="edit-hint" role="status"><span class="hint-touch">Edit mode: tap a game to pick it up, then tap the section it should move to.</span><span class="hint-mouse">Edit mode: drag a game into another section to move it.</span></div>
 <div class="banner" id="load-error" role="alert"></div>
-<div class="meters"><a id="thor-pill" class="thor-pill" href="thor.html" title="Thor Watch: new for the AYN Thor" hidden>⚡ Thor <b></b></a></div>
 <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections">
   <button type="button" role="tab" id="tb-now" data-tab="now" aria-controls="tab-now" aria-selected="true"><span class="tb-ic" aria-hidden="true">🎮</span>Now</button>
   <button type="button" role="tab" id="tb-library" data-tab="library" aria-controls="tab-library" aria-selected="false"><span class="tb-ic" aria-hidden="true">📚</span>Library</button>
@@ -1154,7 +1175,7 @@ function ystats(list){
   </div>`;
   const pc={};done.forEach(g=>{pc[g.p]=(pc[g.p]||0)+1;});
   const mp=Math.max(...Object.values(pc),1);
-  if(Object.keys(pc).length){h+=`<div class="bsec"><div class="blbl">Platform</div>${Object.entries(pc).sort((a,b)=>b[1]-a[1]).map(([p,c])=>`<div class="brow"><span class="bname">${PL[p]||p}</span><div class="btrack"><div class="bfill" style="width:${Math.round(c/mp*100)}%;background:${PC[p]||'#888'};"></div></div><span class="bval">${c}</span></div>`).join('')}</div>`;}
+  if(Object.keys(pc).length){h+=`<div class="bsec"><div class="blbl">Platform</div>${Object.entries(pc).sort((a,b)=>b[1]-a[1]).map(([p,c])=>`<div class="brow"><span class="bname">${PL[p]||p}</span><div class="btrack"><div class="bfill" style="width:${Math.round(c/mp*100)}%;background:var(--accent);opacity:0.75;"></div></div><span class="bval">${c}</span></div>`).join('')}</div>`;}
   const gc={};done.forEach(g=>{if(g.g)gc[g.g]=(gc[g.g]||0)+1;});
   const mg2=Math.max(...Object.values(gc),1);
   if(Object.keys(gc).length){h+=`<div class="bsec"><div class="blbl">Genre</div>${Object.entries(gc).sort((a,b)=>b[1]-a[1]).map(([gn,c])=>`<div class="brow"><span class="bname" title="${esc(gn)}">${esc(gn)}</span><div class="btrack"><div class="bfill" style="width:${Math.round(c/mg2*100)}%;background:var(--accent);opacity:0.6;"></div></div><span class="bval">${c}</span></div>`).join('')}</div>`;}
@@ -1295,7 +1316,7 @@ function gotmRow(pick){
   const g = gameForPick(pick);
   const left = pick.monthsLeft;
   const cls = left <= 2 ? 'urgent' : left <= 4 ? 'soonish' : (pick.isCurrent ? 'current' : '');
-  const leftLbl = left === 1 ? 'LAST' : `${left}mo`;
+  const leftLbl = left === 1 ? 'LAST' : `${left}mo left`;
   let state, stateCls = '';
   if(!g){
     state = CAN_EDIT
@@ -1387,12 +1408,12 @@ function render(){
   const avg=rated.length?(rated.reduce((s,g)=>s+g.r,0)/rated.length).toFixed(1):'—';
   const mastTotal=G.filter(g=>g.mastery&&g.mastery!=='in-progress').length;
   document.getElementById('stats').innerHTML=`
-    <div class="stat"><div class="stat-n" style="color:var(--playing)">${playing.length}</div><div class="stat-l">Playing</div></div>
-    <div class="stat"><div class="stat-n" style="color:var(--muted)">${queue.length+soon.length}</div><div class="stat-l">Backlog</div></div>
+    <div class="stat"><div class="stat-n">${playing.length}</div><div class="stat-l">Playing</div></div>
+    <div class="stat"><div class="stat-n">${queue.length+soon.length}</div><div class="stat-l">Backlog</div></div>
     ${paceStat(backlogHrs, playing, queue)}
-    <div class="stat"><div class="stat-n" style="color:var(--done)">${done.length}</div><div class="stat-l">Done</div></div>
-    <div class="stat"><div class="stat-n" style="color:var(--warn)">${mastTotal}</div><div class="stat-l">Mastered</div></div>
-    <div class="stat"><div class="stat-n" style="color:var(--accent)">${avg}</div><div class="stat-l">Avg${rated.length?` · ${rated.length} rated`:' rating'}</div></div>
+    <div class="stat"><div class="stat-n">${done.length}</div><div class="stat-l">Done</div></div>
+    <div class="stat"><div class="stat-n">${mastTotal}</div><div class="stat-l">Mastered</div></div>
+    <div class="stat"><div class="stat-n">${avg}</div><div class="stat-l">Avg${rated.length?` · ${rated.length} rated`:' rating'}</div></div>
   `;
   document.getElementById('now').innerHTML=playing.length?playing.map(nowC).join(''):emptyCard('⚔️','No adventure underway.','Start one from Up next, or add a game.',true);
   document.getElementById('queue').innerHTML=queue.length?queue.map((g,i)=>qTile(g,i+1)).join(''):emptyCard('🗺️','The road ahead is clear.','Queue a game and it shows up here, numbered in order.',false);
@@ -1412,10 +1433,10 @@ function render(){
 function paceStat(backlogHrs, playing, queue){
   const pace = paceHoursPerMonth();
   if (!pace || typeof GTPick === 'undefined')
-    return `<div class="stat"><div class="stat-n" style="color:var(--info);font-size:1.1rem">${Math.round(backlogHrs)}h</div><div class="stat-l">Backlog hrs</div></div>`;
+    return `<div class="stat"><div class="stat-n" style="font-size:1.1rem">${Math.round(backlogHrs)}h</div><div class="stat-l">Backlog hrs</div></div>`;
   const upHrs = [...playing, ...queue].reduce((s,g) => s + (GTPick.remaining(g) || 0), 0);
   const tip = `Time to clear Up Next and Now Playing at your pace: about ${Math.round(upHrs)}h left. You finished ~${Math.round(pace.perMonth)}h a month over the last 12 months (${pace.games} games). Whole backlog: ${Math.round(backlogHrs)}h, about ${fmtMonths(backlogHrs/pace.perMonth)} at that pace.`;
-  return `<div class="stat" title="${esc(tip)}" tabindex="0" aria-label="${esc(tip)}"><div class="stat-n" style="color:var(--info)">${fmtMonthsHtml(upHrs/pace.perMonth)}</div><div class="stat-l">Up next ETA</div></div>`;
+  return `<div class="stat" title="${esc(tip)}" tabindex="0" aria-label="${esc(tip)}"><div class="stat-n">${fmtMonthsHtml(upHrs/pace.perMonth)}</div><div class="stat-l">Up next ETA</div></div>`;
 }
 
 // ─── Writes ────────────────────────────────────────────

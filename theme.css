@@ -1,60 +1,25 @@
-/* Ocarina green and gold: the one palette every page reads from. Dark is the default; the
-   "Hyrule map" parchment follows prefers-color-scheme: light, or <html data-theme="light"> to
-   force it (data-theme="dark" forces dark). Pages use these tokens and never a literal colour,
-   except the platform colours in index.html and the owl's own art. scripts/theme.test.mjs
-   checks the contrast of every pair below, in both modes. Headings are Cinzel, labels DM Mono,
-   body Syne. Platform colours (index.html's PC / .p-*) are mixed toward black on parchment via
-   --plat-pct. The Korok Forest sets its own brighter leaf palette through each page's
-   data-forest attribute (korok.js is untouched) and pins the status colours to their dark set
-   below; wrapped.html's story slides are always dark (.story). */
+/* Slate and sea glass (2026-12, Jonny's pick "B"): the one palette every page reads from. Always
+   dark: the parchment light mode was dropped on purpose, so there is no prefers-color-scheme or
+   data-theme switch any more. Pages use these tokens and never a literal colour, except the
+   platform colours in index.html and the owl's own art. scripts/theme.test.mjs checks the
+   contrast of every pair below. Headings are Cinzel, labels DM Mono, body Syne. The Korok Forest
+   sets its own leafy palette through each page's data-forest attribute (korok.js is untouched)
+   and pins the status colours below; wrapped.html's story slides use the same tokens. */
 :root{
-  --bg:#14261a;--surface:#1c3323;--surface2:#234029;
-  --border:#2f4a34;--border2:#3f6246;
-  --text:#eaf2e3;--muted:#a9c2a6;--dim:#86a383;
-  --accent:#e8c547;--on-accent:#14261a;
-  --playing:#c9f0b4;--playing-bg:#2c5a2a;
-  --done:#f3dc84;--done-bg:#4a3e12;
-  --dropped:#f2a49c;--dropped-bg:#4a1f1c;
-  --heart:#e2574c;--rupee:#7fd36b;
-  --info:#8fd0e8;--ok:#7fd36b;--warn:#f0b45a;--fairy:#e9a3d6;--bad:var(--dropped);
-  --plat-pct:100%; /* platform colours are bright; on parchment they're mixed toward black */
+  --bg:#0d1117;--surface:#161c25;--surface2:#1e2632;
+  --border:#29333f;--border2:#3d4a5b;
+  --text:#e6edf3;--muted:#a3b3c5;--dim:#8494a7;
+  --accent:#4fd1c5;--on-accent:#04201d;
+  --playing:#8fe3c4;--playing-bg:#123a32;
+  --done:#f2d27c;--done-bg:#3a3015;
+  --dropped:#f3a5a8;--dropped-bg:#432024;
+  --heart:#ef6b6b;--rupee:#5fd6a2;
+  --info:#82c7f5;--ok:#5fd6a2;--warn:#f2b866;--fairy:#e3a6d8;--bad:var(--dropped);
+  --plat-pct:100%;
   color-scheme:dark;
 }
-@media (prefers-color-scheme:light){
-  :root:not([data-theme="dark"]){
-    --bg:#f3ead3;--surface:#faf4e4;--surface2:#efe3c4;
-    --border:#d9c79c;--border2:#c4ad78;
-    --text:#3b2a1a;--muted:#7a6143;--dim:#7b6444;
-    --accent:#6b3f1d;--on-accent:#faf4e4;
-    --playing:#22572f;--playing-bg:#d9ecd8;
-    --done:#6b4a06;--done-bg:#f3e1a8;
-    --dropped:#7a2318;--dropped-bg:#f2d3cc;
-    --heart:#b3352e;--rupee:#2f7d4a;
-    --info:#1f5f7a;--ok:#2a6f40;--warn:#8a5a06;--fairy:#a8407f;
-    --plat-pct:50%;
-    color-scheme:light;
-  }
-}
-:root[data-theme="light"]{
-  --bg:#f3ead3;--surface:#faf4e4;--surface2:#efe3c4;
-  --border:#d9c79c;--border2:#c4ad78;
-  --text:#3b2a1a;--muted:#7a6143;--dim:#7b6444;
-  --accent:#6b3f1d;--on-accent:#faf4e4;
-  --playing:#22572f;--playing-bg:#d9ecd8;
-  --done:#6b4a06;--done-bg:#f3e1a8;
-  --dropped:#7a2318;--dropped-bg:#f2d3cc;
-  --heart:#b3352e;--rupee:#2f7d4a;
-  --info:#1f5f7a;--ok:#2a6f40;--warn:#8a5a06;--fairy:#a8407f;
-  --plat-pct:50%;
-  color-scheme:light;
-}
-/* Always-dark surfaces whatever the page is: Wrapped's story slides, the owl's text box and music box. */
-.story,.box,.musicbox{
-  color:var(--text);
-  --bg:#14261a;--surface:#1c3323;--surface2:#234029;--border:#2f4a34;--border2:#3f6246;
-  --text:#eaf2e3;--muted:#a9c2a6;--dim:#86a383;--accent:#e8c547;--on-accent:#14261a;
-  --playing:#c9f0b4;--done:#f3dc84;--info:#8fd0e8;--ok:#7fd36b;--warn:#f0b45a;
-}
+/* Wrapped's story slides, the owl's text box and music box (the site is always dark now). */
+.story,.box,.musicbox{color:var(--text);}
 
 /* Syne's default figures are old-style, so a lone "0" read as a lowercase "o" ("0h" looked like
    "oh" on Wrapped). Lining figures everywhere: numbers sit on the line and stand out as numbers. */
@@ -65,7 +30,7 @@ body h1,body h2{font-family:'Cinzel',Georgia,serif;font-weight:700;letter-spacin
 .cr{border-image:linear-gradient(90deg,color-mix(in srgb,var(--accent) 60%,var(--border)),var(--border) 50%) 1;}
 
 /* Korok Forest (korok.js adds the class and its own palette) is always dark
-   and leafy, so the status colours switch to their dark set there even in parchment mode. */
+   and leafy; its status colours stay readable on the leaf greens. */
 :root.korok-forest{
   --playing:#c9f0b4;--playing-bg:#2c5a2a;--done:#f3dc84;--done-bg:#4a3e12;--dropped:#f2a49c;--dropped-bg:#4a1f1c;
   --heart:#e2574c;--rupee:#7fd36b;--info:#8fd0e8;--ok:#7fd36b;--warn:#f0b45a;--fairy:#e9a3d6;--on-accent:#14261a;--plat-pct:100%;
@@ -115,3 +80,12 @@ body h1,body h2{font-family:'Cinzel',Georgia,serif;font-weight:700;letter-spacin
 :is(.sh-btn.primary, .tabbar button[aria-selected="true"], .lib-chip[aria-pressed="true"], .edit-toggle.active):not(:disabled):active{
   background-color:color-mix(in srgb, var(--accent) 85%, #000);
 }
+
+/* ─── Face ID lock. family-auth.js draws it and is shared with Steph's tracker, so it is placed
+   here. It used to float bottom-left over cards and the phone tab bar; now it sits in the page's
+   top-right corner and scrolls away with the page, so it never covers content. ─── */
+html body .fh-pill{position:absolute;top:14px;right:max(12px,env(safe-area-inset-right));left:auto;bottom:auto;
+  background:var(--surface);border-color:var(--border2);box-shadow:none;}
+html body .fh-pill.on{background:var(--playing-bg);border-color:color-mix(in srgb, var(--playing) 50%, transparent);}
+html body .fh-menu{position:absolute;top:64px;right:max(12px,env(safe-area-inset-right));left:auto;bottom:auto;
+  background:var(--surface2);border-color:var(--border2);}

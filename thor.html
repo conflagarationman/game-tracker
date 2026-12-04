@@ -26,7 +26,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Game Log">
 <style>
-:root{ --thor:#ff4af0; --bolt:#ffd84a; }
+:root{ --thor:var(--accent); --bolt:var(--done); }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;
   padding:1rem 16px max(2rem,env(safe-area-inset-bottom));}
@@ -38,7 +38,7 @@ body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-he
 h1{font-size:1.4rem;font-weight:800;letter-spacing:-.03em;color:var(--thor);white-space:nowrap;}
 h1 span{color:var(--bolt);}
 .hero{border:1px solid var(--border);border-radius:16px;padding:1rem 1.1rem;
-  background:linear-gradient(135deg,#ff4af022,#ffd84a10 60%,transparent),var(--surface);}
+  background:linear-gradient(135deg,color-mix(in srgb, var(--accent) 13%, transparent),transparent 60%),var(--surface);}
 .hero p{color:var(--muted);font-size:.9rem;line-height:1.5;}
 .hero b{color:var(--text);}
 h2{font-size:.8rem;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-top:.4rem;}
@@ -58,7 +58,7 @@ h2{font-size:.8rem;font-family:'DM Mono',monospace;text-transform:uppercase;lett
 .acts{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.15rem;}
 .btn{font:600 .82rem 'Syne',sans-serif;padding:.55rem .9rem;border-radius:10px;border:1px solid var(--border2);background:transparent;color:var(--text);
   cursor:pointer;text-decoration:none;min-height:40px;display:inline-flex;align-items:center;}
-.btn.go{background:var(--thor);border-color:var(--thor);color:#1a0618;}
+.btn.go{background:var(--thor);border-color:var(--thor);color:var(--on-accent);}
 .btn:disabled{opacity:.45;cursor:default;}
 .btn.quiet{color:var(--muted);}
 details{border:1px solid var(--border);border-radius:14px;background:var(--surface);}
