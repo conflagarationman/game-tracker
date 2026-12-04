@@ -188,7 +188,7 @@
       if (mins) {
         const hrs = mins / 60;
         score += Math.min(hrs, 10) * 2;
-        reasons.push([g.s === 'playing' ? 15 : 22, `${round(hrs)}h in the last ${(opts.play && opts.play.windowDays) || 14} days`]);
+        reasons.push([g.s === 'playing' ? 15 : 22, `${hrs < 1 ? Math.max(1, Math.round(mins)) + ' min' : round(hrs) + 'h'} in the last ${(opts.play && opts.play.windowDays) || 14} days`]);
         if (g.s !== 'playing') score += 15;
       } else if (lp != null && lp <= 7 && g.s !== 'ongoing') {
         score += 10;

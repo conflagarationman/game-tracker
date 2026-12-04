@@ -82,6 +82,12 @@ await test("recent real play counts, even for a game not marked playing", () => 
   assert.ok(r[0].reasons.includes("10h in the last 14 days"));
 });
 
+await test("under an hour of recent play reads in minutes, not 0h", () => {
+  const play = { windowDays: 14, recent: { 1: { mins: 14 } } };
+  const r = pickGames([g(1, { s: "playing" })], { play, now: NOW });
+  assert.ok(r[0].reasons.includes("14 min in the last 14 days"), r[0].reasons.join(" | "));
+});
+
 await test("a quick session doesn't suggest starting a big new game over one in progress", () => {
   const games = [g(1, { h: "60h" }), g(2, { s: "playing", h: "40h", actualHours: 10 })];
   assert.equal(titles(pickGames(games, { time: "quick", now: NOW }))[0], "Game 2");
