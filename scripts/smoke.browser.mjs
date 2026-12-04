@@ -809,6 +809,31 @@ for (const width of [390, 1280]) {
   });
 }
 
+await test("Year in review opens the Wrapped story: quiz, countdown, every card fits a phone", async () => {
+  const { page, errors, ctx } = await open("index.html", 390);
+  ok(await page.locator('.stats-cta a[href="wrapped.html?cards=1"]').count() === 1, "Year in review should open the story");
+  await ctx.close();
+  const w = await open("wrapped.html?cards=1", 390);
+  await w.page.waitForSelector("#story:not([hidden]) .st-card");
+  const n = await w.page.evaluate(() => ST.cards.length);
+  ok(n >= 12, `only ${n} story cards`);
+  await w.page.keyboard.press("ArrowRight");
+  const quiz = w.page.locator(".st-q");
+  ok(await quiz.count() === 3, "the quiz should offer three games");
+  await w.page.locator('.st-q[data-ok="1"]').click();
+  ok(await w.page.locator(".st-q.right").count() === 1, "the right answer should light up");
+  ok(/Nailed it/.test(await w.page.locator(".st-q-msg").textContent()), "the quiz should say it was right");
+  await w.page.keyboard.press("ArrowRight"); await w.page.keyboard.press("ArrowRight");
+  ok(await w.page.locator(".st-count li").count() >= 2, "the countdown card should list #5 to #2");
+  for (let i = 3; i < n; i++) {
+    const over = await w.page.evaluate(() => { const c = document.getElementById("st-card"); return c.scrollHeight > c.clientHeight + 2 || document.documentElement.scrollWidth > innerWidth + 1; });
+    ok(!over, `card ${i + 1} overflows a phone`);
+    await w.page.keyboard.press("ArrowRight");
+  }
+  ok(w.errors.length === 0, w.errors.join(" | "));
+  await w.ctx.close();
+});
+
 for (const path of ["index.html", "add.html", "owl.html", "wrapped.html"]) {
   await test(`${path}: the hidden Koroks say Yahaha, count once, and work from the keyboard`, async () => {
     const { page, errors, ctx } = await open(path, 390);
