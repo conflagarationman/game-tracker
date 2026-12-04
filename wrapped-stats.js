@@ -145,6 +145,68 @@
       steam: rows.filter(r => r.src === 'steam').length, ra: rows.filter(r => r.src === 'ra').length };
   }
 
+  // Day by day from the Steam ledger (cumulative hours per game, one snapshot a day): the biggest
+  // binge, the longest run of days with play, how many days had any, and the favourite weekday.
+  // A game's first snapshot is its starting point, not a day's play (lifetime hours from before
+  // the log), so it never counts. Idle-genre games are left out, as everywhere else.
+  // Under 0.1h in a day is noise (a launcher opened), not a day of play.
+  const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function steamDays(ledger, games, year) {
+    if (!ledger || !ledger.days) return null;
+    const byId = new Map(games.map(g => [g.id, g]));
+    const from = `${year}-01-01`, to = `${year}-12-31`;
+    const high = {}, days = [];
+    for (const d of Object.keys(ledger.days).sort()) {
+      if (d > to) break;
+      const per = {};
+      for (const [k, h] of Object.entries(ledger.days[d])) {
+        const id = Number(k);
+        if (!(id in high)) { high[id] = h; continue; }
+        if (h > high[id]) { const g = byId.get(id); if (d >= from && g && !isIdle(g)) per[id] = h - high[id]; high[id] = h; }
+      }
+      const total = Object.values(per).reduce((a, b) => a + b, 0);
+      if (d >= from && total >= 0.1) days.push({ d, total, per });
+    }
+    if (!days.length) return null;
+    const r1 = (x) => Math.round(x * 10) / 10;
+    const big = days.reduce((a, b) => (b.total > a.total ? b : a));
+    const topId = Object.entries(big.per).sort((a, b) => b[1] - a[1])[0][0];
+    let streak = { len: 0, from: null, to: null }, run = 0;
+    days.forEach((x, i) => {
+      run = i && dayNum(x.d) - dayNum(days[i - 1].d) === 1 ? run + 1 : 1;
+      if (run > streak.len) streak = { len: run, from: days[i - run + 1].d, to: x.d };
+    });
+    const wk = Array(7).fill(0);
+    for (const x of days) wk[new Date(dayNum(x.d) * 86400000).getUTCDay()] += x.total;
+    const fav = wk.indexOf(Math.max(...wk));
+    return { binge: { date: big.d, hours: r1(big.total), game: byId.get(Number(topId)), games: Object.keys(big.per).length },
+      streak, daysPlayed: days.length, weekday: { name: DOW[fav], hours: wk.map(r1) },
+      since: ledger.since && ledger.since > from ? ledger.since : null };
+  }
+
+  // "Your gaming age" (Spotify's listening age, for games): the median release year of what you
+  // finished. Needs 3 games with a year.
+  function gamingAge(done) {
+    const ys = done.map(relYear).filter(Number.isFinite);
+    if (ys.length < 3) return null;
+    const m = Math.round(median(ys));
+    return { year: m, n: ys.length };
+  }
+
+  // Beat the clock: finished games with real hours against their HowLongToBeat time. Spotify can
+  // say "top 1% of listeners"; we have no other players, but HowLongToBeat is everyone else's average.
+  function vsHltb(done) {
+    const rows = done.filter(g => g.actualHours && !isIdle(g) && !returnKind(g)).map(g => ({ g, real: hours(g), est: parseHltb(g.h) }))
+      .filter(x => x.est && x.real > 0);
+    if (rows.length < 3) return null;
+    const faster = rows.filter(x => x.real < x.est);
+    const best = faster.length ? faster.reduce((a, b) => (b.real / b.est < a.real / a.est ? b : a)) : null;
+    const slowest = rows.reduce((a, b) => (b.real / b.est > a.real / a.est ? b : a));
+    return { n: rows.length, faster: faster.length, pct: Math.round(faster.length / rows.length * 100),
+      best: best && { g: best.g, real: Math.round(best.real * 10) / 10, est: best.est },
+      slowest: { g: slowest.g, real: Math.round(slowest.real * 10) / 10, est: slowest.est } };
+  }
+
   // Added to the backlog vs taken off it, from the dates the tracker keeps (`queued`, `start`, `cy`).
   // A day with IMPORT_BURST or more games queued is the tracker being filled in (2026-06-16: 51
   // games the day it was built), not games being added, so it's counted apart as `imported`.
@@ -242,6 +304,9 @@
       genres: Object.entries(done.reduce((o, g) => { if (g.g) o[g.g] = (o[g.g] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]),
       played: playedHours(extra.ledger, games, year),
       unlocks: unlockStats(extra.unlocks, year),
+      days: steamDays(extra.ledger, games, year),
+      age: gamingAge(done),
+      clock: vsHltb(done),
       backlog: backlogMath(games, year),
     };
     stats.persona = persona(stats);
@@ -365,7 +430,7 @@
   }
 
   const api = { posterStats, layoutPoster, POSTER, yearStats, persona, hours, isIdle, parseHltb, DEVICE, RECENT_YEARS,
-    playedHours, unlockStats, backlogMath, etParts, returnKind, relYear };
+    playedHours, unlockStats, backlogMath, steamDays, gamingAge, vsHltb, etParts, returnKind, relYear };
   root.GTWrapped = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -309,5 +309,38 @@ await test("a 1.0 launch counts as that year's release, and priorH leaves the re
   assert.equal(ctx.GTWrapped.returnKind({ replay: "bogus" }), null);
 });
 
+await test("steamDays: biggest binge, longest streak and favourite weekday from the ledger", () => {
+  const { steamDays } = ctx.GTWrapped;
+  const a = g({ id: 9001, t: "Halo" }), b = g({ id: 9002, t: "Ori" }), idle = g({ id: 9003, t: "Pet", g: "Idle" });
+  const ledger = { since: "2026-07-28", days: {
+    "2026-07-28": { 9001: 10, 9002: 5, 9003: 0 },   // first sight: starting points, not play
+    "2026-07-29": { 9001: 12, 9002: 5, 9003: 50 },  // 2h (idle ignored)
+    "2026-07-30": { 9001: 12, 9002: 11, 9003: 90 }, // 6h, the binge
+    "2026-07-31": { 9001: 12.05, 9002: 11 },        // 0.05h: noise, breaks the run
+    "2026-08-01": { 9001: 13, 9002: 11 },           // 0.95h
+  } };
+  const s = steamDays(ledger, [a, b, idle], 2026);
+  assert.equal(s.binge.date, "2026-07-30"); assert.equal(s.binge.hours, 6); assert.equal(s.binge.game.t, "Ori");
+  assert.deepEqual(plain(s.streak), { len: 2, from: "2026-07-29", to: "2026-07-30" });
+  assert.equal(s.daysPlayed, 3);
+  assert.equal(s.weekday.name, "Thursday");   // 2026-07-30 is a Thursday
+  assert.equal(steamDays(null, [], 2026), null);
+});
+
+await test("gamingAge is the median release year, and needs three games", () => {
+  const { gamingAge } = ctx.GTWrapped;
+  assert.deepEqual(plain(gamingAge([g({ y: 1998 }), g({ y: 2011 }), g({ y: 2024 })])), { year: 2011, n: 3 });
+  assert.equal(gamingAge([g({ y: 1998 }), g({ y: 2011 })]), null);
+});
+
+await test("vsHltb counts real finishes under the HowLongToBeat time and names the fastest and slowest", () => {
+  const { vsHltb } = ctx.GTWrapped;
+  const s = vsHltb([g({ t: "Quick", h: "10h", actualHours: 5 }), g({ t: "Slow", h: "10h", actualHours: 30 }),
+    g({ t: "Even", h: "10h", actualHours: 10 }), g({ t: "Estimate only", h: "10h" }), g({ t: "Replay", h: "1h", actualHours: 50, replay: "replay" })]);
+  assert.equal(s.n, 3); assert.equal(s.faster, 1); assert.equal(s.pct, 33);
+  assert.equal(s.best.g.t, "Quick"); assert.equal(s.slowest.g.t, "Slow");
+  assert.equal(vsHltb([g({ actualHours: 5 })]), null);
+});
+
 console.log(`\n${pass}/${pass + fail} passing`);
 process.exit(fail ? 1 : 0);

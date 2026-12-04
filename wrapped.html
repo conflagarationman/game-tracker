@@ -169,12 +169,47 @@ body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-he
 .st-card.enter{animation:st-in .45s cubic-bezier(.2,.8,.2,1);}
 @keyframes st-in{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:none;}}
 @media (prefers-reduced-motion: reduce){.st-card.enter{animation:none;}}
+/* Wrapped v2 (Spotify-style): staged entrances, cover art on most cards, the quiz and countdown. */
+.st-card .rise{animation:st-rise .55s cubic-bezier(.2,.8,.2,1) both;}
+.st-card .rise:nth-child(2){animation-delay:.08s}.st-card .rise:nth-child(3){animation-delay:.16s}.st-card .rise:nth-child(4){animation-delay:.24s}.st-card .rise:nth-child(5){animation-delay:.32s}.st-card .rise:nth-child(n+6){animation-delay:.4s}
+@keyframes st-rise{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:none;}}
+.st-gift{font-size:4rem;line-height:1;animation:st-wob 2.4s ease-in-out infinite !important;transform-origin:50% 80%;}
+@keyframes st-wob{0%,100%{transform:rotate(-7deg);}50%{transform:rotate(7deg);}}
+.st-fan{display:flex;justify-content:center;height:96px;margin:4px 0;}
+.st-fan-c{width:150px;aspect-ratio:460/215;border-radius:8px;overflow:hidden;box-shadow:0 10px 26px rgba(0,0,0,.45);background:var(--surface2);margin:0 -28px;}
+.st-fan-c:nth-child(1){transform:rotate(-9deg) translateY(10px);}.st-fan-c:nth-child(2){transform:translateY(-4px);z-index:1;}.st-fan-c:nth-child(3){transform:rotate(9deg) translateY(10px);}
+.st-fan-c img,.st-wall-c img,.st-row-c img,.st-q-c img,.st-art img{width:100%;height:100%;object-fit:cover;display:block;}
+.st-fan-c .cov-ph,.st-wall-c .cov-ph,.st-row-c .cov-ph,.st-q-c .cov-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;}
+.st-quiz{display:grid;gap:10px;position:relative;z-index:3;}
+.st-q{display:flex;align-items:center;gap:12px;text-align:left;font:600 1rem 'Syne',sans-serif;color:var(--text);background:color-mix(in srgb, var(--bg) 55%, transparent);border:1px solid var(--border2);border-radius:12px;padding:8px;min-height:60px;cursor:pointer;}
+.st-q-c{width:96px;flex-shrink:0;aspect-ratio:460/215;border-radius:6px;overflow:hidden;background:var(--surface2);}
+.st-q.right{border-color:var(--playing);background:var(--playing-bg);}
+.st-q.wrong{opacity:.45;}
+.st-q:disabled{cursor:default;}
+.st-months,.st-week{display:flex;gap:6px;align-items:flex-end;height:96px;}
+.st-months>div,.st-week>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;}
+.st-months i,.st-week i{display:block;width:100%;border-radius:3px 3px 0 0;background:color-mix(in srgb, var(--text) 30%, transparent);}
+.st-months i.pk,.st-week i.pk{background:var(--text);}
+.st-months span,.st-week span{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);}
+.st-count{list-style:none;display:flex;flex-direction:column;gap:10px;}
+.st-count li{display:flex;align-items:center;gap:10px;font-size:clamp(0.95rem,4.2vw,1.15rem);font-weight:700;min-width:0;animation:st-rise .5s cubic-bezier(.2,.8,.2,1) both;}
+.st-count .r{font-family:'DM Mono',monospace;color:var(--muted);font-size:0.8rem;width:1.8em;flex-shrink:0;}
+.st-count .t{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;}
+.st-count .v{font-family:'DM Mono',monospace;font-size:0.85rem;flex-shrink:0;}
+.st-row-c{width:84px;flex-shrink:0;aspect-ratio:460/215;border-radius:6px;overflow:hidden;background:var(--surface2);}
+.st-wall{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;}
+.st-wall-c{aspect-ratio:460/215;border-radius:4px;overflow:hidden;background:var(--surface2);}
+.st-sum{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:color-mix(in srgb, var(--bg) 55%, transparent);border:1px solid var(--border2);border-radius:14px;padding:14px;}
+.st-sum div{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.st-sum b{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:400;}
+.st-sum span{font-weight:600;font-size:0.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+@media (prefers-reduced-motion: reduce){.st-card .rise,.st-count li,.st-gift{animation:none !important;}}
 .st-k{font-family:'DM Mono',monospace;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.16em;color:var(--muted);}
 .st-n{font-size:clamp(3.5rem,22vw,7.5rem);font-weight:800;letter-spacing:-0.05em;line-height:0.95;}
 .st-n.mid{font-size:clamp(2rem,10vw,3.6rem);letter-spacing:-0.03em;line-height:1.05;text-wrap:balance;overflow-wrap:anywhere;}
 .st-l{font-size:clamp(1.05rem,4.6vw,1.4rem);font-weight:600;line-height:1.35;text-wrap:balance;}
 .st-s{font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--muted);line-height:1.6;}
-.st-art{border-radius:10px;overflow:hidden;aspect-ratio:460/215;background:var(--surface2);max-width:420px;width:100%;}
+.st-art{border-radius:10px;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.45);aspect-ratio:460/215;background:var(--surface2);max-width:420px;width:100%;}
 .st-art img,.st-art .goty-img-ph{width:100%;height:100%;object-fit:cover;align-items:center;justify-content:center;font-size:3rem;}
 .st-list{list-style:none;display:flex;flex-direction:column;gap:10px;}
 .st-list li{display:flex;align-items:baseline;gap:12px;font-size:clamp(1rem,4.4vw,1.25rem);font-weight:700;min-width:0;}
@@ -183,7 +218,7 @@ body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-he
 .st-list .v{font-family:'DM Mono',monospace;font-size:0.85rem;color:var(--accent);flex-shrink:0;}
 .st-clock{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;align-items:end;height:110px;}
 .st-clock div{border-radius:2px 2px 0 0;background:color-mix(in srgb, var(--text) 25%, transparent);}
-.st-clock div.night{background:#a06bff;}
+.st-clock div.night{background:color-mix(in srgb, var(--info) 55%, transparent);}
 .st-clock div.peak{background:var(--accent);}
 .st-acts{display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:3;}
 .st-tap{position:absolute;left:0;right:0;top:0;bottom:0;z-index:1;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;}
@@ -652,57 +687,137 @@ async function shareImage(){
 // the left for the previous, Esc to close. Built from the same D as the page; a card whose data
 // is missing (no unlock log yet, nothing rated) is left out rather than shown empty.
 const ST={i:0,cards:[]};
+// Built like Spotify Wrapped (Jonny, 2026-12-03): every card a bold colour block, one fact
+// per card, a guess-the-answer quiz, the most-played games counted down from #5 to #1, a gaming
+// age and a beat-the-clock "percentile", then a summary worth sharing. Real data only: Steam
+// hours and days come from the ledger, times of day from the unlock log, the rest from games.json.
+// A card whose data is missing is left out rather than shown empty.
+const BG=(c,at='15% 0%')=>`radial-gradient(85% 55% at ${at},color-mix(in srgb, ${c} 50%, transparent),transparent 70%),linear-gradient(170deg,color-mix(in srgb, ${c} 26%, #0d1117),#0d1117 78%)`;
+const COL={teal:'var(--accent)',gold:'var(--done)',mint:'var(--playing)',blue:'var(--info)',rose:'var(--dropped)',pink:'var(--fairy)'};
+const art=(g,cls='st-cov')=>`<div class="${cls}">${cover(g,'cov')}</div>`;
 function buildCards(d){
   const out=[], C=(bg,html)=>out.push({bg,html});
-  const y=d.year, P=d.played, U=d.unlocks, B=d.backlog;
-  C('radial-gradient(120% 90% at 0% 0%,color-mix(in srgb, var(--accent) 20%, transparent),transparent 60%),var(--bg)',
-    `<div class="st-k">${d.current?'Your year so far':'Your year in games'}</div><div class="st-n" style="color:var(--accent)">${y}</div>
-     <div class="st-l">${d.current?`${d.monthsElapsed} months in. Here’s the story so far.`:'Here’s how it went.'}</div><div class="st-s">Tap or swipe to keep going</div>`);
-  if(d.done.length) C('radial-gradient(110% 80% at 100% 0%,color-mix(in srgb, var(--accent) 20%, transparent),transparent 60%),var(--bg)',
-    `<div class="st-k">You finished</div><div class="st-n" style="color:var(--done)">${d.done.length}</div><div class="st-l">${d.done.length===1?'game':'games'}${d.busiest!=null?`, the most in ${M[d.busiest]} (${d.months[d.busiest].n})`:''}.</div>
-     ${d.replays.length?`<div class="st-s">${d.replays.length} of them ${d.replays.length===1?'was a return trip':'were return trips'}: ${esc(d.replays.slice(0,3).map(g=>`${g.t} (${kindLabel(g)})`).join(', '))}${d.replays.length>3?'…':''}.</div>`:''}
-     ${d.streak.len>1?`<div class="st-s">A ${d.streak.len}-month streak, ${monthSpan(d.streak.from,d.streak.to)}, with something finished every month.</div>`:''}`);
-  if(P&&P.total>0) C('radial-gradient(110% 80% at 0% 100%,color-mix(in srgb, var(--accent) 20%, transparent),transparent 60%),var(--bg)',
-    `<div class="st-k">On Steam you played</div><div class="st-n" style="color:var(--playing)">${fmtH(P.total)}h</div>
-     <div class="st-l">${P.games[0]?`Most of it in <b>${esc(P.games[0].g.t)}</b>${P.games[0].replay?` (${RETURN_LABEL[P.games[0].replay]})`:''}: ${fmtH(P.games[0].hours)} hours.`:''}</div>
-     <div class="st-s">Tracked Steam play across ${P.games.length} games, card idling taken out${P.since?`, logged since ${fmtDay(P.since)}`:''}.</div>`);
-  if(d.goty) C('radial-gradient(100% 70% at 50% 0%,#ffd23a33,transparent 60%),var(--bg)',
-    `<div class="st-k">★ Game of the year</div><div class="st-art">${cover(d.goty,'goty-img')}</div><div class="st-n mid">${esc(d.goty.t)}</div>${kindLabel(d.goty)?`<div class="st-s">↻ ${kindLabel(d.goty)}, and the best of the year</div>`:''}
-     <div class="st-s">${d.goty.r}/10 · ${PL[d.goty.p]||d.goty.p}${d.goty.cm!=null?' · finished in '+M[d.goty.cm]:''}</div>`);
-  if(d.top.length>1) C('radial-gradient(120% 80% at 100% 100%,color-mix(in srgb, var(--accent) 13%, transparent),transparent 60%),var(--bg)',
-    `<div class="st-k">Best of the year</div><ol class="st-list">${d.top.map((g,i)=>`<li><span class="r">${i+1}</span><span class="t">${esc(g.t)}${RP(g)}</span><span class="v">${g.r}/10</span></li>`).join('')}</ol>`);
+  const y=d.year, P=d.played, U=d.unlocks, B=d.backlog, S=d.days;
+  const top=P?P.games.slice(0,5):[];
+  // 1. The gift.
+  const fan=(top.length>=3?top.map(x=>x.g):d.done).slice(0,3);
+  C(BG(COL.teal,'50% 0%'),
+    `<div class="st-gift rise" aria-hidden="true">🎁</div>
+     <div class="st-k rise">${d.current?'Your year so far':'Your year in games'}</div><div class="st-n rise" style="color:var(--accent)">${y}</div>
+     ${fan.length?`<div class="st-fan rise">${fan.map(g=>art(g,'st-fan-c')).join('')}</div>`:''}
+     <div class="st-l rise">${d.current?`${d.monthsElapsed} months in. Let’s unwrap it.`:'Let’s unwrap it.'}</div><div class="st-s rise">Tap the right side to keep going</div>`);
+  // 2. The quiz.
+  if(top.length>=3){
+    const opts=[top[0],top[2],top[top.length>=5?4:1]];
+    const order=[1,0,2].map(i=>opts[i]);
+    C(BG(COL.blue,'85% 10%'),
+      `<div class="st-k rise">Quick quiz</div><div class="st-n mid rise">Which game did you play the most?</div>
+       <div class="st-quiz rise">${order.map(x=>`<button type="button" class="st-q" data-ok="${x===top[0]?1:0}" onclick="quizPick(this)">${art(x.g,'st-q-c')}<span>${esc(x.g.t)}</span></button>`).join('')}</div>
+       <div class="st-s st-q-msg" aria-live="polite">Steam hours, ${P.since?`since ${fmtDay(P.since)}`:'this year'}.</div>`);
+  }
+  // 3. Hours, by month.
+  if(P&&P.total>0){
+    const ms=P.months, mx=Math.max(...ms,1), first=ms.findIndex(h=>h>0), last=d.current?d.monthsElapsed-1:11;
+    const span=first<0?[]:ms.slice(first,last+1).map((h,i)=>({m:first+i,h}));
+    const best=span.length?span.reduce((a,b)=>b.h>a.h?b:a):null;
+    C(BG(COL.mint,'0% 100%'),
+      `<div class="st-k rise">On Steam you played</div><div class="st-n rise" style="color:var(--playing)">${fmtH(P.total)}h</div>
+       <div class="st-l rise">That’s ${(P.total/24).toFixed(1)} days, back to back.</div>
+       ${span.length>1?`<div class="st-months rise" role="img" aria-label="Hours by month">${span.map(x=>`<div><i style="height:${Math.max(4,x.h/mx*100)}%"${best&&x.m===best.m?' class="pk"':''}></i><span>${M[x.m][0]}</span></div>`).join('')}</div>`:''}
+       <div class="st-s rise">${best&&span.length>1?`${M[best.m]} was the big month (${fmtH(best.h)}h). `:''}Card idling taken out${P.since?`; the log started ${fmtDay(P.since)}`:''}.</div>`);
+  }
+  // 4. The countdown: #5 to #2 on one card, row by row, then #1 on its own.
+  if(top.length>=3){
+    const rest=top.slice(1).reverse();
+    C(BG(COL.pink,'100% 0%'),
+      `<div class="st-k rise">Your most played</div>
+       <ol class="st-count">${rest.map((x,i)=>`<li style="animation-delay:${0.25+i*0.45}s">${art(x.g,'st-row-c')}<span class="r">#${top.indexOf(x)+1}</span><span class="t">${esc(x.g.t)}</span><span class="v">${fmtH(x.hours)}h</span></li>`).join('')}</ol>
+       <div class="st-s rise" style="animation-delay:${0.4+rest.length*0.45}s">And your number one…</div>`);
+    const one=top[0];
+    C(BG(COL.gold,'50% 0%'),
+      `<div class="st-k rise">#1 most played</div>${art(one.g,'st-art rise')}<div class="st-n mid rise">${esc(one.g.t)}</div>
+       <div class="st-l rise">${fmtH(one.hours)} hours${one.replay?` (${RETURN_LABEL[one.replay]})`:''}. ${Math.round(one.hours/P.total*100)}% of all your Steam time.</div>`);
+  }
+  // 5. The binge.
+  if(S&&S.binge.hours>=1) C(BG(COL.rose,'0% 0%'),
+    `<div class="st-k rise">Biggest binge</div><div class="st-n rise" style="color:var(--dropped)">${fmtH(S.binge.hours)}h</div>
+     <div class="st-l rise">in one day: ${fmtDay(S.binge.date)}, mostly <b>${esc(S.binge.game.t)}</b>.</div>
+     ${S.binge.games>1?`<div class="st-s rise">${S.binge.games} games that day.</div>`:''}`);
+  // 6. Streak and weekday.
+  if(S&&S.daysPlayed>=3){
+    const wk=S.weekday.hours, wmx=Math.max(...wk,1), D3=['S','M','T','W','T','F','S'];
+    C(BG(COL.teal,'100% 100%'),
+      `<div class="st-k rise">${S.streak.len>1?'Longest streak':'Days you played'}</div><div class="st-n rise" style="color:var(--accent)">${S.streak.len>1?S.streak.len:S.daysPlayed}</div>
+       <div class="st-l rise">${S.streak.len>1?`days in a row (${fmtDay(S.streak.from)} to ${fmtDay(S.streak.to)}).`:'days with Steam play.'}</div>
+       <div class="st-week rise" role="img" aria-label="Hours by weekday">${wk.map((h,i)=>`<div><i style="height:${Math.max(4,h/wmx*100)}%"${S.weekday.name.startsWith(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][i])?' class="pk"':''}></i><span>${D3[i]}</span></div>`).join('')}</div>
+       <div class="st-s rise">${S.weekday.name} was your day. ${S.daysPlayed} days with Steam play${S.since?` since ${fmtDay(S.since)}`:''}.</div>`);
+  }
+  // 7. The clock.
   if(U){
     const mx=Math.max(...U.hours);
-    C('radial-gradient(120% 80% at 50% 100%,color-mix(in srgb, var(--accent) 25%, transparent),transparent 60%),var(--bg)',
-      `<div class="st-k">Your gaming hour</div><div class="st-n" style="color:#c9a6ff">${hourName(U.peakHour)}</div>
-       <div class="st-clock" role="img" aria-label="Unlocks by hour of day">${U.hours.map((n,h)=>`<div class="${h===U.peakHour?'peak':NIGHT_H(h)?'night':''}" style="height:${Math.max(3,n/mx*100)}%"></div>`).join('')}</div>
-       <div class="st-l">${U.nightPct>=30?`A night owl: ${U.nightPct}% of your unlocks came after 10 PM.`:`${U.nightPct}% of your unlocks came after 10 PM.`}</div>
-       <div class="st-s">${U.count.toLocaleString()} unlocks, by the clock in Eastern time.</div>`);
-    C('radial-gradient(110% 80% at 0% 0%,color-mix(in srgb, var(--accent) 20%, transparent),transparent 60%),var(--bg)',
-      `<div class="st-k">Your biggest day</div><div class="st-n mid">${fmtDay(U.busiest.date)}</div>
-       <div class="st-l">${U.busiest.n} unlocks, mostly in <b>${esc(U.busiest.game)}</b>.</div>
-       ${U.streak.len>1?`<div class="st-s">Longest run: ${U.streak.len} days in a row with an unlock (${fmtDay(U.streak.from)} to ${fmtDay(U.streak.to)}).</div>`:''}`);
-    if(U.rarest) C('radial-gradient(100% 70% at 50% 0%,#ffd23a2e,transparent 60%),var(--bg)',
-      `<div class="st-k">Rarest unlock</div><div class="st-n mid">${esc(U.rarest.name)}</div>
-       <div class="st-l">Only <b style="color:#ffd23a">${U.rarest.pct}%</b> of ${esc(U.rarest.game)} players have it.</div><div class="st-s">${fmtDay(U.rarest.date)}</div>`);
+    C(BG(COL.blue,'50% 100%'),
+      `<div class="st-k rise">Your gaming hour</div><div class="st-n rise" style="color:var(--info)">${hourName(U.peakHour)}</div>
+       <div class="st-clock rise" role="img" aria-label="Unlocks by hour of day">${U.hours.map((n,h)=>`<div class="${h===U.peakHour?'peak':NIGHT_H(h)?'night':''}" style="height:${Math.max(3,n/mx*100)}%"></div>`).join('')}</div>
+       <div class="st-l rise">${U.nightPct>=30?`Night owl: ${U.nightPct}% of your unlocks came after 10 PM.`:`${U.nightPct}% of your unlocks came after 10 PM.`}</div>
+       <div class="st-s rise">From ${U.count.toLocaleString()} achievement unlocks, Eastern time.</div>`);
   }
-  if(d.oldest||d.launchYear.length) C('radial-gradient(110% 80% at 100% 0%,color-mix(in srgb, var(--accent) 20%, transparent),transparent 60%),var(--bg)',
-    `<div class="st-k">Old and new</div>
-     ${d.oldest?`<div class="st-n mid">${esc(d.oldest.t)}</div><div class="st-l">from ${d.oldest.y}${d.oldest.y<y?`, ${y-d.oldest.y} years before you got to it`:''}.</div>`:''}
-     ${d.launchYear.length?`<div class="st-s">${d.launchYear.length} played the year ${d.launchYear.length===1?'it':'they'} came out, like ${esc(d.launchYear[0].t)}.</div>`:''}`);
+  // 8. Finished, as a wall of covers.
+  if(d.done.length) C(BG(COL.gold,'100% 0%'),
+    `<div class="st-k rise">You finished</div><div class="st-n rise" style="color:var(--done)">${d.done.length}</div>
+     <div class="st-l rise">${d.done.length===1?'game':'games'}${d.busiest!=null?`, the most in ${M[d.busiest]} (${d.months[d.busiest].n})`:''}.</div>
+     <div class="st-wall rise">${d.done.slice().sort((a,b)=>(b.r||0)-(a.r||0)).slice(0,18).map(g=>art(g,'st-wall-c')).join('')}</div>
+     ${d.streak.len>1?`<div class="st-s rise">Something finished every month for ${d.streak.len} months straight.</div>`:''}`);
+  // 9. Beat the clock.
+  const K=d.clock;
+  if(K) C(BG(COL.mint,'0% 0%'),
+    `<div class="st-k rise">Beat the clock</div><div class="st-n rise" style="color:var(--playing)">${K.faster}/${K.n}</div>
+     <div class="st-l rise">finished faster than the HowLongToBeat average.</div>
+     ${K.best?`<div class="st-s rise">Quickest: ${esc(K.best.g.t)} in ${fmtH(K.best.real)}h (most people take ${fmtH(K.best.est)}h).</div>`:''}
+     <div class="st-s rise">Took your time: ${esc(K.slowest.g.t)}, ${fmtH(K.slowest.real)}h against ${fmtH(K.slowest.est)}h.</div>`);
+  // 10. Gaming age.
+  if(d.age) C(BG(COL.pink,'50% 0%'),
+    `<div class="st-k rise">Your gaming age</div><div class="st-n rise" style="color:var(--fairy)">${d.age.year}</div>
+     <div class="st-l rise">${d.age.year>=y-1?'You live on the release calendar.':d.age.year>=y-8?`You played like it was ${d.age.year}.`:`Your heart lives in ${d.age.year}.`}</div>
+     ${d.oldest?`<div class="st-s rise">Oldest: ${esc(d.oldest.t)} from ${d.oldest.y}${d.oldest.y<y?`, ${y-d.oldest.y} years before you got to it`:''}.</div>`:''}
+     ${d.launchYear.length?`<div class="st-s rise">${d.launchYear.length} played the year ${d.launchYear.length===1?'it':'they'} came out.</div>`:''}`);
+  // 11. Game of the year, then the rest of the best.
+  if(d.goty) C(BG(COL.gold,'50% 0%'),
+    `<div class="st-k rise">★ Game of the year</div>${art(d.goty,'st-art rise')}<div class="st-n mid rise">${esc(d.goty.t)}</div>
+     <div class="st-s rise">${d.goty.r}/10 · ${PL[d.goty.p]||d.goty.p}${d.goty.cm!=null?' · finished in '+M[d.goty.cm]:''}${kindLabel(d.goty)?` · ↻ ${kindLabel(d.goty)}`:''}</div>`);
+  if(d.top.length>1) C(BG(COL.teal,'0% 100%'),
+    `<div class="st-k rise">Best of the year</div><ol class="st-count">${d.top.map((g,i)=>`<li style="animation-delay:${0.15+i*0.2}s">${art(g,'st-row-c')}<span class="r">${i+1}</span><span class="t">${esc(g.t)}</span><span class="v">${g.r}/10</span></li>`).join('')}</ol>`);
+  // 12. Achievements.
+  if(U) C(BG(COL.gold,'100% 0%'),
+    `<div class="st-k rise">Achievements</div><div class="st-n rise" style="color:var(--done)">${U.count.toLocaleString()}</div>
+     <div class="st-l rise">unlocked across ${U.games} games${U.ra?` (${U.ra.toLocaleString()} on RetroAchievements)`:''}.</div>
+     ${U.rarest?`<div class="st-s rise">Rarest: <b>${esc(U.rarest.name)}</b> in ${esc(U.rarest.game)}. Only ${U.rarest.pct}% of players have it.</div>`:''}
+     ${U.busiest?`<div class="st-s rise">Biggest day: ${fmtDay(U.busiest.date)}, ${U.busiest.n} unlocks in ${esc(U.busiest.game)}.</div>`:''}`);
+  // 13. The backlog.
   if(B&&B.added){ const net=B.added-B.finished-B.dropped;
-    C('radial-gradient(110% 80% at 0% 100%,color-mix(in srgb, var(--accent) 18%, transparent),transparent 60%),var(--bg)',
-      `<div class="st-k">The backlog</div><div class="st-n" style="color:${net<=0?'var(--done)':'#ff6b4a'}">${signed(net)}</div>
-       <div class="st-l">${net<0?`You shrank the pile by ${-net}.`:net>0?`The pile grew by ${net}.`:'The pile held steady.'}</div>
-       <div class="st-s">${B.added} added, ${B.finished} finished${B.dropped?`, ${B.dropped} dropped`:''}.</div>`); }
-  if(d.asf&&d.asf.hours) C('radial-gradient(110% 80% at 100% 100%,color-mix(in srgb, var(--accent) 15%, transparent),transparent 60%),var(--bg)',
-    `<div class="st-k">Behind the scenes</div><div class="st-n" style="color:#00e5ff">${fmtH(d.asf.hours)}h</div>
-     <div class="st-l">of card farming across ${d.asf.gameCount} games. None of it counted as play.</div>`);
-  C('radial-gradient(120% 90% at 50% 0%,color-mix(in srgb, var(--accent) 20%, transparent),transparent 60%),radial-gradient(120% 90% at 50% 100%,color-mix(in srgb, var(--accent) 15%, transparent),transparent 60%),var(--bg)',
-    `<div class="st-k">Your play style</div><div class="st-n mid" style="color:var(--accent)">${esc(d.persona?d.persona.title:'The Player')}</div>
-     <div class="st-l">${esc(d.persona?d.persona.line:`${d.done.length} game${d.done.length===1?'':'s'} this year`)}.</div>
-     <div class="st-acts"><button type="button" class="btn" onclick="shareImage()">Save share image</button>${POSTER_D&&POSTER_D.games?'<button type="button" class="btn" onclick="downloadPoster()">Poster</button>':''}<button type="button" class="btn" onclick="closeCards()">See all the numbers</button></div>`);
+    C(BG(net<=0?COL.mint:COL.rose,'0% 100%'),
+      `<div class="st-k rise">The backlog</div><div class="st-n rise" style="color:${net<=0?'var(--playing)':'var(--dropped)'}">${signed(net)}</div>
+       <div class="st-l rise">${net<0?`You shrank the pile by ${-net}.`:net>0?`The pile grew by ${net}. No judgement.`:'The pile held steady.'}</div>
+       <div class="st-s rise">${B.added} added, ${B.finished} finished${B.dropped?`, ${B.dropped} dropped`:''}.</div>`); }
+  // 14. Behind the scenes.
+  if(d.asf&&d.asf.hours) C(BG(COL.blue,'100% 100%'),
+    `<div class="st-k rise">Behind the scenes</div><div class="st-n rise" style="color:var(--info)">${fmtH(d.asf.hours)}h</div>
+     <div class="st-l rise">of trading-card farming across ${d.asf.gameCount} games, while you were away. None of it counted as play.</div>`);
+  // 15. Who you are, and the summary to share.
+  const p=d.persona;
+  C(BG(COL.teal,'50% 0%'),
+    `<div class="st-k rise">Your play style</div><div class="st-n mid rise" style="color:var(--accent)">${esc(p?p.title:'The Player')}</div>
+     <div class="st-l rise">${esc(p?p.line:`${d.done.length} game${d.done.length===1?'':'s'} this year`)}.</div>
+     <div class="st-sum rise">
+       ${top.length?`<div><b>Most played</b>${top.slice(0,3).map((x,i)=>`<span>${i+1}. ${esc(x.g.t)}</span>`).join('')}</div>`:''}
+       <div><b>The numbers</b><span>${d.done.length} finished</span>${P&&P.total?`<span>${fmtH(P.total)}h on Steam</span>`:''}${U?`<span>${U.count.toLocaleString()} unlocks</span>`:''}${d.goty?`<span>GOTY: ${esc(d.goty.t)}</span>`:''}</div>
+     </div>
+     <div class="st-acts rise"><button type="button" class="btn" onclick="shareImage()">Save share image</button>${POSTER_D&&POSTER_D.games?'<button type="button" class="btn" onclick="downloadPoster()">Poster</button>':''}<button type="button" class="btn" onclick="closeCards()">See all the numbers</button></div>`);
   return out;
+}
+function quizPick(b){
+  const box=b.parentNode, ok=b.dataset.ok==='1';
+  box.querySelectorAll('.st-q').forEach(x=>{ x.disabled=true; x.classList.add(x.dataset.ok==='1'?'right':'wrong'); });
+  box.parentNode.querySelector('.st-q-msg').textContent=ok?'Nailed it. The countdown is next.':'Not quite. The countdown is next.';
 }
 function showCard(){
   const c=ST.cards[ST.i], el=document.getElementById('st-card');
