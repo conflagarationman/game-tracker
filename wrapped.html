@@ -79,7 +79,7 @@ body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-he
 .lg{display:flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--muted);}
 .dot{width:9px;height:9px;border-radius:50%;}
 .brow{display:flex;align-items:center;gap:8px;margin:5px 0;}
-.bname{font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--muted);width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0;}
+.bname{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0;}
 .btrack{flex:1;background:var(--surface2);border-radius:2px;height:5px;}
 .bfill{height:5px;border-radius:2px;background:var(--accent);opacity:0.7;}
 .bval{font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--dim);min-width:16px;text-align:right;}
@@ -179,7 +179,7 @@ body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-he
 .st-list{list-style:none;display:flex;flex-direction:column;gap:10px;}
 .st-list li{display:flex;align-items:baseline;gap:12px;font-size:clamp(1rem,4.4vw,1.25rem);font-weight:700;min-width:0;}
 .st-list .r{font-family:'DM Mono',monospace;color:var(--dim);font-size:0.8rem;width:1.2em;flex-shrink:0;}
-.st-list .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.st-list .t{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;}
 .st-list .v{font-family:'DM Mono',monospace;font-size:0.85rem;color:var(--accent);flex-shrink:0;}
 .st-clock{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;align-items:end;height:110px;}
 .st-clock div{border-radius:2px 2px 0 0;background:color-mix(in srgb, var(--text) 25%, transparent);}
@@ -334,13 +334,13 @@ function render(){
   <div class="grid">
     <section class="panel" aria-labelledby="h-hours"><h2 id="h-hours">Where the hours went</h2>
       ${share.map(x=>`<div class="srow"><span class="sname" title="${esc(x.g.t)}">${esc(x.g.t)}${RP(x.g)}</span><span class="sval">${Math.round(x.pct)}%${x.real?'':'<span class="dim" title="HowLongToBeat estimate, not tracked playtime">*</span>'}</span>
-        <div class="strack"><div style="width:${x.pct/maxS*100}%;background:${PC[x.g.p]||'#888'}"></div></div></div>`).join('')||'<div class="note">No hours recorded.</div>'}
+        <div class="strack"><div style="width:${x.pct/maxS*100}%;background:var(--accent)"></div></div></div>`).join('')||'<div class="note">No hours recorded.</div>'}
       <p class="note" style="margin-top:0.6rem">Share of ${fmtH(d.totalH)}h across ${d.done.length} finished games. Steam hours are real play (lifetime, with ASF card idling taken out); <span class="dim">*</span> is a HowLongToBeat estimate.${d.idleGames.length?` Idle games left out: ${d.idleGames.map(g=>esc(g.t)).join(', ')}.`:''}</p>
     </section>
     <section class="panel" aria-labelledby="h-eras"><h2 id="h-eras">Old and new</h2>
       <div class="stack" role="img" aria-label="Hours by release age: new ${Math.round(e.new.pct)}%, recent ${Math.round(e.recent.pct)}%, classic ${Math.round(e.classic.pct)}%">
-        <div style="width:${e.new.pct}%;background:var(--accent)"></div><div style="width:${e.recent.pct}%;background:var(--info)"></div><div style="width:${e.classic.pct}%;background:#a06bff"></div></div>
-      <div class="legend">${eraRow('new',`New (${Y})`,'var(--accent)')}${eraRow('recent',`Recent (${d.cutoff}+)`,'var(--info)')}${eraRow('classic',`Classic`,'#a06bff')}</div>
+        <div style="width:${e.new.pct}%;background:var(--accent)"></div><div style="width:${e.recent.pct}%;background:var(--info)"></div><div style="width:${e.classic.pct}%;background:var(--done)"></div></div>
+      <div class="legend">${eraRow('new',`New (${Y})`,'var(--accent)')}${eraRow('recent',`Recent (${d.cutoff}+)`,'var(--info)')}${eraRow('classic',`Classic`,'var(--done)')}</div>
       ${d.launchYear.length?`<p class="note" style="margin-top:0.75rem"><b class="hi">${d.launchYear.length} played in their launch year:</b> ${d.launchYear.slice(0,5).map(g=>esc(g.t)).join(', ')}${d.launchYear.length>5?` and ${d.launchYear.length-5} more`:''}.</p>`:''}
       ${d.oldest?`<p class="note"><b class="hi">Oldest:</b> ${esc(d.oldest.t)}, from ${d.oldest.y}${d.oldest.y<Y?`, ${Y-d.oldest.y} years before you got to it`:''}.</p>`:''}
     </section>
@@ -351,7 +351,7 @@ function render(){
       <div class="facts" style="margin-bottom:0.75rem">${factN('Tracked play',`${fmtH(d.played.total)}h`,`across ${d.played.games.length} games, finished or not`)}
         ${d.played.games[0]?factN('Most played',esc(d.played.games[0].g.t),`${fmtH(d.played.games[0].hours)}h`):''}</div>
       ${d.played.games.slice(0,6).map(x=>`<div class="srow"><span class="sname" title="${esc(x.g.t)}">${esc(x.g.t)}${RP(x.g)}</span><span class="sval">${fmtH(x.hours)}h</span>
-        <div class="strack"><div style="width:${x.hours/d.played.games[0].hours*100}%;background:${PC[x.g.p]||'#888'}"></div></div></div>`).join('')}
+        <div class="strack"><div style="width:${x.hours/d.played.games[0].hours*100}%;background:var(--accent)"></div></div></div>`).join('')}
       <p class="note" style="margin-top:0.6rem">Steam play, card idling taken out, from the daily log${d.played.since?` kept since ${fmtDay(d.played.since)}`:''}. A game that came out this year counts its hours from before the log too. A replay, 100% run or 1.0 launch counts only this year’s play: what the log saw, plus earlier hours beyond the ones marked as from before the run.</p>
     </section>`:''}
     ${d.unlocks?`<section class="panel" aria-labelledby="h-clock"><h2 id="h-clock">When you played</h2>
@@ -658,12 +658,12 @@ function buildCards(d){
   C('radial-gradient(120% 90% at 0% 0%,color-mix(in srgb, var(--accent) 20%, transparent),transparent 60%),var(--bg)',
     `<div class="st-k">${d.current?'Your year so far':'Your year in games'}</div><div class="st-n" style="color:var(--accent)">${y}</div>
      <div class="st-l">${d.current?`${d.monthsElapsed} months in. Here’s the story so far.`:'Here’s how it went.'}</div><div class="st-s">Tap or swipe to keep going</div>`);
-  if(d.done.length) C('radial-gradient(110% 80% at 100% 0%,#42f5a033,transparent 60%),var(--bg)',
+  if(d.done.length) C('radial-gradient(110% 80% at 100% 0%,color-mix(in srgb, var(--accent) 20%, transparent),transparent 60%),var(--bg)',
     `<div class="st-k">You finished</div><div class="st-n" style="color:var(--done)">${d.done.length}</div><div class="st-l">${d.done.length===1?'game':'games'}${d.busiest!=null?`, the most in ${M[d.busiest]} (${d.months[d.busiest].n})`:''}.</div>
      ${d.replays.length?`<div class="st-s">${d.replays.length} of them ${d.replays.length===1?'was a return trip':'were return trips'}: ${esc(d.replays.slice(0,3).map(g=>`${g.t} (${kindLabel(g)})`).join(', '))}${d.replays.length>3?'…':''}.</div>`:''}
      ${d.streak.len>1?`<div class="st-s">A ${d.streak.len}-month streak, ${monthSpan(d.streak.from,d.streak.to)}, with something finished every month.</div>`:''}`);
-  if(P&&P.total>0) C('radial-gradient(110% 80% at 0% 100%,#42c8f533,transparent 60%),var(--bg)',
-    `<div class="st-k">You played</div><div class="st-n" style="color:var(--playing)">${fmtH(P.total)}h</div>
+  if(P&&P.total>0) C('radial-gradient(110% 80% at 0% 100%,color-mix(in srgb, var(--accent) 20%, transparent),transparent 60%),var(--bg)',
+    `<div class="st-k">On Steam you played</div><div class="st-n" style="color:var(--playing)">${fmtH(P.total)}h</div>
      <div class="st-l">${P.games[0]?`Most of it in <b>${esc(P.games[0].g.t)}</b>${P.games[0].replay?` (${RETURN_LABEL[P.games[0].replay]})`:''}: ${fmtH(P.games[0].hours)} hours.`:''}</div>
      <div class="st-s">Tracked Steam play across ${P.games.length} games, card idling taken out${P.since?`, logged since ${fmtDay(P.since)}`:''}.</div>`);
   if(d.goty) C('radial-gradient(100% 70% at 50% 0%,#ffd23a33,transparent 60%),var(--bg)',
@@ -673,12 +673,12 @@ function buildCards(d){
     `<div class="st-k">Best of the year</div><ol class="st-list">${d.top.map((g,i)=>`<li><span class="r">${i+1}</span><span class="t">${esc(g.t)}${RP(g)}</span><span class="v">${g.r}/10</span></li>`).join('')}</ol>`);
   if(U){
     const mx=Math.max(...U.hours);
-    C('radial-gradient(120% 80% at 50% 100%,#a06bff40,transparent 60%),var(--bg)',
+    C('radial-gradient(120% 80% at 50% 100%,color-mix(in srgb, var(--accent) 25%, transparent),transparent 60%),var(--bg)',
       `<div class="st-k">Your gaming hour</div><div class="st-n" style="color:#c9a6ff">${hourName(U.peakHour)}</div>
        <div class="st-clock" role="img" aria-label="Unlocks by hour of day">${U.hours.map((n,h)=>`<div class="${h===U.peakHour?'peak':NIGHT_H(h)?'night':''}" style="height:${Math.max(3,n/mx*100)}%"></div>`).join('')}</div>
        <div class="st-l">${U.nightPct>=30?`A night owl: ${U.nightPct}% of your unlocks came after 10 PM.`:`${U.nightPct}% of your unlocks came after 10 PM.`}</div>
        <div class="st-s">${U.count.toLocaleString()} unlocks, by the clock in Eastern time.</div>`);
-    C('radial-gradient(110% 80% at 0% 0%,#ff4af033,transparent 60%),var(--bg)',
+    C('radial-gradient(110% 80% at 0% 0%,color-mix(in srgb, var(--accent) 20%, transparent),transparent 60%),var(--bg)',
       `<div class="st-k">Your biggest day</div><div class="st-n mid">${fmtDay(U.busiest.date)}</div>
        <div class="st-l">${U.busiest.n} unlocks, mostly in <b>${esc(U.busiest.game)}</b>.</div>
        ${U.streak.len>1?`<div class="st-s">Longest run: ${U.streak.len} days in a row with an unlock (${fmtDay(U.streak.from)} to ${fmtDay(U.streak.to)}).</div>`:''}`);
@@ -686,19 +686,19 @@ function buildCards(d){
       `<div class="st-k">Rarest unlock</div><div class="st-n mid">${esc(U.rarest.name)}</div>
        <div class="st-l">Only <b style="color:#ffd23a">${U.rarest.pct}%</b> of ${esc(U.rarest.game)} players have it.</div><div class="st-s">${fmtDay(U.rarest.date)}</div>`);
   }
-  if(d.oldest||d.launchYear.length) C('radial-gradient(110% 80% at 100% 0%,#a06bff33,transparent 60%),var(--bg)',
+  if(d.oldest||d.launchYear.length) C('radial-gradient(110% 80% at 100% 0%,color-mix(in srgb, var(--accent) 20%, transparent),transparent 60%),var(--bg)',
     `<div class="st-k">Old and new</div>
      ${d.oldest?`<div class="st-n mid">${esc(d.oldest.t)}</div><div class="st-l">from ${d.oldest.y}${d.oldest.y<y?`, ${y-d.oldest.y} years before you got to it`:''}.</div>`:''}
      ${d.launchYear.length?`<div class="st-s">${d.launchYear.length} played the year ${d.launchYear.length===1?'it':'they'} came out, like ${esc(d.launchYear[0].t)}.</div>`:''}`);
   if(B&&B.added){ const net=B.added-B.finished-B.dropped;
-    C('radial-gradient(110% 80% at 0% 100%,#42f5a02e,transparent 60%),var(--bg)',
+    C('radial-gradient(110% 80% at 0% 100%,color-mix(in srgb, var(--accent) 18%, transparent),transparent 60%),var(--bg)',
       `<div class="st-k">The backlog</div><div class="st-n" style="color:${net<=0?'var(--done)':'#ff6b4a'}">${signed(net)}</div>
        <div class="st-l">${net<0?`You shrank the pile by ${-net}.`:net>0?`The pile grew by ${net}.`:'The pile held steady.'}</div>
        <div class="st-s">${B.added} added, ${B.finished} finished${B.dropped?`, ${B.dropped} dropped`:''}.</div>`); }
-  if(d.asf&&d.asf.hours) C('radial-gradient(110% 80% at 100% 100%,#00e5ff26,transparent 60%),var(--bg)',
+  if(d.asf&&d.asf.hours) C('radial-gradient(110% 80% at 100% 100%,color-mix(in srgb, var(--accent) 15%, transparent),transparent 60%),var(--bg)',
     `<div class="st-k">Behind the scenes</div><div class="st-n" style="color:#00e5ff">${fmtH(d.asf.hours)}h</div>
      <div class="st-l">of card farming across ${d.asf.gameCount} games. None of it counted as play.</div>`);
-  C('radial-gradient(120% 90% at 50% 0%,color-mix(in srgb, var(--accent) 20%, transparent),transparent 60%),radial-gradient(120% 90% at 50% 100%,#42c8f526,transparent 60%),var(--bg)',
+  C('radial-gradient(120% 90% at 50% 0%,color-mix(in srgb, var(--accent) 20%, transparent),transparent 60%),radial-gradient(120% 90% at 50% 100%,color-mix(in srgb, var(--accent) 15%, transparent),transparent 60%),var(--bg)',
     `<div class="st-k">Your play style</div><div class="st-n mid" style="color:var(--accent)">${esc(d.persona?d.persona.title:'The Player')}</div>
      <div class="st-l">${esc(d.persona?d.persona.line:`${d.done.length} game${d.done.length===1?'':'s'} this year`)}.</div>
      <div class="st-acts"><button type="button" class="btn" onclick="shareImage()">Save share image</button>${POSTER_D&&POSTER_D.games?'<button type="button" class="btn" onclick="downloadPoster()">Poster</button>':''}<button type="button" class="btn" onclick="closeCards()">See all the numbers</button></div>`);
