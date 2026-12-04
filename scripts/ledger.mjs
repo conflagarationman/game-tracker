@@ -60,10 +60,17 @@ export function buildLedgerFromHistory(snapshots, { farmApps = {}, appids = {} }
 
 // The daily append: today's actualHours for every game that has some. A second run the same day
 // replaces the row (the later run has the later numbers).
-export function appendLedgerDay(ledger, games, date) {
+// `zeroFor`: platforms logged from a zero start (the Switch, whose `trackedH` only counts from the
+// day logging began). Their games get a 0 until first played, so that first day's play is a
+// change the year in review counts, not a starting point it skips.
+export function appendLedgerDay(ledger, games, date, { zeroFor = new Set() } = {}) {
   const out = ledger && ledger.days ? ledger : { version: LEDGER_VERSION, since: date, rawUntil: RAW_UNTIL, days: {} };
   const row = {};
-  for (const g of games) if (g.actualHours != null) row[g.id] = g.actualHours;
+  for (const g of games) {
+    if (g.actualHours != null) row[g.id] = g.actualHours;
+    else if (g.trackedH != null) row[g.id] = g.trackedH;
+    else if (zeroFor.has(g.p)) row[g.id] = 0;
+  }
   out.days[date] = row;
   if (!out.since || date < out.since) out.since = date;
   return out;
