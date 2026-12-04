@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-03T16:17:07.432Z",
+ "updatedAt": "2026-12-04T04:01:20.149Z",
  "games": {
   "1": {
    "id": 366893,
@@ -4525,6 +4525,91 @@
    "summary": "Search for hidden folks in hand-drawn, interactive, miniature landscapes. Unfurl tent flaps, cut through bushes, slam doors, and poke some crocodiles!",
    "cover": "co1h5i",
    "rating": 78,
+   "ttb": null,
+   "pinned": false
+  },
+  "545": {
+   "id": 338067,
+   "name": "Mario Kart World",
+   "url": "https://www.igdb.com/games/mario-kart-world",
+   "released": "2025-06-05",
+   "year": 2025,
+   "genres": [
+    "Racing",
+    "Adventure"
+   ],
+   "themes": [
+    "Fantasy",
+    "Open world",
+    "Party"
+   ],
+   "series": "Mario Kart",
+   "platforms": [
+    "Nintendo Switch 2"
+   ],
+   "summary": "Mario Kart World is a kart racing game for the Nintendo Switch 2, featuring characters from the Mario franchise. It introduces an open-world design to the series, allowing players to drive freely between courses rather than selecting them from a menu. Races support up to 24 players and include new mechanics such as off-roading, boat racing, rail grinding, and wall riding. The game features a Knockout Tour elimination mode where racers compete across connected courses with periodic eliminations at checkpoints, as well as a Free Roam mode for open exploration and collectible-finding.",
+   "cover": "cob9s9",
+   "rating": 85,
+   "ttb": {
+    "hastily": 5,
+    "normally": 6,
+    "completely": null
+   },
+   "pinned": false
+  },
+  "546": {
+   "id": 335439,
+   "name": "PowerWash Simulator 2",
+   "url": "https://www.igdb.com/games/powerwash-simulator-2",
+   "released": "2025-10-23",
+   "year": 2025,
+   "genres": [
+    "Simulator",
+    "Indie"
+   ],
+   "themes": [
+    "Sandbox"
+   ],
+   "series": "PowerWash Simulator",
+   "platforms": [
+    "Xbox Series X|S",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "PowerWash Simulator is back, bubbling with fresh locations, soap-erior equipment and splashy features. Effortlessly transform soiled surroundings into clean, serene scenes, solo or with pals. Satisfaction is a spray away!",
+   "cover": "co9tye",
+   "rating": 77,
+   "ttb": {
+    "hastily": 36,
+    "normally": 41,
+    "completely": 43
+   },
+   "pinned": false
+  },
+  "547": {
+   "id": 358529,
+   "name": "Plants vs. Zombies: Replanted",
+   "url": "https://www.igdb.com/games/plants-vs-zombies-replanted",
+   "released": "2025-10-23",
+   "year": 2025,
+   "genres": [
+    "Strategy"
+   ],
+   "themes": [],
+   "series": "Plants vs. Zombies",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "The classic Plants vs. Zombies returns in glorious HD! DANG! After years in Crazy Dave’s attic, the original battle between Plants and Zombies is back — bigger, brighter, and crazier than ever before! Experience the game that started it all, now remastered with upscaled HD graphics and packed with new secrets to uncover.\n\nRevisit the epic backyard standoffs you remember, this time with new levels, fresh twists, and 15 years of never-before-seen franchise history at your fingertips. Relive the glory days of peashooters, sunflowers, and brain-hungry chaos! Rejoin the ultimate garden defense and experience the backyard brawl that started a phenomenon — now back for a new era!",
+   "cover": "coa7ic",
+   "rating": 80,
    "ttb": null,
    "pinned": false
   }
