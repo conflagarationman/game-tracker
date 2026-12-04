@@ -2,6 +2,459 @@
  "version": 1,
  "player": "Jonny",
  "days": {
+  "2026-07-03": {
+   "Rhythm Heaven Groove: Starter Demo": 15,
+   "Star Fox": 100
+  },
+  "2026-07-05": {
+   "Star Fox": 10,
+   "PowerWash Simulator 2": 125,
+   "Super Smash Bros. Ultimate": 50
+  },
+  "2026-07-06": {
+   "PowerWash Simulator 2": 25,
+   "Super Smash Bros. Ultimate": 25
+  },
+  "2026-07-07": {
+   "Game Boy Advance – Nintendo Classics": 1,
+   "PowerWash Simulator 2": 10
+  },
+  "2026-07-08": {
+   "PowerWash Simulator 2": 105,
+   "Super Smash Bros. Ultimate": 20
+  },
+  "2026-07-09": {
+   "Mario Kart World": 205,
+   "Moonlight Peaks Demo": 1,
+   "Yoshi and the Mysterious Book Demo": 55,
+   "Super Smash Bros. Ultimate": 15
+  },
+  "2026-07-10": {
+   "Moonlight Peaks Demo": 25,
+   "Game Boy Advance – Nintendo Classics": 10,
+   "PowerWash Simulator 2": 105
+  },
+  "2026-07-11": {
+   "Pokémon Scarlet": 60
+  },
+  "2026-07-12": {
+   "PowerWash Simulator 2": 20
+  },
+  "2026-07-16": {
+   "PowerWash Simulator 2": 110
+  },
+  "2026-07-17": {
+   "Pokémon Scarlet": 20,
+   "PowerWash Simulator 2": 20
+  },
+  "2026-07-18": {
+   "Pokémon Scarlet": 5,
+   "PowerWash Simulator 2": 15
+  },
+  "2026-07-19": {
+   "PowerWash Simulator 2": 35
+  },
+  "2026-07-21": {
+   "PowerWash Simulator 2": 100
+  },
+  "2026-07-22": {
+   "Mario Kart World": 45,
+   "PowerWash Simulator 2": 45
+  },
+  "2026-07-24": {
+   "PowerWash Simulator 2": 45
+  },
+  "2026-07-25": {
+   "Mario Kart World": 60,
+   "PowerWash Simulator 2": 120
+  },
+  "2026-07-26": {
+   "Mario Kart World": 20,
+   "PowerWash Simulator 2": 85
+  },
+  "2026-07-27": {
+   "Mario Kart World": 70,
+   "PowerWash Simulator 2": 105
+  },
+  "2026-07-28": {
+   "Mario Kart World": 25,
+   "PowerWash Simulator 2": 235
+  },
+  "2026-07-29": {
+   "PowerWash Simulator 2": 40
+  },
+  "2026-07-30": {
+   "PowerWash Simulator 2": 60,
+   "Splatoon Raiders": 120
+  },
+  "2026-07-31": {
+   "PowerWash Simulator 2": 55,
+   "Splatoon Raiders": 235
+  },
+  "2026-08-01": {
+   "Mario Kart World": 130,
+   "PowerWash Simulator 2": 35
+  },
+  "2026-08-02": {
+   "PowerWash Simulator 2": 70
+  },
+  "2026-08-03": {
+   "PowerWash Simulator 2": 15
+  },
+  "2026-08-04": {
+   "PowerWash Simulator 2": 25
+  },
+  "2026-08-05": {
+   "PowerWash Simulator 2": 25,
+   "Splatoon Raiders": 25
+  },
+  "2026-08-06": {
+   "Pokémon Pokopia": 60,
+   "Splatoon Raiders": 40
+  },
+  "2026-08-07": {
+   "Pokémon Pokopia": 60,
+   "PowerWash Simulator 2": 30,
+   "Splatoon Raiders": 85
+  },
+  "2026-08-08": {
+   "Splatoon Raiders": 250
+  },
+  "2026-08-09": {
+   "PowerWash Simulator 2": 30
+  },
+  "2026-08-10": {
+   "PowerWash Simulator 2": 125
+  },
+  "2026-08-13": {
+   "Nintendo GameCube – Nintendo Classics": 35,
+   "Splatoon Raiders": 150
+  },
+  "2026-08-16": {
+   "Fortnite": 10,
+   "Splatoon Raiders": 160
+  },
+  "2026-08-17": {
+   "PowerWash Simulator 2": 15
+  },
+  "2026-08-18": {
+   "PowerWash Simulator 2": 35
+  },
+  "2026-08-20": {
+   "Nintendo GameCube – Nintendo Classics": 35,
+   "PowerWash Simulator 2": 20
+  },
+  "2026-08-21": {
+   "The Duskbloods Network Test Ver.": 90,
+   "Super Mario 3D World + Bowser's Fury": 80,
+   "Nintendo GameCube – Nintendo Classics": 105
+  },
+  "2026-08-26": {
+   "PowerWash Simulator 2": 25
+  },
+  "2026-08-27": {
+   "Splatoon Raiders": 90
+  },
+  "2026-08-28": {
+   "Mario Kart World": 15,
+   "Call of Duty®: Modern Warfare 4: Beta": 3,
+   "Splatoon Raiders": 120
+  },
+  "2026-08-31": {
+   "Mario Kart World": 45,
+   "Nintendo 64 – Nintendo Classics": 1,
+   "Super Smash Bros. Ultimate": 35,
+   "Splatoon Raiders": 55
+  },
+  "2026-09-02": {
+   "MARVEL Cosmic Invasion DEMO": 20,
+   "Splatoon Raiders": 120
+  },
+  "2026-09-03": {
+   "DELTARUNE": 15,
+   "FINAL FANTASY RESONANCE DEMO": 20,
+   "Splatoon Raiders": 95
+  },
+  "2026-09-05": {
+   "Mario Kart World": 15,
+   "MARVEL Cosmic Invasion": 2,
+   "Plants vs. Zombies: Replanted for Nintendo Switch™ 2": 10,
+   "MARVEL Cosmic Invasion DEMO": 20,
+   "Pokémon Pokopia": 3,
+   "Moonlighter 2: The Endless Vault Demo": 35,
+   "PowerWash Simulator 2": 95
+  },
+  "2026-09-06": {
+   "Nintendo Entertainment System – Nintendo Classics": 40,
+   "MARVEL Cosmic Invasion": 30
+  },
+  "2026-09-07": {
+   "Mario Kart World": 485,
+   "MARVEL Cosmic Invasion": 25,
+   "Sonic Racing: CrossWorlds": 25,
+   "Orbitals: Global Friend's Pass": 2
+  },
+  "2026-09-08": {
+   "Mario Kart World": 30
+  },
+  "2026-09-09": {
+   "No Man's Sky - Nintendo Switch 2 Edition": 3,
+   "Mario Kart World": 120,
+   "Meccha Chameleon": 35,
+   "Nintendo GameCube – Nintendo Classics": 2
+  },
+  "2026-09-10": {
+   "Mario Kart World": 40,
+   "Fading Echo Demo": 2,
+   "Onimusha: Way of the Sword demo": 25
+  },
+  "2026-09-11": {
+   "Mario Kart World": 35,
+   "Meccha Chameleon": 1,
+   "Plants vs. Zombies: Replanted for Nintendo Switch™ 2": 30,
+   "Children of Morta": 185,
+   "Human Fall Flat": 40
+  },
+  "2026-09-12": {
+   "Mario Kart World": 45,
+   "Scribblenauts Mega Pack": 5,
+   "Plants vs. Zombies: Replanted for Nintendo Switch™ 2": 50,
+   "Human Fall Flat": 55
+  },
+  "2026-09-13": {
+   "Plants vs. Zombies: Replanted for Nintendo Switch™ 2": 75
+  },
+  "2026-09-14": {
+   "Meccha Chameleon": 50,
+   "Plants vs. Zombies: Replanted for Nintendo Switch™ 2": 100
+  },
+  "2026-09-15": {
+   "Plants vs. Zombies: Replanted for Nintendo Switch™ 2": 45
+  },
+  "2026-09-16": {
+   "Plants vs. Zombies: Replanted for Nintendo Switch™ 2": 45
+  },
+  "2026-09-18": {
+   "Mario Kart World": 15,
+   "Plants vs. Zombies: Replanted for Nintendo Switch™ 2": 60
+  },
+  "2026-09-19": {
+   "Mario Kart World": 45,
+   "The Legend of Zelda: Breath of the Wild – Nintendo Switch 2 Edition": 160
+  },
+  "2026-09-21": {
+   "No Man's Sky - Nintendo Switch 2 Edition": 10,
+   "Plants vs. Zombies: Replanted for Nintendo Switch™ 2": 60,
+   "Captain Toad: Treasure Tracker": 30,
+   "Human Fall Flat": 1,
+   "The Legend of Zelda: Breath of the Wild – Nintendo Switch 2 Edition": 50
+  },
+  "2026-09-22": {
+   "Oxenfree II: Lost Signals": 55,
+   "Plants vs. Zombies: Replanted for Nintendo Switch™ 2": 5,
+   "The Legend of Zelda: Breath of the Wild – Nintendo Switch 2 Edition": 95
+  },
+  "2026-09-24": {
+   "Mario Kart World": 40,
+   "Prince of Persia: The Lost Crown": 2
+  },
+  "2026-09-25": {
+   "Mario Kart World": 85,
+   "Oxenfree II: Lost Signals": 30,
+   "Prince of Persia: The Lost Crown": 85
+  },
+  "2026-09-26": {
+   "Mario Kart World": 35,
+   "Oxenfree II: Lost Signals": 150,
+   "Nintendo GameCube – Nintendo Classics": 15,
+   "The Legend of Zelda: Breath of the Wild – Nintendo Switch 2 Edition": 30
+  },
+  "2026-09-27": {
+   "Oxenfree II: Lost Signals": 115
+  },
+  "2026-09-28": {
+   "The Witcher 3: Wild Hunt — Complete Edition": 5,
+   "MARVEL Cosmic Invasion": 30,
+   "Plants vs. Zombies: Replanted for Nintendo Switch™ 2": 5,
+   "Super Smash Bros. Ultimate": 10
+  },
+  "2026-09-29": {
+   "The Witcher 3: Wild Hunt — Remastered": 170
+  },
+  "2026-09-30": {
+   "Mario Kart World": 60,
+   "The Witcher 3: Wild Hunt — Remastered": 20
+  },
+  "2026-10-02": {
+   "The Witcher 3: Wild Hunt — Remastered": 25
+  },
+  "2026-10-03": {
+   "The Witcher 3: Wild Hunt — Remastered": 60
+  },
+  "2026-10-04": {
+   "The Witcher 3: Wild Hunt — Remastered": 100,
+   "Castlevania: Belmont's Curse Demo": 35
+  },
+  "2026-10-05": {
+   "Mario Kart World": 115,
+   "Super Smash Bros. Ultimate": 15
+  },
+  "2026-10-06": {
+   "The Witcher 3: Wild Hunt — Remastered": 150,
+   "Disney Epic Mickey: Rebrushed": 60
+  },
+  "2026-10-07": {
+   "Mario Kart World": 110,
+   "Pokémon LeafGreen Version": 20,
+   "Tony Hawk's™ Pro Skater™ 3 + 4": 3
+  },
+  "2026-10-11": {
+   "Mario Kart World": 60
+  },
+  "2026-10-12": {
+   "Disney Epic Mickey: Rebrushed": 75,
+   "Mario Kart World": 40,
+   "Yooka-Replaylee DEMO": 25
+  },
+  "2026-10-13": {
+   "Mario Kart World": 25,
+   "Super Mario RPG": 20,
+   "SUPER MARIO MAKER 2": 2
+  },
+  "2026-10-14": {
+   "SUPER MARIO MAKER 2": 95
+  },
+  "2026-10-15": {
+   "Mario Kart World": 70
+  },
+  "2026-10-16": {
+   "Mario Kart World": 95
+  },
+  "2026-10-17": {
+   "Pokémon LeafGreen Version": 70,
+   "Mario Kart World": 45
+  },
+  "2026-10-20": {
+   "Mario Kart World": 25
+  },
+  "2026-10-21": {
+   "Mario Kart World": 35,
+   "SUPER MARIO MAKER 2": 20
+  },
+  "2026-10-22": {
+   "Mario Kart World": 3
+  },
+  "2026-10-27": {
+   "MARVEL Cosmic Invasion": 30,
+   "Minecraft": 10
+  },
+  "2026-10-28": {
+   "RACCOIN: Chaos Max Edition Demo": 30,
+   "Winds of Viridia Demo": 3
+  },
+  "2026-10-30": {
+   "The Legend of Zelda: Breath of the Wild – Nintendo Switch 2 Edition": 10,
+   "PowerWash Simulator 2": 20
+  },
+  "2026-10-31": {
+   "Minecraft": 135,
+   "Mario Kart World": 40,
+   "Nintendo Entertainment System – Nintendo Classics": 85,
+   "Nintendo GameCube – Nintendo Classics": 85,
+   "The Legend of Zelda: Breath of the Wild – Nintendo Switch 2 Edition": 15
+  },
+  "2026-11-01": {
+   "Nintendo Entertainment System – Nintendo Classics": 75,
+   "Nintendo GameCube – Nintendo Classics": 15
+  },
+  "2026-11-02": {
+   "Nintendo Entertainment System – Nintendo Classics": 15,
+   "Nintendo GameCube – Nintendo Classics": 100
+  },
+  "2026-11-03": {
+   "Nintendo Entertainment System – Nintendo Classics": 85
+  },
+  "2026-11-04": {
+   "Minecraft": 120,
+   "Animal Crossing: New Horizons – Nintendo Switch 2 Edition": 10,
+   "FINAL FANTASY VII REBIRTH": 2
+  },
+  "2026-11-05": {
+   "The Legend of Zelda: Ocarina of Time": 455
+  },
+  "2026-11-06": {
+   "The Legend of Zelda: Ocarina of Time": 370
+  },
+  "2026-11-07": {
+   "The Legend of Zelda: Ocarina of Time": 505
+  },
+  "2026-11-08": {
+   "The Legend of Zelda: Ocarina of Time": 200
+  },
+  "2026-11-10": {
+   "The Legend of Zelda: Ocarina of Time": 275
+  },
+  "2026-11-12": {
+   "The Legend of Zelda: Ocarina of Time": 95
+  },
+  "2026-11-14": {
+   "Super Mario RPG": 15,
+   "Mario Kart World": 4,
+   "The Legend of Zelda: Ocarina of Time": 1
+  },
+  "2026-11-17": {
+   "The Legend of Zelda: Ocarina of Time": 95,
+   "FINAL FANTASY VII REBIRTH": 2
+  },
+  "2026-11-18": {
+   "The Legend of Zelda: Ocarina of Time": 40,
+   "Pokémon Pokopia": 30
+  },
+  "2026-11-19": {
+   "FINAL FANTASY VII REBIRTH": 40
+  },
+  "2026-11-21": {
+   "Super Mega Baseball 4": 55,
+   "Mario Kart World": 25,
+   "FINAL FANTASY VII REBIRTH": 15
+  },
+  "2026-11-22": {
+   "FINAL FANTASY VII REBIRTH": 100,
+   "Super Mega Baseball 4": 30
+  },
+  "2026-11-23": {
+   "FINAL FANTASY VII REBIRTH": 140,
+   "Nintendo GameCube – Nintendo Classics": 5
+  },
+  "2026-11-25": {
+   "Kirby Air Riders": 185
+  },
+  "2026-11-26": {
+   "Kirby Air Riders": 70
+  },
+  "2026-11-27": {
+   "FINAL FANTASY VII REBIRTH": 190,
+   "Kirby Air Riders": 50,
+   "Fortnite": 5,
+   "Disney Classic Games: Aladdin and The Lion King": 5
+  },
+  "2026-11-28": {
+   "FINAL FANTASY VII REBIRTH": 110,
+   "Kirby Air Riders": 30
+  },
+  "2026-11-29": {
+   "FINAL FANTASY VII REBIRTH": 25
+  },
+  "2026-11-30": {
+   "Fortnite": 25,
+   "Super Nintendo Entertainment System – Nintendo Classics": 5
+  },
+  "2026-12-01": {
+   "FINAL FANTASY VII REBIRTH": 55
+  },
+  "2026-12-02": {
+   "Kirby Air Riders": 20
+  },
   "2026-12-03": {
    "FINAL FANTASY VII REBIRTH": 55
   }
