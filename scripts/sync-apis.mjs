@@ -11,6 +11,7 @@
 
 import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
+import { syncPsn, applySwitchPlay, SWITCH_PLATFORMS } from "./consoles.mjs";
 import { appendLedgerDay, formatLedger, steamUnlockRows, raUnlockRows, mergeUnlocks, raWindowStart, formatUnlocks } from "./ledger.mjs";
 
 // Read inside functions, not cached as module-level consts at import time: ESM import
@@ -615,10 +616,17 @@ async function main() {
   const steamOwned = await syncSteam(games, log, farmedAppids, asf, steamSink);
   const raSink = {};
   const raPlayed = await syncRA(games, log, raSink);
+  // Console hours (consoles.mjs): PS5 from PlayStation's play-time list, Switch from the
+  // Home Assistant log Beast copies into switch-play.json.
+  await syncPsn(games, log, warnings);
 
   // The year in review's two ledgers (see ledger.mjs). Read back if they exist, merged, written.
   const readJson = async (f) => { try { return JSON.parse(await fs.readFile(f, "utf8")); } catch { return null; } };
-  const ledger = appendLedgerDay(await readJson("ledger.json"), games, new Date().toISOString().slice(0, 10));
+  const switchPlay = await readJson("switch-play.json");
+  const sw = applySwitchPlay(games, switchPlay, log);
+  if (sw) log.push(`Switch: ${sw} games with new tracked hours`);
+  const ledger = appendLedgerDay(await readJson("ledger.json"), games, new Date().toISOString().slice(0, 10),
+    { zeroFor: switchPlay && switchPlay.days ? SWITCH_PLATFORMS : new Set() });
   await fs.writeFile("ledger.json", formatLedger(ledger));
   const logged = (await readJson("achievements-log.json"))?.unlocks || [];
   const unlocks = mergeUnlocks(logged, [...steamSink.steamUnlocks, ...await syncRaUnlocks(games, log, logged)]);

@@ -696,6 +696,8 @@ function buildCards(d){
   const out=[], C=(bg,html)=>out.push({bg,html});
   const y=d.year, P=d.played, U=d.unlocks, B=d.backlog, S=d.days;
   const top=P?P.games.slice(0,5):[];
+  // "On Steam" until console hours (PS5 from PSN, Switch from Home Assistant) show up in the ledger.
+  const steamOnly=!P||P.games.every(x=>['steam','steamdeck','pc'].includes(x.g.p)), WHERE=steamOnly?'Steam':'tracked';
   // 1. The gift.
   const fan=(top.length>=3?top.map(x=>x.g):d.done).slice(0,3);
   C(BG(COL.teal,'50% 0%'),
@@ -710,7 +712,7 @@ function buildCards(d){
     C(BG(COL.blue,'85% 10%'),
       `<div class="st-k rise">Quick quiz</div><div class="st-n mid rise">Which game did you play the most?</div>
        <div class="st-quiz rise">${order.map(x=>`<button type="button" class="st-q" data-ok="${x===top[0]?1:0}" onclick="quizPick(this)">${art(x.g,'st-q-c')}<span>${esc(x.g.t)}</span></button>`).join('')}</div>
-       <div class="st-s st-q-msg" aria-live="polite">Steam hours, ${P.since?`since ${fmtDay(P.since)}`:'this year'}.</div>`);
+       <div class="st-s st-q-msg" aria-live="polite">${steamOnly?'Steam':'Tracked'} hours, ${P.since?`since ${fmtDay(P.since)}`:'this year'}.</div>`);
   }
   // 3. Hours, by month.
   if(P&&P.total>0){
@@ -718,7 +720,7 @@ function buildCards(d){
     const span=first<0?[]:ms.slice(first,last+1).map((h,i)=>({m:first+i,h}));
     const best=span.length?span.reduce((a,b)=>b.h>a.h?b:a):null;
     C(BG(COL.mint,'0% 100%'),
-      `<div class="st-k rise">On Steam you played</div><div class="st-n rise" style="color:var(--playing)">${fmtH(P.total)}h</div>
+      `<div class="st-k rise">${steamOnly?'On Steam you played':'You played'}</div><div class="st-n rise" style="color:var(--playing)">${fmtH(P.total)}h</div>
        <div class="st-l rise">That’s ${(P.total/24).toFixed(1)} days, back to back.</div>
        ${span.length>1?`<div class="st-months rise" role="img" aria-label="Hours by month">${span.map(x=>`<div><i style="height:${Math.max(4,x.h/mx*100)}%"${best&&x.m===best.m?' class="pk"':''}></i><span>${M[x.m][0]}</span></div>`).join('')}</div>`:''}
        <div class="st-s rise">${best&&span.length>1?`${M[best.m]} was the big month (${fmtH(best.h)}h). `:''}Card idling taken out${P.since?`; the log started ${fmtDay(P.since)}`:''}.</div>`);
@@ -733,7 +735,7 @@ function buildCards(d){
     const one=top[0];
     C(BG(COL.gold,'50% 0%'),
       `<div class="st-k rise">#1 most played</div>${art(one.g,'st-art rise')}<div class="st-n mid rise">${esc(one.g.t)}</div>
-       <div class="st-l rise">${fmtH(one.hours)} hours${one.replay?` (${RETURN_LABEL[one.replay]})`:''}. ${Math.round(one.hours/P.total*100)}% of all your Steam time.</div>`);
+       <div class="st-l rise">${fmtH(one.hours)} hours${one.replay?` (${RETURN_LABEL[one.replay]})`:''}. ${Math.round(one.hours/P.total*100)}% of all your ${WHERE} time.</div>`);
   }
   // 5. The binge.
   if(S&&S.binge.hours>=1) C(BG(COL.rose,'0% 0%'),
@@ -745,9 +747,9 @@ function buildCards(d){
     const wk=S.weekday.hours, wmx=Math.max(...wk,1), D3=['S','M','T','W','T','F','S'];
     C(BG(COL.teal,'100% 100%'),
       `<div class="st-k rise">${S.streak.len>1?'Longest streak':'Days you played'}</div><div class="st-n rise" style="color:var(--accent)">${S.streak.len>1?S.streak.len:S.daysPlayed}</div>
-       <div class="st-l rise">${S.streak.len>1?`days in a row (${fmtDay(S.streak.from)} to ${fmtDay(S.streak.to)}).`:'days with Steam play.'}</div>
+       <div class="st-l rise">${S.streak.len>1?`days in a row (${fmtDay(S.streak.from)} to ${fmtDay(S.streak.to)}).`:`days with ${WHERE} play.`}</div>
        <div class="st-week rise" role="img" aria-label="Hours by weekday">${wk.map((h,i)=>`<div><i style="height:${Math.max(4,h/wmx*100)}%"${S.weekday.name.startsWith(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][i])?' class="pk"':''}></i><span>${D3[i]}</span></div>`).join('')}</div>
-       <div class="st-s rise">${S.weekday.name} was your day. ${S.daysPlayed} days with Steam play${S.since?` since ${fmtDay(S.since)}`:''}.</div>`);
+       <div class="st-s rise">${S.weekday.name} was your day. ${S.daysPlayed} days with ${WHERE} play${S.since?` since ${fmtDay(S.since)}`:''}.</div>`);
   }
   // 7. The clock.
   if(U){
@@ -806,7 +808,7 @@ function buildCards(d){
      <div class="st-l rise">${esc(p?p.line:`${d.done.length} game${d.done.length===1?'':'s'} this year`)}.</div>
      <div class="st-sum rise">
        ${top.length?`<div><b>Most played</b>${top.slice(0,3).map((x,i)=>`<span>${i+1}. ${esc(x.g.t)}</span>`).join('')}</div>`:''}
-       <div><b>The numbers</b><span>${d.done.length} finished</span>${P&&P.total?`<span>${fmtH(P.total)}h on Steam</span>`:''}${U?`<span>${U.count.toLocaleString()} unlocks</span>`:''}${d.goty?`<span>GOTY: ${esc(d.goty.t)}</span>`:''}</div>
+       <div><b>The numbers</b><span>${d.done.length} finished</span>${P&&P.total?`<span>${fmtH(P.total)}h ${steamOnly?'on Steam':'played'}</span>`:''}${U?`<span>${U.count.toLocaleString()} unlocks</span>`:''}${d.goty?`<span>GOTY: ${esc(d.goty.t)}</span>`:''}</div>
      </div>
      <div class="st-acts rise"><button type="button" class="btn" onclick="shareImage()">Save share image</button>${POSTER_D&&POSTER_D.games?'<button type="button" class="btn" onclick="downloadPoster()">Poster</button>':''}<button type="button" class="btn" onclick="closeCards()">See all the numbers</button></div>`);
   return out;
