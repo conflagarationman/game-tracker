@@ -22,8 +22,10 @@ The read surface: reads games.json and friends and renders them. Things the code
   games" (Archive panel) walks the done/dropped records missing a year or rating.
 - The "Up next ETA" stat is Up Next + Now Playing hours left divided by the hours finished per month
   over the last 12 months; the whole-backlog figure is in its tooltip.
-- Dormant = 30 days since lastPlayed, which only means something for Steam and RetroAchievements
-  games. The Zelda layer (Heart Containers, Great Fairy and gold frames, the title Triforce) was cut
+- Dormant = 30 days since lastPlayed, which only means something for games whose play is tracked:
+  Steam, RetroAchievements, PS5 (PlayStation's play-time list) and the Switch (Home Assistant's
+  nightly log, 2026-12). PS5 hours are lifetime (actualHours); Switch hours are `trackedH`, logged
+  since the log began, shown as "logged". The Zelda layer (Heart Containers, Great Fairy and gold frames, the title Triforce) was cut
   in the 2026-11 face lift at Jonny's call; only the Koroks (korok.js) stay. hearts.js and rupees.js
   are no longer loaded here; rupees.json is still published because the Home Hub reads it.
 - Four tabs (face lift, 2026-11): Now (Now playing, Up next, Ongoing), Library (a cover grid of every
@@ -878,10 +880,18 @@ function isCold(g){
   return (NOW - localDate(g.lastPlayed))/(1000*60*60*24) > 90;
 }
 
+// Real hours: Steam and PS5 report lifetime playtime (actualHours). The Switch only reports what
+// Home Assistant has logged since Dec 2026 (trackedH), so it says "logged" and never stands in for
+// a lifetime figure.
+function playedEl(g){
+  if(g.actualHours) return `<span class="actual-time" title="Real play time">▶ ${g.actualHours}h</span>`;
+  if(g.trackedH) return `<span class="actual-time" title="Switch play logged since Dec 2026">▶ ${g.trackedH}h<span class="hltb-sm"> logged</span></span>`;
+  return '';
+}
 function hltbEl(g){
   const parts=[];
   if(g.h) parts.push(`<span class="hltb">⏱ ${g.h}<span class="hltb-sm"> est</span></span>`);
-  if(g.actualHours) parts.push(`<span class="actual-time">▶ ${g.actualHours}h</span>`);
+  parts.push(playedEl(g));
   return parts.join('');
 }
 
@@ -971,21 +981,25 @@ function cardLink(g, inner){
   return `<a class="card-link" href="add.html?id=${g.id}" draggable="false">${inner}</a>`;
 }
 
-// Actual play over the sync's window, next to the lifetime ▶ hours. Steam reports minutes;
-// RA only a date, which lastPlayedEl already shows, so RA games get nothing extra here. A
-// Steam game with no entry genuinely had no play in the window, so it says 0h rather than
-// going blank: that zero is the whole point of the check.
+// Actual play over the sync's window, next to the lifetime ▶ hours. Steam, the Switch log and
+// PS5 (from the daily ledger) report minutes; RA only a date, which lastPlayedEl already shows. A
+// game on a tracked platform with no entry genuinely had no play in the window, so it says 0h
+// rather than going blank: that zero is the whole point of the check.
+const TRACKED_SRC = { steam: 'steam', steamdeck: 'steam', ps5: 'ps5', ps4: 'ps5', switch: 'switch', switch2: 'switch' };
+const SRC_NAME = { steam: 'Steam', ps5: 'PS5', switch: 'Switch', ra: 'RA' };
 function recentEl(g){
   if(!PLAY) return '';
   const r=PLAY.recent&&PLAY.recent[g.id];
-  const days=PLAY.windowDays||14;
-  if(r&&r.mins) return `<span class="recent-time" title="Steam playtime, last ${days} days">${Math.round(r.mins/6)/10}h / ${days}d</span>`;
-  if(g.p==='steam'||g.p==='steamdeck') return `<span class="recent-time" title="No Steam playtime in the last ${days} days">0h / ${days}d</span>`;
+  const days=PLAY.windowDays||14, src=TRACKED_SRC[g.p], name=SRC_NAME[(r&&r.src)||src]||'Tracked';
+  if(r&&r.mins) return `<span class="recent-time" title="${name} play time, last ${days} days">${Math.round(r.mins/6)/10}h / ${days}d</span>`;
+  if(src&&(PLAY.tracking||['steam','ra']).includes(src)) return `<span class="recent-time" title="No ${name} play in the last ${days} days">0h / ${days}d</span>`;
   return '';
 }
 
 function playAmt(x){
-  return x.mins ? `${Math.round(x.mins/6)/10}h` : x.lastPlayed ? `RA ${fmtDate(x.lastPlayed)}` : '';
+  // Console play names its console ("Switch 2h"), so a game played away from Steam is obvious.
+  const where=SRC_NAME[x.src||x.source], tag=where&&where!=='Steam'&&where!=='RA'?where+' ':'';
+  return x.mins ? `${tag}${Math.round(x.mins/6)/10}h` : x.lastPlayed ? `${where||'RA'} ${fmtDate(x.lastPlayed)}` : '';
 }
 
 function renderPlayCheck(){
@@ -1563,7 +1577,7 @@ function pcDismiss(key, sig){
   try { localStorage.setItem('gt_pc_dismiss', JSON.stringify(d)); } catch(e){}
   renderPlayCheck();
 }
-function untrackedPlat(x){ return x.source === 'ra' ? 'retro' : 'steam'; }
+function untrackedPlat(x){ return ({ ra: 'retro', ps5: 'ps5', switch: 'switch2' })[x.source] || 'steam'; }
 
 // ─── Sheet: one dialog, three uses ─────────────────────
 // Finish (mark a game done with a date and rating), Someday triage, and fixing finished games
@@ -1585,7 +1599,7 @@ function gameFacts(g){
   if (g.y) bits.push(`<span class="yr">${g.y}</span>`);
   if (g.g) bits.push(`<span class="genre-tag">${esc(g.g)}</span>`);
   if (g.h) bits.push(`<span class="hltb">⏱ ${esc(g.h)}<span class="hltb-sm"> est</span></span>`);
-  if (g.actualHours) bits.push(`<span class="actual-time">▶ ${g.actualHours}h</span>`);
+  bits.push(playedEl(g));
   if (g.queued){ const d = daysSince(g.queued); if (d != null) bits.push(`<span class="queued-pill">waiting ${d < 60 ? d+' days' : Math.round(d/30)+' months'}</span>`); }
   bits.push(gotmBadge(g.gotm), releaseEl(g));
   if (g.note) bits.push(`<span class="note-pill" title="${esc(g.note)}">📌 ${esc(g.note)}</span>`);
@@ -2184,7 +2198,8 @@ function openGame(id){
   if (d && d.series) add('Series', esc(d.series));
   add('Released', d && d.released ? esc(fmtDate(d.released)+', '+d.released.slice(0,4)) : (g.y ? String(g.y) : ''));
   add('Length', [g.h ? `⏱ ${esc(g.h)} est` : '', ttbLine(d) ? `IGDB: ${ttbLine(d)}` : ''].filter(Boolean).join('<br>'));
-  if (g.actualHours) add('Played', `▶ ${g.actualHours}h${g.lastPlayed ? ` · last ${esc(fmtDate(g.lastPlayed))}` : ''}`);
+  if (g.actualHours || g.trackedH) add('Played', `▶ ${g.actualHours || g.trackedH}h${g.actualHours ? '' : ' logged on Switch'}${g.lastPlayed ? ` · last ${esc(fmtDate(g.lastPlayed))}` : ''}`);
+  else if (g.lastPlayed) add('Played', `last ${esc(fmtDate(g.lastPlayed))}`);
   if (g.achCount) add('Achievements', `${g.achCount[0]}/${g.achCount[1]} (${g.achPct ?? 0}%)`);
   if (g.gotm) add('Club', `GOTM ${esc(g.gotm)}${g.gotmFlair ? ' · flair ✓' : ''}`);
   if (g.note) add('Note', `📌 ${esc(g.note)}`);
