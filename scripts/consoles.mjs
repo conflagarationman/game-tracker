@@ -114,6 +114,7 @@ export const SWITCH_NAME_ALIASES = {
   "Zelda: Breath of the Wild": "The Legend of Zelda: Breath of the Wild – Nintendo Switch 2 Edition",
   "The Witcher 3: Wild Hunt - Remastered": "The Witcher 3: Wild Hunt — Remastered",
   "Pokemon LeafGreen": "Pokémon LeafGreen Version",
+  "Plants vs. Zombies: Replanted": "Plants vs. Zombies: Replanted for Nintendo Switch™ 2",
 };
 
 // Total tracked hours per tracked Switch game, as `trackedH`. Returns the number changed.
