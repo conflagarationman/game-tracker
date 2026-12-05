@@ -31,7 +31,8 @@ var Shelf = (function () {
   var KIND = { game: 'Games', hw: 'Hardware & accessories' };
 
   var data = null, steam = null, busy = false, err = '';
-  var F = { q: '', p: 'all', f: 'all', k: 'game', review: false };
+  var F = { q: '', p: 'all', f: 'all', k: 'game', review: false, hl: 'all' };
+  var TR = {};   // copy id -> the tracker game it counts for, rebuilt on every render
 
   var HOST = 'family-holocron.pages.dev';
   // index.html defines esc/foldText in a later script; add.html doesn't have them at all.
@@ -139,8 +140,11 @@ var Shelf = (function () {
     var phys = pool.filter(function (c) { return c.f === 'physical'; }).length;
     var rv = review();
     var nHw = data.copies.filter(function (c) { return c.k !== 'game'; }).length;
+    TR = tracked();
     box.innerHTML = head() +
       '<div class="own-check"><input type="search" id="own-q" class="search-box" placeholder="Do I own it? Type a title" aria-label="Do I own it? Search your shelf and Steam" autocomplete="off" value="' + h(F.q) + '" oninput="Shelf.set(\'q\', this.value)"><div id="own-res" aria-live="polite">' + ownResults() + '</div></div>' +
+      bookcase() +
+      '<h3 class="shelf-sub">Every copy <small>digital, hardware, the lot</small></h3>' +
       // The Kind row only shows once there is hardware to switch to (a "Hardware 0" chip was noise).
       (nHw || F.k === 'hw' ? chips('k', [['game', KIND.game + '<small>' + (data.copies.length - nHw) + '</small>'], ['hw', KIND.hw + '<small>' + nHw + '</small>']], 'Kind') : '') +
       chips('f', [['all', 'Any format'], ['physical', 'Physical<small>' + phys + '</small>'], ['digital', 'Digital<small>' + (pool.length - phys) + '</small>']], 'Format') +
@@ -151,6 +155,7 @@ var Shelf = (function () {
       (F.p === 'all' && F.f === 'all' && !hw ? tiles(pool, plats) : groups(list)) +
       '<button type="button" class="sh-btn" onclick="Shelf.edit()">+ Add a copy</button>' +
       (rv.length ? reviewBlock(rv) : '');
+    mark();
     var q = el('own-q');
     if (q && F.focus) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); F.focus = false; }
   }
@@ -163,7 +168,7 @@ var Shelf = (function () {
     return head() + '<div class="empty-card"><span class="ec-ic" aria-hidden="true">🔒</span><div class="ec-txt"><b>Your shelf is private</b><span>' +
       (here ? 'Unlock with Face ID to see what you own.' : 'Open the tracker on ' + HOST + ' and unlock with Face ID to see it.') +
       '</span></div>' + (here ? '<button type="button" class="ec-act" onclick="Shelf.unlock()">Unlock</button>'
-        : '<a class="ec-act" href="https://' + HOST + '/game-tracker/#/library">Open</a>') + '</div>';
+        : '<a class="ec-act" href="https://' + HOST + '/game-tracker/#/shelf">Open</a>') + '</div>';
   }
   function chips(key, opts, label) {
     return '<div class="lib-chips" role="group" aria-label="' + label + '">' + opts.map(function (o) {
@@ -219,10 +224,108 @@ var Shelf = (function () {
       }).join('') : '') + '</div>';
   }
 
+
+  // ─── The bookcase ────────────────────────────────────
+  // Physical games stand on a wooden bookcase, one shelf per platform, each spine drawn like the
+  // real thing: DVD-height cases, thin Switch cases, small DS boxes, bare cartridges for the
+  // cartridge consoles. Plain CSS shapes and text only (no console logos; they're trademarks).
+  // Tap a spine and it slides out into a card with the cover.
+  //   CASE[p] = [style, height px, width px]
+  var CASE = { gc: ['gc', 158, 21], wii: ['wii', 166, 21], wiiu: ['wiiu', 166, 21], switch: ['sw', 138, 15], switch2: ['sw2', 138, 15],
+    ds: ['ds', 108, 17], '3ds': ['ds3', 108, 17], psp: ['psp', 140, 17], vita: ['vita', 112, 15],
+    ps1: ['ps1', 122, 14], ps2: ['ps2', 166, 20], ps3: ['ps3', 150, 19], ps4: ['ps4', 150, 19], ps5: ['ps5', 150, 19],
+    xbox: ['xb', 166, 21], x360: ['x360', 166, 21], xone: ['xone', 166, 21], xsx: ['xsx', 166, 21],
+    nes: ['nes', 116, 27], snes: ['snes', 100, 25], n64: ['n64', 94, 27], gb: ['gb', 72, 21], gbc: ['gbc', 72, 21], gba: ['gba', 58, 19],
+    genesis: ['gen', 150, 22], pc: ['pc', 170, 30], mobile: ['pc', 140, 20], other: ['pc', 150, 22] };
+  var BAND = { gc: 'GCN', wii: 'Wii', wiiu: 'Wii U', sw: '', sw2: '2', ds: 'DS', ds3: '3DS', psp: 'PSP', vita: 'VITA',
+    ps1: 'PS', ps2: 'PS2', ps3: 'PS3', ps4: 'PS4', ps5: 'PS5', xb: 'XBOX', x360: '360', xone: 'ONE', xsx: 'SERIES',
+    nes: 'NES', snes: 'SNES', n64: 'N64', gb: 'GB', gbc: 'GBC', gba: 'GBA', gen: 'GEN', pc: 'PC' };
+  var CART = { nes: 1, snes: 1, n64: 1, gb: 1, gbc: 1, gba: 1 };
+  var PLAYED = { done: 1, ongoing: 1, playing: 1, dropped: 1 };
+
+  function tracked() {
+    var m = {};
+    if (typeof G === 'undefined' || !data) return m;
+    G.forEach(function (g) { copiesFor(g).forEach(function (c) { if (!m[c.id]) m[c.id] = g; }); });
+    return m;
+  }
+  function sortKey(t) { return fold(t).replace(/^(the|a|an) /, ''); }
+  function physical() { return data.copies.filter(function (c) { return c.k === 'game' && c.f === 'physical'; }); }
+  function bookcase() {
+    var mine = physical();
+    if (!mine.length) return '';
+    var done = mine.filter(function (c) { return TR[c.id] && TR[c.id].s === 'done'; }).length;
+    var waiting = mine.filter(function (c) { return !TR[c.id] || !PLAYED[TR[c.id].s]; }).length;
+    // One continuous bookcase: platforms stand side by side, a bookend tag between them, and
+    // the row wraps onto the next plank like a real shelf (a shelf per platform wasted most of a
+    // phone screen on platforms with one or two games).
+    var group = function (p) {
+      var row = mine.filter(function (c) { return c.p === p; }).sort(function (a, b) { return sortKey(a.t) < sortKey(b.t) ? -1 : 1; });
+      if (!row.length) return '';
+      return '<div class="sp-slot bc-end" role="listitem" aria-label="' + h(PLAT[p]) + ', ' + row.length + '"><span class="bc-tag"><b>' + h(PLAT[p]) + '</b><small>' + row.length + '</small></span></div>' +
+        row.map(spine).join('');
+    };
+    // Cases on the tall shelves, bare cartridges on shorter ones below (as most people keep them).
+    var cases = ORDER().filter(function (p) { return !CART[p]; }).map(group).join('');
+    var carts = ORDER().filter(function (p) { return CART[p]; }).map(group).join('');
+    return '<div class="bc-wrap"><div class="bc-stats">' + mine.length + ' on the shelf · ' + done + ' finished · ' + waiting + ' never played</div>' +
+      chips('hl', [['all', 'Everything'], ['wait', 'Never played'], ['done', 'Finished']], 'Highlight') +
+      '<div class="bookcase" role="list" aria-label="Your physical games">' + (cases ? '<div class="bc-row">' + cases + '</div>' : '') +
+      (carts ? '<div class="bc-row bc-carts">' + carts + '</div>' : '') + '</div></div>';
+  }
+  function spine(c) {
+    var cs = CASE[c.p] || CASE.other, g = TR[c.id], st = g ? g.s : '';
+    var tip = c.t + ' (' + copyLabel(c) + ')' + (g ? ', ' + (st === 'done' ? 'finished' : st) : '');
+    return '<div class="sp-slot" role="listitem"><button type="button" class="spine c-' + cs[0] + (CART[c.p] ? ' cart' : '') + (c.ed ? ' special' : '') + '"' +
+      ' data-id="' + c.id + '" data-st="' + h(st) + '" style="height:' + cs[1] + 'px;width:' + (cs[2] + Math.min(8, Math.floor(c.t.length / 14))) + 'px"' +
+      ' title="' + h(tip) + '" aria-label="' + h(tip) + '" onclick="Shelf.card(\'' + c.id + '\', this)">' +
+      '<span class="sp-band">' + h(BAND[cs[0]] || '') + '</span><span class="sp-t">' + h(c.t) + '</span>' +
+      (st === 'playing' ? '<i class="sp-rib" aria-hidden="true"></i>' : '') +
+      (st === 'done' ? '<i class="sp-star" aria-hidden="true">★</i>' : '') + '</button></div>';
+  }
+  // Dims spines that don't match the search box or the highlight chips.
+  function mark() {
+    var w = words(F.q), box = el('shelf'); if (!box) return;
+    var list = box.querySelectorAll('.spine');
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i], c = byCopy(b.getAttribute('data-id')), st = b.getAttribute('data-st');
+      var on = !c ? true : w.length ? w.every(function (x) { return fold(c.t).indexOf(x) >= 0; })
+        : F.hl === 'wait' ? !PLAYED[st] : F.hl === 'done' ? st === 'done' : true;
+      b.classList.toggle('dim', !on); b.classList.toggle('hit', !!w.length && on);
+    }
+  }
+  function byCopy(id) { return data ? data.copies.filter(function (x) { return x.id === id; })[0] : null; }
+  function coverUrl(c) {
+    if (c.cv) return 'https://images.igdb.com/igdb/image/upload/t_cover_big/' + c.cv + '.jpg';
+    var g = TR[c.id];
+    return g && typeof getCover === 'function' ? getCover(g) : null;
+  }
+  // The pulled-out card: cover, what the copy is, and how it's going in the tracker.
+  function card(id, btn) {
+    var c = byCopy(id); if (!c) return;
+    if (btn) { btn.classList.add('out'); setTimeout(function () { btn.classList.remove('out'); }, 900); }
+    var g = TR[c.id], url = coverUrl(c);
+    var stl = { playing: '▶ Playing now', queue: 'Up next', soon: 'Someday', ongoing: 'Ongoing', done: '✓ Finished', dropped: 'Dropped' };
+    var facts = [['Copy', h(copyLabel(c))], ['Edition', h(c.ed || '')], ['Note', h(c.n || '')],
+      ['Tracker', g ? h(stl[g.s] || g.s) + (g.s === 'done' && g.r ? ' · ' + g.r + '/10' : '') : 'Not tracked'],
+      ['On the shelf since', h(c.add || '')]].filter(function (f) { return f[1]; });
+    setTimeout(function () {
+      paintSheet(sheetTop(h(PLAT[c.p] || c.p) + ' · ' + c.f) +
+        '<div class="bc-card">' + (url ? '<img class="bc-cover" src="' + h(url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
+          : '<div class="bc-cover none c-' + (CASE[c.p] || CASE.other)[0] + '"><span>' + h(c.t) + '</span></div>') +
+        '<div class="sh-body"><div class="sh-title">' + h(c.t) + '</div><dl class="gs-facts">' +
+        facts.map(function (f) { return '<dt>' + f[0] + '</dt><dd>' + f[1] + '</dd>'; }).join('') + '</dl>' +
+        '<div class="sh-actions">' + (g && typeof openGame === 'function' ? '<button type="button" class="sh-btn up" onclick="openGame(' + g.id + ')">Open in tracker</button>' : '') +
+        '<button type="button" class="sh-btn" onclick="Shelf.edit(\'' + c.id + '\')">✎ Edit copy</button>' +
+        '<button type="button" class="sh-btn" data-autofocus onclick="closeSheet()">Close</button></div></div></div>');
+    }, btn ? 180 : 0);
+  }
+
   // ─── Actions ─────────────────────────────────────────
   function set(k, v) {
     F[k] = v;
-    if (k === 'q') { var r = el('own-res'); if (r) { r.innerHTML = ownResults(); return; } F.focus = true; }
+    if (k === 'hl') { render(); return; }
+    if (k === 'q') { var r = el('own-res'); if (r) { r.innerHTML = ownResults(); mark(); return; } F.focus = true; }
     render();
   }
   function saved(d) { data = d; if (!data.skip) data.skip = []; render(); if (typeof renderLibrary === 'function') { /* sheet lines read data live */ } }
@@ -254,7 +357,7 @@ var Shelf = (function () {
     var f = el('shelf-form'), v = function (n) { return f.elements[n].value.trim(); };
     var old = id ? data.copies.filter(function (x) { return x.id === id; })[0] : {};
     var copy = { t: v('t'), p: v('p'), f: v('f'), k: v('k'), ed: v('ed'), n: v('n') };
-    ['id', 'igdb', 'g', 'add', 'src'].forEach(function (k) { if (old && old[k] != null) copy[k] = old[k]; });
+    ['id', 'igdb', 'g', 'add', 'src', 'cv'].forEach(function (k) { if (old && old[k] != null) copy[k] = old[k]; });
     api('/shelf/save', { copy: copy }).then(function (d) { closeSheet(); saved(d); }, fail);
   }
   function remove(id) {
@@ -266,5 +369,5 @@ var Shelf = (function () {
   document.addEventListener('familyauth', function (e) { if (!e.detail) data = null; render(); });
 
   return { render: render, load: load, set: set, edit: edit, save: save, remove: remove, quick: quick, skip: skip,
-    unlock: unlock, ownedLine: ownedLine, lookup: lookup, copiesFor: copiesFor, loaded: function () { return !!data; } };
+    unlock: unlock, card: card, ownedLine: ownedLine, lookup: lookup, copiesFor: copiesFor, loaded: function () { return !!data; } };
 })();

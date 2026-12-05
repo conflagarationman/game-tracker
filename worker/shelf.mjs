@@ -54,6 +54,8 @@ export function cleanCopy(c) {
   if (c.n != null && c.n !== '') { if (!str(c.n, 500)) throw httpError('note (n) is up to 500 characters', 400); out.n = c.n.trim(); }
   if (c.add != null) { if (typeof c.add !== 'string' || !DATE.test(c.add)) throw httpError('add must be YYYY-MM-DD', 400); out.add = c.add; }
   if (c.src != null) { if (!str(c.src, 20)) throw httpError('src is up to 20 characters', 400); out.src = c.src; }
+  // cv: the IGDB cover image id (images.igdb.com/.../<cv>.jpg), shown when a spine is pulled out.
+  if (c.cv != null) { if (typeof c.cv !== 'string' || !/^[a-z0-9]{3,24}$/.test(c.cv)) throw httpError('cv must be an IGDB image id', 400); out.cv = c.cv; }
   return out;
 }
 

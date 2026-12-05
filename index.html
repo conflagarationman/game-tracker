@@ -28,9 +28,10 @@ The read surface: reads games.json and friends and renders them. Things the code
   since the log began, shown as "logged". The Zelda layer (Heart Containers, Great Fairy and gold frames, the title Triforce) was cut
   in the 2026-11 face lift at Jonny's call; only the Koroks (korok.js) stay. hearts.js and rupees.js
   are no longer loaded here; rupees.json is still published because the Home Hub reads it.
-- Four tabs (face lift, 2026-11): Now (Now playing, Up next, Ongoing), Library (a cover grid of every
-  game with search, status/platform chips and sort, plus the Someday and Archive panels), Pick (picker,
-  GOTM) and Stats (stats row, Year log). The tab is in the URL hash (#/now #/library #/pick #/stats) and
+- Five tabs (face lift, 2026-11; Shelf added 2026-12): Now (Now playing, Up next, Ongoing), Library (a cover
+  grid of every game with search, status/platform chips and sort, plus the Someday and Archive panels),
+  Shelf (shelf.js: the private bookcase of what you own), Pick (picker, GOTM) and Stats (stats row, Year
+  log). The tab is in the URL hash (#/now #/library #/shelf #/pick #/stats) and
   `gt_tab`; library filters are `gt_lib`. Every section id is unchanged (usage.js and the smoke test
   count on them); a tab only hides its sections. Tapping a game outside edit mode opens the game sheet
   (details, igdb.json when present, Start / Finish, and Edit when this device can write).
@@ -610,6 +611,75 @@ html body .fh-pill.on::before{content:"\1F513";}
 .lt-st{white-space:nowrap;}
 .lib-more{display:block;margin:0 auto 1.5rem;}
 .lib-tools{display:flex;flex-direction:column;gap:0.25rem;}
+/* ─── The bookcase (shelf.js): physical games as spines on wooden shelves ─── */
+.shelf-sub{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--dim);margin:1.2rem 0 0;font-weight:500;}
+.shelf-sub small{text-transform:none;letter-spacing:0;opacity:0.75;margin-left:0.4rem;}
+.bc-wrap{display:flex;flex-direction:column;gap:0.6rem;}
+.bc-stats{font-family:'DM Mono',monospace;font-size:0.8rem;color:var(--muted);}
+.bookcase{--rh:200px;--wood:#9a6533;--wood-hi:#c08a52;--wood-lo:#5e3a1b;position:relative;padding:14px 14px 4px;border-radius:10px;
+  background:linear-gradient(90deg,rgba(0,0,0,.35),transparent 6%,transparent 94%,rgba(0,0,0,.35)),
+    repeating-linear-gradient(90deg,#2b1a0e 0 3px,#2f1d10 3px 7px,#28180c 7px 11px);
+  box-shadow:inset 0 0 0 10px var(--wood),inset 0 0 0 11px var(--wood-lo),inset 0 18px 24px rgba(0,0,0,.45),0 10px 24px rgba(0,0,0,.35);}
+.bc-end{padding-left:3px;padding-right:3px;}
+.bc-carts{--rh:142px;}
+.bc-carts .bc-tag{height:96px;}
+.bc-tag{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;width:22px;height:120px;padding:6px 0;border-radius:3px 3px 0 0;
+  background:linear-gradient(90deg,#6b4521,#8a5a2e 40%,#5a3819);box-shadow:1px 0 0 rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.15);}
+.bc-tag b{writing-mode:vertical-rl;padding:4px 1px;border-radius:2px;background:linear-gradient(#e9cf8a,#b8913f);color:#3a2808;
+  font-family:'DM Mono',monospace;font-size:8.5px;letter-spacing:0.08em;text-transform:uppercase;box-shadow:0 1px 2px rgba(0,0,0,.6);}
+.bc-tag small{font-family:'DM Mono',monospace;font-size:8px;color:#f0dcb0;}
+.bc-row{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:1px;row-gap:0;padding:0 4px;
+  background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rh) - 15px),var(--wood-hi) calc(var(--rh) - 15px) calc(var(--rh) - 12px),
+    var(--wood) calc(var(--rh) - 12px) calc(var(--rh) - 3px),var(--wood-lo) calc(var(--rh) - 3px) var(--rh));
+  margin:0 -10px;padding:0 14px;}
+.sp-slot{height:var(--rh);display:flex;align-items:flex-end;padding-bottom:13px;}
+.spine{--b:#1b1b1d;--band:#1b1b1d;--ink:#f3f3f3;--bandink:#f3f3f3;position:relative;display:flex;flex-direction:column;align-items:center;overflow:hidden;
+  padding:0;border:0;border-radius:2px 2px 1px 1px;cursor:pointer;color:var(--ink);font:inherit;
+  background:linear-gradient(90deg,rgba(255,255,255,.22),rgba(255,255,255,0) 28%,rgba(0,0,0,0) 70%,rgba(0,0,0,.28)),var(--b);
+  box-shadow:1px 0 0 rgba(0,0,0,.45),0 -1px 0 rgba(255,255,255,.12) inset;transition:transform .18s ease,opacity .2s,filter .2s;}
+.spine:hover{transform:translateY(-5px);}
+.spine:focus-visible{outline:2px solid var(--accent);outline-offset:1px;transform:translateY(-5px);}
+.spine.out{transform:translateY(-22px) rotate(-2deg);}
+.spine.dim{opacity:0.22;filter:grayscale(1);}
+.spine.hit{transform:translateY(-8px);box-shadow:0 0 0 2px var(--accent),0 6px 12px rgba(0,0,0,.5);}
+.sp-band{flex:none;width:100%;padding:3px 0 2px;background:var(--band);color:var(--bandink);font-family:'DM Mono',monospace;font-size:6.5px;font-weight:700;letter-spacing:0.02em;line-height:1;text-align:center;white-space:nowrap;overflow:hidden;}
+.sp-t{flex:1;min-height:0;writing-mode:vertical-rl;font-family:'Syne',sans-serif;font-size:9.5px;font-weight:700;line-height:1.05;padding:5px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sp-rib{position:absolute;top:-1px;right:2px;width:6px;height:22px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);}
+.sp-star{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-style:normal;font-size:8px;color:#f5c542;text-shadow:0 0 3px rgba(0,0,0,.7);}
+.spine.special{--b:linear-gradient(90deg,#d9d9de,#8f939b 45%,#e8e8ec 60%,#7d8088);}
+/* Case styles, by platform */
+.c-gc{--b:#19191b;--band:#19191b;}
+.c-wii{--b:#f5f5f5;--band:#f5f5f5;--ink:#222;--bandink:#8a8a8a;}
+.c-wiiu{--b:#f5f5f5;--band:#1d9ad6;--ink:#222;}
+.c-sw,.c-sw2{--b:#fbfbfb;--band:#e60012;--ink:#1d1d1d;}
+.c-sw2{--band:#b8000f;}
+.c-ds{--b:#f2f2f2;--band:#dcdcdc;--ink:#222;--bandink:#555;}
+.c-ds3{--b:#f2f2f2;--band:#d3002a;--ink:#222;}
+.c-psp,.c-ps1,.c-ps3{--b:#141414;--band:#141414;}
+.c-vita{--b:#1c3d8f;--band:#1c3d8f;}
+.c-ps2{--b:#111;--band:#1f2c63;}
+.c-ps4{--b:#0b3c9c;--band:#0b3c9c;}
+.c-ps5{--b:#f6f6f6;--band:#f6f6f6;--ink:#111;--bandink:#111;}
+.c-xb{--b:#101010;--band:#2a2a2a;--bandink:#7fd23a;}
+.c-x360{--b:#f1f1f1;--band:#5cbf1f;--ink:#1a1a1a;}
+.c-xone,.c-xsx{--b:#0f7a10;--band:#0f7a10;}
+.c-gen{--b:#0d0d0d;--band:#c8102e;}
+.c-pc{--b:#262a33;--band:#2b5797;}
+/* Cartridges stand bare: grooved grip on top, a paper label down the middle */
+.spine.cart{border-radius:4px 4px 2px 2px;--ink:#1d1d1d;}
+.spine.cart .sp-band{background:repeating-linear-gradient(to bottom,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),var(--b);color:transparent;height:14px;padding:0;}
+.spine.cart .sp-t{margin:3px 3px 6px;padding:5px 0;border-radius:2px;background:var(--label);width:calc(100% - 6px);}
+.c-nes{--b:#8b8b8d;--label:#ece8dc;}
+.c-snes{--b:#b4b4bb;--label:#f4f2ec;border-radius:9px 9px 2px 2px !important;}
+.c-n64{--b:#3a3a3d;--label:#e9e4d6;}
+.c-gb,.c-gbc{--b:#b0b0b4;--label:#e8e5dc;}
+.c-gba{--b:#5d5d78;--label:#efece3;}
+.spine.cart .sp-t{font-size:8.5px;}
+/* The pulled-out card */
+.bc-card{display:flex;flex-direction:column;}
+.bc-cover{display:block;width:min(220px,60%);aspect-ratio:3/4;object-fit:cover;margin:0.25rem auto 0.5rem;border-radius:6px;box-shadow:0 12px 28px rgba(0,0,0,.45);}
+.bc-cover.none{display:flex;align-items:center;justify-content:center;padding:1rem;text-align:center;background:var(--b);color:var(--ink);font-weight:700;}
+@media (prefers-reduced-motion: reduce){.spine{transition:none}.spine:hover,.spine.out,.spine.hit{transform:none}}
 /* The Shelf (shelf.js): private, so it only ever renders for a device unlocked with Face ID. */
 .shelf-sec{border-top:1px solid var(--border);padding-top:1rem;margin-bottom:1.5rem;display:flex;flex-direction:column;gap:0.6rem;}
 .shelf-lock{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);text-transform:none;letter-spacing:0;margin-left:0.4rem;}
@@ -705,6 +775,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections">
   <button type="button" role="tab" id="tb-now" data-tab="now" aria-controls="tab-now" aria-selected="true"><span class="tb-ic" aria-hidden="true">🎮</span>Now</button>
   <button type="button" role="tab" id="tb-library" data-tab="library" aria-controls="tab-library" aria-selected="false"><span class="tb-ic" aria-hidden="true">📚</span>Library</button>
+  <button type="button" role="tab" id="tb-shelf" data-tab="shelf" aria-controls="tab-shelf" aria-selected="false"><span class="tb-ic" aria-hidden="true">🗄️</span>Shelf</button>
   <button type="button" role="tab" id="tb-pick" data-tab="pick" aria-controls="tab-pick" aria-selected="false"><span class="tb-ic" aria-hidden="true">🦉</span>Pick</button>
   <button type="button" role="tab" id="tb-stats" data-tab="stats" aria-controls="tab-stats" aria-selected="false"><span class="tb-ic" aria-hidden="true">📊</span>Stats</button>
 </nav>
@@ -742,7 +813,6 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
   <div class="lib-grid" id="lib-grid"></div>
   <div id="lib-more"></div>
 </section>
-<section class="lib-sec shelf-sec" id="shelf" aria-labelledby="shelf-heading"></section>
 <div class="lib-tools">
 <section aria-label="Soon">
   <div class="cr" id="so-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="so-panel" onclick="tog('so')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tog('so');}"><span id="so-arr" aria-hidden="true">▶</span><span id="so-lbl">Someday (0)</span></div>
@@ -763,6 +833,10 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 </section>
 </div>
 </div>
+<div class="tab" id="tab-shelf" role="tabpanel" aria-labelledby="tb-shelf" hidden>
+<section class="lib-sec shelf-sec" id="shelf" aria-labelledby="shelf-heading"></section>
+</div>
+
 <div class="tab" id="tab-pick" role="tabpanel" aria-labelledby="tb-pick" hidden>
 <section class="tonight" id="tonight-sec" style="display:none;" aria-labelledby="tonight-heading">
   <div class="tn-head"><h2 id="tonight-heading">What should I play?</h2><span class="tn-links"><a class="tn-owl" href="owl.html" title="The owl: one pick at a time, by mood">🦉 Ask the owl</a><a class="tn-owl tn-thor" id="thorLink" href="thor.html" title="Thor Watch: what's new for the AYN Thor" hidden>⚡ Thor Watch</a></span></div>
@@ -2084,7 +2158,7 @@ if (WORKER.url && WORKER.key){
 // ─── Tabs ──────────────────────────────────────────────
 // A tab only hides its sections; every id stays put. The hash wins (a shared link opens its tab),
 // then the last tab used on this device, then Now.
-const TABS = ['now', 'library', 'pick', 'stats'];
+const TABS = ['now', 'library', 'shelf', 'pick', 'stats'];
 function showTab(name, { push = true } = {}){
   if (!TABS.includes(name)) name = 'now';
   for (const t of TABS){
@@ -2094,6 +2168,7 @@ function showTab(name, { push = true } = {}){
   try { localStorage.setItem('gt_tab', name); } catch(e){}
   if (push && location.hash !== '#/' + name) history.replaceState(null, '', '#/' + name);
   if (name === 'library') renderLibrary();
+  if (name === 'shelf') Shelf.render();
 }
 document.getElementById('tabbar').addEventListener('click', (e) => {
   const b = e.target.closest('[data-tab]'); if (!b) return;
