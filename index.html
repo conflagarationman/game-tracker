@@ -268,6 +268,8 @@ section:first-of-type .slabel{margin-top:0;}
 }
 .hero-art{position:relative;aspect-ratio:460/215;background:var(--surface2);}
 .hero-bg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;}
+.hero-bg-img.portrait{object-fit:contain;}
+.hero-blur{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(18px) brightness(0.55);}
 .hero-bg-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:3rem;}
 .hero-top{position:absolute;top:8px;right:8px;z-index:2;}
 /* The platform tag sits on cover art, so it gets an opaque backing: the old parchment theme's darkened
@@ -1073,8 +1075,18 @@ function esc(s){
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+// covers.json (landscape Steam/SteamGridDB art) first. When it has nothing, which is mostly
+// unreleased and console-only games SteamGridDB hasn't drawn yet, IGDB's box art from igdb.json
+// (portrait, so heroArt shows it whole over a blurred copy of itself).
+function coverOf(g) {
+  const c = COVERS[g.t.toLowerCase()];
+  if (c) return { url: c, portrait: false };
+  const d = IGDB[g.id];
+  return d && d.cover ? { url: `https://images.igdb.com/igdb/image/upload/t_cover_big/${encodeURIComponent(d.cover)}.jpg`, portrait: true } : null;
+}
 function getCover(g) {
-  return COVERS[g.t.toLowerCase()] || null;
+  const c = coverOf(g);
+  return c ? c.url : null;
 }
 
 // An empty Now playing / Up next / Ongoing: a designed card in the site's voice, not a bare sentence
@@ -1099,12 +1111,13 @@ function thumbEl(g) {
 // gap) get a colored gradient + big platform emoji instead of a broken image or an empty
 // box, so a missing cover still reads as "styled," not "broken."
 function heroArt(g) {
-  const url = getCover(g);
+  const cov = coverOf(g), url = cov && cov.url;
   const color = PC[g.p] || '#555';
   const emoji = GTGlyph.svg(g.p);
   const fallback = `<div class="hero-bg-fallback" style="background:linear-gradient(160deg, ${color}40, ${color}10);color:${color}${url ? ';display:none' : ''}">${emoji}</div>`;
   if (url) {
-    return `<img class="hero-bg-img" src="${url}" alt="${esc(g.t)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';this.parentNode.classList.add('no-cover')">${fallback}`;
+    const blur = cov.portrait ? `<div class="hero-blur" style="background-image:url('${url}')" aria-hidden="true"></div>` : '';
+    return `${blur}<img class="hero-bg-img${cov.portrait ? ' portrait' : ''}" src="${url}" alt="${esc(g.t)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';this.parentNode.classList.add('no-cover')">${fallback}`;
   }
   return fallback;
 }
