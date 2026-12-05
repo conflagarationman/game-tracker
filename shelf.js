@@ -279,9 +279,12 @@ var Shelf = (function () {
       var plateW = 14 + (PLAT[p].length + String(row.length).length + 1) * 6;
       var groupW = row.reduce(function (n, c) { return n + px((CASE[c.p] || CASE.other)[2]) + 1; }, 0) + 15;
       var gap = Math.max(0, Math.round(plateW - groupW));
-      return '<div class="sp-slot bc-end" role="listitem" aria-label="' + h(PLAT[p]) + ', ' + row.length + '"' + (gap ? ' style="padding-left:' + (gap + 6) + 'px"' : '') + '><span class="bc-bookend"></span>' +
-        '<span class="bc-plate">' + h(PLAT[p]) + ' <small>' + row.length + '</small></span></div>' +
-        (STAND[p] ? stands(row, p) : row.map(spine).join(''));
+      var end = '<div class="sp-slot bc-end" role="listitem" aria-label="' + h(PLAT[p]) + ', ' + row.length + '"' + (gap ? ' style="padding-left:' + (gap + 6) + 'px"' : '') + '><span class="bc-bookend"></span>' +
+        '<span class="bc-plate">' + h(PLAT[p]) + ' <small>' + row.length + '</small></span></div>';
+      // The bookend and the group's first item wrap as one, so a bookend never sits alone at the
+      // end of a shelf with its games on the next one.
+      var items = STAND[p] ? stands(row, p) : row.map(spine);
+      return '<div class="bc-lead" role="none">' + end + items[0] + '</div>' + items.slice(1).join('');
     };
     // Cases on the tall shelves, bare cartridges on shorter ones below (as most people keep them).
     var cases = ORDER().filter(function (p) { return !CART[p]; }).map(group).join('');
@@ -300,10 +303,10 @@ var Shelf = (function () {
   // stand's front lip. Real sizes: an NES cart is 120 mm across and 18 mm thick, a Super NES 135 x 20.
   var STAND = { nes: 1, snes: 1 }, PER_STAND = 10;
   function stands(row, p) {
-    var out = '', lg = LOGO[(CASE[p] || CASE.other)[0]];
+    var out = [], lg = LOGO[(CASE[p] || CASE.other)[0]];
     for (var i = 0; i < row.length; i += PER_STAND) {
-      out += '<div class="sp-slot cs-stand" role="presentation"><div class="cs-carts">' + row.slice(i, i + PER_STAND).map(endCart).join('') + '</div>' +
-        '<div class="cs-front" aria-hidden="true">' + (lg ? '<img src="icons/platforms/' + lg[0] + '.svg" alt="">' : h(PLAT[p])) + '</div></div>';
+      out.push('<div class="sp-slot cs-stand" role="presentation"><div class="cs-carts">' + row.slice(i, i + PER_STAND).map(endCart).join('') + '</div>' +
+        '<div class="cs-front" aria-hidden="true">' + (lg ? '<img src="icons/platforms/' + lg[0] + '.svg" alt="">' : h(PLAT[p])) + '</div></div>');
     }
     return out;
   }
