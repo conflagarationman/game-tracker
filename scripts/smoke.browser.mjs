@@ -1242,6 +1242,30 @@ await test("what's new + Steam sale: one line above the tabs, a sale strip on Pi
   await none.ctx.close();
 });
 
+await test("apple arcade: a deal on Arcade is tagged, the game sheet says so, add.html warns before a rebuy", async () => {
+  const arcade = { updatedAt: "2026-12-05T00:00:00Z", count: 1, items: [{ id: "1", n: "Arcade Test Game", last: "2026-12-05" }] };
+  const deku = { updatedAt: "2026-12-05T13:00:00Z", count: 2, onSale: 2, lowest: 0, items: [
+    { n: "Arcade Test Game", s: "arcade-test", p: 4.99, r: 19.99, o: 75, l: "match" },
+    { n: "Plain Test Game", s: "plain-test", p: 5, r: 10, o: 50, l: "match" }] };
+  const routes = async p => {
+    await p.route("**/apple-arcade.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(arcade) }));
+    await p.route("**/deku.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(deku) }));
+  };
+  const { page, errors, ctx } = await open("index.html#/pick", 390, { routes });
+  await page.waitForSelector("#deals-sec .dk-card");
+  const cards = await page.locator("#deals-sec .dk-card").evaluateAll(cs => cs.map(c => [c.querySelector(".rd-name").textContent, !!c.querySelector(".arc-tag")]));
+  ok(JSON.stringify(cards.sort()) === JSON.stringify([["Arcade Test Game", true], ["Plain Test Game", false]]), "Arcade tag on the wrong deals: " + JSON.stringify(cards));
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+  const add = await open("add.html?t=Arcade%20Test%20Game%2B", 390, { routes });
+  await add.page.waitForFunction(() => /Apple Arcade/.test(document.getElementById("own-hint").textContent));
+  const plain = await open("add.html?t=Plain%20Test%20Game", 390, { routes });
+  await plain.page.waitForTimeout(600);
+  ok(!/Apple Arcade/.test(await plain.page.locator("#own-hint").innerText()), "a game not on Arcade got the Arcade warning");
+  ok(!add.errors.length && !plain.errors.length, [...add.errors, ...plain.errors].join(" | "));
+  await add.ctx.close(); await plain.ctx.close();
+});
+
 await browser.close();
 server.close();
 other.close();

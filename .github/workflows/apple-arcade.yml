@@ -1,0 +1,38 @@
+name: Apple Arcade catalog
+
+# Once a week: apple-arcade.json, the games on Apple Arcade, from the App Store's own Arcade page
+# plus Apple's iTunes lookup for names (scripts/apple-arcade.mjs). No secrets, no Claude time.
+# Jonny: "If something is on Apple Arcade I want that to show up before I rebuy." 
+# A failed run is the alert (GitHub emails the owner); the Home Hub's watcher also flags a stale file.
+on:
+  schedule:
+    - cron: '17 15 * * 1'   # Mondays, ~10:17am Eastern
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apple-arcade
+  cancel-in-progress: false
+
+jobs:
+  apple-arcade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/apple-arcade.test.mjs
+      - name: Build apple-arcade.json from the App Store
+        run: node scripts/apple-arcade.mjs
+      - name: Commit apple-arcade.json if it changed
+        run: |
+          git config user.name "game-tracker-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add apple-arcade.json
+          # Committed weekly even when only updatedAt moved: the hub's watcher reads it as a heartbeat.
+          git diff --staged --quiet || git commit -m "Apple Arcade catalog"
+          git pull --rebase
+          git push
