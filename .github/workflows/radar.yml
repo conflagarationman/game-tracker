@@ -1,0 +1,52 @@
+name: Release radar
+
+# Once a month: radar.json, the "Hot new releases" and "Hidden gems" lists on the Pick tab
+# (scripts/radar.mjs). Uses the same IGDB secrets as the details backfill and no Claude time.
+# A failed run is the alert: GitHub emails the repo owner about failed scheduled workflows.
+on:
+  schedule:
+    - cron: '23 15 2 * *'   # the 2nd of each month, ~10am Eastern
+  workflow_dispatch: {}
+  # A PR that changes the radar runs it once as a preview: radar.json is uploaded as an artifact
+  # to look at, never committed.
+  pull_request:
+    paths: [scripts/radar.mjs, .github/workflows/radar.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: radar
+  cancel-in-progress: false
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build radar.json from IGDB
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+        run: node scripts/radar.mjs
+      - name: Keep radar.json as a preview artifact
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: radar-preview
+          path: radar.json
+          if-no-files-found: error
+      - name: Commit radar.json if it changed
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "game-tracker-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add radar.json 2>/dev/null || exit 0
+          git diff --staged --quiet || git commit -m "Monthly release radar"
+          git pull --rebase
+          git push

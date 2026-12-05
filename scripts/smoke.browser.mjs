@@ -363,6 +363,28 @@ await test("library: Everything I own lists library.json, matches tracked games 
   await ctx.close();
 });
 
+await test("release radar: hidden without radar.json; with it, two rows on Pick, tracked/owned marked, + Someday for the rest", async () => {
+  const none = await open("index.html#/pick", 390);
+  await none.page.waitForSelector("#stats .stat-n", { state: "attached" });
+  ok(await none.page.locator("#radar-sec").isHidden(), "radar shows with no radar.json");
+  await none.ctx.close();
+  const games = JSON.parse(await readFile(new URL("../games.json", import.meta.url), "utf8"));
+  const x = (id, name, extra = {}) => ({ id, name, url: "https://www.igdb.com/games/x" + id, released: "2026-11-20", platforms: ["PC", "Switch 2"], add: "steam", genre: "RPG", cover: null, rating: 88, ratings: 9, hypes: 3, summary: null, tracked: null, owned: false, ...extra });
+  const radar = { updatedAt: "2026-12-02T15:23:00Z", month: "2026-12", hot: [x(1, games[0].t), x(2, "Radar Test Owned", { owned: true }), x(3, "Radar Test New", { add: "switch2" })], gems: [x(4, "Radar Test Gem")] };
+  const { page, errors, ctx } = await open("index.html#/pick", 390, { routes: p => p.route("**/radar.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(radar) })) });
+  await page.waitForSelector("#radar-sec .rd-card");
+  ok((await page.locator("#radar-sec .rd-row").count()) === 2, "radar should have a hot row and a gems row");
+  const cards = page.locator("#radar-sec .rd-card");
+  ok(await cards.nth(0).locator(".rd-add").count() === 0, "a tracked game offers + Someday");
+  ok((await cards.nth(1).innerText()).includes("Owned"), "an owned game isn't marked owned");
+  ok(await cards.nth(2).locator(".rd-add").getAttribute("href") === "add.html?t=Radar%20Test%20New&p=switch2&s=soon", "+ Someday link");
+  ok((await page.locator("#radar-heading").innerText()).includes("December 2026"), "month label");
+  ok(await noSideScroll(page), "the radar makes the Pick tab scroll sideways");
+  await page.locator("#radar-sec").screenshot({ path: "/tmp/radar-phone.png" }).catch(() => {});
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
 await test("index.html layout: four tabs in order, each holding its sections in order; section ids intact", async () => {
   const { page, errors, ctx } = await open("index.html", 390);
   await page.waitForSelector("#tn-list .tn-row", { state: "attached" });

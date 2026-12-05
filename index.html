@@ -599,6 +599,23 @@ html body .fh-pill.on::before{content:"\1F513";}
 .lib-count{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);}
 /* Library > Everything I own: Steam's own header art, tracked games marked, the rest one tap from add.html */
 .lib-view{margin-bottom:0.75rem;}
+/* Release radar (Pick tab): two sideways rows of IGDB covers */
+.radar-sec{margin-top:1.5rem;}
+.rd-month{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);text-transform:none;letter-spacing:0;margin-left:0.4rem;}
+.rd-h{font-size:0.95rem;margin:0.9rem 0 0.5rem;font-weight:600;}
+.rd-h small{display:block;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);font-weight:400;margin-top:0.15rem;}
+.rd-row{list-style:none;margin:0;padding:0 0 0.5rem;display:grid;grid-auto-flow:column;grid-auto-columns:132px;gap:0.7rem;overflow-x:auto;scroll-snap-type:x proximity;}
+.rd-card{scroll-snap-align:start;display:flex;flex-direction:column;gap:0.25rem;min-width:0;}
+.rd-art{display:block;aspect-ratio:264/374;border-radius:8px;overflow:hidden;background:var(--surface2);border:1px solid var(--border);}
+.rd-art img{width:100%;height:100%;object-fit:cover;display:block;}
+.rd-noart{height:100%;display:flex;align-items:center;justify-content:center;font-size:2rem;}
+.rd-name{font-weight:600;font-size:0.85rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.rd-meta{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rd-foot{display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;margin-top:auto;}
+.rd-rate{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--yellow);}
+.rd-tag{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:0.15rem 0.5rem;}
+.rd-add{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--accent);text-decoration:none;border:1px solid var(--border2);border-radius:99px;padding:0.35rem 0.55rem;min-height:32px;display:inline-flex;align-items:center;}
+
 .own-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;}
 .own-tile{cursor:default;}
 .own-tile.tracked{cursor:pointer;}
@@ -986,6 +1003,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
   <div class="tn-list" id="tn-list" aria-live="polite"></div>
 </section>
 <section class="gotm-sec" id="gotm-sec" style="display:none;" aria-labelledby="gotm-heading"></section>
+<section class="radar-sec" id="radar-sec" hidden aria-labelledby="radar-heading"></section>
 </div>
 <div class="tab" id="tab-stats" role="tabpanel" aria-labelledby="tb-stats" hidden>
 <div class="stats-row" id="stats"></div>
@@ -1511,6 +1529,35 @@ function renderPanels(){
 // Consequently `s:"done"` does NOT clear a pick — only gotmFlair does. Finishing the game and
 // meeting that month's requirement are different things.
 let GOTM = null;
+let RADAR = null;   // radar.json (scripts/radar.mjs, monthly); null hides the section
+
+// ─── Release radar ─────────────────────────────────────
+// Two rows on the Pick tab: this month's hot releases and quiet, well-rated ones, on PC, Switch,
+// Switch 2 and PS5. "Tracked" is worked out here from games.json, so a game added a minute ago is
+// already marked; "Owned" (Steam) comes from the monthly file.
+const RADAR_ROWS = [['hot', '🔥 Hot new releases', 'Out in the last 30 days, most anticipated first'],
+  ['gems', '💎 Hidden gems', 'Out in the last 90 days, rated well by only a few people']];
+function radarCard(x){
+  const g = G.find(t => GTPick.normTitle(t.t) === GTPick.normTitle(x.name));
+  const art = x.cover ? `<img src="https://images.igdb.com/igdb/image/upload/t_cover_big/${esc(x.cover)}.jpg" alt="" loading="lazy" decoding="async">` : '<div class="rd-noart" aria-hidden="true">🎮</div>';
+  const meta = [x.platforms.join(' · '), x.released ? fmtDate(x.released) : ''].filter(Boolean).join(' · ');
+  const act = g ? `<span class="rd-tag">${esc(ST_LABEL[g.s] || g.s)}</span>`
+    : x.owned ? '<span class="rd-tag">Owned</span>'
+    : `<a class="rd-add" href="add.html?t=${encodeURIComponent(x.name)}&p=${encodeURIComponent(x.add || 'steam')}&s=soon" aria-label="Add ${esc(x.name)} to Someday">+ Someday</a>`;
+  return `<li class="rd-card"><a class="rd-art" href="${esc(x.url || '#')}" target="_blank" rel="noopener" title="${esc(x.summary || x.name)}">${art}</a>
+    <div class="rd-name">${esc(x.name)}</div><div class="rd-meta">${esc(meta)}</div>
+    <div class="rd-foot">${x.rating ? `<span class="rd-rate" title="${x.ratings} rating${x.ratings===1?'':'s'} on IGDB">★ ${x.rating}</span>` : x.genre ? `<span class="rd-rate">${esc(x.genre)}</span>` : ''}${act}</div></li>`;
+}
+function renderRadar(){
+  const sec = document.getElementById('radar-sec');
+  if (!sec) return;
+  const rows = RADAR ? RADAR_ROWS.filter(([k]) => (RADAR[k] || []).length) : [];
+  sec.hidden = !rows.length;
+  if (!rows.length) return;
+  const month = new Date(RADAR.month + '-15').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  sec.innerHTML = `<h2 class="slabel" id="radar-heading">Release radar <span class="rd-month">${esc(month)}</span></h2>` +
+    rows.map(([k, title, sub]) => `<h3 class="rd-h">${title} <small>${sub}</small></h3><ol class="rd-row">${RADAR[k].map(radarCard).join('')}</ol>`).join('');
+}
 let SOON_LIST = [];
 
 // gotm.json's monthsLeft/retired/isCurrent are a snapshot from whenever the bot last ran, and
@@ -1652,6 +1699,7 @@ function render(){
   SOON_LIST=soon; renderSomeday();
   renderPlayCheck();
   renderGotm();
+  renderRadar();
   renderTonight();
   renderPanelActions();
   renderPanels();
@@ -2557,7 +2605,9 @@ Promise.all([
   fresh('gotm.json').then(r=>r.ok?r.json():null).catch(()=>null),
   fresh('play-check.json').then(r=>r.ok?r.json():null).catch(()=>null),
   fresh('igdb.json').then(r=>r.ok?r.json():null).catch(()=>null),
-]).then(([games,covers,gotm,play,igdb])=>{
+  fresh('radar.json').then(r=>r.ok?r.json():null).catch(()=>null),
+]).then(([games,covers,gotm,play,igdb,radar])=>{
+  RADAR=radar&&radar.month?radar:null;
   G=games;
   applySaved(G);
   PLAY=play;
