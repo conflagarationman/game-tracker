@@ -7,6 +7,10 @@ on:
   schedule:
     - cron: '23 15 2 * *'   # the 2nd of each month, ~10am Eastern
   workflow_dispatch: {}
+  # A PR that changes the radar runs it once as a preview: radar.json is uploaded as an artifact
+  # to look at, never committed.
+  pull_request:
+    paths: [scripts/radar.mjs, .github/workflows/radar.yml]
 
 permissions:
   contents: write
@@ -21,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -30,7 +34,15 @@ jobs:
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
           IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
         run: node scripts/radar.mjs
+      - name: Keep radar.json as a preview artifact
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: radar-preview
+          path: radar.json
+          if-no-files-found: error
       - name: Commit radar.json if it changed
+        if: github.event_name != 'pull_request'
         run: |
           git config user.name "game-tracker-bot"
           git config user.email "actions@users.noreply.github.com"
