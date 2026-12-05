@@ -107,6 +107,12 @@ var Shelf = (function () {
     var n = norm(t);
     return ((steam && steam.steam) || []).filter(function (s) { return norm(s.name) === n; })[0] || null;
   }
+  // Any game copy with this title, any platform (the Deals row and Steam sale strip skip owned games).
+  function owns(t) {
+    if (!data) return false;
+    var n = norm(t);
+    return data.copies.some(function (c) { return c.k === 'game' && norm(c.t) === n; });
+  }
   function copyLabel(c) {
     return (PLAT[c.p] || c.p) + ', ' + c.f + (c.ed ? ' (' + c.ed + ')' : '');
   }
@@ -495,5 +501,5 @@ var Shelf = (function () {
   document.addEventListener('familyauth', function (e) { if (!e.detail) data = null; render(); });
 
   return { render: render, load: load, set: set, edit: edit, save: save, remove: remove, quick: quick, skip: skip,
-    unlock: unlock, card: card, ownedLine: ownedLine, lookup: lookup, copiesFor: copiesFor, loaded: function () { return !!data; } };
+    unlock: unlock, card: card, ownedLine: ownedLine, owns: owns, lookup: lookup, copiesFor: copiesFor, loaded: function () { return !!data; } };
 })();

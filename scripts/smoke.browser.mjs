@@ -396,11 +396,16 @@ await test("deku deals: hidden without deku.json; with it, a deals row on Pick (
     { n: "Deku Test Ever", s: "deku-test-ever", p: 4.99, r: 49.99, o: 90, l: "ever" },
     { n: soon.t, s: "deku-soon", p: 9.99, r: 19.99, o: 50, l: "match" },
     { n: "Deku Plain Sale", s: "deku-plain", p: 5, r: 10, o: 50 },
-    { n: "Deku Full Price", s: "deku-full", p: 19.99 } ] };
-  const { page, errors, ctx } = await open("index.html#/pick", 390, { routes: p => p.route("**/deku.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(deku) })) });
+    { n: "Deku Full Price", s: "deku-full", p: 19.99 },
+    { n: "Deku Owned On Steam", s: "deku-owned", p: 2, r: 20, o: 90, l: "ever" } ] };
+  const { page, errors, ctx } = await open("index.html#/pick", 390, { routes: async p => {
+    await p.route("**/deku.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(deku) }));
+    await p.route("**/library.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ steam: [{ appid: 9, name: "Deku Owned On Steam" }], ra: [] }) })); } });
   await page.waitForSelector("#deals-sec .dk-card");
+  await page.waitForFunction(() => OWN_SET.size > 0);
   const names = await page.locator("#deals-sec .dk-card .rd-name").allInnerTexts();
   ok(names.length === 2 && names[0] === soon.t && names[1] === "Deku Test Ever", "At a low: shortlist first, then lowest ever: " + names.join(" | "));
+  ok((await page.locator("#deals-sec .lib-count").innerText()).includes("1 game you already own is left out"), "the owned deal isn't reported as left out");
   ok(await page.locator('#deals-sec .lib-chip[data-view="new"]').count() === 0, "no New lows chip when nothing is dated");
   await page.locator('#deals-sec .lib-chip[data-view="all"]').click();
   ok(await page.locator("#deals-sec .dk-card").count() === 3, "Everything on sale should list the 3 sales");
@@ -1196,10 +1201,13 @@ await test("shelf: an unlocked device sees platform tiles and Do I own it? answe
 
 await test("what's new + Steam sale: one line above the tabs, a sale strip on Pick naming the Steam shortlist", async () => {
   const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+  let owned = [];
   const route = (steam, extra) => ({ routes: async p => {
     await p.route("**/steam-sales.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(steam) }));
     await p.route("**/deku.json*", r => r.fulfill({ status: 404, body: "" }));
     await p.route("**/radar.json*", r => r.fulfill({ status: 404, body: "" }));
+    await p.route("**/thor.json*", r => r.fulfill({ status: 404, body: "" }));
+    await p.route("**/library.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ steam: owned.map((name, i) => ({ appid: i + 1, name })), ra: [] }) }));
     if (extra) await extra(p);
   } });
   // 12 days out: the line counts down, no strip yet
@@ -1210,13 +1218,17 @@ await test("what's new + Steam sale: one line above the tabs, a sale strip on Pi
   assert.ok(await far.page.locator("#steam-sec").isHidden(), "no strip 12 days out");
   assert.deepEqual(far.errors, []);
   await far.ctx.close();
-  // On now: the line says so, the strip lists Steam shortlist games
+  // On now: the line says so, the strip lists Steam shortlist games you don't own yet
+  owned = await (async () => { const g = JSON.parse(await readFile(join(ROOT, "games.json"), "utf8")); return g.filter(x => (x.s === "queue" || x.s === "soon") && x.p === "steam").slice(0, 2).map(x => x.t); })();
   const on = await open("index.html", 390, route({ events: [{ name: "Steam Winter Sale 2026", kind: "sale", start: day(-2), end: day(10) }] }));
   await on.page.waitForSelector("#news:not([hidden])");
   assert.match(await on.page.locator("#news").innerText(), /on now/);
   await tab(on.page, "pick");
   await on.page.waitForSelector("#steam-sec:not([hidden])");
-  const want = await on.page.evaluate(() => G.filter(g => (g.s === "queue" || g.s === "soon") && ["steam", "steamdeck", "pc"].includes(g.p)).length);
+  await on.page.waitForFunction(() => OWN_SET.size > 0);
+  const want = await on.page.evaluate((own) => G.filter(g => (g.s === "queue" || g.s === "soon") && ["steam", "steamdeck", "pc"].includes(g.p) && !own.includes(g.t)).length, owned);
+  const listed = await on.page.locator("#steam-sec .steam-list a").allInnerTexts();
+  assert.ok(!listed.some(t => owned.includes(t)), "an owned game is in the sale strip: " + listed.join(" | "));
   assert.equal(await on.page.locator("#steam-sec .steam-list a").count(), Math.min(8, want));
   if (want > 8) { await on.page.click("#steam-sec .steam-list button"); assert.equal(await on.page.locator("#steam-sec .steam-list a").count(), want); }
   assert.ok(await noSideScroll(on.page), "the sale strip makes the page scroll sideways");
