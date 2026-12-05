@@ -42,7 +42,7 @@ The read surface: reads games.json and friends and renders them. Things the code
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Game Tracker</title>
+<title>Ocarina of Time Management</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%8E%AE</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Roboto+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
@@ -50,7 +50,7 @@ The read surface: reads games.json and friends and renders them. Things the code
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Game Log">
+<meta name="apple-mobile-web-app-title" content="Ocarina">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;padding:2rem 1rem;padding-bottom:max(2rem,env(safe-area-inset-bottom));}
@@ -78,11 +78,17 @@ h1{font-size:2rem;font-weight:800;letter-spacing:-0.04em;color:var(--accent);}
 .thor-pill b:empty{display:none;}
 .thor-pill[hidden]{display:none;}
 
+/* The name (Jonny, 2026-12-05): "Ocarina of" sits small above "Time Management", so the long
+   name stays one block and the header stays one row on a phone. */
+h1.brand{display:flex;flex-direction:column;line-height:1;text-transform:uppercase;}
+h1.brand .brand-top{font-family:'DM Mono',monospace;font-size:0.75rem;font-weight:500;letter-spacing:0.12em;color:var(--muted);margin-bottom:0.2rem;}
+
 /* At 390px "GAME LOG" was wrapping to two lines and "EDIT MODE: OFF" was wrapping too, which
    pushed the sticky header to ~100px tall. Shrinking the title and locking the toggle/add
    pills to one line each keeps it to a single row. */
 @media (max-width:480px){
   h1{font-size:1.5rem;white-space:nowrap;}
+  h1.brand .brand-main{font-size:1.15rem;}
   .header{gap:0.5rem;align-items:center;}
   .edit-toggle,.add-link{white-space:nowrap;padding:0.35rem 0.6rem;}
 }
@@ -981,7 +987,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 </style>
 </head>
 <body>
-<div class="header"><h1>GAME LOG</h1><a id="add-link" class="add-link" href="add.html" style="display:none;">+ Add<span class="wide-only"> game</span></a><button id="edit-toggle" class="edit-toggle" style="display:none;" aria-pressed="false" onclick="toggleEditMode()">Edit mode: Off</button></div>
+<div class="header"><h1 class="brand"><span class="brand-top">Ocarina of</span> <span class="brand-main">Time Management</span></h1><a id="add-link" class="add-link" href="add.html" style="display:none;">+ Add<span class="wide-only"> game</span></a><button id="edit-toggle" class="edit-toggle" style="display:none;" aria-pressed="false" onclick="toggleEditMode()">Edit mode: Off</button></div>
 <script>
 // Frosted header only while stuck: it is stuck once the page has scrolled past its resting spot.
 (function(){const h=document.querySelector('.header');let top=null;
