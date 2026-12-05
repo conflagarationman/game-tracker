@@ -282,6 +282,11 @@
       .replace(/[™®©]/g, '').replace(/^the legend of zelda: /, 'zelda: ').replace(/[^a-z0-9]+/g, ' ').trim();
   }
   const FAVOURITE_HOURS = 15;      // well above what ASF card idling leaves on a game
+  // "Started and stopped" (Jonny, 2026-12-05): owned, untracked, some real hours, then dropped.
+  // ASF card idling inflates Steam hours (a card run is ~4.6h, 95% of runs under 8.1h, from the
+  // hub's farm ledger), so a game counts as started from STARTED_HOURS only when the ledger saw
+  // it farmed (library row f: its idling is already subtracted), else from PRE_LEDGER_HOURS.
+  const STARTED_HOURS = 1, PRE_LEDGER_HOURS = 8, STOPPED_DAYS = 90;
   const STEAM_DEVICES = ['any', 'pc', 'deck'];
   const RETRO_DEVICES = ['any', 'thor'];
 
@@ -312,7 +317,7 @@
       let left = extra.left != null ? extra.left : null, timeScore = w.timeScore || 0;
       const reasons = [w.reason];
       if (est != null) {
-        left = w.kind === 'steam-favourite' ? Math.max(est - w.hours, 0)
+        left = w.kind === 'steam-favourite' || w.kind === 'steam-started' ? Math.max(est - w.hours, 0)
           : w.kind === 'retro-started' ? est * (1 - w.pct / 100) : est;
         timeScore += lengthScore(left, time, quick);
         if (left === est) reasons.push(`~${round(est)}h to beat`);
@@ -335,6 +340,12 @@
           add({ kind: 'steam-favourite', t: sg.name, p: 'steam', appid: sg.appid, hours: sg.hours,
                 reason: `${round(sg.hours)}h logged${when}`, timeScore: quick ? 10 : 0 },
               genre, 20 + Math.min(sg.hours, 100) / 10);
+        } else if (sg.hours < FAVOURITE_HOURS && sg.hours >= (sg.f ? STARTED_HOURS : PRE_LEDGER_HOURS)
+                   && sg.lastPlayed && daysSince(sg.lastPlayed, now) > STOPPED_DAYS) {
+          const lp = localDate(sg.lastPlayed);
+          add({ kind: 'steam-started', t: sg.name, p: 'steam', appid: sg.appid, hours: sg.hours,
+                reason: `Started, ${round(sg.hours)}h in · last played ${MONTHS[lp.getMonth()]} ${lp.getFullYear()}`, timeScore: quick ? -3 : 0 },
+              genre, 12 + sg.hours / 2 + ((mt.m || 0) >= 80 ? 4 : 0));
         } else if (sg.hours < 0.5 && (mt.m || 0) >= 80) {
           add({ kind: 'steam-unplayed', t: sg.name, p: 'steam', appid: sg.appid, meta: mt.m,
                 reason: `Metacritic ${mt.m}`, timeScore: quick ? -5 : 0 },
