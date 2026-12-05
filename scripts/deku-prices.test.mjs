@@ -48,8 +48,10 @@ t("reads pages until one is empty", got.map(x => x.s).join() === "a,b" && urls.l
 t("page 2 asks ?page=2", urls[1].endsWith("?page=2"));
 const loop = await fetchAll("X", async () => ({ ok: true, status: 200, text: async () => pages[1] }), 0);
 t("a page repeating the last one ends the run", loop.length === 1);
+const past = await fetchAll("X", async (u) => { const n = +(new URL(u).searchParams.get("page") || 1); return n === 1 ? { ok: true, status: 200, text: async () => pages[1] } : { ok: false, status: 404, text: async () => "" }; }, 0);
+t("a 404 after the last page ends the run (the real site does this)", past.length === 1);
 let e1 = ""; try { await fetchAll("X", async () => ({ ok: false, status: 404, text: async () => "" }), 0); } catch (e) { e1 = e.message; }
-t("an HTTP error throws", /404/.test(e1));
+t("a 404 on page 1 throws", /404/.test(e1));
 let e2 = ""; try { await fetchAll("X", async () => ({ ok: true, status: 200, text: async () => "<html></html>" }), 0); } catch (e) { e2 = e.message; }
 t("an unparseable first page throws", /layout/.test(e2));
 

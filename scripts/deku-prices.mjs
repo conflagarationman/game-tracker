@@ -74,6 +74,7 @@ export async function fetchAll(id, fetchImpl = fetch, pause = PAUSE_MS) {
     if (page > 1 && pause) await new Promise(r => setTimeout(r, pause));
     const url = `https://www.dekudeals.com/wishlist/${encodeURIComponent(id)}${page > 1 ? `?page=${page}` : ""}`;
     const res = await fetchImpl(url, { headers: { "User-Agent": UA, Accept: "text/html" }, signal: AbortSignal.timeout(30000) });
+    if (res.status === 404 && page > 1) break;   // Deku answers the page after the last with a 404
     if (!res.ok) throw new Error(`page ${page}: HTTP ${res.status}`);
     const items = parsePageWithArt(await res.text());
     if (!items.length) { if (page === 1) throw new Error("page 1 has no games (layout changed?)"); break; }
@@ -84,6 +85,16 @@ export async function fetchAll(id, fetchImpl = fetch, pause = PAUSE_MS) {
   return all;
 }
 
+// A failed price run must not be silent: it adds a line to last-synced.json `warnings`, which the
+// Home Hub's health check turns into an alert (same path as deku-watch.mjs).
+async function warn(msg) {
+  console.log(`::warning::Deku Deals prices: ${msg}`);
+  let stamp;
+  try { stamp = JSON.parse(await fs.readFile("last-synced.json", "utf8")); } catch { stamp = { syncedAt: new Date().toISOString(), warnings: [] }; }
+  stamp.warnings = [...(stamp.warnings || []), `Deku Deals prices: ${msg}; deku.json not updated`];
+  await fs.writeFile("last-synced.json", JSON.stringify(stamp, null, 2) + "\n");
+}
+
 async function main() {
   const id = process.env.DEKU_DEALS_ID;
   if (!id) { console.log("deku-prices: no DEKU_DEALS_ID, deku.json left as is"); return; }
@@ -91,11 +102,11 @@ async function main() {
   try { prev = JSON.parse(await fs.readFile("deku.json", "utf8")); } catch {}
   let items;
   try { items = await fetchAll(id); }
-  catch (e) { console.log(`deku-prices: ${e.message}; deku.json left as is`); return; }
-  if (prev && prev.count && items.length < prev.count / 2) { console.log(`deku-prices: only ${items.length} games (was ${prev.count}); deku.json left as is`); return; }
+  catch (e) { console.log(`deku-prices: ${e.message}; deku.json left as is`); await warn(e.message); return; }
+  if (prev && prev.count && items.length < prev.count / 2) { console.log(`deku-prices: only ${items.length} games (was ${prev.count}); deku.json left as is`); await warn(`only ${items.length} games came back (was ${prev.count})`); return; }
   const out = summarize(items);
   await fs.writeFile("deku.json", JSON.stringify(out) + "\n");
   console.log(`deku-prices: ${out.count} games, ${out.onSale} on sale, ${out.lowest} at their lowest price ever`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) main().catch(e => { console.log("deku-prices failed:", e.message); });
+if (import.meta.url === pathToFileURL(process.argv[1] || "").href) main().catch(async e => { console.log("deku-prices failed:", e.message); await warn(e.message).catch(() => {}); });
