@@ -597,6 +597,48 @@ html body .fh-pill.on::before{content:"\1F513";}
 .lib-chip[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:500;}
 .lib-chip small{font-size:0.75rem;opacity:0.7;margin-left:0.3rem;}
 .lib-count{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);}
+/* Library > Everything I own: Steam's own header art, tracked games marked, the rest one tap from add.html */
+.lib-view{margin-bottom:0.75rem;}
+.own-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;}
+.own-tile{cursor:default;}
+.own-tile.tracked{cursor:pointer;}
+.own-tile .lt-meta{display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;}
+.own-sub{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);}
+.own-track{margin-left:auto;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--accent);text-decoration:none;border:1px solid var(--border2);border-radius:99px;padding:0.35rem 0.6rem;min-height:32px;display:inline-flex;align-items:center;}
+.own-track:hover{background:var(--surface2);}
+/* Hey! Listen! (board.js): kanban columns; sideways scroll with snap on a phone, side by side on a laptop */
+.bd-add{display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.6rem;}
+.bd-add .search-box{flex:1;min-width:12rem;margin:0;}
+.bd-cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:0.75rem;overflow-x:auto;scroll-snap-type:x mandatory;padding:0.6rem 0 0.75rem;margin-top:0.4rem;}
+@media (max-width:640px){.bd-cols{grid-auto-columns:84%;}}
+.bd-col{scroll-snap-align:start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:0.6rem;min-height:8rem;}
+.bd-col.over{border-color:var(--accent);}
+.bd-col h3{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin:0.1rem 0.2rem 0.6rem;font-weight:500;}
+.bd-col h3 small{opacity:0.7;margin-left:0.3rem;}
+.bd-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0.5rem;}
+.bd-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.6rem 0.65rem 0.45rem;display:flex;flex-direction:column;gap:0.3rem;}
+.bd-card.virt{border-style:dashed;}
+.bd-card.small{opacity:0.85;}
+.bd-card.drag{opacity:0.4;}
+.bd-t{color:var(--text);font-weight:600;line-height:1.3;text-decoration:none;overflow-wrap:anywhere;}
+a.bd-t:hover{text-decoration:underline;}
+.bd-game{font-size:0.8rem;color:var(--muted);}
+.bd-meta{display:flex;flex-wrap:wrap;gap:0.3rem 0.5rem;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);}
+.bd-dev{color:var(--accent);}
+.bd-new{color:var(--yellow);}
+.bd-acts{display:flex;gap:0.3rem;justify-content:flex-end;}
+.bd-acts button{min-width:40px;min-height:36px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--muted);cursor:pointer;font-size:0.85rem;}
+.bd-acts button:hover{color:var(--text);border-color:var(--border2);}
+.bd-acts .bd-more{margin-right:auto;}
+.bd-empty{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);padding:0.5rem 0.2rem;}
+.bd-fold{width:100%;margin-top:0.5rem;}
+.bd-nope-t{margin-top:0.5rem;}
+.bd-nope{margin-top:0.6rem;max-width:32rem;}
+.bd-edit{display:flex;flex-direction:column;gap:0.7rem;}
+.bd-edit label{display:flex;flex-direction:column;gap:0.3rem;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);}
+.bd-edit .search-box{margin:0;}
+.bd-edit textarea{font-family:inherit;resize:vertical;}
+
 .lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:0.75rem;margin-bottom:1.5rem;}
 @media (max-width:480px){.lib-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0.5rem;}}
 .lib-tile{display:flex;flex-direction:column;text-align:left;border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow:hidden;cursor:pointer;padding:0;color:inherit;font:inherit;}
@@ -860,13 +902,14 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
   <span class="move-bar-hint">Tap a section, or</span>
   <button type="button" onclick="cancelMoveMode()">Cancel</button>
 </div>
-<div class="subrow"><div class="updated" id="updated-stamp">loading…</div><div class="meters"><a id="thor-pill" class="thor-pill" href="thor.html" title="Thor Watch: new for the AYN Thor" hidden>⚡ Thor <b></b></a></div></div>
+<div class="subrow"><div class="updated" id="updated-stamp">loading…</div><div class="meters"><a id="thor-pill" class="thor-pill" href="#/board" title="Thor Watch finds wait on the board (Hey! Listen!)" hidden>⚡ Thor <b></b></a></div></div>
 <div class="edit-hint" role="status"><span class="hint-touch">Edit mode: tap a game to pick it up, then tap the section it should move to.</span><span class="hint-mouse">Edit mode: drag a game into another section to move it.</span></div>
 <div class="banner" id="load-error" role="alert"></div>
 <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections">
   <button type="button" role="tab" id="tb-now" data-tab="now" aria-controls="tab-now" aria-selected="true"><span class="tb-ic" aria-hidden="true">🎮</span>Now</button>
   <button type="button" role="tab" id="tb-library" data-tab="library" aria-controls="tab-library" aria-selected="false"><span class="tb-ic" aria-hidden="true">📚</span>Library</button>
   <button type="button" role="tab" id="tb-shelf" data-tab="shelf" aria-controls="tab-shelf" aria-selected="false"><span class="tb-ic" aria-hidden="true">🗄️</span>Shelf</button>
+  <button type="button" role="tab" id="tb-board" data-tab="board" aria-controls="tab-board" aria-selected="false"><span class="tb-ic" aria-hidden="true">🧚</span>Listen!</button>
   <button type="button" role="tab" id="tb-pick" data-tab="pick" aria-controls="tab-pick" aria-selected="false"><span class="tb-ic" aria-hidden="true">🦉</span>Pick</button>
   <button type="button" role="tab" id="tb-stats" data-tab="stats" aria-controls="tab-stats" aria-selected="false"><span class="tb-ic" aria-hidden="true">📊</span>Stats</button>
 </nav>
@@ -892,6 +935,9 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 <div class="tab" id="tab-library" role="tabpanel" aria-labelledby="tb-library" hidden>
 <section class="lib-sec" id="library" aria-labelledby="library-heading">
   <h2 class="slabel" id="library-heading">Library</h2>
+  <div class="lib-chips lib-view" id="lib-view" role="group" aria-label="Which games"></div>
+  <div id="own-lib" hidden></div>
+  <div id="lib-tracked">
   <div class="lib-head">
     <div class="lib-row"><input type="search" id="lib-search" class="search-box" placeholder="Search title, genre, series…" aria-label="Search the library" autocomplete="off" oninput="libSet('q', this.value)">
       <select id="lib-sort" class="lib-sort" aria-label="Sort" onchange="libSet('sort', this.value)">
@@ -903,6 +949,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
   </div>
   <div class="lib-grid" id="lib-grid"></div>
   <div id="lib-more"></div>
+  </div>
 </section>
 <div class="lib-tools">
 <section aria-label="Soon">
@@ -926,6 +973,9 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 </div>
 <div class="tab" id="tab-shelf" role="tabpanel" aria-labelledby="tb-shelf" hidden>
 <section class="lib-sec shelf-sec" id="shelf" aria-labelledby="shelf-heading"></section>
+</div>
+<div class="tab" id="tab-board" role="tabpanel" aria-labelledby="tb-board" hidden>
+<section class="lib-sec board-sec" id="board" aria-labelledby="board-heading"></section>
 </div>
 
 <div class="tab" id="tab-pick" role="tabpanel" aria-labelledby="tb-pick" hidden>
@@ -953,6 +1003,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 <script src="family-auth.js"></script>
 <script src="worker-config.js"></script>
 <script src="shelf.js"></script>
+<script src="board.js"></script>
 <script src="pick.js"></script>
 <script src="glyphs.js"></script>
 <script>
@@ -2249,7 +2300,7 @@ if (WORKER.url && WORKER.key){
 // ─── Tabs ──────────────────────────────────────────────
 // A tab only hides its sections; every id stays put. The hash wins (a shared link opens its tab),
 // then the last tab used on this device, then Now.
-const TABS = ['now', 'library', 'shelf', 'pick', 'stats'];
+const TABS = ['now', 'library', 'shelf', 'board', 'pick', 'stats'];
 function showTab(name, { push = true } = {}){
   if (!TABS.includes(name)) name = 'now';
   for (const t of TABS){
@@ -2260,6 +2311,7 @@ function showTab(name, { push = true } = {}){
   if (push && location.hash !== '#/' + name) history.replaceState(null, '', '#/' + name);
   if (name === 'library') renderLibrary();
   if (name === 'shelf') Shelf.render();
+  if (name === 'board') Board.render();
 }
 document.getElementById('tabbar').addEventListener('click', (e) => {
   const b = e.target.closest('[data-tab]'); if (!b) return;
@@ -2287,12 +2339,85 @@ window.addEventListener('hashchange', () => { if (TABS.includes(hashTab())) show
 const ST_LABEL = { playing:'▶ Playing', queue:'Up next', soon:'Someday', ongoing:'Ongoing', done:'✓ Done', dropped:'Dropped' };
 const LIB_STATUSES = [['all','All'],['playing','Playing'],['queue','Up next'],['soon','Someday'],['ongoing','Ongoing'],['done','Done'],['dropped','Dropped']];
 const LIB_PAGE = 60;
-let LIB = { q:'', st:'all', p:'all', sort:'order', shown:LIB_PAGE };
+let LIB = { view:'tracked', q:'', st:'all', p:'all', sort:'order', shown:LIB_PAGE };
 try { Object.assign(LIB, JSON.parse(localStorage.getItem('gt_lib') || '{}'), { shown: LIB_PAGE }); } catch(e){}
 function libSet(k, v){
   LIB[k] = v; LIB.shown = LIB_PAGE;
-  try { const { q, st, p, sort } = LIB; localStorage.setItem('gt_lib', JSON.stringify({ q, st, p, sort })); } catch(e){}
+  try { const { view, q, st, p, sort } = LIB; localStorage.setItem('gt_lib', JSON.stringify({ view, q, st, p, sort })); } catch(e){}
   renderLibrary();
+}
+
+// ─── Owned: everything in the Steam library (and every RetroAchievements game touched) ──
+// Like VGT's import, but nothing is copied into games.json: library.json is already synced every
+// few hours by sync-games.yml, so this view just reads it. A game you already track opens its
+// sheet; anything else offers "+ Track", which is add.html with the title filled in.
+const OWN_PAGE = 60;
+let OWNED = null, OWN = { q:'', sort:'hours', only:'all', shown:OWN_PAGE };
+try { Object.assign(OWN, JSON.parse(localStorage.getItem('gt_own') || '{}'), { shown: OWN_PAGE }); } catch(e){}
+function ownSet(k, v){
+  OWN[k] = v; OWN.shown = OWN_PAGE;
+  try { const { q, sort, only } = OWN; localStorage.setItem('gt_own', JSON.stringify({ q, sort, only })); } catch(e){}
+  renderOwned();
+}
+function loadOwned(){
+  if (OWNED) return Promise.resolve(OWNED);
+  return fresh('library.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => {
+    const steam = (d.steam || []).filter(x => x && x.name).map(x => ({ k:'s'+x.appid, t:x.name, src:'steam', appid:x.appid, hours:x.hours||0, last:x.lastPlayed||'' }));
+    const ra = (d.ra || []).filter(x => x && x.title).map(x => ({ k:'r'+x.gameId, t:x.title, src:'ra', con:x.console, earned:x.earned||0, total:x.total||0, hours:0, last:'' }));
+    OWNED = steam.concat(ra);
+    return OWNED;
+  });
+}
+function ownTracked(){
+  const m = new Map();
+  for (const g of G) m.set(GTPick.normTitle(g.t), g);
+  return m;
+}
+function ownTile(x, g){
+  const art = g && getCover(g) ? heroArt(g) : x.src === 'steam'
+    ? `<img src="https://cdn.cloudflare.steamstatic.com/steam/apps/${x.appid}/header.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"><div class="hero-bg-fallback" aria-hidden="true">🎮</div>`
+    : `<div class="hero-bg-fallback" aria-hidden="true">🕹️</div>`;
+  const sub = x.src === 'steam'
+    ? (x.hours ? `${x.hours < 10 ? x.hours.toFixed(1).replace(/\.0$/, '') : Math.round(x.hours)}h` : 'never played')
+    : `${esc(x.con || 'Retro')} · 🏆 ${x.earned}/${x.total}`;
+  const tag = g ? `<span class="lt-st">${ST_LABEL[g.s] || g.s}</span>` : '';
+  const act = g ? '' : `<a class="own-track" href="add.html?t=${encodeURIComponent(x.t)}&p=${x.src === 'ra' ? 'retro' : 'steam'}&s=soon" aria-label="Track ${esc(x.t)}">+ Track</a>`;
+  return `<div class="lib-tile own-tile${g ? ' tracked' : ''}"${g ? ` data-id="${g.id}" role="button" tabindex="0" aria-label="${esc(x.t)}, tracked: ${esc(ST_LABEL[g.s] || g.s)}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openGame(${g.id})}"` : ''}>
+    <div class="lt-art own-art">${art}</div>
+    <div class="lt-body"><div class="lt-title">${esc(x.t)}</div><div class="lt-meta"><span class="own-sub">${sub}</span>${tag}${act}</div></div>
+  </div>`;
+}
+function renderOwned(){
+  const box = document.getElementById('own-lib');
+  if (!box || box.hidden) return;
+  if (!OWNED){ box.innerHTML = '<div class="empty">Opening your Steam library…</div>'; loadOwned().then(renderLibrary); return; }
+  const tr = ownTracked();
+  const words = foldText(OWN.q).split(/\s+/).filter(Boolean);
+  const rows = OWNED.map(x => ({ x, g: tr.get(GTPick.normTitle(x.t)) || null }));
+  const base = rows.filter(r => words.every(w => foldText(r.x.t).includes(w)));
+  const n = (f) => base.filter(f).length;
+  const ONLY = [['all','Everything'],['untracked','Not tracked yet'],['tracked','Tracked'],['steam','Steam'],['ra','RetroAchievements']];
+  const pass = { all: () => true, untracked: r => !r.g, tracked: r => !!r.g, steam: r => r.x.src === 'steam', ra: r => r.x.src === 'ra' };
+  const by = {
+    hours: (a, b) => b.x.hours - a.x.hours || a.x.t.localeCompare(b.x.t),
+    recent: (a, b) => (b.x.last || '').localeCompare(a.x.last || '') || a.x.t.localeCompare(b.x.t),
+    title: (a, b) => a.x.t.localeCompare(b.x.t),
+  }[OWN.sort] || ((a, b) => b.x.hours - a.x.hours);
+  const list = base.filter(pass[OWN.only] || pass.all).sort(by);
+  const focused = document.activeElement && document.activeElement.id === 'own-search';
+  box.innerHTML = `<div class="lib-head">
+      <div class="lib-row"><input type="search" id="own-search" class="search-box" placeholder="Search everything you own…" aria-label="Search everything you own" autocomplete="off" value="${esc(OWN.q)}" oninput="ownSet('q', this.value)">
+        <select class="lib-sort" aria-label="Sort" onchange="ownSet('sort', this.value)">
+          <option value="hours"${OWN.sort==='hours'?' selected':''}>Most played</option><option value="recent"${OWN.sort==='recent'?' selected':''}>Played recently</option><option value="title"${OWN.sort==='title'?' selected':''}>Title A-Z</option></select></div>
+      <div class="lib-chips" role="group" aria-label="Show">${ONLY.map(([k, label]) =>
+        `<button type="button" class="lib-chip" aria-pressed="${OWN.only===k}" onclick="ownSet('only','${k}')">${label}<small>${n(pass[k])}</small></button>`).join('')}</div>
+      <div class="lib-count" aria-live="polite">${list.length} game${list.length===1?'':'s'}${list.length < OWNED.length ? ` of ${OWNED.length}` : ''} · from Steam and RetroAchievements, synced every few hours</div>
+    </div>
+    <div class="lib-grid">${list.length ? list.slice(0, OWN.shown).map(r => ownTile(r.x, r.g)).join('') : '<div class="empty">Nothing you own matches.</div>'}</div>
+    ${list.length > OWN.shown ? `<button type="button" class="sh-btn lib-more" onclick="OWN.shown+=${OWN_PAGE};renderOwned()">Show ${Math.min(OWN_PAGE, list.length - OWN.shown)} more</button>` : ''}`;
+  if (focused) {   // typing re-renders the box; keep the cursor in the search
+    const inp = document.getElementById('own-search'); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
+  }
 }
 function libMatches(g, q){
   if (!q) return true;
@@ -2323,6 +2448,12 @@ function libTile(g){
 function renderLibrary(){
   const grid = document.getElementById('lib-grid');
   if (!grid || !LOADED || document.getElementById('tab-library').hidden) return;
+  const owned = LIB.view === 'owned';
+  document.getElementById('lib-view').innerHTML = [['tracked', 'Tracked', G.length], ['owned', 'Everything I own', OWNED ? OWNED.length : '']].map(([k, label, c]) =>
+    `<button type="button" class="lib-chip" aria-pressed="${LIB.view===k}" onclick="libSet('view','${k}')">${label}<small>${c}</small></button>`).join('');
+  document.getElementById('lib-tracked').hidden = owned;
+  document.getElementById('own-lib').hidden = !owned;
+  if (owned) { renderOwned(); Shelf.render(); return; }
   const search = document.getElementById('lib-search');
   if (search.value !== LIB.q) search.value = LIB.q;
   document.getElementById('lib-sort').value = LIB.sort;
