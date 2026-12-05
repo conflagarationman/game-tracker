@@ -28,6 +28,8 @@ var Shelf = (function () {
   var COUNTS = { switch: ['switch', 'switch2'], switch2: ['switch2', 'switch'], ps5: ['ps5', 'ps4'], wiiu: ['wiiu'],
     retro: RETRO, pc: ['pc'], mobile: ['mobile'], ayn: RETRO };
   var REVIEW = { switch: 'switch', switch2: 'switch2', ps5: 'ps5', wiiu: 'wiiu' };   // tracker p -> default shelf p
+  // shelf platform -> the tracker platform add.html preselects for an untracked game
+  var TRACK_P = { switch: 'switch', switch2: 'switch2', ps5: 'ps5', ps4: 'ps5', wiiu: 'wiiu', pc: 'pc', mobile: 'mobile' };
   var KIND = { game: 'Games', hw: 'Hardware & accessories' };
 
   var data = null, steam = null, busy = false, err = '';
@@ -39,7 +41,9 @@ var Shelf = (function () {
   function fold(x) { return String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
   function h(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function unlocked() { return typeof FamilyAuth !== 'undefined' && FamilyAuth.canWrite(); }
-  // "The Legend of Zelda: X" and the tracker's "Zelda: X" are one game.
+  // "The Legend of Zelda: X" and the tracker's "Zelda: X" are one game. Deliberately looser than the
+  // tracker's one title rule (pick.js normTitle, pinned by title-cases.json): "do I own it?" would
+  // rather over-match ("The Witcher 3" = "Witcher 3") than tell you to buy a game you have.
   function norm(s) { return fold(s).replace(/^the /, '').replace(/^legend of zelda/, 'zelda').replace(/[^a-z0-9]/g, ''); }
   // "Cadence of Hyrule" (tracker) is "Cadence of Hyrule: Crypt of the NecroDancer..." (shelf).
   function head1(s) { return norm(String(s).split(/:| - /)[0]); }
@@ -409,6 +413,17 @@ var Shelf = (function () {
     return '<figure class="rm-stage">' + cover + media + (cap ? '<figcaption>' + cap + '</figcaption>' : '') + '</figure>';
   }
 
+  // An untracked game on the shelf: one tap to add it to the tracker as Playing, Up next or Someday
+  // (add.html opens prefilled with the title, status and platform, so it's still one Save to confirm).
+  function addRow(c) {
+    var p = TRACK_P[c.p] || (RETRO.indexOf(c.p) >= 0 ? 'retro' : '');
+    var href = function (st) { return 'add.html?t=' + encodeURIComponent(c.t) + '&s=' + st + (p ? '&p=' + p : ''); };
+    return '<div class="sh-add" role="group" aria-label="Add ' + h(c.t) + ' to the tracker"><span class="sh-add-lab">Add to tracker</span>' +
+      [['playing', '▶ Playing'], ['queue', '+ Up next'], ['soon', '+ Someday']].map(function (x) {
+        return '<a class="sh-btn sh-add-btn" href="' + h(href(x[0])) + '">' + x[1] + '</a>';
+      }).join('') + '</div>';
+  }
+
   // The pulled-out card: cover, what the copy is, and how it's going in the tracker.
   function card(id, btn) {
     var c = byCopy(id); if (!c) return;
@@ -425,6 +440,7 @@ var Shelf = (function () {
           : '<div class="bc-cover none c-' + (CASE[c.p] || CASE.other)[0] + '"><span>' + h(c.t) + '</span></div>') +
         '<div class="sh-body"><div class="sh-title">' + h(c.t) + '</div><dl class="gs-facts">' +
         facts.map(function (f) { return '<dt>' + f[0] + '</dt><dd>' + f[1] + '</dd>'; }).join('') + '</dl>' +
+        (!g && c.k === 'game' ? addRow(c) : '') +
         '<div class="sh-actions">' + (g && typeof openGame === 'function' ? '<button type="button" class="sh-btn up" onclick="openGame(' + g.id + ')">Open in tracker</button>' : '') +
         '<button type="button" class="sh-btn" onclick="Shelf.edit(\'' + c.id + '\')">✎ Edit copy</button>' +
         '<button type="button" class="sh-btn" data-autofocus onclick="closeSheet()">Close</button></div></div></div>');

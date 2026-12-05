@@ -1,0 +1,37 @@
+name: Steam sale calendar
+
+# Once a week: steam-sales.json, Steam's seasonal sales, Fests and Next Fest from Valve's own
+# Upcoming Events page (scripts/steam-sales.mjs). No secrets, no Claude time.
+# A failed run is the alert (GitHub emails the owner); the Home Hub's watcher also flags a stale file.
+on:
+  schedule:
+    - cron: '41 14 * * 1'   # Mondays, ~9:41am Eastern
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: steam-sales
+  cancel-in-progress: false
+
+jobs:
+  steam-sales:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/steam-sales.test.mjs
+      - name: Build steam-sales.json from Valve's calendar
+        run: node scripts/steam-sales.mjs
+      - name: Commit steam-sales.json if it changed
+        run: |
+          git config user.name "game-tracker-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add steam-sales.json
+          # Committed weekly even when only updatedAt moved: the hub's watcher reads it as a heartbeat.
+          git diff --staged --quiet || git commit -m "Steam sale calendar"
+          git pull --rebase
+          git push

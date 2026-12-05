@@ -1,0 +1,102 @@
+{
+ "updatedAt": "2026-12-05T20:11:13.122Z",
+ "source": "https://partner.steamgames.com/doc/marketing/upcoming_events",
+ "events": [
+  {
+   "name": "Steam Winter Sale 2026",
+   "kind": "sale",
+   "start": "2026-12-17",
+   "end": "2027-01-04"
+  },
+  {
+   "name": "Steam Desktop Companion Fest",
+   "kind": "fest",
+   "start": "2027-01-14",
+   "end": "2027-01-18"
+  },
+  {
+   "name": "Steam Shop Keeper Fest",
+   "kind": "fest",
+   "start": "2027-01-25",
+   "end": "2027-02-01"
+  },
+  {
+   "name": "Steam Sheep Fest",
+   "kind": "fest",
+   "start": "2027-02-04",
+   "end": "2027-02-08"
+  },
+  {
+   "name": "Steam Couch Co-Op Fest",
+   "kind": "fest",
+   "start": "2027-02-08",
+   "end": "2027-02-15"
+  },
+  {
+   "name": "Steam Rhythm Fest",
+   "kind": "fest",
+   "start": "2027-03-08",
+   "end": "2027-03-15"
+  },
+  {
+   "name": "Steam Spring Sale 2027",
+   "kind": "sale",
+   "start": "2027-03-18",
+   "end": "2027-03-25"
+  },
+  {
+   "name": "Steam Dinos vs. Robots Fest",
+   "kind": "fest",
+   "start": "2027-03-29",
+   "end": "2027-04-05"
+  },
+  {
+   "name": "Steam Racing Fest",
+   "kind": "fest",
+   "start": "2027-04-12",
+   "end": "2027-04-19"
+  },
+  {
+   "name": "Steam Witch Fest",
+   "kind": "fest",
+   "start": "2027-04-22",
+   "end": "2027-04-26"
+  },
+  {
+   "name": "Steam Fighting Fest",
+   "kind": "fest",
+   "start": "2027-04-26",
+   "end": "2027-05-03"
+  },
+  {
+   "name": "Steam Real-Time Strategy Fest",
+   "kind": "fest",
+   "start": "2027-05-10",
+   "end": "2027-05-17"
+  },
+  {
+   "name": "Steam Mountaineering Fest",
+   "kind": "fest",
+   "start": "2027-05-31",
+   "end": "2027-06-03"
+  },
+  {
+   "name": "Steam Next Fest",
+   "kind": "fest",
+   "start": "2027-06-14",
+   "end": "2027-06-21"
+  },
+  {
+   "name": "Steam Summer Sale 2027",
+   "kind": "sale",
+   "start": "2027-06-24",
+   "end": "2027-07-08"
+  },
+  {
+   "name": "Steam Autumn Sale 2027",
+   "kind": "sale",
+   "start": null,
+   "end": null
+  }
+ ]
+}
