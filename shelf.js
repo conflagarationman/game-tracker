@@ -329,40 +329,53 @@ var Shelf = (function () {
   }
 
   // ─── The physical medium (the pulled-out card) ───────
-  // A 3D case at real proportions (front with the cover and the platform banner, spine, edge)
-  // with the media sliding out of it: a GameCube mini-disc, a 12 cm disc, a UMD, a Switch or DS
-  // game card. Cartridge consoles show the cartridge itself, label art and all. Real millimetres
-  // again, scaled so the tallest case fits the sheet.
-  //   case [width, height, depth] mm; media kind and size mm
-  var BOX = { gc: [135, 190, 14], wii: [135, 190, 14], wiiu: [135, 170, 11], ps2: [135, 190, 14], xb: [135, 190, 14], x360: [135, 190, 14],
-    ps3: [135, 170, 14], ps4: [135, 170, 11], ps5: [135, 170, 11], xone: [135, 170, 11], xsx: [135, 170, 11], pc: [135, 190, 14],
-    sw: [105, 170, 11], sw2: [105, 170, 11], ds: [125, 137, 14], ds3: [125, 137, 14], psp: [104, 180, 14], vita: [105, 135, 11],
-    ps1: [142, 125, 10], gen: [135, 190, 14] };
-  var MEDIA = { gc: ['disc', 80], wii: ['disc', 120], wiiu: ['disc', 120], ps1: ['disc', 120], ps2: ['disc', 120], ps3: ['disc', 120],
-    ps4: ['disc', 120], ps5: ['disc', 120], xb: ['disc', 120], x360: ['disc', 120], xone: ['disc', 120], xsx: ['disc', 120], pc: ['disc', 120],
-    psp: ['umd', 65], sw: ['card', 31, 21], sw2: ['card', 31, 21], ds: ['card', 35, 33], ds3: ['card', 35, 33], vita: ['card', 22, 15], gen: ['disc', 120] };
-  // Cartridge fronts [width, height, depth] mm
-  var CARTF = { nes: [133, 120, 20], snes: [136, 100, 21], n64: [116, 75, 20], gb: [57, 65, 8], gbc: [57, 65, 8], gba: [57, 35, 8] };
+  // Built from photographs of the real things, not drawings (icons/media, CREDITS.md there):
+  // a real NES cartridge, Switch game card and game disc, each with its label area measured on
+  // the photo. The game's art is printed into exactly that area: a rectangle on the NES cart, a
+  // perspective quad on the angled Switch card, a ring between the clear hub and the rim on the
+  // disc. Sizes are real millimetres; the cover is the real box scan.
+  var K = 230 / 190;   // px per mm: a 190 mm DVD-style case is 230 px tall
+  var CASE_H = { gc: 190, wii: 190, ps2: 190, xb: 190, x360: 190, pc: 190, gen: 190, ps3: 170, ps4: 170, ps5: 170, xone: 170, xsx: 170, wiiu: 170,
+    sw: 170, sw2: 170, psp: 180, ds: 137, ds3: 137, vita: 135, ps1: 125 };
+  var DISC_MM = { gc: 80, wii: 120, wiiu: 120, ps1: 120, ps2: 120, ps3: 120, ps4: 120, ps5: 120, xb: 120, x360: 120, xone: 120, xsx: 120, pc: 120 };
+  var M = { disc: { hole: 0.11, in: 0.3, out: 0.965, hubMm: 36 },
+    sw: { w: 696, h: 700, quad: [[0.3138, 0.2035], [0.8703, 0.3493], [0.6983, 0.8253], [0.1, 0.6782]], mm: [21, 31] },
+    nes: { w: 717, h: 800, label: [0.3992, 0.0032, 0.8652, 0.6805], mm: [133, 120] } };
+  // CSS matrix3d that maps a w x h box onto the quad p (TL, TR, BR, BL), Heckbert's square-to-quad.
+  function quadMatrix(w, hgt, p) {
+    var x0 = p[0][0], y0 = p[0][1], x1 = p[1][0], y1 = p[1][1], x2 = p[2][0], y2 = p[2][1], x3 = p[3][0], y3 = p[3][1];
+    var dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+    var den = dx1 * dy2 - dx2 * dy1, g = (dx3 * dy2 - dx2 * dy3) / den, k = (dx1 * dy3 - dx3 * dy1) / den;
+    var a = x1 - x0 + g * x1, b = x3 - x0 + k * x3, d = y1 - y0 + g * y1, e = y3 - y0 + k * y3;
+    return 'matrix3d(' + [a / w, d / w, 0, g / w, b / hgt, e / hgt, 0, k / hgt, 0, 0, 1, 0, x0, y0, 0, 1].map(function (n) { return +n.toFixed(6); }).join(',') + ')';
+  }
   function medium(c, url) {
-    var st = (CASE[c.p] || CASE.other)[0], lg = LOGO[st];
-    var art = url ? ';--art:url(' + h(url) + ')' : '';
-    var logo = lg ? '<img src="icons/platforms/' + lg[0] + '.svg" alt="" class="md-logo' + (lg[2] ? ' white' : '') + '">' : '<b>' + h(PLAT[c.p] || '') + '</b>';
-    if (CARTF[c.p]) {
-      var f = CARTF[c.p], k = Math.min(1.75, 210 / f[0], 200 / f[1]);
-      return '<div class="md-stage cartstage"><div class="md-cart c-' + st + '" style="--W:' + Math.round(f[0] * k) + 'px;--H:' + Math.round(f[1] * k) + 'px;--D:' + Math.round(f[2] * k) + 'px' + art + '">' +
-        '<div class="mc-front"><span class="mc-grip"></span><span class="mc-label' + (url ? '' : ' none') + '">' + (url ? '' : '<b>' + h(c.t) + '</b>') +
-        '<span class="mc-strip">' + logo + '</span></span></div><div class="mc-side"></div><div class="mc-top"></div></div></div>';
+    var st = (CASE[c.p] || CASE.other)[0], art = url ? 'background-image:url(' + h(url) + ')' : '';
+    if (c.p === 'nes') {
+      var hN = 250, wN = Math.round(hN * M.nes.w / M.nes.h), l = M.nes.label;
+      return '<figure class="rm-stage"><div class="rm-nes" style="width:' + wN + 'px;height:' + hN + 'px">' +
+        '<i class="rm-nes-art" style="left:' + (l[0] * 100) + '%;top:' + (l[1] * 100) + '%;width:' + ((l[2] - l[0]) * 100) + '%;height:' + ((l[3] - l[1]) * 100) + '%;' + art + '"></i>' +
+        '<img src="icons/media/nes-front.webp" alt=""></div><figcaption>NES Game Pak · 133 × 120 mm</figcaption></figure>';
     }
-    var b = BOX[st] || BOX.gc, k2 = 230 / 190, W = Math.round(b[0] * k2), H = Math.round(b[1] * k2), D = Math.max(10, Math.round(b[2] * k2));
-    var m = MEDIA[st] || ['disc', 120], mediaHtml;
-    if (m[0] === 'disc') { var d = Math.round(m[1] * k2); mediaHtml = '<div class="md-disc' + (m[1] < 100 ? ' mini' : '') + '" style="--d:' + d + 'px' + art + '" onclick="this.classList.toggle(\'spin\')" title="Tap to spin"></div>'; }
-    else if (m[0] === 'umd') mediaHtml = '<div class="md-umd" style="--d:' + Math.round(m[1] * k2) + 'px' + art + '"><i></i></div>';
-    else { var kc = 3; mediaHtml = '<div class="md-gcard c-' + st + '" style="--cw:' + Math.round(m[1] * kc) + 'px;--ch:' + Math.round(m[2] * kc) + 'px' + art + '"><i></i></div>'; }
-    return '<div class="md-stage" style="--W:' + W + 'px;--H:' + H + 'px;--D:' + D + 'px">' + mediaHtml +
-      '<div class="md-case c-' + st + '" style="--W:' + W + 'px;--H:' + H + 'px;--D:' + D + 'px' + art + '">' +
-        '<div class="mf-front' + (url ? '' : ' none') + '"><span class="mf-banner">' + logo + '</span>' + (url ? '' : '<b>' + h(c.t) + '</b>') + '</div>' +
-        '<div class="mf-spine"><span class="mf-sband">' + logo + '</span><span class="mf-st">' + h(c.t) + '</span></div>' +
-        '<div class="mf-edge"></div><div class="mf-top"></div></div></div>';
+    var coverH = Math.round((CASE_H[st] || 190) * K);
+    var cover = url ? '<img class="rm-cover" src="' + h(url) + '" alt="" style="height:' + coverH + 'px" referrerpolicy="no-referrer">' : '';
+    var media = '', cap = '';
+    if (DISC_MM[st]) {
+      var mm = DISC_MM[st], D = Math.round(mm * K), inner = mm === 120 ? M.disc.in : (M.disc.hubMm / 2) / (mm / 2);
+      media = '<div class="rm-disc" style="width:' + D + 'px;height:' + D + 'px" onclick="this.classList.toggle(\'spin\')" title="Tap to spin">' +
+        '<img src="icons/media/disc.webp" alt="">' +
+        '<i class="rm-disc-art" style="' + art + ';--in:' + (inner * 100).toFixed(1) + '%;--out:' + (M.disc.out * 100).toFixed(1) + '%"></i>' +
+        (mm !== 120 ? '<img class="rm-hub" src="icons/media/disc-hub.webp" alt="" style="width:' + Math.round(M.disc.hubMm * K) + 'px">' : '') + '</div>';
+      cap = (mm === 80 ? 'GameCube Game Disc · 8 cm' : 'Game disc · 12 cm');
+    } else if (st === 'sw' || st === 'sw2') {
+      var sc = 160 / M.sw.w, wS = 160, hS = Math.round(M.sw.h * sc);
+      var quad = M.sw.quad.map(function (pt) { return [pt[0] * wS, pt[1] * hS]; });
+      media = '<div class="rm-card" style="width:' + wS + 'px;height:' + hS + 'px"><img src="icons/media/switch-card.webp" alt="">' +
+        '<i class="rm-card-art" style="' + art + ';transform:' + quadMatrix(100, 100, quad) + '"></i></div>';
+      cap = 'Game card · 31 × 21 mm, shown ' + Math.round(160 / (31 * K)) + '× size';
+    }
+    if (!cover && !media) return '';
+    return '<figure class="rm-stage">' + cover + media + (cap ? '<figcaption>' + cap + '</figcaption>' : '') + '</figure>';
   }
 
   // The pulled-out card: cover, what the copy is, and how it's going in the tracker.
