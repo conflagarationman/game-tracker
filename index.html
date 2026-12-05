@@ -616,30 +616,57 @@ html body .fh-pill.on::before{content:"\1F513";}
 .shelf-sub small{text-transform:none;letter-spacing:0;opacity:0.75;margin-left:0.4rem;}
 .bc-wrap{display:flex;flex-direction:column;gap:0.6rem;}
 .bc-stats{font-family:'DM Mono',monospace;font-size:0.8rem;color:var(--muted);}
-.bookcase{--rh:212px;--wood:#9a6533;--wood-hi:#c08a52;--wood-lo:#5e3a1b;position:relative;padding:14px 14px 4px;border-radius:10px;
-  background:linear-gradient(90deg,rgba(0,0,0,.35),transparent 6%,transparent 94%,rgba(0,0,0,.35)),
-    repeating-linear-gradient(90deg,#2b1a0e 0 3px,#2f1d10 3px 7px,#28180c 7px 11px);
-  box-shadow:inset 0 0 0 10px var(--wood),inset 0 0 0 11px var(--wood-lo),inset 0 18px 24px rgba(0,0,0,.45),0 10px 24px rgba(0,0,0,.35);}
-.bc-end{padding-left:3px;padding-right:3px;}
-
-.bc-carts .bc-tag{height:90px;}
-.bc-tag{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;width:22px;height:112px;padding:6px 0;border-radius:3px 3px 0 0;
-  background:linear-gradient(90deg,#6b4521,#8a5a2e 40%,#5a3819);box-shadow:1px 0 0 rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.15);}
-.bc-tag b{writing-mode:vertical-rl;padding:4px 1px;border-radius:2px;background:linear-gradient(#e9cf8a,#b8913f);color:#3a2808;
-  font-family:'DM Mono',monospace;font-size:8.5px;letter-spacing:0.08em;text-transform:uppercase;box-shadow:0 1px 2px rgba(0,0,0,.6);}
-.bc-tag small{font-family:'DM Mono',monospace;font-size:8px;color:#f0dcb0;}
-.bc-row{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:1px;row-gap:0;padding:0 4px;
-  background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rh) - 15px),var(--wood-hi) calc(var(--rh) - 15px) calc(var(--rh) - 12px),
-    var(--wood) calc(var(--rh) - 12px) calc(var(--rh) - 3px),var(--wood-lo) calc(var(--rh) - 3px) var(--rh));
-  margin:0 -10px;padding:0 14px;}
-.sp-slot{height:var(--rh);display:flex;align-items:flex-end;padding-bottom:13px;}
+.bookcase{--rh:212px;--lip:21px;position:relative;isolation:isolate;padding:22px 20px 8px;border-radius:6px;
+  /* a real wood frame: posts and crown in the grain, the back wall in the same wood, darkened */
+  border:18px solid transparent;border-top-width:24px;border-bottom-width:22px;
+  border-image:url(icons/shelf/wood-v.jpg) 60 round;
+  background:radial-gradient(120% 70% at 50% -10%,rgba(255,196,120,.22),transparent 60%),
+    linear-gradient(90deg,rgba(0,0,0,.55),transparent 9%,transparent 91%,rgba(0,0,0,.55)),
+    url(icons/shelf/wood-back.jpg) center/420px;
+  box-shadow:0 18px 40px rgba(0,0,0,.55),0 2px 0 rgba(255,255,255,.06) inset;}
+/* the crown molding and a warm lamp glow over the whole case */
+.bookcase::before{content:"";position:absolute;left:-18px;right:-18px;top:-24px;height:24px;border-radius:6px 6px 0 0;
+  background:linear-gradient(rgba(255,255,255,.18),rgba(0,0,0,.25)),url(icons/shelf/wood-h.jpg) center/420px;box-shadow:0 3px 6px rgba(0,0,0,.5);z-index:2;}
+.bookcase::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+  background:radial-gradient(90% 55% at 50% 0%,rgba(255,214,150,.10),transparent 70%);mix-blend-mode:screen;}
+.bc-row{position:relative;z-index:0;display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:1px;row-gap:0;margin:0 -20px;padding:0 24px;
+  /* the back wall under each plank catches its shadow */
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,.62) 0,rgba(0,0,0,.2) 22px,transparent 48px,transparent var(--rh));}
+/* each line of spines stands on a plank: the wood photo, masked to the plank stripes, with a lit
+   top edge, a soft front face and a dark under-edge */
+.bc-row::before{content:"";position:absolute;inset:0;z-index:-1;
+  background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rh) - var(--lip)),
+      rgba(255,228,185,.6) calc(var(--rh) - var(--lip)),rgba(255,228,185,.18) calc(var(--rh) - var(--lip) + 3px),
+      rgba(255,255,255,.04) calc(var(--rh) - var(--lip) + 4px),rgba(0,0,0,.1) calc(var(--rh) - 6px),rgba(0,0,0,.6) calc(var(--rh) - 2px),rgba(0,0,0,.85) var(--rh)),
+    url(icons/shelf/wood-h.jpg) 0 0/520px;
+  -webkit-mask:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rh) - var(--lip)),#000 calc(var(--rh) - var(--lip)) var(--rh));
+          mask:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rh) - var(--lip)),#000 calc(var(--rh) - var(--lip)) var(--rh));}
+.bc-row + .bc-row{margin-top:0;}
+.sp-slot{position:relative;height:var(--rh);display:flex;align-items:flex-end;padding-bottom:var(--lip);}
+/* contact shadow where each case meets the shelf */
+.sp-slot::after{content:"";position:absolute;left:-1px;right:-3px;bottom:calc(var(--lip) - 3px);height:6px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);pointer-events:none;}
+.bc-end{padding:0 4px 0 6px;}
+.bc-bookend{position:relative;z-index:1;display:block;width:5px;height:96px;border-radius:2px 2px 0 0;
+  background:linear-gradient(90deg,#2b2d31,#7b7f87 40%,#3a3d42 70%,#1c1d20);box-shadow:2px 0 4px rgba(0,0,0,.6);}
+.bc-bookend::after{content:"";position:absolute;left:0;bottom:0;width:22px;height:3px;background:linear-gradient(#8a8e96,#3a3d42);}
+.bc-carts .bc-bookend{height:70px;}
+.bc-plate{position:absolute;z-index:4;left:3px;bottom:5px;white-space:nowrap;padding:1px 5px 1px;border-radius:2px;
+  background:linear-gradient(#f3dc9a,#c9a24c 45%,#a8802d 55%,#d9b968);color:#3b2a08;
+  font-family:'Cinzel',serif;font-size:8px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;line-height:1.2;
+  text-shadow:0 1px 0 rgba(255,240,200,.6);box-shadow:0 1px 2px rgba(0,0,0,.7),inset 0 0 0 1px rgba(90,60,10,.35);}
+.bc-plate small{font-family:'DM Mono',monospace;font-size:8px;font-weight:500;letter-spacing:0;opacity:.75;}
 .spine{--pl:#1b1b1d;--ins:#1b1b1d;--band:var(--ins);--ink:#f4f4f4;position:relative;display:flex;flex-direction:column;align-items:stretch;overflow:hidden;
   padding:0;border:0;border-radius:3px;cursor:pointer;color:var(--ink);font:inherit;
   /* the plastic case shows as a frame around the paper insert, thicker at the top and bottom */
-  background:var(--pl);box-shadow:inset 2px 0 0 rgba(255,255,255,.18),inset -2px 0 0 rgba(0,0,0,.3),1px 0 1px rgba(0,0,0,.55);
+  background:var(--pl);box-shadow:2px 0 3px rgba(0,0,0,.55),5px 2px 10px rgba(0,0,0,.35);
   transition:transform .18s ease,opacity .2s,filter .2s;}
-.spine::after{content:"";position:absolute;inset:4px 1.5px 4px;border-radius:1px;pointer-events:none;
-  background:linear-gradient(90deg,rgba(255,255,255,.16),rgba(255,255,255,0) 30%,rgba(0,0,0,0) 72%,rgba(0,0,0,.2));}
+.spine::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;
+  /* rounded glossy plastic: a bright rim on the lit side, falloff to the shadow side, and a sheen from the lamp above */
+  background:linear-gradient(90deg,rgba(255,255,255,.38) 0,rgba(255,255,255,.08) 12%,rgba(255,255,255,0) 35%,rgba(0,0,0,0) 65%,rgba(0,0,0,.32) 100%),
+    linear-gradient(to bottom,rgba(255,240,215,.22),rgba(255,255,255,0) 18%,rgba(0,0,0,0) 80%,rgba(0,0,0,.25));}
+.spine.art .sp-t{color:#fff;text-shadow:0 0 2px rgba(0,0,0,.9),0 1px 3px rgba(0,0,0,.9);
+  background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,.15) 50%,rgba(0,0,0,.4)),var(--art) center/auto 100%;filter:saturate(1.15);}
 .spine:hover{transform:translateY(-6px);}
 .spine:focus-visible{outline:2px solid var(--accent);outline-offset:1px;transform:translateY(-6px);}
 .spine.out{transform:translateY(-24px) rotate(-2deg);}

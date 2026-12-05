@@ -274,7 +274,13 @@ var Shelf = (function () {
     var group = function (p) {
       var row = mine.filter(function (c) { return c.p === p; }).sort(function (a, b) { return sortKey(a.t) < sortKey(b.t) ? -1 : 1; });
       if (!row.length) return '';
-      return '<div class="sp-slot bc-end" role="listitem" aria-label="' + h(PLAT[p]) + ', ' + row.length + '"><span class="bc-tag"><b>' + h(PLAT[p]) + '</b><small>' + row.length + '</small></span></div>' +
+      // A slim steel bookend, and an engraved brass plate on the shelf lip under the group.
+      // A small group gets a little shelf space before its bookend so its plate never runs under the next one.
+      var plateW = 14 + (PLAT[p].length + String(row.length).length + 1) * 6;
+      var groupW = row.reduce(function (n, c) { return n + px((CASE[c.p] || CASE.other)[2]) + 1; }, 0) + 15;
+      var gap = Math.max(0, Math.round(plateW - groupW));
+      return '<div class="sp-slot bc-end" role="listitem" aria-label="' + h(PLAT[p]) + ', ' + row.length + '"' + (gap ? ' style="padding-left:' + (gap + 6) + 'px"' : '') + '><span class="bc-bookend"></span>' +
+        '<span class="bc-plate">' + h(PLAT[p]) + ' <small>' + row.length + '</small></span></div>' +
         row.map(spine).join('');
     };
     // Cases on the tall shelves, bare cartridges on shorter ones below (as most people keep them).
@@ -282,8 +288,8 @@ var Shelf = (function () {
     var carts = ORDER().filter(function (p) { return CART[p]; }).map(group).join('');
     return '<div class="bc-wrap"><div class="bc-stats">' + mine.length + ' on the shelf · ' + done + ' finished · ' + waiting + ' never played</div>' +
       chips('hl', [['all', 'Everything'], ['wait', 'Never played'], ['done', 'Finished']], 'Highlight') +
-      '<div class="bookcase" role="list" aria-label="Your physical games" style="--rh:' + (px(190) + 34) + 'px">' + (cases ? '<div class="bc-row">' + cases + '</div>' : '') +
-      (carts ? '<div class="bc-row bc-carts" style="--rh:' + (px(120) + 34) + 'px">' + carts + '</div>' : '') + '</div></div>';
+      '<div class="bookcase" role="list" aria-label="Your physical games" style="--rh:' + (px(190) + 40) + 'px">' + (cases ? '<div class="bc-row">' + cases + '</div>' : '') +
+      (carts ? '<div class="bc-row bc-carts" style="--rh:' + (px(120) + 40) + 'px">' + carts + '</div>' : '') + '</div></div>';
   }
   function spine(c) {
     var cs = CASE[c.p] || CASE.other, g = TR[c.id], st = g ? g.s : '', lg = LOGO[cs[0]];
@@ -294,8 +300,10 @@ var Shelf = (function () {
       (lg[1] === 1 ? ' style="width:' + Math.round(w * (CART[c.p] ? 1.5 : 2.6)) + 'px;height:' + Math.max(8, w - 6) + 'px"'
         : lg[1] === 2 ? ' style="width:' + Math.round(w * 2.7) + 'px;height:' + Math.round(w * 2.7) + 'px"' : '') + '></span>'
       : '<span class="sp-band txt">' + h(BAND[cs[0]] || PLAT[c.p] || '') + '</span>';
-    return '<div class="sp-slot" role="listitem"><button type="button" class="spine c-' + cs[0] + (CART[c.p] ? ' cart' : '') + (c.ed ? ' special' : '') + '"' +
-      ' data-id="' + c.id + '" data-st="' + h(st) + '" style="height:' + ht + 'px;width:' + w + 'px;--w:' + w + 'px"' +
+    // The spine shows a strip of the game's own cover art (small IGDB image), like printed spine art.
+    var art = !CART[c.p] && c.cv ? ';--art:url(https://images.igdb.com/igdb/image/upload/t_cover_small_2x/' + c.cv + '.jpg)' : '';
+    return '<div class="sp-slot" role="listitem"><button type="button" class="spine c-' + cs[0] + (CART[c.p] ? ' cart' : '') + (art ? ' art' : '') + (c.ed ? ' special' : '') + '"' +
+      ' data-id="' + c.id + '" data-st="' + h(st) + '" style="height:' + ht + 'px;width:' + w + 'px;--w:' + w + 'px' + art + '"' +
       ' title="' + h(tip) + '" aria-label="' + h(tip) + '" onclick="Shelf.card(\'' + c.id + '\', this)">' +
       (CART[c.p] ? '<span class="sp-grip"></span><span class="sp-label">' + band + '<span class="sp-t' + (c.t.length > 14 ? ' long' : '') + '">' + h(c.t) + '</span></span>'
         : band + '<span class="sp-t' + (c.t.length > 24 ? ' long' : '') + '">' + h(c.t) + '</span>') +
