@@ -286,11 +286,11 @@ var Shelf = (function () {
       if (!row.length) return '';
       // A slim steel bookend, and an engraved brass plate on the shelf lip under the group.
       // A small group gets a little shelf space before its bookend so its plate never runs under the next one.
-      var plateW = 14 + (PLAT[p].length + String(row.length).length + 1) * 6;
+      var plateW = 14 + (PLAT[p].length + String(row.length).length + 3) * 6;
       var groupW = row.reduce(function (n, c) { return n + px((CASE[c.p] || CASE.other)[2]) + 1; }, 0) + 15;
       var gap = Math.max(0, Math.round(plateW - groupW));
       var end = '<div class="sp-slot bc-end" role="listitem" aria-label="' + h(PLAT[p]) + ', ' + row.length + '"' + (gap ? ' style="padding-left:' + (gap + 6) + 'px"' : '') + '><span class="bc-bookend"></span>' +
-        '<span class="bc-plate">' + h(PLAT[p]) + ' <small>' + row.length + '</small></span></div>';
+        '<span class="bc-plate">' + h(PLAT[p]) + ' <small>· ' + row.length + '</small></span></div>';   // "Switch · 2", never "Switch 2" for two Switch games
       // The bookend and the group's first item wrap as one, so a bookend never sits alone at the
       // end of a shelf with its games on the next one.
       var items = STAND[p] ? stands(row, p) : row.map(spine);
@@ -411,9 +411,11 @@ var Shelf = (function () {
     } else if (st === 'sw' || st === 'sw2') {
       var sc = 160 / M.sw.w, wS = 160, hS = Math.round(M.sw.h * sc);
       var quad = M.sw.quad.map(function (pt) { return [pt[0] * wS, pt[1] * hS]; });
-      media = '<div class="rm-card" style="width:' + wS + 'px;height:' + hS + 'px"><img src="icons/media/switch-card.webp" alt="">' +
+      // Switch 2 game cards are red, Switch ones gray (Nintendo support): same photo, tinted red.
+      media = '<div class="rm-card' + (st === 'sw2' ? ' sw2' : '') + '" style="width:' + wS + 'px;height:' + hS + 'px"><img src="icons/media/switch-card.webp" alt="">' +
+        (st === 'sw2' ? '<i class="rm-card-tint"></i>' : '') +
         '<i class="rm-card-art" style="' + art + ';transform:' + quadMatrix(100, 100, quad) + '"></i></div>';
-      cap = 'Game card · 31 × 21 mm, shown ' + Math.round(160 / (31 * K)) + '× size';
+      cap = (st === 'sw2' ? 'Switch 2 game card (red)' : 'Game card') + ' · 31 × 21 mm, shown ' + Math.round(160 / (31 * K)) + '× size';
     }
     if (!cover && !media) return '';
     return '<figure class="rm-stage">' + cover + media + (cap ? '<figcaption>' + cap + '</figcaption>' : '') + '</figure>';

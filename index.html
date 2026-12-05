@@ -814,7 +814,12 @@ a.bd-t:hover{text-decoration:underline;}
 .c-wii,.c-wiiu{--pl:#f3f3f3;--ins:#fbfbfb;--ink:#202020;}
 .c-wiiu{--band:#1d9ad6;--ink:#fff;}
 .c-wiiu .sp-t{color:#202020;}
-.c-sw,.c-sw2{--pl:#e4000f;--ins:#fff;--band:#e4000f;--ink:#1a1a1a;}
+/* Switch: clear plastic, white insert, red band with the logo. Switch 2 (Nintendo, 2025): translucent
+   red plastic all round and the box art wraps over the spine, so it reads red with the art showing through. */
+.c-sw{--pl:#cfd3d8;--ins:#fff;--band:#e4000f;--ink:#1a1a1a;}
+.c-sw2{--pl:#d1121c;--ins:#d1121c;--band:#d1121c;--ink:#fff;}
+.c-sw2 .sp-t{color:#fff;}
+.spine.art.c-sw2 .sp-t{background:linear-gradient(90deg,rgba(209,18,28,.55),rgba(209,18,28,.35) 50%,rgba(209,18,28,.6)),var(--art) center/auto 100%;}
 .c-ds,.c-ds3{--pl:#e9e9e9;--ins:#fff;--ink:#1a1a1a;}
 .c-psp,.c-ps1,.c-ps2,.c-ps3,.c-vita{--pl:#0e0e0e;--ins:#0e0e0e;}
 .c-ps4{--pl:#00439c;--ins:#00439c;}
@@ -856,6 +861,8 @@ a.bd-t:hover{text-decoration:underline;}
 @keyframes rm-spin{to{transform:rotate(360deg)}}
 .rm-card{position:relative;z-index:3;margin:0 0 -18px -46px;align-self:flex-end;filter:drop-shadow(0 8px 12px rgba(0,0,0,.55));animation:rm-out .8s .2s cubic-bezier(.2,.8,.2,1) both;}
 .rm-card > img{position:relative;display:block;width:100%;height:100%;}
+.rm-card-tint{position:absolute;inset:0;background:#e4000f;mix-blend-mode:color;-webkit-mask:url(icons/media/switch-card.webp) center/100% 100% no-repeat;mask:url(icons/media/switch-card.webp) center/100% 100% no-repeat;}
+.rm-card.sw2 .rm-card-art{mix-blend-mode:normal;}
 .rm-card-art{position:absolute;left:0;top:0;width:100px;height:100px;transform-origin:0 0;background:center/cover no-repeat;mix-blend-mode:multiply;border-radius:0 0 6px 6px;}
 .rm-nes{position:relative;flex:none;filter:drop-shadow(0 14px 22px rgba(0,0,0,.55));animation:rm-in .6s cubic-bezier(.2,.8,.2,1) both;}
 @keyframes rm-in{from{transform:translateY(16px);opacity:0}}
