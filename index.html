@@ -715,6 +715,76 @@ html body .fh-pill.on::before{content:"\1F513";}
 .c-n64{--pl:#3a3a3d;--lab:#ece7d9;}
 .c-gb,.c-gbc{--pl:#b2b2b6;--lab:#ebe8df;}
 .c-gba{--pl:#5d5d78;--lab:#efece3;}
+/* ─── The physical medium in the pulled-out card ─── */
+.md-stage{position:relative;height:calc(var(--H) + 46px);margin:0.5rem auto 0.25rem;width:min(100%,360px);perspective:1100px;
+  display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(60% 40% at 50% 92%,rgba(0,0,0,.55),transparent 70%);}
+:where(.md-case,.md-cart,.md-gcard){--pl:#1b1b1d;--ins:#1b1b1d;--band:var(--ins);--ink:#f4f4f4;}
+.c-wii.md-case{--band:#fbfbfb;}
+.c-gc.md-case,.c-ps2.md-case,.c-psp.md-case,.c-xb.md-case{--band:#0c0c0d;}
+.md-case{position:relative;width:var(--W);height:var(--H);transform-style:preserve-3d;transform:translateX(-26px) rotateY(32deg) rotateX(4deg);
+  animation:md-in .7s cubic-bezier(.2,.8,.2,1) both;}
+@keyframes md-in{from{transform:translateX(-26px) rotateY(80deg) rotateX(4deg);opacity:0}}
+.md-case > div{position:absolute;backface-visibility:hidden;}
+.mf-front{inset:0;transform:translateZ(calc(var(--D) / 2));border-radius:3px;overflow:hidden;
+  background:var(--art) center/cover,var(--ins);box-shadow:inset 0 0 0 4px var(--pl),inset 0 0 0 5px rgba(0,0,0,.25);}
+.mf-front::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.28),rgba(255,255,255,0) 32%,rgba(255,255,255,0) 70%,rgba(255,255,255,.08));}
+.mf-front.none{display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;color:var(--ink);}
+.mf-banner{position:absolute;left:4px;right:4px;top:4px;height:12%;display:flex;align-items:center;padding:0 8px;background:var(--band);z-index:1;}
+.c-sw .mf-banner,.c-sw2 .mf-banner{height:10%;}
+.c-gc .mf-banner,.c-ps2 .mf-banner,.c-psp .mf-banner{height:8%;}
+.md-logo{display:block;max-height:78%;max-width:62%;object-fit:contain;}
+.md-logo.white{filter:brightness(0) invert(1);}
+.mf-spine{left:calc(var(--D) / -2);top:0;width:var(--D);height:100%;transform:rotateY(-90deg);display:flex;flex-direction:column;background:var(--pl);overflow:hidden;filter:brightness(.8);}
+.mf-sband{flex:none;height:var(--D);margin:3px 1px 0;display:flex;align-items:center;justify-content:center;background:var(--band);}
+.mf-sband .md-logo{max-width:90%;max-height:90%;}
+.mf-st{flex:1;margin:0 1px 3px;writing-mode:vertical-rl;font-family:'Roboto Condensed',sans-serif;font-weight:700;font-size:calc(var(--D) * .6);
+  display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;color:var(--ink);background:var(--ins);}
+.mf-edge{left:calc(var(--W) - var(--D) / 2);top:2px;bottom:2px;width:var(--D);transform:rotateY(90deg);background:linear-gradient(90deg,var(--pl),color-mix(in srgb,var(--pl) 70%,#000));}
+.mf-top{left:0;top:calc(var(--D) / -2);width:100%;height:var(--D);transform:rotateX(90deg);background:color-mix(in srgb,var(--pl) 85%,#fff);}
+/* a 12 cm disc (8 cm for GameCube): label art printed on the ring, silver hub, the hole */
+.md-disc{position:absolute;width:var(--d);height:var(--d);left:50%;top:50%;margin:calc(var(--d) / -2) 0 0 calc(var(--d) / -2);border-radius:50%;cursor:pointer;
+  background:conic-gradient(from 20deg,#d8dde6,#f5f7fb,#b9c0cc,#e9e1f5,#cfe6f0,#f7f1dc,#c6ccd8,#d8dde6);
+  box-shadow:0 6px 18px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.6);
+  transform:translateX(56px) rotate(-8deg);animation:md-disc .9s .35s cubic-bezier(.2,.8,.2,1) both;}
+@keyframes md-disc{from{transform:translateX(-10px) rotate(-120deg)}}
+.md-disc::before{content:"";position:absolute;inset:3%;border-radius:50%;background:var(--art,#ddd) center/cover;
+  -webkit-mask:radial-gradient(circle,transparent 0 23%,#000 23.5%);mask:radial-gradient(circle,transparent 0 23%,#000 23.5%);}
+.md-disc::after{content:"";position:absolute;left:50%;top:50%;width:13%;height:13%;margin:-6.5% 0 0 -6.5%;border-radius:50%;
+  background:var(--surface,#1a1d24);box-shadow:0 0 0 calc(var(--d) * .07) rgba(225,230,238,.85),0 0 0 calc(var(--d) * .075) rgba(0,0,0,.2),inset 0 1px 2px rgba(0,0,0,.6);}
+.md-disc.mini{transform:translateX(70px) translateY(40px) rotate(-8deg);}
+.md-disc.spin{animation:md-spin 1.2s linear infinite;}
+@keyframes md-spin{to{transform:translateX(56px) rotate(352deg)}}
+/* PSP UMD: a plastic shell with a window over the disc */
+.md-umd{position:absolute;left:50%;top:50%;width:var(--d);height:calc(var(--d) * 1.0);margin:calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  border-radius:14% 14% 8% 8%;background:linear-gradient(#2a2c31,#16171a);box-shadow:0 6px 16px rgba(0,0,0,.5);transform:translateX(70px) translateY(30px) rotate(-6deg);
+  animation:md-disc .9s .35s cubic-bezier(.2,.8,.2,1) both;}
+.md-umd i{position:absolute;inset:12%;border-radius:50%;background:var(--art,#ddd) center/cover;box-shadow:inset 0 0 0 3px rgba(255,255,255,.25);}
+/* a game card (Switch, DS): rounded plastic with the label art */
+.md-gcard{position:absolute;left:50%;top:50%;width:var(--cw);height:var(--ch);margin:calc(var(--ch) / -2) 0 0 calc(var(--cw) / -2);border-radius:5px 5px 4px 4px;
+  background:#2a2b2f;box-shadow:0 6px 14px rgba(0,0,0,.55);transform:translateX(88px) translateY(70px) rotate(-10deg);animation:md-disc .9s .35s cubic-bezier(.2,.8,.2,1) both;}
+.c-ds.md-gcard,.c-ds3.md-gcard{background:#3a3b40;}
+.md-gcard i{position:absolute;left:7%;right:7%;top:9%;bottom:20%;border-radius:3px;background:var(--art,#ddd) center/cover;}
+.md-gcard::after{content:"";position:absolute;left:0;right:0;bottom:0;height:13%;background:repeating-linear-gradient(90deg,#c9a24c 0 4px,transparent 4px 7px);opacity:.7;border-radius:0 0 4px 4px;}
+.c-sw.md-gcard::after,.c-sw2.md-gcard::after{display:none;}
+.c-sw.md-gcard::before,.c-sw2.md-gcard::before{content:"";position:absolute;right:-1px;top:40%;width:5px;height:20%;background:#e4000f;border-radius:2px;}
+/* a cartridge front: grip ridges, label art, the platform strip */
+.md-stage.cartstage{height:calc(var(--H, 200px) + 60px);}
+.md-cart{position:relative;width:var(--W);height:var(--H);transform-style:preserve-3d;transform:rotateY(-20deg) rotateX(6deg);animation:md-in .7s cubic-bezier(.2,.8,.2,1) both;}
+.md-cart > div{position:absolute;}
+.mc-front{inset:0;transform:translateZ(calc(var(--D) / 2));border-radius:6px 6px 3px 3px;background:var(--pl);
+  box-shadow:inset 3px 0 0 rgba(255,255,255,.3),inset -3px 0 0 rgba(0,0,0,.25);overflow:hidden;}
+.c-snes .mc-front{border-radius:22px 22px 4px 4px;}
+.mc-grip{position:absolute;left:8%;right:8%;top:0;height:16%;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,rgba(255,255,255,.14) 1px 2px,transparent 2px 5px);}
+.mc-label{position:absolute;left:12%;right:12%;top:22%;bottom:10%;border-radius:3px;overflow:hidden;background:var(--art,var(--lab)) center/cover;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),0 1px 2px rgba(0,0,0,.3);}
+.mc-label.none{display:flex;align-items:center;justify-content:center;text-align:center;padding:0.5rem;background:var(--lab);color:#222;}
+.mc-strip{position:absolute;left:0;right:0;bottom:0;height:18%;display:flex;align-items:center;justify-content:center;background:#111;}
+.mc-strip .md-logo{max-height:70%;max-width:80%;}
+.mc-label::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.3),transparent 35%);}
+.mc-side{top:3px;bottom:3px;left:calc(var(--W) - var(--D) / 2);width:var(--D);transform:rotateY(90deg);background:color-mix(in srgb,var(--pl) 70%,#000);border-radius:3px;}
+.mc-top{left:0;top:calc(var(--D) / -2);width:100%;height:var(--D);transform:rotateX(90deg);background:color-mix(in srgb,var(--pl) 85%,#fff);border-radius:6px 6px 0 0;}
+@media (prefers-reduced-motion: reduce){.md-case,.md-cart,.md-disc,.md-umd,.md-gcard{animation:none}}
 /* The pulled-out card */
 .bc-card{display:flex;flex-direction:column;}
 .bc-cover{display:block;width:min(220px,60%);aspect-ratio:3/4;object-fit:cover;margin:0.25rem auto 0.5rem;border-radius:6px;box-shadow:0 12px 28px rgba(0,0,0,.45);}

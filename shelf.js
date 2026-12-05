@@ -327,6 +327,44 @@ var Shelf = (function () {
     var g = TR[c.id];
     return g && typeof getCover === 'function' ? getCover(g) : null;
   }
+
+  // ─── The physical medium (the pulled-out card) ───────
+  // A 3D case at real proportions (front with the cover and the platform banner, spine, edge)
+  // with the media sliding out of it: a GameCube mini-disc, a 12 cm disc, a UMD, a Switch or DS
+  // game card. Cartridge consoles show the cartridge itself, label art and all. Real millimetres
+  // again, scaled so the tallest case fits the sheet.
+  //   case [width, height, depth] mm; media kind and size mm
+  var BOX = { gc: [135, 190, 14], wii: [135, 190, 14], wiiu: [135, 170, 11], ps2: [135, 190, 14], xb: [135, 190, 14], x360: [135, 190, 14],
+    ps3: [135, 170, 14], ps4: [135, 170, 11], ps5: [135, 170, 11], xone: [135, 170, 11], xsx: [135, 170, 11], pc: [135, 190, 14],
+    sw: [105, 170, 11], sw2: [105, 170, 11], ds: [125, 137, 14], ds3: [125, 137, 14], psp: [104, 180, 14], vita: [105, 135, 11],
+    ps1: [142, 125, 10], gen: [135, 190, 14] };
+  var MEDIA = { gc: ['disc', 80], wii: ['disc', 120], wiiu: ['disc', 120], ps1: ['disc', 120], ps2: ['disc', 120], ps3: ['disc', 120],
+    ps4: ['disc', 120], ps5: ['disc', 120], xb: ['disc', 120], x360: ['disc', 120], xone: ['disc', 120], xsx: ['disc', 120], pc: ['disc', 120],
+    psp: ['umd', 65], sw: ['card', 31, 21], sw2: ['card', 31, 21], ds: ['card', 35, 33], ds3: ['card', 35, 33], vita: ['card', 22, 15], gen: ['disc', 120] };
+  // Cartridge fronts [width, height, depth] mm
+  var CARTF = { nes: [133, 120, 20], snes: [136, 100, 21], n64: [116, 75, 20], gb: [57, 65, 8], gbc: [57, 65, 8], gba: [57, 35, 8] };
+  function medium(c, url) {
+    var st = (CASE[c.p] || CASE.other)[0], lg = LOGO[st];
+    var art = url ? ';--art:url(' + h(url) + ')' : '';
+    var logo = lg ? '<img src="icons/platforms/' + lg[0] + '.svg" alt="" class="md-logo' + (lg[2] ? ' white' : '') + '">' : '<b>' + h(PLAT[c.p] || '') + '</b>';
+    if (CARTF[c.p]) {
+      var f = CARTF[c.p], k = Math.min(1.75, 210 / f[0], 200 / f[1]);
+      return '<div class="md-stage cartstage"><div class="md-cart c-' + st + '" style="--W:' + Math.round(f[0] * k) + 'px;--H:' + Math.round(f[1] * k) + 'px;--D:' + Math.round(f[2] * k) + 'px' + art + '">' +
+        '<div class="mc-front"><span class="mc-grip"></span><span class="mc-label' + (url ? '' : ' none') + '">' + (url ? '' : '<b>' + h(c.t) + '</b>') +
+        '<span class="mc-strip">' + logo + '</span></span></div><div class="mc-side"></div><div class="mc-top"></div></div></div>';
+    }
+    var b = BOX[st] || BOX.gc, k2 = 230 / 190, W = Math.round(b[0] * k2), H = Math.round(b[1] * k2), D = Math.max(10, Math.round(b[2] * k2));
+    var m = MEDIA[st] || ['disc', 120], mediaHtml;
+    if (m[0] === 'disc') { var d = Math.round(m[1] * k2); mediaHtml = '<div class="md-disc' + (m[1] < 100 ? ' mini' : '') + '" style="--d:' + d + 'px' + art + '" onclick="this.classList.toggle(\'spin\')" title="Tap to spin"></div>'; }
+    else if (m[0] === 'umd') mediaHtml = '<div class="md-umd" style="--d:' + Math.round(m[1] * k2) + 'px' + art + '"><i></i></div>';
+    else { var kc = 3; mediaHtml = '<div class="md-gcard c-' + st + '" style="--cw:' + Math.round(m[1] * kc) + 'px;--ch:' + Math.round(m[2] * kc) + 'px' + art + '"><i></i></div>'; }
+    return '<div class="md-stage" style="--W:' + W + 'px;--H:' + H + 'px;--D:' + D + 'px">' + mediaHtml +
+      '<div class="md-case c-' + st + '" style="--W:' + W + 'px;--H:' + H + 'px;--D:' + D + 'px' + art + '">' +
+        '<div class="mf-front' + (url ? '' : ' none') + '"><span class="mf-banner">' + logo + '</span>' + (url ? '' : '<b>' + h(c.t) + '</b>') + '</div>' +
+        '<div class="mf-spine"><span class="mf-sband">' + logo + '</span><span class="mf-st">' + h(c.t) + '</span></div>' +
+        '<div class="mf-edge"></div><div class="mf-top"></div></div></div>';
+  }
+
   // The pulled-out card: cover, what the copy is, and how it's going in the tracker.
   function card(id, btn) {
     var c = byCopy(id); if (!c) return;
@@ -338,7 +376,8 @@ var Shelf = (function () {
       ['On the shelf since', h(c.add || '')]].filter(function (f) { return f[1]; });
     setTimeout(function () {
       paintSheet(sheetTop(h(PLAT[c.p] || c.p) + ' · ' + c.f) +
-        '<div class="bc-card">' + (url ? '<img class="bc-cover" src="' + h(url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
+        '<div class="bc-card">' + (c.k === 'game' && c.f === 'physical' ? medium(c, url)
+          : url ? '<img class="bc-cover" src="' + h(url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
           : '<div class="bc-cover none c-' + (CASE[c.p] || CASE.other)[0] + '"><span>' + h(c.t) + '</span></div>') +
         '<div class="sh-body"><div class="sh-title">' + h(c.t) + '</div><dl class="gs-facts">' +
         facts.map(function (f) { return '<dt>' + f[0] + '</dt><dd>' + f[1] + '</dd>'; }).join('') + '</dl>' +

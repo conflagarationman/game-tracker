@@ -1076,7 +1076,7 @@ await test("shelf: an unlocked device sees platform tiles and Do I own it? answe
   assert.equal(await page.locator(".shelf-tile").count(), 2);
   // The bookcase: only physical games stand on it, a bookend per platform, and a spine opens its card.
   assert.equal(await page.locator(".bookcase .spine").count(), 1, "one physical game on the bookcase");
-  assert.equal(await page.locator(".bookcase .bc-tag").count(), 1, "one bookend");
+  assert.equal(await page.locator(".bookcase .bc-bookend").count(), 1, "one bookend");
   assert.equal(await page.locator(".bookcase .spine.cart").count(), 1, "an SNES game stands as a cartridge");
   await page.click(".bookcase .spine");
   await page.waitForSelector("dialog[open] .bc-card");
