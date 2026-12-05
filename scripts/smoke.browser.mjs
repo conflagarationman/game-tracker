@@ -364,7 +364,7 @@ await test("library: Everything I own lists library.json, matches tracked games 
 });
 
 await test("release radar: hidden without radar.json; with it, two rows on Pick, tracked/owned marked, + Someday for the rest", async () => {
-  const none = await open("index.html#/pick", 390);
+  const none = await open("index.html#/pick", 390, { routes: p => p.route("**/radar.json*", r => r.fulfill({ status: 404, body: "" })) });
   await none.page.waitForSelector("#stats .stat-n", { state: "attached" });
   ok(await none.page.locator("#radar-sec").isHidden(), "radar shows with no radar.json");
   await none.ctx.close();
@@ -381,6 +381,33 @@ await test("release radar: hidden without radar.json; with it, two rows on Pick,
   ok((await page.locator("#radar-heading").innerText()).includes("December 2026"), "month label");
   ok(await noSideScroll(page), "the radar makes the Pick tab scroll sideways");
   await page.locator("#radar-sec").screenshot({ path: "/tmp/radar-phone.png" }).catch(() => {});
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("deku deals: hidden without deku.json; with it, a deals row on Pick (lows first, shortlist first), a price on tracked games", async () => {
+  const none = await open("index.html#/pick", 390, { routes: p => p.route("**/deku.json*", r => r.fulfill({ status: 404, body: "" })) });
+  await none.page.waitForSelector("#stats .stat-n", { state: "attached" });
+  ok(await none.page.locator("#deals-sec").isHidden(), "deals row shows with no deku.json");
+  await none.ctx.close();
+  const games = JSON.parse(await readFile(new URL("../games.json", import.meta.url), "utf8"));
+  const soon = games.find(g => g.s === "soon");
+  const deku = { updatedAt: "2026-12-05T13:00:00Z", count: 4, onSale: 3, lowest: 1, items: [
+    { n: "Deku Test Ever", s: "deku-test-ever", p: 4.99, r: 49.99, o: 90, l: "ever" },
+    { n: soon.t, s: "deku-soon", p: 9.99, r: 19.99, o: 50, l: "match" },
+    { n: "Deku Plain Sale", s: "deku-plain", p: 5, r: 10, o: 50 },
+    { n: "Deku Full Price", s: "deku-full", p: 19.99 } ] };
+  const { page, errors, ctx } = await open("index.html#/pick", 390, { routes: p => p.route("**/deku.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(deku) })) });
+  await page.waitForSelector("#deals-sec .dk-card");
+  const names = await page.locator("#deals-sec .dk-card .rd-name").allInnerTexts();
+  ok(names.length === 2 && names[0] === soon.t && names[1] === "Deku Test Ever", "At a low: shortlist first, then lowest ever: " + names.join(" | "));
+  await page.locator("#deals-sec .lib-chip").nth(1).click();
+  ok(await page.locator("#deals-sec .dk-card").count() === 3, "Everything on sale should list the 3 sales");
+  ok(await page.locator("#deals-sec .dk-art").first().getAttribute("href") === "https://www.dekudeals.com/items/deku-soon", "deal links to its Deku page");
+  ok(!(await page.content()).includes("/wishlist/"), "a wishlist link (it carries the private id) leaked into the page");
+  await page.evaluate(id => openGame(id), soon.id);
+  ok((await page.locator("#sheet .gs-facts").innerText()).includes("$9.99"), "the game sheet shows the Deku price");
+  ok(await noSideScroll(page), "the deals row makes the page scroll sideways");
   ok(!errors.length, errors.join(" | "));
   await ctx.close();
 });
