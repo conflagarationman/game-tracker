@@ -1,6 +1,6 @@
 {
-  "name": "Game Log",
-  "short_name": "Game Log",
+  "name": "Ocarina of Time Management",
+  "short_name": "Ocarina",
   "description": "A personal game backlog tracker.",
   "start_url": "./index.html",
   "scope": "./",

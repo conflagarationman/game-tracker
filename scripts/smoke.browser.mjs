@@ -114,7 +114,7 @@ await test("PWA: every page links the manifest and icon; manifest and its icons 
     ok(await page.locator('link[rel="apple-touch-icon"]').count() === 1, `${f}.html has no apple-touch-icon`);
   }
   const m = await (await ctx.request.get(`${BASE}/manifest.webmanifest`)).json();
-  ok(m.name === "Game Log" && m.display === "standalone", "manifest name/display");
+  ok(m.name === "Ocarina of Time Management" && m.display === "standalone", "manifest name/display");
   ok(/^#[0-9a-f]{6}$/i.test(m.theme_color) && /^#[0-9a-f]{6}$/i.test(m.background_color), "manifest colours");
   for (const sz of ["180x180", "192x192", "512x512"]) ok(m.icons.some(i => i.sizes === sz), `no ${sz} icon`);
   for (const i of m.icons) {

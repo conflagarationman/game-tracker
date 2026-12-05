@@ -26,7 +26,7 @@ scripts/freeze-wrapped.mjs) in preference to the live files.
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Game Log">
+<meta name="apple-mobile-web-app-title" content="Ocarina">
 <style>
 /* Tokens from theme.css, so this reads as part of the tracker rather than a new site. */
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -582,7 +582,7 @@ function drawPoster(canvas,scale){
     let fs=40; x.font=`800 ${fs}px 'Syne', sans-serif`; while(fs>18&&x.measureText(n).width>colW-16){ fs-=2; x.font=`800 ${fs}px 'Syne', sans-serif`; }
     x.fillStyle=['#42f5a0','#42c8f5','#e8c547','#ff4af0'][i]; x.fillText(n,cx,fy+54);
     x.fillStyle='#888890'; x.font=`500 14px ${POSTER_FONT}`; x.fillText(l,cx,fy+80); });
-  x.fillStyle='#555560'; x.font=`500 14px ${POSTER_FONT}`; x.textAlign='center'; x.fillText('GAME LOG',W/2,H-18);
+  x.fillStyle='#555560'; x.font=`500 14px ${POSTER_FONT}`; x.textAlign='center'; x.fillText('OCARINA OF TIME MANAGEMENT',W/2,H-18);
   x.textAlign='left';
 }
 async function drawPosterPreview(){
@@ -665,7 +665,7 @@ function drawShareCard(){
   const foot=[d.streak.len>1?`${d.streak.len}-month streak`:'', d.launchYear.length?`${d.launchYear.length} played at launch`:'', d.perfect.length?`${d.perfect.length} mastered`:'']
     .filter(Boolean).join('  ·  ').toUpperCase();
   if(foot){ x.fillStyle='#888890'; x.font=font(500,22,'mono'); x.fillText(fit(foot,W-P*2-170),P+170,H-60); }
-  x.fillStyle='#555560'; x.font=font(500,22,'mono'); x.fillText('GAME LOG',P,H-60);
+  x.fillStyle='#555560'; x.font=font(500,22,'mono'); x.fillText('OCARINA OF TIME MANAGEMENT',P,H-60);
   return c;
 }
 
