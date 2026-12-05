@@ -660,6 +660,7 @@ html body .fh-pill.on::before{content:"\1F513";}
 .dk-was{color:var(--dim);font-weight:400;}
 .dk-low{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:0.1rem 0.45rem;margin-left:0.35rem;white-space:nowrap;}
 .dk-low.ever{border-color:var(--accent);color:var(--accent);}
+.arc-tag{display:inline-block;align-self:flex-start;width:max-content;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--text);border:1px solid var(--border2);border-radius:99px;padding:0.05rem 0.45rem;margin:0.15rem 0.3rem 0.15rem 0;white-space:nowrap;}
 .dk-new{display:inline-block;align-self:flex-start;justify-self:start;width:max-content;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--on-accent);background:var(--accent);font-weight:600;border-radius:99px;padding:0.05rem 0.45rem;margin:0.15rem 0;white-space:nowrap;}
 .rd-wish{display:flex;flex-wrap:wrap;align-items:center;gap:0.2rem;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);text-decoration:none;}
 .lt-deal{margin-top:0.3rem;display:flex;flex-wrap:wrap;gap:0.2rem;align-items:center;}
@@ -841,7 +842,12 @@ a.bd-t:hover{text-decoration:underline;}
 .c-wii,.c-wiiu{--pl:#f3f3f3;--ins:#fbfbfb;--ink:#202020;}
 .c-wiiu{--band:#1d9ad6;--ink:#fff;}
 .c-wiiu .sp-t{color:#202020;}
-.c-sw,.c-sw2{--pl:#e4000f;--ins:#fff;--band:#e4000f;--ink:#1a1a1a;}
+/* Switch: clear plastic, white insert, red band with the logo. Switch 2 (Nintendo, 2025): translucent
+   red plastic all round and the box art wraps over the spine, so it reads red with the art showing through. */
+.c-sw{--pl:#cfd3d8;--ins:#fff;--band:#e4000f;--ink:#1a1a1a;}
+.c-sw2{--pl:#d1121c;--ins:#d1121c;--band:#d1121c;--ink:#fff;}
+.c-sw2 .sp-t{color:#fff;}
+.spine.art.c-sw2 .sp-t{background:linear-gradient(90deg,rgba(209,18,28,.55),rgba(209,18,28,.35) 50%,rgba(209,18,28,.6)),var(--art) center/auto 100%;}
 .c-ds,.c-ds3{--pl:#e9e9e9;--ins:#fff;--ink:#1a1a1a;}
 .c-psp,.c-ps1,.c-ps2,.c-ps3,.c-vita{--pl:#0e0e0e;--ins:#0e0e0e;}
 .c-ps4{--pl:#00439c;--ins:#00439c;}
@@ -883,6 +889,8 @@ a.bd-t:hover{text-decoration:underline;}
 @keyframes rm-spin{to{transform:rotate(360deg)}}
 .rm-card{position:relative;z-index:3;margin:0 0 -18px -46px;align-self:flex-end;filter:drop-shadow(0 8px 12px rgba(0,0,0,.55));animation:rm-out .8s .2s cubic-bezier(.2,.8,.2,1) both;}
 .rm-card > img{position:relative;display:block;width:100%;height:100%;}
+.rm-card-tint{position:absolute;inset:0;background:#e4000f;mix-blend-mode:color;-webkit-mask:url(icons/media/switch-card.webp) center/100% 100% no-repeat;mask:url(icons/media/switch-card.webp) center/100% 100% no-repeat;}
+.rm-card.sw2 .rm-card-art{mix-blend-mode:normal;}
 .rm-card-art{position:absolute;left:0;top:0;width:100px;height:100px;transform-origin:0 0;background:center/cover no-repeat;mix-blend-mode:multiply;border-radius:0 0 6px 6px;}
 .rm-nes{position:relative;flex:none;filter:drop-shadow(0 14px 22px rgba(0,0,0,.55));animation:rm-in .6s cubic-bezier(.2,.8,.2,1) both;}
 @keyframes rm-in{from{transform:translateY(16px);opacity:0}}
@@ -1622,6 +1630,11 @@ let DEKU = null, DEKU_BY = new Map();   // deku.json (scripts/deku-prices.mjs, d
 // (library.json, public) or, on a Face ID device, a game copy on the Shelf. Used by the Deals row,
 // the Steam sale strip and the what's-new counts.
 let OWN_SET = new Set();
+// Apple Arcade (apple-arcade.json, weekly): "show up before I rebuy" (Jonny, 2026-12-05). A tag,
+// not a filter: the game still shows, marked as included with the subscription.
+let ARCADE = new Set();
+const onArcade = (t) => ARCADE.has(GTPick.normTitle(t));
+const ARCADE_TAG = '<span class="arc-tag" title="Included with Apple Arcade">🍎 Apple Arcade</span>';
 function isOwned(t){ return OWN_SET.has(GTPick.normTitle(t)) || (typeof Shelf !== 'undefined' && Shelf.owns && Shelf.owns(t)); }
 function dekuFor(title){ return DEKU_BY.get(GTPick.normTitle(title)) || null; }
 const dekuUrl = (d) => `https://www.dekudeals.com/items/${encodeURIComponent(d.s)}`;
@@ -1642,7 +1655,7 @@ const isNewLow = (d) => !!(d.f && d.l === 'ever' && d.f >= dekuNewSince());
 function dealCard(d){
   const g = G.find(t => GTPick.normTitle(t.t) === GTPick.normTitle(d.n));
   const art = d.i ? `<img src="https://cdn.dekudeals.com/images/${esc(d.i)}/w540.jpg" alt="" loading="lazy" decoding="async">` : '<div class="rd-noart" aria-hidden="true">🛒</div>';
-  const fresh = isNewLow(d) ? `<span class="dk-new">New low · ${esc(fmtDate(d.f))}</span>` : '';
+  const fresh = (isNewLow(d) ? `<span class="dk-new">New low · ${esc(fmtDate(d.f))}</span>` : '') + (onArcade(d.n) ? ARCADE_TAG : '');
   return `<li class="rd-card dk-card"><a class="rd-art dk-art" href="${esc(dekuUrl(d))}" target="_blank" rel="noopener" title="${esc(d.n)} on Deku Deals">${art}</a>
     <div class="rd-name">${esc(d.n)}</div>${fresh}<div class="rd-foot">${dekuLine(d, { short: true })}${g ? `<span class="rd-tag">${esc(ST_LABEL[g.s] || g.s)}</span>` : ''}</div></li>`;
 }
@@ -1744,7 +1757,7 @@ function renderSteam(){
   const short = G.filter(g => (g.s === 'queue' || g.s === 'soon') && (g.p === 'steam' || g.p === 'steamdeck' || g.p === 'pc') && !isOwned(g.t)).sort((a, b) => (a.s === 'queue' ? 0 : 1) - (b.s === 'queue' ? 0 : 1));
   const when = s.on ? `On now, until ${fmtDate(s.end)}.` : `Starts ${s.days === 0 ? 'today' : s.days === 1 ? 'tomorrow' : 'in ' + s.days + ' days'}, ${fmtDate(s.start)} to ${fmtDate(s.end)}.`;
   sec.innerHTML = `<h2 id="steam-heading">🎄 Steam ${esc(saleName(s))}</h2><p>${esc(when)} ${short.length ? `Your Steam shortlist (${short.length}), Up next first:` : 'Everything on your Steam shortlist is already in your library.'}</p>
-    ${short.length ? `<div class="steam-list">${(STEAM_ALL ? short : short.slice(0, 8)).map(g => `<a href="${esc(steamSearch(g.t))}" target="_blank" rel="noopener">${esc(g.t)}</a>`).join('')}${!STEAM_ALL && short.length > 8 ? `<button type="button" class="lib-chip" onclick="STEAM_ALL=true;renderSteam()">+${short.length - 8} more</button>` : ''}</div>` : ''}`;
+    ${short.length ? `<div class="steam-list">${(STEAM_ALL ? short : short.slice(0, 8)).map(g => `<a href="${esc(steamSearch(g.t))}" target="_blank" rel="noopener">${esc(g.t)}${onArcade(g.t) ? ' 🍎' : ''}</a>`).join('')}${!STEAM_ALL && short.length > 8 ? `<button type="button" class="lib-chip" onclick="STEAM_ALL=true;renderSteam()">+${short.length - 8} more</button>` : ''}</div>` : ''}`;
 }
 
 // ─── What's new (one line above the tabs) ──────────────
@@ -1785,7 +1798,7 @@ function radarCard(x){
     : `<a class="rd-add" href="add.html?t=${encodeURIComponent(x.name)}&p=${encodeURIComponent(x.add || 'steam')}&s=soon" aria-label="Add ${esc(x.name)} to Someday">+ Someday</a>`;
   return `<li class="rd-card"><a class="rd-art" href="${esc(x.url || '#')}" target="_blank" rel="noopener" title="${esc(x.summary || x.name)}">${art}</a>
     <div class="rd-name">${esc(x.name)}</div><div class="rd-meta">${esc(meta)}</div>
-    <div class="rd-foot">${x.rating ? `<span class="rd-rate" title="${x.ratings} rating${x.ratings===1?'':'s'} on IGDB">★ ${x.rating}</span>` : x.genre ? `<span class="rd-rate">${esc(x.genre)}</span>` : ''}${act}</div>${(x.platforms || []).includes('PC') && !x.owned && !isOwned(x.name) && steamSale() && steamSale().on ? `<a class="rd-steam" href="${esc(steamSearch(x.name))}" target="_blank" rel="noopener">🎄 Steam sale</a>` : ''}
+    <div class="rd-foot">${x.rating ? `<span class="rd-rate" title="${x.ratings} rating${x.ratings===1?'':'s'} on IGDB">★ ${x.rating}</span>` : x.genre ? `<span class="rd-rate">${esc(x.genre)}</span>` : ''}${act}</div>${(x.platforms || []).includes('PC') && !x.owned && !isOwned(x.name) && steamSale() && steamSale().on ? `<a class="rd-steam" href="${esc(steamSearch(x.name))}" target="_blank" rel="noopener">🎄 Steam sale</a>` : ''}${onArcade(x.name) ? ARCADE_TAG : ''}
     ${(() => { const dk = dekuFor(x.name); return dk ? `<a class="rd-wish" href="${esc(dekuUrl(dk))}" target="_blank" rel="noopener" title="On your Deku Deals wishlist">♥ ${dk.p != null ? dekuLine(dk, { short: true }) : 'On your wishlist'}</a>` : ''; })()}</li>`;
 }
 function renderRadar(){
@@ -2793,6 +2806,7 @@ function openGame(id){
   if (g.gotm) add('Club', `GOTM ${esc(g.gotm)}${g.gotmFlair ? ' · flair ✓' : ''}`);
   if (g.note) add('Note', `📌 ${esc(g.note)}`);
   add('Owned', Shelf.ownedLine(g));   // only on a device unlocked with Face ID (shelf.js)
+  if (onArcade(g.t)) add('Apple Arcade', '🍎 Included with your subscription');
   { const dk = dekuFor(g.t); if (dk && dk.p != null) add('Price', `${dekuLine(dk)} <a class="dk-link" href="${esc(dekuUrl(dk))}" target="_blank" rel="noopener">Deku Deals</a>`); }
   const acts = [];
   if (CAN_EDIT && (g.s === 'queue' || g.s === 'soon')) acts.push(`<button type="button" class="sh-btn up" onclick="closeSheet();startGame(${g.id})">▶ Start playing</button>`);
@@ -2853,7 +2867,9 @@ Promise.all([
   fresh('radar.json').then(r=>r.ok?r.json():null).catch(()=>null),
   fresh('deku.json').then(r=>r.ok?r.json():null).catch(()=>null),
   fresh('steam-sales.json').then(r=>r.ok?r.json():null).catch(()=>null),
-]).then(([games,covers,gotm,play,igdb,radar,deku,steam])=>{
+  fresh('apple-arcade.json').then(r=>r.ok?r.json():null).catch(()=>null),
+]).then(([games,covers,gotm,play,igdb,radar,deku,steam,arcade])=>{
+  ARCADE=new Set(((arcade&&arcade.items)||[]).map(i=>GTPick.normTitle(i.n)));
   STEAM=steam&&Array.isArray(steam.events)?steam:null;
   RADAR=radar&&radar.month?radar:null;
   DEKU=deku&&Array.isArray(deku.items)?deku:null;
