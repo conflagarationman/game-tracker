@@ -192,6 +192,19 @@ await test("wildcards: favourites, acclaimed-unplayed, Deck-unsupported and alre
   assert.equal(wildcards(games, { library, meta }, { device: "thor", now: NOW }).length, 0);
 });
 
+await test("steam started-and-stopped: real hours then dropped; ASF idle hours never count as starting", () => {
+  const library = { steam: [
+    { appid: 21, name: "Ledger Started", hours: 2.5, lastPlayed: "2025-03-01", f: 1 },   // farmed in the ledger: idle already out
+    { appid: 22, name: "Old Idle Maybe", hours: 5, lastPlayed: "2025-03-01" },           // pre-ledger, card-run range: skipped
+    { appid: 23, name: "Old Real Play", hours: 11, lastPlayed: "2025-03-01" },           // past 8h: counts
+    { appid: 24, name: "Played Lately", hours: 6, lastPlayed: "2026-11-20", f: 1 },      // not stopped yet
+    { appid: 25, name: "Ledger Too Little", hours: 0.6, lastPlayed: "2025-03-01", f: 1 } ], ra: [] };
+  const w = wildcards([], { library, meta: {} }, { device: "pc", now: NOW });
+  const st = Array.from(w.filter(x => x.kind === "steam-started"), x => x.t).sort();
+  assert.deepEqual(st, ["Ledger Started", "Old Real Play"]);
+  assert.equal(w.find(x => x.t === "Ledger Started").reasons[0], "Started, 2.5h in · last played Mar 2025");
+});
+
 await test("retro wildcards: half-finished RA runs, unclaimed club picks, and the canon minus what you've logged", () => {
   const library = { steam: [], ra: [
     { title: "Super Mario Kart", console: "SNES", earned: 8, total: 40 },

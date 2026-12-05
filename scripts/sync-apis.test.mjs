@@ -532,7 +532,7 @@ await test("getAsfLedger fails safe to null on a hub error", async () => {
 
 await test("library: Steam hours lose recorded card idling; RA keeps one row per game; one row per line", async () => {
   const { buildLibrary, formatLibrary } = await import("./sync-apis.mjs");
-  const asf = { byAppid: new Map([[10, { total: 180 }]]) };
+  const asf = { byAppid: new Map([[10, { total: 180 }]]), coverageFrom: "2026-07-18" };
   const lib = buildLibrary(
     [{ appid: 10, name: "Farmed", playtime_forever: 200, rtime_last_played: 1789000000 },
      { appid: 5, name: "Loved", playtime_forever: 6000, rtime_last_played: 0 }],
@@ -540,6 +540,9 @@ await test("library: Steam hours lose recorded card idling; RA keeps one row per
     asf);
   assert.deepEqual(lib.steam.map(g => [g.appid, g.hours]), [[5, 100], [10, 0.3]]);
   assert.equal(lib.steam[0].lastPlayed, null);
+  assert.equal(lib.steam[1].f, 1, "a game in the ASF ledger is marked farmed");
+  assert.equal(lib.steam[0].f, undefined);
+  assert.equal(lib.asfFrom, "2026-07-18");
   assert.deepEqual(lib.ra[0], { gameId: 3, title: "Super Metroid", console: "SNES", earned: 12, total: 40 });
   const text = formatLibrary(lib);
   assert.deepEqual(JSON.parse(text), lib);

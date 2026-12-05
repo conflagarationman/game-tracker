@@ -494,12 +494,17 @@ export function buildLibrary(steamOwned = [], raGames = [], asf = null) {
   const steam = steamOwned.map(g => {
     const idle = asf && asf.byAppid.get(g.appid);
     const mins = Math.max(0, (g.playtime_forever || 0) - (idle ? idle.total : 0));
-    return {
+    const row = {
       appid: g.appid,
       name: g.name,
       hours: Math.round(mins / 6) / 10,
       lastPlayed: g.rtime_last_played ? toDateStr(g.rtime_last_played) : null,
     };
+    // f: ASF farmed it while the ledger was recording, so its idling is already out of `hours`.
+    // The owl trusts small hours only for these; any other game may hide idling from before the
+    // ledger began (a card run is ~4.6h, 95% under 8.1h), so it needs more to count as played.
+    if (idle) row.f = 1;
+    return row;
   }).sort((a, b) => a.appid - b.appid);
   const ra = raGames.map(g => ({
     gameId: Number(g.GameID) || null,
@@ -508,7 +513,9 @@ export function buildLibrary(steamOwned = [], raGames = [], asf = null) {
     earned: Number(g.NumAwarded) || 0,
     total: Number(g.MaxPossible) || 0,
   })).filter(g => g.title).sort((a, b) => String(a.title).localeCompare(String(b.title)));
-  return { steam, ra };
+  const out = { steam, ra };
+  if (asf && asf.coverageFrom) out.asfFrom = asf.coverageFrom;   // when the ASF ledger began
+  return out;
 }
 
 // One game per line: the file is rewritten daily, and this keeps a day's commit to the rows
@@ -516,7 +523,7 @@ export function buildLibrary(steamOwned = [], raGames = [], asf = null) {
 // (last-synced.json already says when the sync ran).
 export function formatLibrary(lib) {
   const rows = (xs) => xs.length ? "\n" + xs.map(x => "  " + JSON.stringify(x)).join(",\n") + "\n" : "";
-  return `{"steam": [${rows(lib.steam)}],\n"ra": [${rows(lib.ra)}]}\n`;
+  return `{${lib.asfFrom ? `"asfFrom": ${JSON.stringify(lib.asfFrom)},\n` : ""}"steam": [${rows(lib.steam)}],\n"ra": [${rows(lib.ra)}]}\n`;
 }
 
 // ─── Play check ───────────────────────────────────────────

@@ -1242,6 +1242,23 @@ await test("what's new + Steam sale: one line above the tabs, a sale strip on Pi
   await none.ctx.close();
 });
 
+await test("insights: the Stats tab shows streak tiles, a 12-week grid and breakdowns, fetching the ledger only when opened", async () => {
+  const asked = [];
+  const { page, errors, ctx } = await open("index.html", 390, { routes: p => p.on("request", r => { if (r.url().includes("ledger.json")) asked.push(r.url()); }) });
+  await page.waitForSelector("#tabbar");
+  await page.waitForTimeout(400);
+  ok(asked.length === 0, "ledger.json was fetched before the Stats tab opened");
+  await tab(page, "stats");
+  await page.waitForSelector("#insights .ins-tile");
+  ok(await page.locator("#insights .ins-tile").count() === 4, "four insight tiles");
+  await page.waitForSelector("#insights .ins-heat rect");
+  ok(await page.locator("#insights .ins-heat rect").count() >= 77, "the 12-week grid is missing days");
+  ok(await page.locator("#insights .ins-bars").count() === 3, "status, platform and genre bars");
+  ok(await noSideScroll(page), "insights make the page scroll sideways");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
 await test("apple arcade: a deal on Arcade is tagged, the game sheet says so, add.html warns before a rebuy", async () => {
   const arcade = { updatedAt: "2026-12-05T00:00:00Z", count: 1, items: [{ id: "1", n: "Arcade Test Game", last: "2026-12-05" }] };
   const deku = { updatedAt: "2026-12-05T13:00:00Z", count: 2, onSale: 2, lowest: 0, items: [
