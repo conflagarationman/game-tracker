@@ -333,7 +333,7 @@ const READ = async (f) => JSON.parse(await readFile(join(ROOT, f), "utf8"));
 await test("index.html layout: four tabs in order, each holding its sections in order; section ids intact", async () => {
   const { page, errors, ctx } = await open("index.html", 390);
   await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
-  ok((await page.locator("#tabbar [role=tab]").evaluateAll(els => els.map(e => e.dataset.tab))).join() === "now,library,pick,stats", "tab order");
+  ok((await page.locator("#tabbar [role=tab]").evaluateAll(els => els.map(e => e.dataset.tab))).join() === "now,library,shelf,pick,stats", "tab order");
   const groups = { now: ["now", "queue", "ongoing"], library: ["library", "so-toggle", "ar-toggle"], pick: ["tonight-sec", "gotm-sec"], stats: ["stats", "yl-toggle"] };
   for (const [t, order] of Object.entries(groups)) {
     await tab(page, t);
@@ -930,7 +930,9 @@ for (const width of [390, 1280]) {
     ok(await page.evaluate(() => location.hash) === "#/library", "hash didn't follow the tab");
     ok(await page.evaluate(() => scrollY) === 0, "switching tabs left the page scrolled");
     await page.focus("#tb-library"); await page.keyboard.press("ArrowRight");
-    ok(await page.locator("#tab-pick").isVisible(), "ArrowRight didn't move to Pick");
+    ok(await page.locator("#tab-shelf").isVisible(), "ArrowRight didn't move to Shelf");
+    await page.keyboard.press("ArrowRight");
+    ok(await page.locator("#tab-pick").isVisible(), "ArrowRight didn't move on to Pick");
     await page.goto(BASE + "/index.html");
     await page.waitForSelector("#stats .stat-n", { state: "attached" });
     ok(await page.locator("#tab-pick").isVisible(), "the last tab wasn't remembered");
@@ -1046,7 +1048,7 @@ await test("shelf: a locked visitor sees the private card and the page never req
   const { page, errors, ctx } = await open("index.html", 390);
   const asked = [];
   page.on("request", r => { if (/workers\.dev\/shelf/.test(r.url())) asked.push(r.url()); });
-  await tab(page, "library");
+  await tab(page, "shelf");
   await page.waitForTimeout(500);
   const txt = await page.locator("#shelf").innerText();
   assert(/Your shelf is private/.test(txt), `shelf card says: ${txt.slice(0, 120)}`);
@@ -1069,9 +1071,17 @@ await test("shelf: an unlocked device sees platform tiles and Do I own it? answe
   await page.route(/\/library\.json/, r => r.fulfill({ status: 200, contentType: "application/json",
     body: JSON.stringify({ steam: [{ appid: 1, name: "Hades", hours: 6.8 }], ra: [] }) }));
   } });
-  await tab(page, "library");
+  await tab(page, "shelf");
   await page.waitForSelector(".shelf-tile");
   assert.equal(await page.locator(".shelf-tile").count(), 2);
+  // The bookcase: only physical games stand on it, a bookend per platform, and a spine opens its card.
+  assert.equal(await page.locator(".bookcase .spine").count(), 1, "one physical game on the bookcase");
+  assert.equal(await page.locator(".bookcase .bc-bookend").count(), 1, "one bookend");
+  assert.equal(await page.locator(".bookcase .spine.cart").count(), 1, "an SNES game stands as a cartridge");
+  await page.click(".bookcase .spine");
+  await page.waitForSelector("dialog[open] .bc-card");
+  assert.match(await page.locator("dialog[open] .sh-title").innerText(), /Super Mario Kart/);
+  await page.keyboard.press("Escape");
   await page.fill("#own-q", "mario kart");
   assert.match(await page.locator("#own-res").innerText(), /Super Mario Kart\s+SNES, physical/);
   await page.fill("#own-q", "hades");

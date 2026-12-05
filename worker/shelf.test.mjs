@@ -118,6 +118,12 @@ await test('bad copies are refused with a 400 and nothing is written', async () 
   assert.equal(env.SHELF.m.size, 0);
 });
 
+await test('cleanCopy keeps a valid IGDB cover id and rejects anything else', () => {
+  assert.equal(cleanCopy({ ...zelda, cv: 'co1uii' }).cv, 'co1uii');
+  assert.throws(() => cleanCopy({ ...zelda, cv: 'https://evil/x.jpg' }), /cv must be/);
+  assert.throws(() => cleanCopy({ ...zelda, cv: 7 }), /cv must be/);
+});
+
 await test('cleanCopy drops unknown keys and trims text', () => {
   assert.deepEqual(cleanCopy({ ...zelda, t: '  Zelda ', n: ' x ', evil: 1 }), { t: 'Zelda', p: 'nes', f: 'physical', k: 'game', n: 'x' });
 });

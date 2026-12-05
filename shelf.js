@@ -31,7 +31,8 @@ var Shelf = (function () {
   var KIND = { game: 'Games', hw: 'Hardware & accessories' };
 
   var data = null, steam = null, busy = false, err = '';
-  var F = { q: '', p: 'all', f: 'all', k: 'game', review: false };
+  var F = { q: '', p: 'all', f: 'all', k: 'game', review: false, hl: 'all' };
+  var TR = {};   // copy id -> the tracker game it counts for, rebuilt on every render
 
   var HOST = 'family-holocron.pages.dev';
   // index.html defines esc/foldText in a later script; add.html doesn't have them at all.
@@ -139,8 +140,11 @@ var Shelf = (function () {
     var phys = pool.filter(function (c) { return c.f === 'physical'; }).length;
     var rv = review();
     var nHw = data.copies.filter(function (c) { return c.k !== 'game'; }).length;
+    TR = tracked();
     box.innerHTML = head() +
       '<div class="own-check"><input type="search" id="own-q" class="search-box" placeholder="Do I own it? Type a title" aria-label="Do I own it? Search your shelf and Steam" autocomplete="off" value="' + h(F.q) + '" oninput="Shelf.set(\'q\', this.value)"><div id="own-res" aria-live="polite">' + ownResults() + '</div></div>' +
+      bookcase() +
+      '<h3 class="shelf-sub">Every copy <small>digital, hardware, the lot</small></h3>' +
       // The Kind row only shows once there is hardware to switch to (a "Hardware 0" chip was noise).
       (nHw || F.k === 'hw' ? chips('k', [['game', KIND.game + '<small>' + (data.copies.length - nHw) + '</small>'], ['hw', KIND.hw + '<small>' + nHw + '</small>']], 'Kind') : '') +
       chips('f', [['all', 'Any format'], ['physical', 'Physical<small>' + phys + '</small>'], ['digital', 'Digital<small>' + (pool.length - phys) + '</small>']], 'Format') +
@@ -151,6 +155,7 @@ var Shelf = (function () {
       (F.p === 'all' && F.f === 'all' && !hw ? tiles(pool, plats) : groups(list)) +
       '<button type="button" class="sh-btn" onclick="Shelf.edit()">+ Add a copy</button>' +
       (rv.length ? reviewBlock(rv) : '');
+    mark();
     var q = el('own-q');
     if (q && F.focus) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); F.focus = false; }
   }
@@ -163,7 +168,7 @@ var Shelf = (function () {
     return head() + '<div class="empty-card"><span class="ec-ic" aria-hidden="true">🔒</span><div class="ec-txt"><b>Your shelf is private</b><span>' +
       (here ? 'Unlock with Face ID to see what you own.' : 'Open the tracker on ' + HOST + ' and unlock with Face ID to see it.') +
       '</span></div>' + (here ? '<button type="button" class="ec-act" onclick="Shelf.unlock()">Unlock</button>'
-        : '<a class="ec-act" href="https://' + HOST + '/game-tracker/#/library">Open</a>') + '</div>';
+        : '<a class="ec-act" href="https://' + HOST + '/game-tracker/#/shelf">Open</a>') + '</div>';
   }
   function chips(key, opts, label) {
     return '<div class="lib-chips" role="group" aria-label="' + label + '">' + opts.map(function (o) {
@@ -219,10 +224,215 @@ var Shelf = (function () {
       }).join('') : '') + '</div>';
   }
 
+
+  // ─── The bookcase ────────────────────────────────────
+  // Physical games stand on a wooden bookcase, one shelf per platform, each spine drawn like the
+  // real thing: DVD-height cases, thin Switch cases, small DS boxes, bare cartridges for the
+  // cartridge consoles. Plain CSS shapes and text only (no console logos; they're trademarks).
+  // Tap a spine and it slides out into a card with the cover.
+  //   CASE[p] = [style, height px, width px]
+  // Real sizes in millimetres, [style, height, spine thickness], drawn at MM px per mm so the
+  // shelf has true proportions: DVD-style keep cases (GameCube, Wii, PS2, Xbox, 360) 190 x 14,
+  // Blu-ray style (PS3/4/5, Xbox One/Series) 170 x 11-14, Switch 170 x 11, PSP UMD 180 x 14,
+  // DS/3DS 137 x 14, Vita 135 x 11, PS1 jewel 142 x 10. Cartridges standing on end: NES 120 x 20,
+  // SNES 100 x 21, N64 75 x 20, Game Boy 65 x 8, GBA 35 x 8.
+  var MM = 1.3;
+  var CASE = { gc: ['gc', 190, 14], wii: ['wii', 190, 14], wiiu: ['wiiu', 170, 11], switch: ['sw', 170, 11], switch2: ['sw2', 170, 11],
+    ds: ['ds', 137, 14], '3ds': ['ds3', 137, 14], psp: ['psp', 180, 14], vita: ['vita', 135, 11],
+    ps1: ['ps1', 142, 10], ps2: ['ps2', 190, 14], ps3: ['ps3', 170, 14], ps4: ['ps4', 170, 11], ps5: ['ps5', 170, 11],
+    xbox: ['xb', 190, 14], x360: ['x360', 190, 14], xone: ['xone', 170, 11], xsx: ['xsx', 170, 11],
+    nes: ['nes', 120, 18], snes: ['snes', 135, 20], n64: ['n64', 75, 20], gb: ['gb', 65, 8], gbc: ['gbc', 65, 8], gba: ['gba', 35, 8],
+    genesis: ['gen', 190, 14], pc: ['pc', 190, 14], mobile: ['pc', 170, 11], other: ['pc', 190, 14] };
+  function px(mm) { return Math.round(mm * MM); }
+  // The real logo at the top of each spine (icons/platforms, see CREDITS.md there):
+  //   [file, rotated (1: a wide wordmark runs down the spine; 2: same, but the file is a square
+  //   icon with the wordmark across its middle, so it's drawn square), white (recolored for a dark band)]
+  var LOGO = { sw: ['switch', 0, 0], sw2: ['switch2', 0, 0], gc: ['gc', 0, 0], wii: ['wii', 1, 0], ds3: ['3ds', 1, 0],
+    psp: ['psp', 2, 1], vita: ['vita', 2, 1], ps1: ['ps1', 0, 1], ps2: ['ps2', 2, 1], ps3: ['ps3', 2, 1], ps4: ['ps4', 2, 1], ps5: ['ps5', 2, 0],
+    xb: ['xbox', 0, 0], x360: ['x360', 1, 0], xone: ['xbox', 0, 1], xsx: ['xbox', 0, 1], pc: ['windows', 0, 1], gen: ['sega', 0, 1],
+    nes: ['nes', 1, 0], snes: ['snes', 1, 0], n64: ['nintendo', 1, 0], gb: ['nintendo', 1, 0], gbc: ['nintendo', 1, 0], gba: ['nintendo', 1, 0] };
+  var BAND = { wiiu: 'Wii U', ds: 'DS' };   // no logo file: plain text
+  var CART = { nes: 1, snes: 1, n64: 1, gb: 1, gbc: 1, gba: 1 };
+  var PLAYED = { done: 1, ongoing: 1, playing: 1, dropped: 1 };
+
+  function tracked() {
+    var m = {};
+    if (typeof G === 'undefined' || !data) return m;
+    G.forEach(function (g) { copiesFor(g).forEach(function (c) { if (!m[c.id]) m[c.id] = g; }); });
+    return m;
+  }
+  function sortKey(t) { return fold(t).replace(/^(the|a|an) /, ''); }
+  function physical() { return data.copies.filter(function (c) { return c.k === 'game' && c.f === 'physical'; }); }
+  function bookcase() {
+    var mine = physical();
+    if (!mine.length) return '';
+    var done = mine.filter(function (c) { return TR[c.id] && TR[c.id].s === 'done'; }).length;
+    var waiting = mine.filter(function (c) { return !TR[c.id] || !PLAYED[TR[c.id].s]; }).length;
+    // One continuous bookcase: platforms stand side by side, a bookend tag between them, and
+    // the row wraps onto the next plank like a real shelf (a shelf per platform wasted most of a
+    // phone screen on platforms with one or two games).
+    var group = function (p) {
+      var row = mine.filter(function (c) { return c.p === p; }).sort(function (a, b) { return sortKey(a.t) < sortKey(b.t) ? -1 : 1; });
+      if (!row.length) return '';
+      // A slim steel bookend, and an engraved brass plate on the shelf lip under the group.
+      // A small group gets a little shelf space before its bookend so its plate never runs under the next one.
+      var plateW = 14 + (PLAT[p].length + String(row.length).length + 1) * 6;
+      var groupW = row.reduce(function (n, c) { return n + px((CASE[c.p] || CASE.other)[2]) + 1; }, 0) + 15;
+      var gap = Math.max(0, Math.round(plateW - groupW));
+      return '<div class="sp-slot bc-end" role="listitem" aria-label="' + h(PLAT[p]) + ', ' + row.length + '"' + (gap ? ' style="padding-left:' + (gap + 6) + 'px"' : '') + '><span class="bc-bookend"></span>' +
+        '<span class="bc-plate">' + h(PLAT[p]) + ' <small>' + row.length + '</small></span></div>' +
+        (STAND[p] ? stands(row, p) : row.map(spine).join(''));
+    };
+    // Cases on the tall shelves, bare cartridges on shorter ones below (as most people keep them).
+    var cases = ORDER().filter(function (p) { return !CART[p]; }).map(group).join('');
+    var carts = ORDER().filter(function (p) { return CART[p]; }).map(group).join('');
+    return '<div class="bc-wrap"><div class="bc-stats">' + mine.length + ' on the shelf · ' + done + ' finished · ' + waiting + ' never played</div>' +
+      chips('hl', [['all', 'Everything'], ['wait', 'Never played'], ['done', 'Finished']], 'Highlight') +
+      '<div class="bookcase" role="list" aria-label="Your physical games" style="--rh:' + (px(190) + 40) + 'px">' + (cases ? '<div class="bc-row">' + cases + '</div>' : '') +
+      (carts ? '<div class="bc-row bc-carts" style="--rh:' + (px(135) + 44) + 'px">' + carts + '</div>' : '') + '</div></div>';
+  }
+  // The real cartridge photos used by the tap view (icons/media, CREDITS.md there), with the
+  // label area measured on each photo.
+  var FACE = { nes: { img: 'nes-front', mm: [120, 133], label: [0.3992, 0.0032, 0.8652, 0.6805], name: 'NES Game Pak' },
+    snes: { img: 'snes-front', mm: [135, 120], label: [0.2816, 0, 0.8128, 0.3567], name: 'Super NES Game Pak' } };
+  // Loose carts live in a cart stand, the way collectors keep them: each cart on its side in its
+  // own slot so the end label faces out like a spine, ten to a stand, the platform's logo on the
+  // stand's front lip. Real sizes: an NES cart is 120 mm across and 18 mm thick, a Super NES 135 x 20.
+  var STAND = { nes: 1, snes: 1 }, PER_STAND = 10;
+  function stands(row, p) {
+    var out = '', lg = LOGO[(CASE[p] || CASE.other)[0]];
+    for (var i = 0; i < row.length; i += PER_STAND) {
+      out += '<div class="sp-slot cs-stand" role="presentation"><div class="cs-carts">' + row.slice(i, i + PER_STAND).map(endCart).join('') + '</div>' +
+        '<div class="cs-front" aria-hidden="true">' + (lg ? '<img src="icons/platforms/' + lg[0] + '.svg" alt="">' : h(PLAT[p])) + '</div></div>';
+    }
+    return out;
+  }
+  function endCart(c) {
+    var cs = CASE[c.p] || CASE.other, g = TR[c.id], st = g ? g.s : '';
+    var tip = c.t + ' (' + copyLabel(c) + ')' + (g ? ', ' + (st === 'done' ? 'finished' : st) : '');
+    // The end shows the game's own art (a US SNES label wraps over the cart's top; NES end labels
+    // vary by publisher), the same way the case spines do, with the title over it.
+    var art = c.cv ? ';--art:url(https://images.igdb.com/igdb/image/upload/t_cover_small_2x/' + c.cv + '.jpg)' : '';
+    return '<span class="cs-slot" role="listitem"><button type="button" class="spine cart end c-' + cs[0] + (art ? ' art' : '') + '" data-id="' + c.id + '" data-st="' + h(st) + '"' +
+      ' style="width:' + px(cs[2]) + 'px;height:' + px(cs[1]) + 'px;--w:' + px(cs[2]) + 'px' + art + '" title="' + h(tip) + '" aria-label="' + h(tip) + '" onclick="Shelf.card(\'' + c.id + '\', this)">' +
+      '<span class="ce-lab"><span class="ce-t' + (c.t.length > 24 ? ' xl' : c.t.length > 15 ? ' long' : '') + '">' + h(c.t) + '</span></span>' +
+      (st === 'playing' ? '<i class="sp-rib" aria-hidden="true"></i>' : '') +
+      (st === 'done' ? '<i class="sp-star" aria-hidden="true">★</i>' : '') + '</button></span>';
+  }
+  function spine(c) {
+    var cs = CASE[c.p] || CASE.other, g = TR[c.id], st = g ? g.s : '', lg = LOGO[cs[0]];
+    var w = px(cs[2]), ht = px(cs[1]);
+    var tip = c.t + ' (' + copyLabel(c) + ')' + (g ? ', ' + (st === 'done' ? 'finished' : st) : '');
+    // A wide wordmark runs down the spine: the band is taller and the image is turned 90 degrees.
+    var band = lg ? '<span class="sp-band' + (lg[1] ? ' rot' : '') + '"><img src="icons/platforms/' + lg[0] + '.svg" alt="" class="sp-logo' + (lg[2] ? ' white' : '') + '"' +
+      (lg[1] === 1 ? ' style="width:' + Math.round(w * (CART[c.p] ? 1.5 : 2.6)) + 'px;height:' + Math.max(8, w - 6) + 'px"'
+        : lg[1] === 2 ? ' style="width:' + Math.round(w * 2.7) + 'px;height:' + Math.round(w * 2.7) + 'px"' : '') + '></span>'
+      : '<span class="sp-band txt">' + h(BAND[cs[0]] || PLAT[c.p] || '') + '</span>';
+    // The spine shows a strip of the game's own cover art (small IGDB image), like printed spine art.
+    var art = !CART[c.p] && c.cv ? ';--art:url(https://images.igdb.com/igdb/image/upload/t_cover_small_2x/' + c.cv + '.jpg)' : '';
+    return '<div class="sp-slot" role="listitem"><button type="button" class="spine c-' + cs[0] + (CART[c.p] ? ' cart' : '') + (art ? ' art' : '') + (c.ed ? ' special' : '') + '"' +
+      ' data-id="' + c.id + '" data-st="' + h(st) + '" style="height:' + ht + 'px;width:' + w + 'px;--w:' + w + 'px' + art + '"' +
+      ' title="' + h(tip) + '" aria-label="' + h(tip) + '" onclick="Shelf.card(\'' + c.id + '\', this)">' +
+      (CART[c.p] ? '<span class="sp-grip"></span><span class="sp-label">' + band + '<span class="sp-t' + (c.t.length > 14 ? ' long' : '') + '">' + h(c.t) + '</span></span>'
+        : band + '<span class="sp-t' + (c.t.length > 24 ? ' long' : '') + '">' + h(c.t) + '</span>') +
+      (st === 'playing' ? '<i class="sp-rib" aria-hidden="true"></i>' : '') +
+      (st === 'done' ? '<i class="sp-star" aria-hidden="true">★</i>' : '') + '</button></div>';
+  }
+  // Dims spines that don't match the search box or the highlight chips.
+  function mark() {
+    var w = words(F.q), box = el('shelf'); if (!box) return;
+    var list = box.querySelectorAll('.spine');
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i], c = byCopy(b.getAttribute('data-id')), st = b.getAttribute('data-st');
+      var on = !c ? true : w.length ? w.every(function (x) { return fold(c.t).indexOf(x) >= 0; })
+        : F.hl === 'wait' ? !PLAYED[st] : F.hl === 'done' ? st === 'done' : true;
+      b.classList.toggle('dim', !on); b.classList.toggle('hit', !!w.length && on);
+    }
+  }
+  function byCopy(id) { return data ? data.copies.filter(function (x) { return x.id === id; })[0] : null; }
+  function coverUrl(c) {
+    if (c.cv) return 'https://images.igdb.com/igdb/image/upload/t_cover_big/' + c.cv + '.jpg';
+    var g = TR[c.id];
+    return g && typeof getCover === 'function' ? getCover(g) : null;
+  }
+
+  // ─── The physical medium (the pulled-out card) ───────
+  // Built from photographs of the real things, not drawings (icons/media, CREDITS.md there):
+  // a real NES cartridge, Switch game card and game disc, each with its label area measured on
+  // the photo. The game's art is printed into exactly that area: a rectangle on the NES cart, a
+  // perspective quad on the angled Switch card, a ring between the clear hub and the rim on the
+  // disc. Sizes are real millimetres; the cover is the real box scan.
+  var K = 230 / 190;   // px per mm: a 190 mm DVD-style case is 230 px tall
+  var CASE_H = { gc: 190, wii: 190, ps2: 190, xb: 190, x360: 190, pc: 190, gen: 190, ps3: 170, ps4: 170, ps5: 170, xone: 170, xsx: 170, wiiu: 170,
+    sw: 170, sw2: 170, psp: 180, ds: 137, ds3: 137, vita: 135, ps1: 125 };
+  var DISC_MM = { gc: 80, wii: 120, wiiu: 120, ps1: 120, ps2: 120, ps3: 120, ps4: 120, ps5: 120, xb: 120, x360: 120, xone: 120, xsx: 120, pc: 120 };
+  var M = { disc: { hole: 0.11, in: 0.3, out: 0.965, hubMm: 36 },
+    sw: { w: 696, h: 700, quad: [[0.3138, 0.2035], [0.8703, 0.3493], [0.6983, 0.8253], [0.1, 0.6782]], mm: [21, 31] },
+    nes: { w: 717, h: 800, label: [0.3992, 0.0032, 0.8652, 0.6805], mm: [133, 120] } };
+  // CSS matrix3d that maps a w x h box onto the quad p (TL, TR, BR, BL), Heckbert's square-to-quad.
+  function quadMatrix(w, hgt, p) {
+    var x0 = p[0][0], y0 = p[0][1], x1 = p[1][0], y1 = p[1][1], x2 = p[2][0], y2 = p[2][1], x3 = p[3][0], y3 = p[3][1];
+    var dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+    var den = dx1 * dy2 - dx2 * dy1, g = (dx3 * dy2 - dx2 * dy3) / den, k = (dx1 * dy3 - dx3 * dy1) / den;
+    var a = x1 - x0 + g * x1, b = x3 - x0 + k * x3, d = y1 - y0 + g * y1, e = y3 - y0 + k * y3;
+    return 'matrix3d(' + [a / w, d / w, 0, g / w, b / hgt, e / hgt, 0, k / hgt, 0, 0, 1, 0, x0, y0, 0, 1].map(function (n) { return +n.toFixed(6); }).join(',') + ')';
+  }
+  function medium(c, url) {
+    var st = (CASE[c.p] || CASE.other)[0], art = url ? 'background-image:url(' + h(url) + ')' : '';
+    if (FACE[c.p]) {   // a real cartridge photo, scaled by its true height (NES 133 mm = 250 px)
+      var f = FACE[c.p], hN = Math.round(f.mm[1] * 250 / 133), wN = Math.round(hN * f.mm[0] / f.mm[1]), l = f.label;
+      return '<figure class="rm-stage"><div class="rm-nes" style="width:' + wN + 'px;height:' + hN + 'px">' +
+        '<i class="rm-nes-art" style="left:' + (l[0] * 100) + '%;top:' + (l[1] * 100) + '%;width:' + ((l[2] - l[0]) * 100) + '%;height:' + ((l[3] - l[1]) * 100) + '%;' + art + '"></i>' +
+        '<img src="icons/media/' + f.img + '.webp" alt=""></div><figcaption>' + f.name + ' · ' + f.mm[0] + ' × ' + f.mm[1] + ' mm</figcaption></figure>';
+    }
+    var coverH = Math.round((CASE_H[st] || 190) * K);
+    var cover = url ? '<img class="rm-cover" src="' + h(url) + '" alt="" style="height:' + coverH + 'px" referrerpolicy="no-referrer">' : '';
+    var media = '', cap = '';
+    if (DISC_MM[st]) {
+      var mm = DISC_MM[st], D = Math.round(mm * K), inner = mm === 120 ? M.disc.in : (M.disc.hubMm / 2) / (mm / 2);
+      media = '<div class="rm-disc" style="width:' + D + 'px;height:' + D + 'px" onclick="this.classList.toggle(\'spin\')" title="Tap to spin">' +
+        '<img src="icons/media/disc.webp" alt="">' +
+        '<i class="rm-disc-art" style="' + art + ';--in:' + (inner * 100).toFixed(1) + '%;--out:' + (M.disc.out * 100).toFixed(1) + '%"></i>' +
+        (mm !== 120 ? '<img class="rm-hub" src="icons/media/disc-hub.webp" alt="" style="width:' + Math.round(M.disc.hubMm * K) + 'px">' : '') + '</div>';
+      cap = (mm === 80 ? 'GameCube Game Disc · 8 cm' : 'Game disc · 12 cm');
+    } else if (st === 'sw' || st === 'sw2') {
+      var sc = 160 / M.sw.w, wS = 160, hS = Math.round(M.sw.h * sc);
+      var quad = M.sw.quad.map(function (pt) { return [pt[0] * wS, pt[1] * hS]; });
+      media = '<div class="rm-card" style="width:' + wS + 'px;height:' + hS + 'px"><img src="icons/media/switch-card.webp" alt="">' +
+        '<i class="rm-card-art" style="' + art + ';transform:' + quadMatrix(100, 100, quad) + '"></i></div>';
+      cap = 'Game card · 31 × 21 mm, shown ' + Math.round(160 / (31 * K)) + '× size';
+    }
+    if (!cover && !media) return '';
+    return '<figure class="rm-stage">' + cover + media + (cap ? '<figcaption>' + cap + '</figcaption>' : '') + '</figure>';
+  }
+
+  // The pulled-out card: cover, what the copy is, and how it's going in the tracker.
+  function card(id, btn) {
+    var c = byCopy(id); if (!c) return;
+    if (btn) { btn.classList.add('out'); setTimeout(function () { btn.classList.remove('out'); }, 900); }
+    var g = TR[c.id], url = coverUrl(c);
+    var stl = { playing: '▶ Playing now', queue: 'Up next', soon: 'Someday', ongoing: 'Ongoing', done: '✓ Finished', dropped: 'Dropped' };
+    var facts = [['Copy', h(copyLabel(c))], ['Edition', h(c.ed || '')], ['Note', h(c.n || '')],
+      ['Tracker', g ? h(stl[g.s] || g.s) + (g.s === 'done' && g.r ? ' · ' + g.r + '/10' : '') : 'Not tracked'],
+      ['On the shelf since', h(c.add || '')]].filter(function (f) { return f[1]; });
+    setTimeout(function () {
+      paintSheet(sheetTop(h(PLAT[c.p] || c.p) + ' · ' + c.f) +
+        '<div class="bc-card">' + (c.k === 'game' && c.f === 'physical' ? medium(c, url)
+          : url ? '<img class="bc-cover" src="' + h(url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
+          : '<div class="bc-cover none c-' + (CASE[c.p] || CASE.other)[0] + '"><span>' + h(c.t) + '</span></div>') +
+        '<div class="sh-body"><div class="sh-title">' + h(c.t) + '</div><dl class="gs-facts">' +
+        facts.map(function (f) { return '<dt>' + f[0] + '</dt><dd>' + f[1] + '</dd>'; }).join('') + '</dl>' +
+        '<div class="sh-actions">' + (g && typeof openGame === 'function' ? '<button type="button" class="sh-btn up" onclick="openGame(' + g.id + ')">Open in tracker</button>' : '') +
+        '<button type="button" class="sh-btn" onclick="Shelf.edit(\'' + c.id + '\')">✎ Edit copy</button>' +
+        '<button type="button" class="sh-btn" data-autofocus onclick="closeSheet()">Close</button></div></div></div>');
+    }, btn ? 180 : 0);
+  }
+
   // ─── Actions ─────────────────────────────────────────
   function set(k, v) {
     F[k] = v;
-    if (k === 'q') { var r = el('own-res'); if (r) { r.innerHTML = ownResults(); return; } F.focus = true; }
+    if (k === 'hl') { render(); return; }
+    if (k === 'q') { var r = el('own-res'); if (r) { r.innerHTML = ownResults(); mark(); return; } F.focus = true; }
     render();
   }
   function saved(d) { data = d; if (!data.skip) data.skip = []; render(); if (typeof renderLibrary === 'function') { /* sheet lines read data live */ } }
@@ -254,7 +464,7 @@ var Shelf = (function () {
     var f = el('shelf-form'), v = function (n) { return f.elements[n].value.trim(); };
     var old = id ? data.copies.filter(function (x) { return x.id === id; })[0] : {};
     var copy = { t: v('t'), p: v('p'), f: v('f'), k: v('k'), ed: v('ed'), n: v('n') };
-    ['id', 'igdb', 'g', 'add', 'src'].forEach(function (k) { if (old && old[k] != null) copy[k] = old[k]; });
+    ['id', 'igdb', 'g', 'add', 'src', 'cv'].forEach(function (k) { if (old && old[k] != null) copy[k] = old[k]; });
     api('/shelf/save', { copy: copy }).then(function (d) { closeSheet(); saved(d); }, fail);
   }
   function remove(id) {
@@ -266,5 +476,5 @@ var Shelf = (function () {
   document.addEventListener('familyauth', function (e) { if (!e.detail) data = null; render(); });
 
   return { render: render, load: load, set: set, edit: edit, save: save, remove: remove, quick: quick, skip: skip,
-    unlock: unlock, ownedLine: ownedLine, lookup: lookup, copiesFor: copiesFor, loaded: function () { return !!data; } };
+    unlock: unlock, card: card, ownedLine: ownedLine, lookup: lookup, copiesFor: copiesFor, loaded: function () { return !!data; } };
 })();
