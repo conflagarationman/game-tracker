@@ -331,5 +331,15 @@ await test("declined entries (h: null) and the canon's own h leave scoring alone
   assert.equal(a[0].score, b[0].score);
 });
 
+// The one title rule: pinned cases shared with radar.mjs (imports it) and the Home Hub (a copy).
+{
+  const { readFileSync } = await import("node:fs");
+  const { normTitle } = await import("./radar.mjs");
+  const P = (await import("node:module")).createRequire(import.meta.url)("../pick.js");
+  const { cases } = JSON.parse(readFileSync(new URL("../title-cases.json", import.meta.url), "utf8"));
+  const bad = cases.filter(([t, want]) => P.normTitle(t) !== want || normTitle(t) !== want);
+  if (bad.length) { console.log("FAIL title-cases:", JSON.stringify(bad.map(([t]) => [t, P.normTitle(t)]))); fail++; } else pass++;
+}
+
 console.log(`\n${pass}/${pass + fail} passing`);
 process.exit(fail ? 1 : 0);

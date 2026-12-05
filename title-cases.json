@@ -1,0 +1,41 @@
+{
+ "_about": "Pinned cases for the tracker's one title-matching rule (pick.js normTitle). scripts/pick.test.mjs checks them; the Home Hub's test_hub.py checks nudges._title_key against a copy of this list.",
+ "cases": [
+  [
+   "The Legend of Zelda: Tears of the Kingdom",
+   "zelda tears of the kingdom"
+  ],
+  [
+   "Pokémon Legends: Z-A",
+   "pokemon legends z a"
+  ],
+  [
+   "Metroid Prime™ 4: Beyond",
+   "metroid prime 4 beyond"
+  ],
+  [
+   "  HADES II  ",
+   "hades ii"
+  ],
+  [
+   "Ori and the Will of the Wisps",
+   "ori and the will of the wisps"
+  ],
+  [
+   "Tom Clancy's Rainbow Six® Siege",
+   "tom clancy s rainbow six siege"
+  ],
+  [
+   "Café Owner Simulator",
+   "cafe owner simulator"
+  ],
+  [
+   "NieR:Automata",
+   "nier automata"
+  ],
+  [
+   "",
+   ""
+  ]
+ ]
+}

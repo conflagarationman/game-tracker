@@ -210,8 +210,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = KorokCore;
   function build() {
     var st = document.createElement('style');
     st.textContent = '.korok-spot{height:22px;overflow:hidden;line-height:0;position:relative;z-index:5}' +
-      '.korok-btn{all:unset;display:inline-block;cursor:pointer;width:34px;height:34px;opacity:.9;transition:transform .2s}' +
-      '.korok-top .korok-btn{margin-top:-12px}' +
+      // 34px sprite in a 44px hit area (the phone tap-target minimum); the negative margin keeps
+      // the sprite exactly where it peeked from before.
+      '.korok-btn{all:unset;display:inline-block;cursor:pointer;width:34px;height:34px;padding:5px;margin:-5px;opacity:.9;transition:transform .2s}' +
+      '.korok-top .korok-btn{margin-top:-17px}' +
       // the ones at the top hang upside down, so it's the leaf face that peeks over the edge
       '.korok-top .korok-btn svg{transform:rotate(180deg)}' +
       '.korok-btn:hover{transform:translateY(-3px)}.korok-btn:focus-visible{outline:2px solid #c8f542;outline-offset:2px}' +

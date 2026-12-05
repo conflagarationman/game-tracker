@@ -13,6 +13,7 @@
 
 import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
 import { Igdb, bestGenre, shortGenre } from "./backfill-igdb.mjs";
 
 export const HOT_DAYS = 30, GEM_DAYS = 90, KEEP = 12;
@@ -28,10 +29,9 @@ export const PLATFORMS = {
 const OK_TYPES = new Set(["Main Game", "Remake", "Remaster", "Expanded Game", "Standalone Expansion"]);
 const FIELDS = "name,slug,url,first_release_date,platforms.name,genres.name,cover.image_id,hypes,total_rating,total_rating_count,game_type.type,version_parent,summary";
 
-export function normTitle(t) {   // same rule as pick.js normTitle, so marks agree with the page
-  return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
-    .replace(/[™®©]/g, "").replace(/^the legend of zelda: /, "zelda: ").replace(/[^a-z0-9]+/g, " ").trim();
-}
+// The one title rule (pick.js normTitle), imported rather than copied so marks agree with the page.
+// title-cases.json pins it; the Home Hub's nudges._title_key is tested against the same cases.
+export const { normTitle } = createRequire(import.meta.url)("../pick.js");
 
 const isGame = r => !r.version_parent && (!r.game_type || OK_TYPES.has(r.game_type.type)) && r.name;
 
