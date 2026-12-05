@@ -59,13 +59,31 @@ export function parsePageWithArt(html) {
 }
 
 export function summarize(items, now = new Date()) {
+  const cutoff = new Date(now - NEW_LOW_DAYS * 86400000).toISOString().slice(0, 10);
   return {
     updatedAt: now.toISOString(),
     count: items.length,
     onSale: items.filter(i => i.r).length,
     lowest: items.filter(i => i.l === "ever").length,
+    newLows: items.filter(i => i.f && i.f >= cutoff).length,
     items,
   };
+}
+
+// "New lows": each lowest-ever game gets f, the day it first hit that price, carried over from the
+// previous deku.json while the price holds. A further drop is a new low with a new date. With no
+// previous file nothing is stamped, and a low already there before this field existed stays
+// unstamped, so the first run doesn't call every old low new.
+export const NEW_LOW_DAYS = 7;
+export function markNewLows(items, prev, today) {
+  if (!prev || !Array.isArray(prev.items)) return items;
+  const old = new Map(prev.items.map(i => [i.s, i]));
+  return items.map(i => {
+    if (i.l !== "ever" || i.p == null) return i;
+    const o = old.get(i.s);
+    if (o && o.l === "ever" && o.p === i.p) return o.f ? { ...i, f: o.f } : i;
+    return { ...i, f: today };
+  });
 }
 
 export async function fetchAll(id, fetchImpl = fetch, pause = PAUSE_MS) {
@@ -104,9 +122,10 @@ async function main() {
   try { items = await fetchAll(id); }
   catch (e) { console.log(`deku-prices: ${e.message}; deku.json left as is`); await warn(e.message); return; }
   if (prev && prev.count && items.length < prev.count / 2) { console.log(`deku-prices: only ${items.length} games (was ${prev.count}); deku.json left as is`); await warn(`only ${items.length} games came back (was ${prev.count})`); return; }
-  const out = summarize(items);
+  const now = new Date();
+  const out = summarize(markNewLows(items, prev, now.toISOString().slice(0, 10)), now);
   await fs.writeFile("deku.json", JSON.stringify(out) + "\n");
-  console.log(`deku-prices: ${out.count} games, ${out.onSale} on sale, ${out.lowest} at their lowest price ever`);
+  console.log(`deku-prices: ${out.count} games, ${out.onSale} on sale, ${out.lowest} at their lowest price ever (${out.newLows} new this week)`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) main().catch(async e => { console.log("deku-prices failed:", e.message); await warn(e.message).catch(() => {}); });

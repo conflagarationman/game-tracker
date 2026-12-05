@@ -401,7 +401,8 @@ await test("deku deals: hidden without deku.json; with it, a deals row on Pick (
   await page.waitForSelector("#deals-sec .dk-card");
   const names = await page.locator("#deals-sec .dk-card .rd-name").allInnerTexts();
   ok(names.length === 2 && names[0] === soon.t && names[1] === "Deku Test Ever", "At a low: shortlist first, then lowest ever: " + names.join(" | "));
-  await page.locator("#deals-sec .lib-chip").nth(1).click();
+  ok(await page.locator('#deals-sec .lib-chip[data-view="new"]').count() === 0, "no New lows chip when nothing is dated");
+  await page.locator('#deals-sec .lib-chip[data-view="all"]').click();
   ok(await page.locator("#deals-sec .dk-card").count() === 3, "Everything on sale should list the 3 sales");
   ok(await page.locator("#deals-sec .dk-art").first().getAttribute("href") === "https://www.dekudeals.com/items/deku-soon", "deal links to its Deku page");
   ok(!(await page.content()).includes("/wishlist/"), "a wishlist link (it carries the private id) leaked into the page");
@@ -410,6 +411,20 @@ await test("deku deals: hidden without deku.json; with it, a deals row on Pick (
   ok(await noSideScroll(page), "the deals row makes the page scroll sideways");
   ok(!errors.length, errors.join(" | "));
   await ctx.close();
+  // New lows: dated lowest-ever games in the last 7 days come first, newest first, as the default view
+  const fresh = { ...deku, items: [ ...deku.items,
+    { n: "Deku New Older", s: "deku-new-older", p: 3, r: 30, o: 90, l: "ever", f: "2026-12-02" },
+    { n: "Deku New Today", s: "deku-new-today", p: 6, r: 12, o: 50, l: "ever", f: "2026-12-05" },
+    { n: "Deku Stale Low", s: "deku-stale", p: 1, r: 10, o: 90, l: "ever", f: "2026-11-01" } ] };
+  const n2 = await open("index.html#/pick", 390, { routes: p => p.route("**/deku.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fresh) })) });
+  await n2.page.waitForSelector("#deals-sec .dk-card");
+  ok(await n2.page.locator('#deals-sec .lib-chip[data-view="new"]').getAttribute("aria-pressed") === "true", "New lows should be the default view when there are some");
+  const fn = await n2.page.locator("#deals-sec .dk-card .rd-name").allInnerTexts();
+  ok(fn.join("|") === "Deku New Today|Deku New Older", "New lows: last 7 days only, newest first: " + fn.join(" | "));
+  ok(await n2.page.locator("#deals-sec .dk-new").count() === 2, "each new low carries a New low tag");
+  ok(await noSideScroll(n2.page), "the New lows row makes the page scroll sideways");
+  ok(!n2.errors.length, n2.errors.join(" | "));
+  await n2.ctx.close();
 });
 
 await test("index.html layout: four tabs in order, each holding its sections in order; section ids intact", async () => {
