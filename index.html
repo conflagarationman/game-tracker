@@ -633,6 +633,7 @@ html body .fh-pill.on::before{content:"\1F513";}
 .dk-was{color:var(--dim);font-weight:400;}
 .dk-low{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:0.1rem 0.45rem;margin-left:0.35rem;white-space:nowrap;}
 .dk-low.ever{border-color:var(--accent);color:var(--accent);}
+.arc-tag{display:inline-block;align-self:flex-start;width:max-content;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--text);border:1px solid var(--border2);border-radius:99px;padding:0.05rem 0.45rem;margin:0.15rem 0.3rem 0.15rem 0;white-space:nowrap;}
 .dk-new{display:inline-block;align-self:flex-start;justify-self:start;width:max-content;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--on-accent);background:var(--accent);font-weight:600;border-radius:99px;padding:0.05rem 0.45rem;margin:0.15rem 0;white-space:nowrap;}
 .rd-wish{display:flex;flex-wrap:wrap;align-items:center;gap:0.2rem;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);text-decoration:none;}
 .lt-deal{margin-top:0.3rem;display:flex;flex-wrap:wrap;gap:0.2rem;align-items:center;}
@@ -1594,6 +1595,11 @@ let DEKU = null, DEKU_BY = new Map();   // deku.json (scripts/deku-prices.mjs, d
 // (library.json, public) or, on a Face ID device, a game copy on the Shelf. Used by the Deals row,
 // the Steam sale strip and the what's-new counts.
 let OWN_SET = new Set();
+// Apple Arcade (apple-arcade.json, weekly): "show up before I rebuy" (Jonny, 2026-12-05). A tag,
+// not a filter: the game still shows, marked as included with the subscription.
+let ARCADE = new Set();
+const onArcade = (t) => ARCADE.has(GTPick.normTitle(t));
+const ARCADE_TAG = '<span class="arc-tag" title="Included with Apple Arcade">🍎 Apple Arcade</span>';
 function isOwned(t){ return OWN_SET.has(GTPick.normTitle(t)) || (typeof Shelf !== 'undefined' && Shelf.owns && Shelf.owns(t)); }
 function dekuFor(title){ return DEKU_BY.get(GTPick.normTitle(title)) || null; }
 const dekuUrl = (d) => `https://www.dekudeals.com/items/${encodeURIComponent(d.s)}`;
@@ -1614,7 +1620,7 @@ const isNewLow = (d) => !!(d.f && d.l === 'ever' && d.f >= dekuNewSince());
 function dealCard(d){
   const g = G.find(t => GTPick.normTitle(t.t) === GTPick.normTitle(d.n));
   const art = d.i ? `<img src="https://cdn.dekudeals.com/images/${esc(d.i)}/w540.jpg" alt="" loading="lazy" decoding="async">` : '<div class="rd-noart" aria-hidden="true">🛒</div>';
-  const fresh = isNewLow(d) ? `<span class="dk-new">New low · ${esc(fmtDate(d.f))}</span>` : '';
+  const fresh = (isNewLow(d) ? `<span class="dk-new">New low · ${esc(fmtDate(d.f))}</span>` : '') + (onArcade(d.n) ? ARCADE_TAG : '');
   return `<li class="rd-card dk-card"><a class="rd-art dk-art" href="${esc(dekuUrl(d))}" target="_blank" rel="noopener" title="${esc(d.n)} on Deku Deals">${art}</a>
     <div class="rd-name">${esc(d.n)}</div>${fresh}<div class="rd-foot">${dekuLine(d, { short: true })}${g ? `<span class="rd-tag">${esc(ST_LABEL[g.s] || g.s)}</span>` : ''}</div></li>`;
 }
@@ -1673,7 +1679,7 @@ function renderSteam(){
   const short = G.filter(g => (g.s === 'queue' || g.s === 'soon') && (g.p === 'steam' || g.p === 'steamdeck' || g.p === 'pc') && !isOwned(g.t)).sort((a, b) => (a.s === 'queue' ? 0 : 1) - (b.s === 'queue' ? 0 : 1));
   const when = s.on ? `On now, until ${fmtDate(s.end)}.` : `Starts ${s.days === 0 ? 'today' : s.days === 1 ? 'tomorrow' : 'in ' + s.days + ' days'}, ${fmtDate(s.start)} to ${fmtDate(s.end)}.`;
   sec.innerHTML = `<h2 id="steam-heading">🎄 Steam ${esc(saleName(s))}</h2><p>${esc(when)} ${short.length ? `Your Steam shortlist (${short.length}), Up next first:` : 'Everything on your Steam shortlist is already in your library.'}</p>
-    ${short.length ? `<div class="steam-list">${(STEAM_ALL ? short : short.slice(0, 8)).map(g => `<a href="${esc(steamSearch(g.t))}" target="_blank" rel="noopener">${esc(g.t)}</a>`).join('')}${!STEAM_ALL && short.length > 8 ? `<button type="button" class="lib-chip" onclick="STEAM_ALL=true;renderSteam()">+${short.length - 8} more</button>` : ''}</div>` : ''}`;
+    ${short.length ? `<div class="steam-list">${(STEAM_ALL ? short : short.slice(0, 8)).map(g => `<a href="${esc(steamSearch(g.t))}" target="_blank" rel="noopener">${esc(g.t)}${onArcade(g.t) ? ' 🍎' : ''}</a>`).join('')}${!STEAM_ALL && short.length > 8 ? `<button type="button" class="lib-chip" onclick="STEAM_ALL=true;renderSteam()">+${short.length - 8} more</button>` : ''}</div>` : ''}`;
 }
 
 // ─── What's new (one line above the tabs) ──────────────
@@ -1714,7 +1720,7 @@ function radarCard(x){
     : `<a class="rd-add" href="add.html?t=${encodeURIComponent(x.name)}&p=${encodeURIComponent(x.add || 'steam')}&s=soon" aria-label="Add ${esc(x.name)} to Someday">+ Someday</a>`;
   return `<li class="rd-card"><a class="rd-art" href="${esc(x.url || '#')}" target="_blank" rel="noopener" title="${esc(x.summary || x.name)}">${art}</a>
     <div class="rd-name">${esc(x.name)}</div><div class="rd-meta">${esc(meta)}</div>
-    <div class="rd-foot">${x.rating ? `<span class="rd-rate" title="${x.ratings} rating${x.ratings===1?'':'s'} on IGDB">★ ${x.rating}</span>` : x.genre ? `<span class="rd-rate">${esc(x.genre)}</span>` : ''}${act}</div>${(x.platforms || []).includes('PC') && !x.owned && !isOwned(x.name) && steamSale() && steamSale().on ? `<a class="rd-steam" href="${esc(steamSearch(x.name))}" target="_blank" rel="noopener">🎄 Steam sale</a>` : ''}
+    <div class="rd-foot">${x.rating ? `<span class="rd-rate" title="${x.ratings} rating${x.ratings===1?'':'s'} on IGDB">★ ${x.rating}</span>` : x.genre ? `<span class="rd-rate">${esc(x.genre)}</span>` : ''}${act}</div>${(x.platforms || []).includes('PC') && !x.owned && !isOwned(x.name) && steamSale() && steamSale().on ? `<a class="rd-steam" href="${esc(steamSearch(x.name))}" target="_blank" rel="noopener">🎄 Steam sale</a>` : ''}${onArcade(x.name) ? ARCADE_TAG : ''}
     ${(() => { const dk = dekuFor(x.name); return dk ? `<a class="rd-wish" href="${esc(dekuUrl(dk))}" target="_blank" rel="noopener" title="On your Deku Deals wishlist">♥ ${dk.p != null ? dekuLine(dk, { short: true }) : 'On your wishlist'}</a>` : ''; })()}</li>`;
 }
 function renderRadar(){
@@ -2721,6 +2727,7 @@ function openGame(id){
   if (g.gotm) add('Club', `GOTM ${esc(g.gotm)}${g.gotmFlair ? ' · flair ✓' : ''}`);
   if (g.note) add('Note', `📌 ${esc(g.note)}`);
   add('Owned', Shelf.ownedLine(g));   // only on a device unlocked with Face ID (shelf.js)
+  if (onArcade(g.t)) add('Apple Arcade', '🍎 Included with your subscription');
   { const dk = dekuFor(g.t); if (dk && dk.p != null) add('Price', `${dekuLine(dk)} <a class="dk-link" href="${esc(dekuUrl(dk))}" target="_blank" rel="noopener">Deku Deals</a>`); }
   const acts = [];
   if (CAN_EDIT && (g.s === 'queue' || g.s === 'soon')) acts.push(`<button type="button" class="sh-btn up" onclick="closeSheet();startGame(${g.id})">▶ Start playing</button>`);
@@ -2781,7 +2788,9 @@ Promise.all([
   fresh('radar.json').then(r=>r.ok?r.json():null).catch(()=>null),
   fresh('deku.json').then(r=>r.ok?r.json():null).catch(()=>null),
   fresh('steam-sales.json').then(r=>r.ok?r.json():null).catch(()=>null),
-]).then(([games,covers,gotm,play,igdb,radar,deku,steam])=>{
+  fresh('apple-arcade.json').then(r=>r.ok?r.json():null).catch(()=>null),
+]).then(([games,covers,gotm,play,igdb,radar,deku,steam,arcade])=>{
+  ARCADE=new Set(((arcade&&arcade.items)||[]).map(i=>GTPick.normTitle(i.n)));
   STEAM=steam&&Array.isArray(steam.events)?steam:null;
   RADAR=radar&&radar.month?radar:null;
   DEKU=deku&&Array.isArray(deku.items)?deku:null;

@@ -773,6 +773,7 @@ function applyDeepLink() {
   const title = params.get('t');
   if (title && !params.get('id')) {
     $('t').value = title;
+    $('t').dispatchEvent(new Event('change'));   // the re-buy check (Shelf, Steam, Apple Arcade) reads it
     const tag = params.get('gotm');
     if (tag) { setGotmValue(tag); syncFlairVisibility(); }
     // ?s= / ?p= come from the play check's "Not in the tracker" row: a game you're already
@@ -824,23 +825,36 @@ if (!WORKER.url || !WORKER.key) {
 <script src="usage.js" defer></script>
 <script src="pwa.js" defer></script>
 <script>
-// Re-buy check (shelf.js): if this device is unlocked with Face ID, warn when the title is
-// already on the private Shelf or in the Steam library. A warning, never a block (sometimes you
-// re-buy on purpose).
+// Re-buy check: warn when the title is already on the private Shelf or in the Steam library (a
+// Face ID device, shelf.js), or on Apple Arcade (apple-arcade.json, public, so any device). A
+// warning, never a block (sometimes you re-buy on purpose).
 (function () {
   var t = document.getElementById('t'), out = document.getElementById('own-hint'), timer;
-  if (!t || !out || typeof Shelf === 'undefined') return;
+  if (!t || !out) return;
+  // Same rule as the tracker's normTitle (pick.js), pinned by title-cases.json.
+  var norm = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u2122\u00AE\u00A9]/g, '').replace(/^the legend of zelda: /, 'zelda: ').replace(/[^a-z0-9]+/g, ' ').trim(); };
+  var arcade = null;
+  fetch('apple-arcade.json?_=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    arcade = new Set(((d && d.items) || []).map(function (i) { return norm(i.n); })); check();
+  }).catch(function () {});
   function check() {
-    Shelf.lookup(t.value, function (r) {
-      if (!r || (!r.copies.length && !r.steam)) { out.textContent = ''; return; }
-      var bits = r.copies.slice();
-      if (r.steam) bits.push('Steam' + (r.steam.hours ? ' (' + r.steam.hours + 'h played)' : ' (never played)'));
-      out.textContent = '\u26A0 You already own this: ' + bits.join(' \u00B7 ');
-    });
+    var title = t.value, onArcade = !!(arcade && title.trim() && arcade.has(norm(title)));
+    var show = function (r) {
+      var bits = r ? r.copies.slice() : [];
+      if (r && r.steam) bits.push('Steam' + (r.steam.hours ? ' (' + r.steam.hours + 'h played)' : ' (never played)'));
+      var lines = [];
+      if (bits.length) lines.push('\u26A0 You already own this: ' + bits.join(' \u00B7 '));
+      if (onArcade) lines.push('\uD83C\uDF4E It\u2019s on Apple Arcade: included with your subscription.');
+      out.textContent = lines.join('  ');
+    };
+    if (typeof Shelf === 'undefined') return show(null);
+    Shelf.lookup(title, show);
   }
   t.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(check, 350); });
   t.addEventListener('change', check);
   document.getElementById('existing').addEventListener('change', function () { setTimeout(check, 0); });
+  if (t.value) check();
 })();
 </script>
 </body>
