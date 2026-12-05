@@ -279,10 +279,10 @@ var Shelf = (function () {
       var plateW = 14 + (PLAT[p].length + String(row.length).length + 1) * 6;
       var groupW = row.reduce(function (n, c) { return n + px((CASE[c.p] || CASE.other)[2]) + 1; }, 0) + 15;
       var gap = Math.max(0, Math.round(plateW - groupW));
-      if (FACE[p]) gap = Math.max(0, Math.round(plateW - FACE[p].mm[0] * 0.62 * 1.5 * Math.ceil(row.length / 2)));
+      if (FACE[p]) gap = Math.max(0, Math.round(plateW - (FACE[p].mm[0] + 10) * 0.66 * Math.ceil(row.length / DEEP)));
       return '<div class="sp-slot bc-end" role="listitem" aria-label="' + h(PLAT[p]) + ', ' + row.length + '"' + (gap ? ' style="padding-left:' + (gap + 6) + 'px"' : '') + '><span class="bc-bookend"></span>' +
         '<span class="bc-plate">' + h(PLAT[p]) + ' <small>' + row.length + '</small></span></div>' +
-        (FACE[p] ? riser(row, FACE[p]) : row.map(spine).join(''));
+        (FACE[p] ? crate(row, FACE[p]) : row.map(spine).join(''));
     };
     // Cases on the tall shelves, bare cartridges on shorter ones below (as most people keep them).
     var cases = ORDER().filter(function (p) { return !CART[p]; }).map(group).join('');
@@ -290,13 +290,27 @@ var Shelf = (function () {
     return '<div class="bc-wrap"><div class="bc-stats">' + mine.length + ' on the shelf · ' + done + ' finished · ' + waiting + ' never played</div>' +
       chips('hl', [['all', 'Everything'], ['wait', 'Never played'], ['done', 'Finished']], 'Highlight') +
       '<div class="bookcase" role="list" aria-label="Your physical games" style="--rh:' + (px(190) + 40) + 'px">' + (cases ? '<div class="bc-row">' + cases + '</div>' : '') +
-      (carts ? '<div class="bc-row bc-carts">' + carts + '</div>' : '') + '</div></div>';
+      (carts ? '<div class="bc-row bc-carts top">' + carts + '</div>' : '') + '</div></div>';
   }
   // Loose cartridges stand face-out on a two-step riser, the way collectors display them: a front
   // row, and a raised back row peeking out between them. Each cart is a real photo (icons/media,
   // CREDITS.md there) with the game's art printed into the label area measured on that photo.
   var FACE = { nes: { img: 'nes-front', mm: [120, 133], label: [0.3992, 0.0032, 0.8652, 0.6805], name: 'NES Game Pak' },
     snes: { img: 'snes-front', mm: [135, 120], label: [0.2816, 0, 0.8128, 0.3567], name: 'Super NES Game Pak' } };
+  // Top-down: carts filed upright in rows, front to back, like a cart drawer seen from above.
+  // Real 3D (CSS perspective from above the shelf), so the ones behind peek out over the front one.
+  var DEEP = 4;
+  function crate(row, f) {
+    var out = '';
+    for (var i = 0; i < row.length; i += DEEP) {
+      var col = row.slice(i, i + DEEP);
+      out += '<div class="sp-slot cf-crate" role="presentation" style="width:calc(' + (f.mm[0] + 10) + ' * var(--ck))"><div class="cf-file">' +
+        col.map(function (c, j) {   // j = 0 is the back of the row, so titles read top to bottom
+          return faceCart(c, f, 'transform:translateZ(calc(' + (-(col.length - 1 - j) * 52) + ' * var(--ck)))');
+        }).join('') + '</div></div>';
+    }
+    return out;
+  }
   var RISE = 0.5;   // the back row stands this share of a cart higher
   function riser(row, f) {
     var w = f.mm[0], out = '';
