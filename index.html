@@ -1647,6 +1647,7 @@ function steamSale(today = localDay()){
   if (!s) return null;
   return { ...s, on: s.start <= today, days: Math.max(0, Math.round((Date.parse(s.start) - Date.parse(today)) / 86400000)) };
 }
+let STEAM_ALL = false;     // the strip shows 8 shortlist games until "+N more"
 const STEAM_SOON_DAYS = 3;   // the strip shows from 3 days before a sale
 const steamSearch = (t) => `https://store.steampowered.com/search/?term=${encodeURIComponent(t)}`;
 const saleName = (s) => s.name.replace(/^Steam /, '').replace(/ \d{4}$/, '');
@@ -1657,10 +1658,10 @@ function renderSteam(){
   const show = !!s && (s.on || s.days <= STEAM_SOON_DAYS);
   sec.hidden = !show;
   if (!show) return;
-  const short = G.filter(g => (g.s === 'queue' || g.s === 'soon') && (g.p === 'steam' || g.p === 'steamdeck' || g.p === 'pc'));
+  const short = G.filter(g => (g.s === 'queue' || g.s === 'soon') && (g.p === 'steam' || g.p === 'steamdeck' || g.p === 'pc')).sort((a, b) => (a.s === 'queue' ? 0 : 1) - (b.s === 'queue' ? 0 : 1));
   const when = s.on ? `On now, until ${fmtDate(s.end)}.` : `Starts ${s.days === 0 ? 'today' : s.days === 1 ? 'tomorrow' : 'in ' + s.days + ' days'}, ${fmtDate(s.start)} to ${fmtDate(s.end)}.`;
-  sec.innerHTML = `<h2 id="steam-heading">🎄 Steam ${esc(saleName(s))}</h2><p>${esc(when)} ${short.length ? `Your Steam shortlist (${short.length}), each a tap from its store page:` : 'Nothing on your Steam shortlist yet.'}</p>
-    ${short.length ? `<div class="steam-list">${short.map(g => `<a href="${esc(steamSearch(g.t))}" target="_blank" rel="noopener">${esc(g.t)}</a>`).join('')}</div>` : ''}`;
+  sec.innerHTML = `<h2 id="steam-heading">🎄 Steam ${esc(saleName(s))}</h2><p>${esc(when)} ${short.length ? `Your Steam shortlist (${short.length}), Up next first:` : 'Nothing on your Steam shortlist yet.'}</p>
+    ${short.length ? `<div class="steam-list">${(STEAM_ALL ? short : short.slice(0, 8)).map(g => `<a href="${esc(steamSearch(g.t))}" target="_blank" rel="noopener">${esc(g.t)}</a>`).join('')}${!STEAM_ALL && short.length > 8 ? `<button type="button" class="lib-chip" onclick="STEAM_ALL=true;renderSteam()">+${short.length - 8} more</button>` : ''}</div>` : ''}`;
 }
 
 // ─── What's new (one line above the tabs) ──────────────

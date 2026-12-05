@@ -1217,7 +1217,8 @@ await test("what's new + Steam sale: one line above the tabs, a sale strip on Pi
   await tab(on.page, "pick");
   await on.page.waitForSelector("#steam-sec:not([hidden])");
   const want = await on.page.evaluate(() => G.filter(g => (g.s === "queue" || g.s === "soon") && ["steam", "steamdeck", "pc"].includes(g.p)).length);
-  assert.equal(await on.page.locator("#steam-sec .steam-list a").count(), want);
+  assert.equal(await on.page.locator("#steam-sec .steam-list a").count(), Math.min(8, want));
+  if (want > 8) { await on.page.click("#steam-sec .steam-list button"); assert.equal(await on.page.locator("#steam-sec .steam-list a").count(), want); }
   assert.ok(await noSideScroll(on.page), "the sale strip makes the page scroll sideways");
   assert.deepEqual(on.errors, []);
   await on.ctx.close();
