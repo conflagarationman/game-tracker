@@ -599,6 +599,22 @@ html body .fh-pill.on::before{content:"\1F513";}
 .lib-count{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);}
 /* Library > Everything I own: Steam's own header art, tracked games marked, the rest one tap from add.html */
 .lib-view{margin-bottom:0.75rem;}
+/* Deku Deals prices: the deals row, and price lines on sheets, tiles and radar cards */
+.deals-sec{margin-top:1.5rem;}
+.deals-sec .lib-chips{margin-bottom:0.4rem;}
+.deals-sec .lib-count{margin-bottom:0.6rem;}
+.dk-art{aspect-ratio:374/448;}
+.dk-more{justify-content:center;}
+.dk-price{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--text);}
+.dk-price.sale{color:var(--accent);font-weight:600;}
+.dk-price s{color:var(--dim);font-weight:400;}
+.dk-was{color:var(--dim);font-weight:400;}
+.dk-low{font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--yellow);border:1px solid var(--border);border-radius:99px;padding:0.1rem 0.45rem;margin-left:0.35rem;white-space:nowrap;}
+.dk-low.ever{border-color:var(--yellow);}
+.rd-wish{display:flex;flex-wrap:wrap;align-items:center;gap:0.2rem;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);text-decoration:none;}
+.lt-deal{margin-top:0.3rem;display:flex;flex-wrap:wrap;gap:0.2rem;align-items:center;}
+.dk-link{margin-left:0.4rem;font-size:0.8rem;}
+
 /* Release radar (Pick tab): two sideways rows of IGDB covers */
 .radar-sec{margin-top:1.5rem;}
 .rd-month{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);text-transform:none;letter-spacing:0;margin-left:0.4rem;}
@@ -1004,6 +1020,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 </section>
 <section class="gotm-sec" id="gotm-sec" style="display:none;" aria-labelledby="gotm-heading"></section>
 <section class="radar-sec" id="radar-sec" hidden aria-labelledby="radar-heading"></section>
+<section class="deals-sec" id="deals-sec" hidden aria-labelledby="deals-heading"></section>
 </div>
 <div class="tab" id="tab-stats" role="tabpanel" aria-labelledby="tb-stats" hidden>
 <div class="stats-row" id="stats"></div>
@@ -1530,6 +1547,48 @@ function renderPanels(){
 // meeting that month's requirement are different things.
 let GOTM = null;
 let RADAR = null;   // radar.json (scripts/radar.mjs, monthly); null hides the section
+let DEKU = null, DEKU_BY = new Map();   // deku.json (scripts/deku-prices.mjs, daily): the Deku Deals wishlist with prices
+
+// ─── Deku Deals ────────────────────────────────────────
+// The whole wishlist with today's prices. A tracked or radar game matches by title (the same rule
+// as everywhere else), so a game shows its price wherever it appears.
+function dekuFor(title){ return DEKU_BY.get(GTPick.normTitle(title)) || null; }
+const dekuUrl = (d) => `https://www.dekudeals.com/items/${encodeURIComponent(d.s)}`;
+const dollars = (n) => '$' + (n >= 100 ? n.toFixed(0) : n.toFixed(2));
+function dekuLow(d){ return d.l === 'ever' ? 'Lowest ever' : d.l === 'match' ? 'Matches its low' : ''; }
+// One line for a game sheet, tile or card: "$1.99 (was $39.99, -95%) · Lowest ever".
+function dekuLine(d, { short = false } = {}){
+  if (!d || d.p == null) return '';
+  const sale = d.r ? (short ? ` <s>${dollars(d.r)}</s>` : ` <span class="dk-was">was ${dollars(d.r)}, -${d.o}%</span>`) : '';
+  const low = dekuLow(d);
+  return `<span class="dk-price${d.r ? ' sale' : ''}">${dollars(d.p)}${sale}${short && d.r ? ` -${d.o}%` : ''}</span>${low ? `<span class="dk-low${d.l === 'ever' ? ' ever' : ''}">${low}</span>` : ''}`;
+}
+let DEALS = { view: 'lows', shown: 24 };
+function dealCard(d){
+  const g = G.find(t => GTPick.normTitle(t.t) === GTPick.normTitle(d.n));
+  const art = d.i ? `<img src="https://cdn.dekudeals.com/images/${esc(d.i)}/w540.jpg" alt="" loading="lazy" decoding="async">` : '<div class="rd-noart" aria-hidden="true">🛒</div>';
+  return `<li class="rd-card dk-card"><a class="rd-art dk-art" href="${esc(dekuUrl(d))}" target="_blank" rel="noopener" title="${esc(d.n)} on Deku Deals">${art}</a>
+    <div class="rd-name">${esc(d.n)}</div><div class="rd-foot">${dekuLine(d, { short: true })}${g ? `<span class="rd-tag">${esc(ST_LABEL[g.s] || g.s)}</span>` : ''}</div></li>`;
+}
+function renderDeals(){
+  const sec = document.getElementById('deals-sec');
+  if (!sec) return;
+  const sale = DEKU ? DEKU.items.filter(d => d.r) : [];
+  sec.hidden = !sale.length;
+  if (!sale.length) return;
+  const mine = d => { const g = G.find(t => GTPick.normTitle(t.t) === GTPick.normTitle(d.n)); return g && (g.s === 'queue' || g.s === 'soon' || g.s === 'playing') ? 0 : 1; };
+  const rank = d => (d.l === 'ever' ? 0 : d.l === 'match' ? 1 : 2);
+  const lows = sale.filter(d => d.l);
+  const list = (DEALS.view === 'lows' && lows.length ? lows : sale).slice()
+    .sort((a, b) => mine(a) - mine(b) || rank(a) - rank(b) || b.o - a.o || a.n.localeCompare(b.n));
+  const when = new Date(DEKU.updatedAt);
+  sec.innerHTML = `<h2 class="slabel" id="deals-heading">Deals on your wishlist <span class="rd-month">Deku Deals · ${esc(fmtDate(DEKU.updatedAt.slice(0,10)))}</span></h2>
+    <div class="lib-chips" role="group" aria-label="Which deals">${[['lows', `At a low`, lows.length], ['all', 'Everything on sale', sale.length]].map(([k, l, n]) =>
+      `<button type="button" class="lib-chip" aria-pressed="${DEALS.view===k}" onclick="DEALS.view='${k}';DEALS.shown=24;renderDeals()">${l}<small>${n}</small></button>`).join('')}</div>
+    <div class="lib-count">${sale.length} of your ${DEKU.count} wishlist games are on sale; ${DEKU.lowest} at their lowest price ever. Your Up Next and Someday games come first.</div>
+    <ol class="rd-row dk-row">${list.slice(0, DEALS.shown).map(dealCard).join('')}${list.length > DEALS.shown ? `<li class="rd-card dk-more"><button type="button" class="sh-btn" onclick="DEALS.shown+=24;renderDeals()">${Math.min(24, list.length - DEALS.shown)} more</button></li>` : ''}</ol>`;
+  sec.title = 'Prices checked ' + when.toLocaleString();
+}
 
 // ─── Release radar ─────────────────────────────────────
 // Two rows on the Pick tab: this month's hot releases and quiet, well-rated ones, on PC, Switch,
@@ -1546,7 +1605,8 @@ function radarCard(x){
     : `<a class="rd-add" href="add.html?t=${encodeURIComponent(x.name)}&p=${encodeURIComponent(x.add || 'steam')}&s=soon" aria-label="Add ${esc(x.name)} to Someday">+ Someday</a>`;
   return `<li class="rd-card"><a class="rd-art" href="${esc(x.url || '#')}" target="_blank" rel="noopener" title="${esc(x.summary || x.name)}">${art}</a>
     <div class="rd-name">${esc(x.name)}</div><div class="rd-meta">${esc(meta)}</div>
-    <div class="rd-foot">${x.rating ? `<span class="rd-rate" title="${x.ratings} rating${x.ratings===1?'':'s'} on IGDB">★ ${x.rating}</span>` : x.genre ? `<span class="rd-rate">${esc(x.genre)}</span>` : ''}${act}</div></li>`;
+    <div class="rd-foot">${x.rating ? `<span class="rd-rate" title="${x.ratings} rating${x.ratings===1?'':'s'} on IGDB">★ ${x.rating}</span>` : x.genre ? `<span class="rd-rate">${esc(x.genre)}</span>` : ''}${act}</div>
+    ${(() => { const dk = dekuFor(x.name); return dk ? `<a class="rd-wish" href="${esc(dekuUrl(dk))}" target="_blank" rel="noopener" title="On your Deku Deals wishlist">♥ ${dk.p != null ? dekuLine(dk, { short: true }) : 'On your wishlist'}</a>` : ''; })()}</li>`;
 }
 function renderRadar(){
   const sec = document.getElementById('radar-sec');
@@ -1700,6 +1760,7 @@ function render(){
   renderPlayCheck();
   renderGotm();
   renderRadar();
+  renderDeals();
   renderTonight();
   renderPanelActions();
   renderPanels();
@@ -2490,7 +2551,7 @@ function libTile(g){
   const st = g.s === 'done' && g.r ? `✓ ${g.r}/10` : (ST_LABEL[g.s] || g.s);
   return `<button type="button" class="lib-tile" data-id="${g.id}" aria-label="${esc(g.t)}, ${esc(PL[g.p]||g.p)}, ${esc(ST_LABEL[g.s]||g.s)}">
     <div class="lt-art${getCover(g)?'':' no-cover'}">${heroArt(g)}</div>
-    <div class="lt-body"><div class="lt-title">${esc(g.t)}</div><div class="lt-meta">${pb(g.p)}<span class="lt-st">${st}</span></div></div>
+    <div class="lt-body"><div class="lt-title">${esc(g.t)}</div><div class="lt-meta">${pb(g.p)}<span class="lt-st">${st}</span></div>${(() => { const dk = g.s === 'done' || g.s === 'dropped' ? null : dekuFor(g.t); return dk && dk.r ? `<div class="lt-deal">${dekuLine(dk, { short: true })}</div>` : ''; })()}</div>
   </button>`;
 }
 function renderLibrary(){
@@ -2549,6 +2610,7 @@ function openGame(id){
   if (g.gotm) add('Club', `GOTM ${esc(g.gotm)}${g.gotmFlair ? ' · flair ✓' : ''}`);
   if (g.note) add('Note', `📌 ${esc(g.note)}`);
   add('Owned', Shelf.ownedLine(g));   // only on a device unlocked with Face ID (shelf.js)
+  { const dk = dekuFor(g.t); if (dk && dk.p != null) add('Price', `${dekuLine(dk)} <a class="dk-link" href="${esc(dekuUrl(dk))}" target="_blank" rel="noopener">Deku Deals</a>`); }
   const acts = [];
   if (CAN_EDIT && (g.s === 'queue' || g.s === 'soon')) acts.push(`<button type="button" class="sh-btn up" onclick="closeSheet();startGame(${g.id})">▶ Start playing</button>`);
   if (CAN_EDIT && g.s === 'playing') acts.push(`<button type="button" class="sh-btn up" onclick="openFinish(${g.id})">✓ Mark finished</button>`);
@@ -2606,8 +2668,11 @@ Promise.all([
   fresh('play-check.json').then(r=>r.ok?r.json():null).catch(()=>null),
   fresh('igdb.json').then(r=>r.ok?r.json():null).catch(()=>null),
   fresh('radar.json').then(r=>r.ok?r.json():null).catch(()=>null),
-]).then(([games,covers,gotm,play,igdb,radar])=>{
+  fresh('deku.json').then(r=>r.ok?r.json():null).catch(()=>null),
+]).then(([games,covers,gotm,play,igdb,radar,deku])=>{
   RADAR=radar&&radar.month?radar:null;
+  DEKU=deku&&Array.isArray(deku.items)?deku:null;
+  DEKU_BY=new Map(DEKU?DEKU.items.map(d=>[GTPick.normTitle(d.n),d]):[]);
   G=games;
   applySaved(G);
   PLAY=play;
