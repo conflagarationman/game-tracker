@@ -611,8 +611,9 @@ html body .fh-pill.on::before{content:"\1F513";}
 .dk-price.sale{color:var(--accent);font-weight:600;}
 .dk-price s{color:var(--dim);font-weight:400;}
 .dk-was{color:var(--dim);font-weight:400;}
-.dk-low{font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--yellow);border:1px solid var(--border);border-radius:99px;padding:0.1rem 0.45rem;margin-left:0.35rem;white-space:nowrap;}
-.dk-low.ever{border-color:var(--yellow);}
+.dk-low{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:0.1rem 0.45rem;margin-left:0.35rem;white-space:nowrap;}
+.dk-low.ever{border-color:var(--accent);color:var(--accent);}
+.dk-new{display:inline-block;align-self:flex-start;justify-self:start;width:max-content;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--on-accent);background:var(--accent);font-weight:600;border-radius:99px;padding:0.05rem 0.45rem;margin:0.15rem 0;white-space:nowrap;}
 .rd-wish{display:flex;flex-wrap:wrap;align-items:center;gap:0.2rem;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);text-decoration:none;}
 .lt-deal{margin-top:0.3rem;display:flex;flex-wrap:wrap;gap:0.2rem;align-items:center;}
 .dk-link{margin-left:0.4rem;font-size:0.8rem;}
@@ -1576,12 +1577,17 @@ function dekuLine(d, { short = false } = {}){
   const low = dekuLow(d);
   return `<span class="dk-price${d.r ? ' sale' : ''}">${dollars(d.p)}${sale}${short && d.r ? ` -${d.o}%` : ''}</span>${low ? `<span class="dk-low${d.l === 'ever' ? ' ever' : ''}">${low}</span>` : ''}`;
 }
-let DEALS = { view: 'lows', shown: 24 };
+// view null = not chosen yet: "New lows" when there are any, else "At a low".
+let DEALS = { view: null, shown: 24 };
+// A new low: Deku's lowest-ever price, first seen in the last 7 days (f, stamped by deku-prices.mjs).
+function dekuNewSince(){ return DEKU ? new Date(new Date(DEKU.updatedAt) - 7 * 86400000).toISOString().slice(0, 10) : ''; }
+const isNewLow = (d) => !!(d.f && d.l === 'ever' && d.f >= dekuNewSince());
 function dealCard(d){
   const g = G.find(t => GTPick.normTitle(t.t) === GTPick.normTitle(d.n));
   const art = d.i ? `<img src="https://cdn.dekudeals.com/images/${esc(d.i)}/w540.jpg" alt="" loading="lazy" decoding="async">` : '<div class="rd-noart" aria-hidden="true">🛒</div>';
+  const fresh = isNewLow(d) ? `<span class="dk-new">New low · ${esc(fmtDate(d.f))}</span>` : '';
   return `<li class="rd-card dk-card"><a class="rd-art dk-art" href="${esc(dekuUrl(d))}" target="_blank" rel="noopener" title="${esc(d.n)} on Deku Deals">${art}</a>
-    <div class="rd-name">${esc(d.n)}</div><div class="rd-foot">${dekuLine(d, { short: true })}${g ? `<span class="rd-tag">${esc(ST_LABEL[g.s] || g.s)}</span>` : ''}</div></li>`;
+    <div class="rd-name">${esc(d.n)}</div>${fresh}<div class="rd-foot">${dekuLine(d, { short: true })}${g ? `<span class="rd-tag">${esc(ST_LABEL[g.s] || g.s)}</span>` : ''}</div></li>`;
 }
 function renderDeals(){
   const sec = document.getElementById('deals-sec');
@@ -1592,13 +1598,22 @@ function renderDeals(){
   const mine = d => { const g = G.find(t => GTPick.normTitle(t.t) === GTPick.normTitle(d.n)); return g && (g.s === 'queue' || g.s === 'soon' || g.s === 'playing') ? 0 : 1; };
   const rank = d => (d.l === 'ever' ? 0 : d.l === 'match' ? 1 : 2);
   const lows = sale.filter(d => d.l);
-  const list = (DEALS.view === 'lows' && lows.length ? lows : sale).slice()
-    .sort((a, b) => mine(a) - mine(b) || rank(a) - rank(b) || b.o - a.o || a.n.localeCompare(b.n));
+  const fresh = sale.filter(isNewLow);
+  if (!DEALS.view || (DEALS.view === 'new' && !fresh.length)) DEALS.view = fresh.length ? 'new' : 'lows';
+  const base = DEALS.view === 'new' ? fresh : DEALS.view === 'lows' && lows.length ? lows : sale;
+  // New lows: newest first, then your shortlist, then the deepest cut. The others: shortlist first.
+  const list = base.slice().sort(DEALS.view === 'new'
+    ? (a, b) => b.f.localeCompare(a.f) || mine(a) - mine(b) || b.o - a.o || a.n.localeCompare(b.n)
+    : (a, b) => mine(a) - mine(b) || rank(a) - rank(b) || b.o - a.o || a.n.localeCompare(b.n));
+  const chips = [['new', '✨ New lows', fresh.length], ['lows', 'At a low', lows.length], ['all', 'Everything on sale', sale.length]].filter(([k, , n]) => k !== 'new' || n);
+  const note = DEALS.view === 'new'
+    ? `${fresh.length} game${fresh.length === 1 ? '' : 's'} hit a new lowest price in the last 7 days, newest first.`
+    : `${sale.length} of your ${DEKU.count} wishlist games are on sale; ${DEKU.lowest} at their lowest price ever. Your Up Next and Someday games come first.`;
   const when = new Date(DEKU.updatedAt);
   sec.innerHTML = `<h2 class="slabel" id="deals-heading">Deals on your wishlist <span class="rd-month">Deku Deals · ${esc(fmtDate(DEKU.updatedAt.slice(0,10)))}</span></h2>
-    <div class="lib-chips" role="group" aria-label="Which deals">${[['lows', `At a low`, lows.length], ['all', 'Everything on sale', sale.length]].map(([k, l, n]) =>
-      `<button type="button" class="lib-chip" aria-pressed="${DEALS.view===k}" onclick="DEALS.view='${k}';DEALS.shown=24;renderDeals()">${l}<small>${n}</small></button>`).join('')}</div>
-    <div class="lib-count">${sale.length} of your ${DEKU.count} wishlist games are on sale; ${DEKU.lowest} at their lowest price ever. Your Up Next and Someday games come first.</div>
+    <div class="lib-chips" role="group" aria-label="Which deals">${chips.map(([k, l, n]) =>
+      `<button type="button" class="lib-chip" data-view="${k}" aria-pressed="${DEALS.view===k}" onclick="DEALS.view='${k}';DEALS.shown=24;renderDeals()">${l}<small>${n}</small></button>`).join('')}</div>
+    <div class="lib-count">${note}</div>
     <ol class="rd-row dk-row">${list.slice(0, DEALS.shown).map(dealCard).join('')}${list.length > DEALS.shown ? `<li class="rd-card dk-more"><button type="button" class="sh-btn" onclick="DEALS.shown+=24;renderDeals()">${Math.min(24, list.length - DEALS.shown)} more</button></li>` : ''}</ol>`;
   sec.title = 'Prices checked ' + when.toLocaleString();
 }

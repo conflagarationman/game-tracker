@@ -1,6 +1,6 @@
 // Deku Deals wishlist prices (deku-prices.mjs). No network: the cards below copy the markup of the
 // real wishlist page (2026-12-05) with made-up games; fetchAll gets a stubbed fetch.
-import { parsePage, parsePageWithArt, summarize, fetchAll } from "./deku-prices.mjs";
+import { parsePage, parsePageWithArt, summarize, fetchAll, markNewLows } from "./deku-prices.mjs";
 let pass = 0, fail = 0;
 const t = (name, cond) => { if (cond) pass++; else { fail++; console.log("FAIL " + name); } };
 
@@ -54,6 +54,28 @@ let e1 = ""; try { await fetchAll("X", async () => ({ ok: false, status: 404, te
 t("a 404 on page 1 throws", /404/.test(e1));
 let e2 = ""; try { await fetchAll("X", async () => ({ ok: true, status: 200, text: async () => "<html></html>" }), 0); } catch (e) { e2 = e.message; }
 t("an unparseable first page throws", /layout/.test(e2));
+
+// markNewLows: the date a game first hit its lowest-ever price
+const prevFile = { items: [
+  { s: "held", p: 5, l: "ever", f: "2026-12-01" },   // same low, already dated: keeps its date
+  { s: "legacy", p: 5, l: "ever" },                 // a low from before dates existed: stays undated
+  { s: "dropped", p: 9, l: "ever", f: "2026-11-20" }, // dropped again: a new low today
+  { s: "was-match", p: 4, l: "match" },             // was only matching, now lowest ever: new
+] };
+const nowItems = [
+  { s: "held", p: 5, l: "ever" }, { s: "legacy", p: 5, l: "ever" }, { s: "dropped", p: 7, l: "ever" },
+  { s: "was-match", p: 3, l: "ever" }, { s: "brand-new", p: 2, l: "ever" }, { s: "plain", p: 8, l: "match" },
+];
+const m = Object.fromEntries(markNewLows(nowItems, prevFile, "2026-12-06").map(i => [i.s, i.f]));
+t("a held low keeps the day it first hit", m.held === "2026-12-01");
+t("a low from before dates existed is not called new", m.legacy === undefined);
+t("a further drop is a new low with today's date", m.dropped === "2026-12-06");
+t("matching then hitting a new low is new", m["was-match"] === "2026-12-06");
+t("a game new to the wishlist at its low is new", m["brand-new"] === "2026-12-06");
+t("only lowest-ever games get a date", m.plain === undefined);
+t("no previous file: nothing is called new", markNewLows(nowItems, null, "2026-12-06").every(i => !i.f));
+const ws = summarize(markNewLows(nowItems, prevFile, "2026-12-06"), new Date("2026-12-06T13:00:00Z"));
+t("newLows counts the last 7 days only", ws.newLows === 4);
 
 console.log(`${pass}/${pass + fail} deku-prices tests passed`);
 if (fail) process.exit(1);
