@@ -231,15 +231,27 @@ var Shelf = (function () {
   // cartridge consoles. Plain CSS shapes and text only (no console logos; they're trademarks).
   // Tap a spine and it slides out into a card with the cover.
   //   CASE[p] = [style, height px, width px]
-  var CASE = { gc: ['gc', 158, 21], wii: ['wii', 166, 21], wiiu: ['wiiu', 166, 21], switch: ['sw', 138, 15], switch2: ['sw2', 138, 15],
-    ds: ['ds', 108, 17], '3ds': ['ds3', 108, 17], psp: ['psp', 140, 17], vita: ['vita', 112, 15],
-    ps1: ['ps1', 122, 14], ps2: ['ps2', 166, 20], ps3: ['ps3', 150, 19], ps4: ['ps4', 150, 19], ps5: ['ps5', 150, 19],
-    xbox: ['xb', 166, 21], x360: ['x360', 166, 21], xone: ['xone', 166, 21], xsx: ['xsx', 166, 21],
-    nes: ['nes', 116, 27], snes: ['snes', 100, 25], n64: ['n64', 94, 27], gb: ['gb', 72, 21], gbc: ['gbc', 72, 21], gba: ['gba', 58, 19],
-    genesis: ['gen', 150, 22], pc: ['pc', 170, 30], mobile: ['pc', 140, 20], other: ['pc', 150, 22] };
-  var BAND = { gc: 'GCN', wii: 'Wii', wiiu: 'Wii U', sw: '', sw2: '2', ds: 'DS', ds3: '3DS', psp: 'PSP', vita: 'VITA',
-    ps1: 'PS', ps2: 'PS2', ps3: 'PS3', ps4: 'PS4', ps5: 'PS5', xb: 'XBOX', x360: '360', xone: 'ONE', xsx: 'SERIES',
-    nes: 'NES', snes: 'SNES', n64: 'N64', gb: 'GB', gbc: 'GBC', gba: 'GBA', gen: 'GEN', pc: 'PC' };
+  // Real sizes in millimetres, [style, height, spine thickness], drawn at MM px per mm so the
+  // shelf has true proportions: DVD-style keep cases (GameCube, Wii, PS2, Xbox, 360) 190 x 14,
+  // Blu-ray style (PS3/4/5, Xbox One/Series) 170 x 11-14, Switch 170 x 11, PSP UMD 180 x 14,
+  // DS/3DS 137 x 14, Vita 135 x 11, PS1 jewel 142 x 10. Cartridges standing on end: NES 120 x 20,
+  // SNES 100 x 21, N64 75 x 20, Game Boy 65 x 8, GBA 35 x 8.
+  var MM = 1.3;
+  var CASE = { gc: ['gc', 190, 14], wii: ['wii', 190, 14], wiiu: ['wiiu', 170, 11], switch: ['sw', 170, 11], switch2: ['sw2', 170, 11],
+    ds: ['ds', 137, 14], '3ds': ['ds3', 137, 14], psp: ['psp', 180, 14], vita: ['vita', 135, 11],
+    ps1: ['ps1', 142, 10], ps2: ['ps2', 190, 14], ps3: ['ps3', 170, 14], ps4: ['ps4', 170, 11], ps5: ['ps5', 170, 11],
+    xbox: ['xb', 190, 14], x360: ['x360', 190, 14], xone: ['xone', 170, 11], xsx: ['xsx', 170, 11],
+    nes: ['nes', 120, 20], snes: ['snes', 100, 21], n64: ['n64', 75, 20], gb: ['gb', 65, 8], gbc: ['gbc', 65, 8], gba: ['gba', 35, 8],
+    genesis: ['gen', 190, 14], pc: ['pc', 190, 14], mobile: ['pc', 170, 11], other: ['pc', 190, 14] };
+  function px(mm) { return Math.round(mm * MM); }
+  // The real logo at the top of each spine (icons/platforms, see CREDITS.md there):
+  //   [file, rotated (1: a wide wordmark runs down the spine; 2: same, but the file is a square
+  //   icon with the wordmark across its middle, so it's drawn square), white (recolored for a dark band)]
+  var LOGO = { sw: ['switch', 0, 0], sw2: ['switch2', 0, 0], gc: ['gc', 0, 0], wii: ['wii', 1, 0], ds3: ['3ds', 1, 0],
+    psp: ['psp', 2, 1], vita: ['vita', 2, 1], ps1: ['ps1', 0, 1], ps2: ['ps2', 2, 1], ps3: ['ps3', 2, 1], ps4: ['ps4', 2, 1], ps5: ['ps5', 2, 0],
+    xb: ['xbox', 0, 0], x360: ['x360', 1, 0], xone: ['xbox', 0, 1], xsx: ['xbox', 0, 1], pc: ['windows', 0, 1], gen: ['sega', 0, 1],
+    nes: ['nes', 1, 0], snes: ['snes', 1, 0], n64: ['nintendo', 1, 0], gb: ['nintendo', 1, 0], gbc: ['nintendo', 1, 0], gba: ['nintendo', 1, 0] };
+  var BAND = { wiiu: 'Wii U', ds: 'DS' };   // no logo file: plain text
   var CART = { nes: 1, snes: 1, n64: 1, gb: 1, gbc: 1, gba: 1 };
   var PLAYED = { done: 1, ongoing: 1, playing: 1, dropped: 1 };
 
@@ -270,16 +282,23 @@ var Shelf = (function () {
     var carts = ORDER().filter(function (p) { return CART[p]; }).map(group).join('');
     return '<div class="bc-wrap"><div class="bc-stats">' + mine.length + ' on the shelf · ' + done + ' finished · ' + waiting + ' never played</div>' +
       chips('hl', [['all', 'Everything'], ['wait', 'Never played'], ['done', 'Finished']], 'Highlight') +
-      '<div class="bookcase" role="list" aria-label="Your physical games">' + (cases ? '<div class="bc-row">' + cases + '</div>' : '') +
-      (carts ? '<div class="bc-row bc-carts">' + carts + '</div>' : '') + '</div></div>';
+      '<div class="bookcase" role="list" aria-label="Your physical games" style="--rh:' + (px(190) + 34) + 'px">' + (cases ? '<div class="bc-row">' + cases + '</div>' : '') +
+      (carts ? '<div class="bc-row bc-carts" style="--rh:' + (px(120) + 34) + 'px">' + carts + '</div>' : '') + '</div></div>';
   }
   function spine(c) {
-    var cs = CASE[c.p] || CASE.other, g = TR[c.id], st = g ? g.s : '';
+    var cs = CASE[c.p] || CASE.other, g = TR[c.id], st = g ? g.s : '', lg = LOGO[cs[0]];
+    var w = px(cs[2]), ht = px(cs[1]);
     var tip = c.t + ' (' + copyLabel(c) + ')' + (g ? ', ' + (st === 'done' ? 'finished' : st) : '');
+    // A wide wordmark runs down the spine: the band is taller and the image is turned 90 degrees.
+    var band = lg ? '<span class="sp-band' + (lg[1] ? ' rot' : '') + '"><img src="icons/platforms/' + lg[0] + '.svg" alt="" class="sp-logo' + (lg[2] ? ' white' : '') + '"' +
+      (lg[1] === 1 ? ' style="width:' + Math.round(w * (CART[c.p] ? 1.5 : 2.6)) + 'px;height:' + Math.max(8, w - 6) + 'px"'
+        : lg[1] === 2 ? ' style="width:' + Math.round(w * 2.7) + 'px;height:' + Math.round(w * 2.7) + 'px"' : '') + '></span>'
+      : '<span class="sp-band txt">' + h(BAND[cs[0]] || PLAT[c.p] || '') + '</span>';
     return '<div class="sp-slot" role="listitem"><button type="button" class="spine c-' + cs[0] + (CART[c.p] ? ' cart' : '') + (c.ed ? ' special' : '') + '"' +
-      ' data-id="' + c.id + '" data-st="' + h(st) + '" style="height:' + cs[1] + 'px;width:' + (cs[2] + Math.min(8, Math.floor(c.t.length / 14))) + 'px"' +
+      ' data-id="' + c.id + '" data-st="' + h(st) + '" style="height:' + ht + 'px;width:' + w + 'px;--w:' + w + 'px"' +
       ' title="' + h(tip) + '" aria-label="' + h(tip) + '" onclick="Shelf.card(\'' + c.id + '\', this)">' +
-      '<span class="sp-band">' + h(BAND[cs[0]] || '') + '</span><span class="sp-t">' + h(c.t) + '</span>' +
+      (CART[c.p] ? '<span class="sp-grip"></span><span class="sp-label">' + band + '<span class="sp-t' + (c.t.length > 14 ? ' long' : '') + '">' + h(c.t) + '</span></span>'
+        : band + '<span class="sp-t' + (c.t.length > 24 ? ' long' : '') + '">' + h(c.t) + '</span>') +
       (st === 'playing' ? '<i class="sp-rib" aria-hidden="true"></i>' : '') +
       (st === 'done' ? '<i class="sp-star" aria-hidden="true">★</i>' : '') + '</button></div>';
   }
