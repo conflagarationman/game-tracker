@@ -310,8 +310,11 @@ var Shelf = (function () {
   function endCart(c) {
     var cs = CASE[c.p] || CASE.other, g = TR[c.id], st = g ? g.s : '';
     var tip = c.t + ' (' + copyLabel(c) + ')' + (g ? ', ' + (st === 'done' ? 'finished' : st) : '');
-    return '<span class="cs-slot" role="listitem"><button type="button" class="spine cart end c-' + cs[0] + '" data-id="' + c.id + '" data-st="' + h(st) + '"' +
-      ' style="width:' + px(cs[2]) + 'px;height:' + px(cs[1]) + 'px;--w:' + px(cs[2]) + 'px" title="' + h(tip) + '" aria-label="' + h(tip) + '" onclick="Shelf.card(\'' + c.id + '\', this)">' +
+    // The end shows the game's own art (a US SNES label wraps over the cart's top; NES end labels
+    // vary by publisher), the same way the case spines do, with the title over it.
+    var art = c.cv ? ';--art:url(https://images.igdb.com/igdb/image/upload/t_cover_small_2x/' + c.cv + '.jpg)' : '';
+    return '<span class="cs-slot" role="listitem"><button type="button" class="spine cart end c-' + cs[0] + (art ? ' art' : '') + '" data-id="' + c.id + '" data-st="' + h(st) + '"' +
+      ' style="width:' + px(cs[2]) + 'px;height:' + px(cs[1]) + 'px;--w:' + px(cs[2]) + 'px' + art + '" title="' + h(tip) + '" aria-label="' + h(tip) + '" onclick="Shelf.card(\'' + c.id + '\', this)">' +
       '<span class="ce-lab"><span class="ce-t' + (c.t.length > 24 ? ' xl' : c.t.length > 15 ? ' long' : '') + '">' + h(c.t) + '</span></span>' +
       (st === 'playing' ? '<i class="sp-rib" aria-hidden="true"></i>' : '') +
       (st === 'done' ? '<i class="sp-star" aria-hidden="true">★</i>' : '') + '</button></span>';
