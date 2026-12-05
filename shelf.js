@@ -241,7 +241,7 @@ var Shelf = (function () {
     ds: ['ds', 137, 14], '3ds': ['ds3', 137, 14], psp: ['psp', 180, 14], vita: ['vita', 135, 11],
     ps1: ['ps1', 142, 10], ps2: ['ps2', 190, 14], ps3: ['ps3', 170, 14], ps4: ['ps4', 170, 11], ps5: ['ps5', 170, 11],
     xbox: ['xb', 190, 14], x360: ['x360', 190, 14], xone: ['xone', 170, 11], xsx: ['xsx', 170, 11],
-    nes: ['nes', 120, 20], snes: ['snes', 100, 21], n64: ['n64', 75, 20], gb: ['gb', 65, 8], gbc: ['gbc', 65, 8], gba: ['gba', 35, 8],
+    nes: ['nes', 120, 18], snes: ['snes', 135, 20], n64: ['n64', 75, 20], gb: ['gb', 65, 8], gbc: ['gbc', 65, 8], gba: ['gba', 35, 8],
     genesis: ['gen', 190, 14], pc: ['pc', 190, 14], mobile: ['pc', 170, 11], other: ['pc', 190, 14] };
   function px(mm) { return Math.round(mm * MM); }
   // The real logo at the top of each spine (icons/platforms, see CREDITS.md there):
@@ -279,10 +279,9 @@ var Shelf = (function () {
       var plateW = 14 + (PLAT[p].length + String(row.length).length + 1) * 6;
       var groupW = row.reduce(function (n, c) { return n + px((CASE[c.p] || CASE.other)[2]) + 1; }, 0) + 15;
       var gap = Math.max(0, Math.round(plateW - groupW));
-      if (FACE[p]) gap = Math.max(0, Math.round(plateW - (FACE[p].mm[0] + 10) * 0.66 * Math.ceil(row.length / DEEP)));
       return '<div class="sp-slot bc-end" role="listitem" aria-label="' + h(PLAT[p]) + ', ' + row.length + '"' + (gap ? ' style="padding-left:' + (gap + 6) + 'px"' : '') + '><span class="bc-bookend"></span>' +
         '<span class="bc-plate">' + h(PLAT[p]) + ' <small>' + row.length + '</small></span></div>' +
-        (FACE[p] ? crate(row, FACE[p]) : row.map(spine).join(''));
+        (STAND[p] ? stands(row, p) : row.map(spine).join(''));
     };
     // Cases on the tall shelves, bare cartridges on shorter ones below (as most people keep them).
     var cases = ORDER().filter(function (p) { return !CART[p]; }).map(group).join('');
@@ -290,47 +289,30 @@ var Shelf = (function () {
     return '<div class="bc-wrap"><div class="bc-stats">' + mine.length + ' on the shelf · ' + done + ' finished · ' + waiting + ' never played</div>' +
       chips('hl', [['all', 'Everything'], ['wait', 'Never played'], ['done', 'Finished']], 'Highlight') +
       '<div class="bookcase" role="list" aria-label="Your physical games" style="--rh:' + (px(190) + 40) + 'px">' + (cases ? '<div class="bc-row">' + cases + '</div>' : '') +
-      (carts ? '<div class="bc-row bc-carts top">' + carts + '</div>' : '') + '</div></div>';
+      (carts ? '<div class="bc-row bc-carts" style="--rh:' + (px(135) + 44) + 'px">' + carts + '</div>' : '') + '</div></div>';
   }
-  // Loose cartridges stand face-out on a two-step riser, the way collectors display them: a front
-  // row, and a raised back row peeking out between them. Each cart is a real photo (icons/media,
-  // CREDITS.md there) with the game's art printed into the label area measured on that photo.
+  // The real cartridge photos used by the tap view (icons/media, CREDITS.md there), with the
+  // label area measured on each photo.
   var FACE = { nes: { img: 'nes-front', mm: [120, 133], label: [0.3992, 0.0032, 0.8652, 0.6805], name: 'NES Game Pak' },
     snes: { img: 'snes-front', mm: [135, 120], label: [0.2816, 0, 0.8128, 0.3567], name: 'Super NES Game Pak' } };
-  // Top-down: carts filed upright in rows, front to back, like a cart drawer seen from above.
-  // Real 3D (CSS perspective from above the shelf), so the ones behind peek out over the front one.
-  var DEEP = 4;
-  function crate(row, f) {
-    var out = '';
-    for (var i = 0; i < row.length; i += DEEP) {
-      var col = row.slice(i, i + DEEP);
-      out += '<div class="sp-slot cf-crate" role="presentation" style="width:calc(' + (f.mm[0] + 10) + ' * var(--ck))"><div class="cf-file">' +
-        col.map(function (c, j) {   // j = 0 is the back of the row, so titles read top to bottom
-          return faceCart(c, f, 'transform:translateZ(calc(' + (-(col.length - 1 - j) * 52) + ' * var(--ck)))');
-        }).join('') + '</div></div>';
+  // Loose carts live in a cart stand, the way collectors keep them: each cart on its side in its
+  // own slot so the end label faces out like a spine, ten to a stand, the platform's logo on the
+  // stand's front lip. Real sizes: an NES cart is 120 mm across and 18 mm thick, a Super NES 135 x 20.
+  var STAND = { nes: 1, snes: 1 }, PER_STAND = 10;
+  function stands(row, p) {
+    var out = '', lg = LOGO[(CASE[p] || CASE.other)[0]];
+    for (var i = 0; i < row.length; i += PER_STAND) {
+      out += '<div class="sp-slot cs-stand" role="presentation"><div class="cs-carts">' + row.slice(i, i + PER_STAND).map(endCart).join('') + '</div>' +
+        '<div class="cs-front" aria-hidden="true">' + (lg ? '<img src="icons/platforms/' + lg[0] + '.svg" alt="">' : h(PLAT[p])) + '</div></div>';
     }
     return out;
   }
-  var RISE = 0.5;   // the back row stands this share of a cart higher
-  function riser(row, f) {
-    var w = f.mm[0], out = '';
-    for (var i = 0; i < row.length; i += 2) {
-      out += '<div class="sp-slot cf-slot" role="presentation" style="width:calc(' + (w + 8) + ' * var(--ck))">' +
-        faceCart(row[i], f, '') + (row[i + 1] ? faceCart(row[i + 1], f, 'left:calc(' + ((w + 8) / 2) + ' * var(--ck));bottom:calc(var(--lip) + ' + Math.round(133 * RISE) + ' * var(--ck))') : '') + '</div>';
-    }
-    // the last back-row cart leans half a cart past its slot: leave it room before the next bookend
-    if (row.length % 2 === 0) out += '<div class="sp-slot cf-pad" aria-hidden="true" style="width:calc(' + (w / 2 + 4) + ' * var(--ck))"></div>';
-    return out;
-  }
-  function faceCart(c, f, back) {
-    var cs = (CASE[c.p] || CASE.other)[0], g = TR[c.id], st = g ? g.s : '', L = f.label;
+  function endCart(c) {
+    var cs = CASE[c.p] || CASE.other, g = TR[c.id], st = g ? g.s : '';
     var tip = c.t + ' (' + copyLabel(c) + ')' + (g ? ', ' + (st === 'done' ? 'finished' : st) : '');
-    var art = c.cv ? 'https://images.igdb.com/igdb/image/upload/t_cover_small_2x/' + c.cv + '.jpg' : coverUrl(c);
-    return '<span role="listitem" class="cf' + (back ? ' cf-back' : ' cf-front') + '" style="width:calc(' + f.mm[0] + ' * var(--ck));height:calc(' + f.mm[1] + ' * var(--ck))' + (back ? ';' + back : '') + '">' +
-      '<button type="button" class="spine cart face c-' + cs + '" data-id="' + c.id + '" data-st="' + h(st) + '" title="' + h(tip) + '" aria-label="' + h(tip) + '" onclick="Shelf.card(\'' + c.id + '\', this)">' +
-      '<img src="icons/media/' + f.img + '.webp" alt="" loading="lazy">' +
-      '<i class="cf-art" style="left:' + (L[0] * 100) + '%;top:' + (L[1] * 100) + '%;width:' + ((L[2] - L[0]) * 100) + '%;height:' + ((L[3] - L[1]) * 100) + '%' + (art ? ';background-image:url(' + h(art) + ')' : '') + '">' +
-      (art ? '' : '<b>' + h(c.t) + '</b>') + '</i>' +
+    return '<span class="cs-slot" role="listitem"><button type="button" class="spine cart end c-' + cs[0] + '" data-id="' + c.id + '" data-st="' + h(st) + '"' +
+      ' style="width:' + px(cs[2]) + 'px;height:' + px(cs[1]) + 'px;--w:' + px(cs[2]) + 'px" title="' + h(tip) + '" aria-label="' + h(tip) + '" onclick="Shelf.card(\'' + c.id + '\', this)">' +
+      '<span class="ce-lab"><span class="ce-t' + (c.t.length > 24 ? ' xl' : c.t.length > 15 ? ' long' : '') + '">' + h(c.t) + '</span></span>' +
       (st === 'playing' ? '<i class="sp-rib" aria-hidden="true"></i>' : '') +
       (st === 'done' ? '<i class="sp-star" aria-hidden="true">★</i>' : '') + '</button></span>';
   }
