@@ -1,0 +1,480 @@
+{
+ "updatedAt": "2026-12-05T18:37:20.070Z",
+ "month": "2026-12",
+ "platforms": [
+  "PlayStation 5",
+  "PC (Microsoft Windows)",
+  "Nintendo Switch 2",
+  "Nintendo Switch"
+ ],
+ "hot": [
+  {
+   "id": 52189,
+   "name": "Grand Theft Auto VI",
+   "url": "https://www.igdb.com/games/grand-theft-auto-vi",
+   "released": "2026-11-19",
+   "platforms": [
+    "PS5"
+   ],
+   "add": "ps5",
+   "genre": "Shooter",
+   "cover": "cocv1v",
+   "rating": 96,
+   "ratings": 358,
+   "hypes": 1584,
+   "summary": "Grand Theft Auto VI is an open-world action-adventure game developed by Rockstar Games. Set in the fictional U.S. state of Leonida, which includes Vice City and its surrounding regions, the game follows Jason Duval and Lucia Caminos, two criminals who become involved in a statewi",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 404044,
+   "name": "Rayman Legends Retold",
+   "url": "https://www.igdb.com/games/rayman-legends-retold",
+   "released": "2026-12-03",
+   "platforms": [
+    "Switch 2",
+    "PC",
+    "PS5"
+   ],
+   "add": "switch2",
+   "genre": "Platformer",
+   "cover": "coc5tb",
+   "rating": 90,
+   "ratings": 3,
+   "hypes": 66,
+   "summary": "Embark on a bold reimagining of the beloved platformer, with new visuals and a retold story. Play solo or up to 4‑player couch co‑op, explore a mysterious new realm, jam through new musical stages, and more!",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 314449,
+   "name": "Hela: Of Mice & Magic",
+   "url": "https://www.igdb.com/games/hela-of-mice-and-magic",
+   "released": "2026-12-01",
+   "platforms": [
+    "Switch 2",
+    "PC",
+    "PS5"
+   ],
+   "add": "switch2",
+   "genre": "Puzzle",
+   "cover": "cod34q",
+   "rating": 85,
+   "ratings": 1,
+   "hypes": 53,
+   "summary": "See the world through the eyes of a brave little mouse in this enchanting 3D co-op adventure. Explore breathtaking landscapes inspired by Northern Sweden, solve puzzles, and be a force for good in a land where heartwarming storytelling and the beauty of nature intertwine.",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 361859,
+   "name": "Warhammer 40,000: Dawn of War IV",
+   "url": "https://www.igdb.com/games/warhammer-40000-dawn-of-war-iv",
+   "released": "2026-12-03",
+   "platforms": [
+    "PC"
+   ],
+   "add": "steam",
+   "genre": "RTS",
+   "cover": "coaaxx",
+   "rating": 90,
+   "ratings": 1,
+   "hypes": 38,
+   "summary": "Return to the RTS series’ roots with deeply satisfying strategy gameplay. Take command of four unique Warhammer 40,000 factions, including the Adeptus Mechanicus in their series debut! Fight through 70+ epic campaign missions, as well as the replayable Last Stand, Skirmish and mu",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 323785,
+   "name": "Hunger",
+   "url": "https://www.igdb.com/games/hunger--2",
+   "released": "2026-12-03",
+   "platforms": [
+    "PC"
+   ],
+   "add": "steam",
+   "genre": "Shooter",
+   "cover": "co9qn0",
+   "rating": null,
+   "ratings": 0,
+   "hypes": 27,
+   "summary": "HUNGER throws you into the chaos of plague-ravaged Napoleonic Europe. This multiplayer extraction RPG blends brutal melee and ranged combat with deep long term character progression, questing and crafting. Scavenge for resources, battle unspeakable horrors, and outlast rival Livi",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 370095,
+   "name": "Petit Planet",
+   "url": "https://www.igdb.com/games/petit-planet",
+   "released": "2026-12-04",
+   "platforms": [
+    "Switch 2",
+    "PC"
+   ],
+   "add": "switch2",
+   "genre": "RPG",
+   "cover": "codulh",
+   "rating": null,
+   "ratings": 0,
+   "hypes": 26,
+   "summary": "Petit Planet is HoYoverse's brand-new cosmic life sim that's free-to-play and cross-platform. Here, you can build your home, live alongside fuzzy neighbors, and discover the infinite possibilities of life on this planet!",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 360263,
+   "name": "Casualties: Unknown",
+   "url": "https://www.igdb.com/games/casualties-unknown",
+   "released": "2026-11-09",
+   "platforms": [
+    "PC"
+   ],
+   "add": "steam",
+   "genre": "Simulator",
+   "cover": "cocbi7",
+   "rating": 90,
+   "ratings": 6,
+   "hypes": 13,
+   "summary": "Casualties: Unknown is an unforgiving cave-exploration survival simulator. Your captors have tasked you with retrieving lost cargo on a foreign planet, explore its 11 layers and do your best to survive diverse hostile environments. You are just one of the thousands of test subjec",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 405156,
+   "name": "Thief: The Dark Project Remastered",
+   "url": "https://www.igdb.com/games/thief-the-dark-project-remastered",
+   "released": "2026-12-03",
+   "platforms": [
+    "Switch 2",
+    "PC",
+    "PS5",
+    "Switch"
+   ],
+   "add": "switch2",
+   "genre": "Simulator",
+   "cover": "coc78b",
+   "rating": 92,
+   "ratings": 1,
+   "hypes": 18,
+   "summary": "The shadows are your ally. Return to the city as Garrett, master thief, in this remastered classic by Nightdive Studios. Pickpocket, prowl, and outsmart in a world where trust is a luxury and every stolen secret comes at a price.",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 340334,
+   "name": "Dreadmoor",
+   "url": "https://www.igdb.com/games/dreadmoor",
+   "released": "2026-11-09",
+   "platforms": [
+    "PC"
+   ],
+   "add": "steam",
+   "genre": "RPG",
+   "cover": "cod2dx",
+   "rating": null,
+   "ratings": 0,
+   "hypes": 19,
+   "summary": "DREADMOOR is a dark first-person fishing adventure game set in a submerged world, rotting from a past catastrophe. Fish in murky waters, upgrade your boat, craft survival gear, and fight monstrous creatures that lurk under the water and on the land.",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 333201,
+   "name": "Edge of Memories",
+   "url": "https://www.igdb.com/games/edge-of-memories",
+   "released": "2026-12-03",
+   "platforms": [
+    "PC",
+    "PS5"
+   ],
+   "add": "steam",
+   "genre": "RPG",
+   "cover": "co9gem",
+   "rating": null,
+   "ratings": 0,
+   "hypes": 19,
+   "summary": "The Corrosion, a plague of unparalleled proportions, has already ravaged the Astryan continent. On the other side of the world, the continent of Avaris and its nomadic peoples—so far spared from the horrors spawned by this abomination—now stand on the brink of extinction. Eline, ",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 317817,
+   "name": "Tanuki: Pon's Summer",
+   "url": "https://www.igdb.com/games/tanuki-pons-summer",
+   "released": "2026-11-10",
+   "platforms": [
+    "Switch 2",
+    "PC",
+    "PS5",
+    "Switch"
+   ],
+   "add": "switch2",
+   "genre": "Simulator",
+   "cover": "co8uyz",
+   "rating": null,
+   "ratings": 0,
+   "hypes": 16,
+   "summary": "The Tanuki Festival is just a month away, and the shrine is in disrepair. Follow Pon, a well meaning, if a bit lazy Tanuki with a part-time job at the Post Office, as he works to restore the shrine before summer ends. Deliver packages, make friends, and get the shrine ready for t",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 376145,
+   "name": "Warhammer Survivors",
+   "url": "https://www.igdb.com/games/warhammer-survivors",
+   "released": "2026-11-10",
+   "platforms": [
+    "Switch 2",
+    "PC",
+    "PS5",
+    "Switch"
+   ],
+   "add": "switch2",
+   "genre": "RPG",
+   "cover": "codcp8",
+   "rating": 78,
+   "ratings": 2,
+   "hypes": 12,
+   "summary": "Thrust into a universe of relentless war, become the embodiment of bullet hell in Warhammer Survivors, a fast-paced roguelite survivors game. Play as characters from the Warhammer 40,000 and Warhammer: Age of Sigmar universes, collect and evolve iconic weapons and destroy endless",
+   "tracked": null,
+   "owned": false
+  }
+ ],
+ "gems": [
+  {
+   "id": 304201,
+   "name": "Ad Nauseam: The Wrong Side",
+   "url": "https://www.igdb.com/games/ad-nauseam-the-wrong-side",
+   "released": "2026-10-24",
+   "platforms": [
+    "PC"
+   ],
+   "add": "steam",
+   "genre": "Point and click",
+   "cover": "cod8eb",
+   "rating": 100,
+   "ratings": 5,
+   "hypes": 0,
+   "summary": "Ad Nauseam is a choice-heavy psych horror / thriller about trauma, identity, love, and sickness. It combines many staples of Adventure, VN, and RPG games with its own flair to create something entirely unique. Solve mysteries, form bonds, blur the line between mind and body, and ",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 398405,
+   "name": "Dog in the Machine",
+   "url": "https://www.igdb.com/games/dog-in-the-machine",
+   "released": "2026-09-29",
+   "platforms": [
+    "PC"
+   ],
+   "add": "steam",
+   "genre": "Puzzle",
+   "cover": "cobxgo",
+   "rating": 98,
+   "ratings": 6,
+   "hypes": 3,
+   "summary": "A tactical roguelite where you help an AutoDog escape a dystopian mecha-city and get back to their exiled humans. Teach the dog custom tricks to tackle strategic challenges through devastating chain reactions. Break the Machine in your path to freedom!",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 415005,
+   "name": "The Witcher 3: Wild Hunt Remastered",
+   "url": "https://www.igdb.com/games/the-witcher-3-wild-hunt-remastered",
+   "released": "2026-09-29",
+   "platforms": [
+    "Switch 2",
+    "PC",
+    "PS5"
+   ],
+   "add": "switch2",
+   "genre": "RPG",
+   "cover": "cocrjd",
+   "rating": 98,
+   "ratings": 24,
+   "hypes": 20,
+   "summary": "The Witcher 3: Wild Hunt — Remastered modernizes the acclaimed role-playing game with a range of upgrades and enhancements. Become monster slayer for hire Geralt of Rivia and journey across a dark fantasy open world in an epic quest to find your adopted daughter Ciri.\n\nThe Remast",
+   "tracked": {
+    "id": 222,
+    "s": "queue"
+   },
+   "owned": false
+  },
+  {
+   "id": 424882,
+   "name": "Kritsana",
+   "url": "https://www.igdb.com/games/kritsana",
+   "released": "2026-10-27",
+   "platforms": [
+    "PC"
+   ],
+   "add": "steam",
+   "genre": "Puzzle",
+   "cover": "codg3h",
+   "rating": 96,
+   "ratings": 9,
+   "hypes": 0,
+   "summary": "A Thai anomaly-spotting horror game. In 1997, a man swore something was in his house. His psychiatrist said no. Now the case is yours. Go through his old CCTV tapes, report every anomaly, and figure out why this case never made sense.",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 413275,
+   "name": "Ghost of Yotei: Complete Edition",
+   "url": "https://www.igdb.com/games/ghost-of-yotei-complete-edition",
+   "released": "2026-10-01",
+   "platforms": [
+    "PS5"
+   ],
+   "add": "ps5",
+   "genre": "RPG",
+   "cover": "cocofa",
+   "rating": 94,
+   "ratings": 3,
+   "hypes": 5,
+   "summary": "The award winning epic returns. Become a different kind of warrior in this definitive edition of the standalone Ghost of Yotei experience.\n\nThe Complete Edition includes:\n• Ghost of Yotei\n• Echoes of Sekigahara - A New Story Expansion\n• Most Wanted - A Combat Survival Mode\n• In-g",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 405454,
+   "name": "Final Fantasy Resonance",
+   "url": "https://www.igdb.com/games/final-fantasy-resonance",
+   "released": "2026-10-22",
+   "platforms": [
+    "Switch 2",
+    "PC",
+    "PS5",
+    "Switch"
+   ],
+   "add": "switch2",
+   "genre": "RPG",
+   "cover": "coc7q4",
+   "rating": 93,
+   "ratings": 9,
+   "hypes": 31,
+   "summary": "Return to the pixelart world of FINAL FANTASY, evolved from its classic roots. Travel with companions bound by fate and call on Visions to aid you in battle to uncover the truth behind a force that threatens to bring everything to ruin.",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 381222,
+   "name": "Order of the Sinking Star",
+   "url": "https://www.igdb.com/games/order-of-the-sinking-star",
+   "released": "2026-10-08",
+   "platforms": [
+    "Switch 2",
+    "PC",
+    "PS5"
+   ],
+   "add": "switch2",
+   "genre": "Puzzle",
+   "cover": "coc954",
+   "rating": 93,
+   "ratings": 8,
+   "hypes": 30,
+   "summary": "From director Jonathan Blow (Braid, The Witness), Order of the Sinking Star is a narrative adventure set in a realm of magic and enigma. Solve over 1000 interconnected, hand-crafted puzzles, discover unique playable heroes, master evolving gameplay mechanics, and decipher a grand",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 322158,
+   "name": "Active Matter",
+   "url": "https://www.igdb.com/games/active-matter",
+   "released": "2026-09-15",
+   "platforms": [
+    "PC",
+    "PS5"
+   ],
+   "add": "steam",
+   "genre": "Shooter",
+   "cover": "cocv7g",
+   "rating": 90,
+   "ratings": 6,
+   "hypes": 39,
+   "summary": "You’re an operative stuck in a time loop, always brought back from the dead to the same point.\n\nChoose your loadout and enter quantum unstable zones rich with active matter — a substance capable of warping and ripping the very fabric of space and time.\n\nFight against rivals from ",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 313597,
+   "name": "Silver Pines",
+   "url": "https://www.igdb.com/games/silver-pines",
+   "released": "2026-10-08",
+   "platforms": [
+    "Switch 2",
+    "PC",
+    "PS5",
+    "Switch"
+   ],
+   "add": "switch2",
+   "genre": "Puzzle",
+   "cover": "cod2rg",
+   "rating": 90,
+   "ratings": 17,
+   "hypes": 41,
+   "summary": "Silver Pines is a Survival Horror set in small town America. Fight nightmarish terrors and solve puzzles, while carefully managing your scarce resources as you uncover the mysteries that could hold the key to redemption.",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 348202,
+   "name": "Aniimo",
+   "url": "https://www.igdb.com/games/aniimo",
+   "released": "2026-09-16",
+   "platforms": [
+    "PC",
+    "PS5"
+   ],
+   "add": "steam",
+   "genre": "Puzzle",
+   "cover": "coddr5",
+   "rating": 88,
+   "ratings": 18,
+   "hypes": 56,
+   "summary": "Aniimo is a free-to-play, next-gen creature-catching open-world RPG. Explore the vast continent of Idyll, Twine with unique Aniimo, unlock new abilities. Travel to a sky-floating metropolis, meet other Pathfinders, and battle in exciting competitions. Choose your Aniimo and begin",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 250618,
+   "name": "Phantom Blade Zero",
+   "url": "https://www.igdb.com/games/phantom-blade-zero",
+   "released": "2026-10-29",
+   "platforms": [
+    "PC",
+    "PS5"
+   ],
+   "add": "steam",
+   "genre": "RPG",
+   "cover": "cococe",
+   "rating": 86,
+   "ratings": 22,
+   "hypes": 227,
+   "summary": "Framed for the death of his master and left with a ruined heart, Soul has sixty-six days to live. Alone and hunted by his former comrades, he moves through a world of shifting loyalties and silent blades — determined to unravel the conspiracy that has condemned him.\n\nRain mixes w",
+   "tracked": null,
+   "owned": false
+  },
+  {
+   "id": 360075,
+   "name": "Well Dweller",
+   "url": "https://www.igdb.com/games/well-dweller",
+   "released": "2026-09-22",
+   "platforms": [
+    "Switch 2",
+    "PC",
+    "PS5",
+    "Switch"
+   ],
+   "add": "switch2",
+   "genre": "Platformer",
+   "cover": "coa8qh",
+   "rating": 85,
+   "ratings": 14,
+   "hypes": 17,
+   "summary": "Well Dweller is a dark fairy-tale metroidvania full of charming characters living in a wretched kingdom. Play as Glimmer- a tiny bird armed with a matchstick- who must burn the wicked queen to save his family.",
+   "tracked": null,
+   "owned": false
+  }
+ ]
+}
