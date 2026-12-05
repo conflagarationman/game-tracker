@@ -279,9 +279,10 @@ var Shelf = (function () {
       var plateW = 14 + (PLAT[p].length + String(row.length).length + 1) * 6;
       var groupW = row.reduce(function (n, c) { return n + px((CASE[c.p] || CASE.other)[2]) + 1; }, 0) + 15;
       var gap = Math.max(0, Math.round(plateW - groupW));
+      if (FACE[p]) gap = Math.max(0, Math.round(plateW - FACE[p].mm[0] * 0.62 * 1.5 * Math.ceil(row.length / 2)));
       return '<div class="sp-slot bc-end" role="listitem" aria-label="' + h(PLAT[p]) + ', ' + row.length + '"' + (gap ? ' style="padding-left:' + (gap + 6) + 'px"' : '') + '><span class="bc-bookend"></span>' +
         '<span class="bc-plate">' + h(PLAT[p]) + ' <small>' + row.length + '</small></span></div>' +
-        row.map(spine).join('');
+        (FACE[p] ? riser(row, FACE[p]) : row.map(spine).join(''));
     };
     // Cases on the tall shelves, bare cartridges on shorter ones below (as most people keep them).
     var cases = ORDER().filter(function (p) { return !CART[p]; }).map(group).join('');
@@ -289,7 +290,35 @@ var Shelf = (function () {
     return '<div class="bc-wrap"><div class="bc-stats">' + mine.length + ' on the shelf · ' + done + ' finished · ' + waiting + ' never played</div>' +
       chips('hl', [['all', 'Everything'], ['wait', 'Never played'], ['done', 'Finished']], 'Highlight') +
       '<div class="bookcase" role="list" aria-label="Your physical games" style="--rh:' + (px(190) + 40) + 'px">' + (cases ? '<div class="bc-row">' + cases + '</div>' : '') +
-      (carts ? '<div class="bc-row bc-carts" style="--rh:' + (px(120) + 40) + 'px">' + carts + '</div>' : '') + '</div></div>';
+      (carts ? '<div class="bc-row bc-carts">' + carts + '</div>' : '') + '</div></div>';
+  }
+  // Loose cartridges stand face-out on a two-step riser, the way collectors display them: a front
+  // row, and a raised back row peeking out between them. Each cart is a real photo (icons/media,
+  // CREDITS.md there) with the game's art printed into the label area measured on that photo.
+  var FACE = { nes: { img: 'nes-front', mm: [120, 133], label: [0.3992, 0.0032, 0.8652, 0.6805], name: 'NES Game Pak' },
+    snes: { img: 'snes-front', mm: [135, 120], label: [0.2816, 0, 0.8128, 0.3567], name: 'Super NES Game Pak' } };
+  var RISE = 0.5;   // the back row stands this share of a cart higher
+  function riser(row, f) {
+    var w = f.mm[0], out = '';
+    for (var i = 0; i < row.length; i += 2) {
+      out += '<div class="sp-slot cf-slot" role="presentation" style="width:calc(' + (w + 8) + ' * var(--ck))">' +
+        faceCart(row[i], f, '') + (row[i + 1] ? faceCart(row[i + 1], f, 'left:calc(' + ((w + 8) / 2) + ' * var(--ck));bottom:calc(var(--lip) + ' + Math.round(133 * RISE) + ' * var(--ck))') : '') + '</div>';
+    }
+    // the last back-row cart leans half a cart past its slot: leave it room before the next bookend
+    if (row.length % 2 === 0) out += '<div class="sp-slot cf-pad" aria-hidden="true" style="width:calc(' + (w / 2 + 4) + ' * var(--ck))"></div>';
+    return out;
+  }
+  function faceCart(c, f, back) {
+    var cs = (CASE[c.p] || CASE.other)[0], g = TR[c.id], st = g ? g.s : '', L = f.label;
+    var tip = c.t + ' (' + copyLabel(c) + ')' + (g ? ', ' + (st === 'done' ? 'finished' : st) : '');
+    var art = c.cv ? 'https://images.igdb.com/igdb/image/upload/t_cover_small_2x/' + c.cv + '.jpg' : coverUrl(c);
+    return '<span role="listitem" class="cf' + (back ? ' cf-back' : ' cf-front') + '" style="width:calc(' + f.mm[0] + ' * var(--ck));height:calc(' + f.mm[1] + ' * var(--ck))' + (back ? ';' + back : '') + '">' +
+      '<button type="button" class="spine cart face c-' + cs + '" data-id="' + c.id + '" data-st="' + h(st) + '" title="' + h(tip) + '" aria-label="' + h(tip) + '" onclick="Shelf.card(\'' + c.id + '\', this)">' +
+      '<img src="icons/media/' + f.img + '.webp" alt="" loading="lazy">' +
+      '<i class="cf-art" style="left:' + (L[0] * 100) + '%;top:' + (L[1] * 100) + '%;width:' + ((L[2] - L[0]) * 100) + '%;height:' + ((L[3] - L[1]) * 100) + '%' + (art ? ';background-image:url(' + h(art) + ')' : '') + '">' +
+      (art ? '' : '<b>' + h(c.t) + '</b>') + '</i>' +
+      (st === 'playing' ? '<i class="sp-rib" aria-hidden="true"></i>' : '') +
+      (st === 'done' ? '<i class="sp-star" aria-hidden="true">★</i>' : '') + '</button></span>';
   }
   function spine(c) {
     var cs = CASE[c.p] || CASE.other, g = TR[c.id], st = g ? g.s : '', lg = LOGO[cs[0]];
@@ -351,11 +380,11 @@ var Shelf = (function () {
   }
   function medium(c, url) {
     var st = (CASE[c.p] || CASE.other)[0], art = url ? 'background-image:url(' + h(url) + ')' : '';
-    if (c.p === 'nes') {
-      var hN = 250, wN = Math.round(hN * M.nes.w / M.nes.h), l = M.nes.label;
+    if (FACE[c.p]) {   // a real cartridge photo, scaled by its true height (NES 133 mm = 250 px)
+      var f = FACE[c.p], hN = Math.round(f.mm[1] * 250 / 133), wN = Math.round(hN * f.mm[0] / f.mm[1]), l = f.label;
       return '<figure class="rm-stage"><div class="rm-nes" style="width:' + wN + 'px;height:' + hN + 'px">' +
         '<i class="rm-nes-art" style="left:' + (l[0] * 100) + '%;top:' + (l[1] * 100) + '%;width:' + ((l[2] - l[0]) * 100) + '%;height:' + ((l[3] - l[1]) * 100) + '%;' + art + '"></i>' +
-        '<img src="icons/media/nes-front.webp" alt=""></div><figcaption>NES Game Pak · 133 × 120 mm</figcaption></figure>';
+        '<img src="icons/media/' + f.img + '.webp" alt=""></div><figcaption>' + f.name + ' · ' + f.mm[0] + ' × ' + f.mm[1] + ' mm</figcaption></figure>';
     }
     var coverH = Math.round((CASE_H[st] || 190) * K);
     var cover = url ? '<img class="rm-cover" src="' + h(url) + '" alt="" style="height:' + coverH + 'px" referrerpolicy="no-referrer">' : '';
