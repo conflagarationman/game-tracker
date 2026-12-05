@@ -330,10 +330,43 @@ for (const width of [390, 1280]) {
 // ── Visual cleanup of index.html ────────────────────────────────────────────────────────────────
 const READ = async (f) => JSON.parse(await readFile(join(ROOT, f), "utf8"));
 
+await test("board tab: locked card without Face ID, never a card; the Thor pill points at it", async () => {
+  const { page, errors, ctx } = await open("index.html#/board", 390);
+  await page.waitForSelector("#board .empty-card");
+  ok(await page.locator("#tab-board").isVisible(), "#/board didn't open the board tab");
+  ok(await page.locator("#board .bd-card").count() === 0, "board cards showed while locked");
+  ok((await page.locator("#board").innerText()).includes("private"), "the locked board doesn't say it's private");
+  ok(await page.locator("#thor-pill").getAttribute("href") === "#/board", "the Thor pill doesn't lead to the board");
+  ok(await page.evaluate(() => Board.guessTitle("https://github.com/HarbourMasters/Shipwright/releases/tag/9.0.5")) === "Shipwright 9.0.5", "GitHub release title guess");
+  ok(await page.evaluate(() => Board.guessTitle("https://www.reddit.com/r/AynThor/comments/abc/dual_screen_ds/")) === "dual screen ds", "reddit title guess");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("library: Everything I own lists library.json, matches tracked games by title, offers + Track for the rest", async () => {
+  const { page, errors, ctx } = await open("index.html#/library", 390);
+  await page.waitForSelector("#lib-view .lib-chip");
+  await page.locator("#lib-view .lib-chip").nth(1).click();
+  await page.waitForSelector("#own-lib .own-tile");
+  ok(await page.locator("#lib-tracked").isHidden(), "the tracked grid still shows in Owned");
+  const lib = JSON.parse(await readFile(new URL("../library.json", import.meta.url), "utf8"));
+  const total = (lib.steam || []).length + (lib.ra || []).length;
+  ok((await page.locator("#own-lib .lib-count").innerText()).startsWith(total + " games"), "Owned count isn't Steam + RA");
+  await page.locator("#own-lib .lib-chip", { hasText: "Not tracked yet" }).click();
+  const href = await page.locator("#own-lib .own-track").first().getAttribute("href");
+  ok(/^add\.html\?t=.+&p=(steam|retro)&s=soon$/.test(href), "+ Track link: " + href);
+  await page.locator("#own-search").type("ab");
+  ok(await page.evaluate(() => document.activeElement.id) === "own-search", "typing in the Owned search lost focus");
+  await page.locator("#lib-view .lib-chip").first().click();
+  ok(await page.locator("#lib-grid .lib-tile").count() > 0, "Tracked didn't come back");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
 await test("index.html layout: four tabs in order, each holding its sections in order; section ids intact", async () => {
   const { page, errors, ctx } = await open("index.html", 390);
   await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
-  ok((await page.locator("#tabbar [role=tab]").evaluateAll(els => els.map(e => e.dataset.tab))).join() === "now,library,shelf,pick,stats", "tab order");
+  ok((await page.locator("#tabbar [role=tab]").evaluateAll(els => els.map(e => e.dataset.tab))).join() === "now,library,shelf,board,pick,stats", "tab order");
   const groups = { now: ["now", "queue", "ongoing"], library: ["library", "so-toggle", "ar-toggle"], pick: ["tonight-sec", "gotm-sec"], stats: ["stats", "yl-toggle"] };
   for (const [t, order] of Object.entries(groups)) {
     await tab(page, t);
@@ -931,6 +964,8 @@ for (const width of [390, 1280]) {
     ok(await page.evaluate(() => scrollY) === 0, "switching tabs left the page scrolled");
     await page.focus("#tb-library"); await page.keyboard.press("ArrowRight");
     ok(await page.locator("#tab-shelf").isVisible(), "ArrowRight didn't move to Shelf");
+    await page.keyboard.press("ArrowRight");
+    ok(await page.locator("#tab-board").isVisible(), "ArrowRight didn't move on to the board");
     await page.keyboard.press("ArrowRight");
     ok(await page.locator("#tab-pick").isVisible(), "ArrowRight didn't move on to Pick");
     await page.goto(BASE + "/index.html");

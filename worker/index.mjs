@@ -48,6 +48,7 @@
 
 import { corsOrigin, writeGate, handleAuth } from "./auth.mjs";
 import { readShelf, saveCopy, deleteCopy, skipGame as skipShelfGame } from "./shelf.mjs";
+import { readBoard, saveCard, deleteCard, linkTitle } from "./board.mjs";
 
 const FILE = "games.json";
 const UA = "game-tracker-admin";
@@ -416,6 +417,14 @@ export default {
       catch (e) { return json({ error: String(e.message || e) }, e.status || 502, origin); }
     }
 
+    // The board (board.mjs) is private for the same reason.
+    if (request.method === "GET" && url.pathname.replace(/\/+$/, "").endsWith("/board")) {
+      const locked = await writeGate(request, env, json, origin);
+      if (locked) return locked;
+      try { return json(await readBoard(env), 200, origin); }
+      catch (e) { return json({ error: String(e.message || e) }, e.status || 502, origin); }
+    }
+
     if (request.method !== "POST") return json({ error: "method not allowed" }, 405, origin);
 
     // Every route below writes, so every one needs a Face ID session (when REQUIRE_AUTH is on).
@@ -464,6 +473,9 @@ export default {
       if (url.pathname.endsWith("/shelf/delete")) return json(await deleteCopy(env, body), 200, origin);
       if (url.pathname.endsWith("/shelf/skip")) return json(await skipShelfGame(env, body), 200, origin);
       if (url.pathname.endsWith("/thor/decide")) return json(await decideThor(env, body), 200, origin);
+      if (url.pathname.endsWith("/board/save")) return json(await saveCard(env, body), 200, origin);
+      if (url.pathname.endsWith("/board/delete")) return json(await deleteCard(env, body), 200, origin);
+      if (url.pathname.endsWith("/board/title")) return json(await linkTitle(body), 200, origin);
       return json({ error: "not found" }, 404, origin);
     } catch (e) {
       // Never 200 on a failed write: the page must show the error, not assume it saved.
