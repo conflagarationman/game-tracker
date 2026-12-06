@@ -1283,5 +1283,9 @@
   {"src":"ra","id":510,"key":"ra:587630","ts":1793157296,"name":"Heavy Is the Crown","game":"~Hack~ Pokémon Lazarus","pct":null,"hc":false},
   {"src":"ra","id":510,"key":"ra:597744","ts":1793160753,"name":"The Old Man and the Sea","game":"~Hack~ Pokémon Lazarus","pct":null,"hc":false},
   {"src":"ra","id":510,"key":"ra:597745","ts":1793160884,"name":"The Architect of Ilios","game":"~Hack~ Pokémon Lazarus","pct":null,"hc":false},
-  {"src":"steam","id":503,"key":"steam:1345860:GD_ACHIEVEMENT_8","ts":1795309050,"name":"A Little Bonus Stage, As A Treat","game":"Grapple Dog","pct":45.2}
+  {"src":"steam","id":503,"key":"steam:1345860:GD_ACHIEVEMENT_8","ts":1795309050,"name":"A Little Bonus Stage, As A Treat","game":"Grapple Dog","pct":45.2},
+  {"src":"steam","id":529,"key":"steam:4231820:7","ts":1796509805,"name":"Death... killed?","game":"Castlevania: Belmont's Curse","pct":50.2},
+  {"src":"steam","id":529,"key":"steam:4231820:17","ts":1796510113,"name":"Stuff of Legends","game":"Castlevania: Belmont's Curse","pct":50.8},
+  {"src":"steam","id":529,"key":"steam:4231820:12","ts":1796531976,"name":"Finish Hector's work","game":"Castlevania: Belmont's Curse","pct":44.4},
+  {"src":"steam","id":529,"key":"steam:4231820:4","ts":1796534686,"name":"The King is dead, long live the King","game":"Castlevania: Belmont's Curse","pct":45.9}
 ]}

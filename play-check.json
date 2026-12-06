@@ -7,50 +7,26 @@
     "switch"
   ],
   "recent": {
-    "204": {
-      "mins": 2
-    },
     "216": {
-      "mins": 690,
+      "mins": 675,
       "lastPlayed": "2026-12-03",
       "src": "switch"
     },
-    "503": {
-      "mins": 29
-    },
     "529": {
-      "mins": 14
+      "mins": 222
     },
     "537": {
-      "mins": 355,
-      "lastPlayed": "2026-12-02",
-      "src": "switch"
-    },
-    "545": {
-      "mins": 25,
-      "lastPlayed": "2026-11-21",
+      "mins": 450,
+      "lastPlayed": "2026-12-05",
       "src": "switch"
     }
   },
-  "offList": [
-    {
-      "id": 503,
-      "t": "Grapple Dog",
-      "s": "queue",
-      "mins": 29
-    },
-    {
-      "id": 204,
-      "t": "The Messenger",
-      "s": "soon",
-      "mins": 2
-    }
-  ],
+  "offList": [],
   "untracked": [
     {
       "title": "Super Mega Baseball 4",
       "source": "switch",
-      "mins": 125,
+      "mins": 70,
       "lastPlayed": "2026-12-04"
     },
     {
@@ -72,11 +48,6 @@
       "title": "~Hack~ Pokémon Emerald Seaglass",
       "source": "ra",
       "lastPlayed": "2026-11-28"
-    },
-    {
-      "title": "Pokémon Platinum Version",
-      "source": "ra",
-      "lastPlayed": "2026-11-21"
     }
   ]
 }
