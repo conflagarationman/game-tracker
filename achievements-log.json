@@ -1290,5 +1290,7 @@
   {"src":"steam","id":529,"key":"steam:4231820:4","ts":1796534686,"name":"The King is dead, long live the King","game":"Castlevania: Belmont's Curse","pct":45.9},
   {"src":"steam","id":529,"key":"steam:4231820:9","ts":1796612168,"name":"I am Arthur, King of the Britons","game":"Castlevania: Belmont's Curse","pct":46},
   {"src":"steam","id":529,"key":"steam:4231820:10","ts":1796617359,"name":"Succubued to her wounds...","game":"Castlevania: Belmont's Curse","pct":43.2},
-  {"src":"steam","id":529,"key":"steam:4231820:27","ts":1796617542,"name":"Narcissus","game":"Castlevania: Belmont's Curse","pct":35.4}
+  {"src":"steam","id":529,"key":"steam:4231820:27","ts":1796617542,"name":"Narcissus","game":"Castlevania: Belmont's Curse","pct":35.4},
+  {"src":"steam","id":529,"key":"steam:4231820:29","ts":1796764936,"name":"True Belmont","game":"Castlevania: Belmont's Curse","pct":42.9},
+  {"src":"steam","id":529,"key":"steam:4231820:8","ts":1796766738,"name":"All that glitters is not gold.","game":"Castlevania: Belmont's Curse","pct":47.4}
 ]}
