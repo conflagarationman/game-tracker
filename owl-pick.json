@@ -1,22 +1,21 @@
 {
-  "generated": "2026-12-06",
+  "generated": "2026-12-08",
   "pick": {
     "id": 529,
     "t": "Castlevania: Belmont's Curse",
     "p": "steam",
     "reasons": [
       "Past the HLTB estimate, nearly done?",
-      "3.5h in the last 14 days"
+      "7.5h in the last 14 days"
     ]
   },
   "weekend": {
-    "key": "steam:12120",
-    "t": "Grand Theft Auto: San Andreas",
+    "key": "steam:440",
+    "t": "Team Fortress 2",
     "p": "steam",
     "reasons": [
-      "Metacritic 93",
-      "~30h to beat"
+      "40h logged · last played May 2014"
     ],
-    "week": "2026-W49"
+    "week": "2026-W50"
   }
 }

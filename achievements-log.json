@@ -1287,5 +1287,8 @@
   {"src":"steam","id":529,"key":"steam:4231820:7","ts":1796509805,"name":"Death... killed?","game":"Castlevania: Belmont's Curse","pct":50.2},
   {"src":"steam","id":529,"key":"steam:4231820:17","ts":1796510113,"name":"Stuff of Legends","game":"Castlevania: Belmont's Curse","pct":50.8},
   {"src":"steam","id":529,"key":"steam:4231820:12","ts":1796531976,"name":"Finish Hector's work","game":"Castlevania: Belmont's Curse","pct":44.4},
-  {"src":"steam","id":529,"key":"steam:4231820:4","ts":1796534686,"name":"The King is dead, long live the King","game":"Castlevania: Belmont's Curse","pct":45.9}
+  {"src":"steam","id":529,"key":"steam:4231820:4","ts":1796534686,"name":"The King is dead, long live the King","game":"Castlevania: Belmont's Curse","pct":45.9},
+  {"src":"steam","id":529,"key":"steam:4231820:9","ts":1796612168,"name":"I am Arthur, King of the Britons","game":"Castlevania: Belmont's Curse","pct":46},
+  {"src":"steam","id":529,"key":"steam:4231820:10","ts":1796617359,"name":"Succubued to her wounds...","game":"Castlevania: Belmont's Curse","pct":43.2},
+  {"src":"steam","id":529,"key":"steam:4231820:27","ts":1796617542,"name":"Narcissus","game":"Castlevania: Belmont's Curse","pct":35.4}
 ]}
