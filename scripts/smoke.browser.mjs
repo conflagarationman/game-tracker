@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -1195,6 +1196,43 @@ await test("shelf: an unlocked device sees platform tiles and Do I own it? answe
   assert.match(await page.locator("#own-res").innerText(), /Hades\s+Steam, 6\.8h played/);
   await page.fill("#own-q", "zzzz");
   assert.match(await page.locator("#own-res").innerText(), /Not on your shelf/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+// Wide screens pull a game onto a stage above the bookcase instead of the sheet (PyroCade-style),
+// "Pull one" draws a never-played game, and a tracked game's card shows play time and last played.
+await test("shelf: wide screens stage the pulled game, Pull one draws a never-played one, cards show play time", async () => {
+  const games = JSON.parse(readFileSync(new URL("../games.json", import.meta.url), "utf8"));
+  const tg = games.find(g => g.p === "ps5" && g.actualHours != null && g.lastPlayed);
+  assert(tg, "games.json has a PS5 game with hours and a last-played date");
+  const shelf = { v: 1, updatedAt: "2026-12-03T00:00:00Z", skip: [], copies: [
+    { id: "c00000001", t: "Super Mario Kart", p: "snes", f: "physical", k: "game" },
+    { id: "c00000002", t: tg.t, p: "ps5", f: "physical", k: "game", g: tg.id }] };
+  const { page, errors, ctx } = await open("index.html", 1280, { init: () => {
+    localStorage.setItem("fh_session", "t"); localStorage.setItem("fh_sites", '["games"]'); }, routes: async (page) => {
+  await page.route(/workers\.dev\/auth\/me$/, r => r.fulfill({ status: 200, contentType: "application/json",
+    headers: { "Access-Control-Allow-Origin": "*" }, body: '{"sites":["games"]}' }));
+  await page.route(/workers\.dev\/shelf$/, r => r.fulfill({ status: 200, contentType: "application/json",
+    headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(shelf) }));
+  } });
+  await tab(page, "shelf");
+  await page.waitForSelector(".bookcase .spine");
+  await page.click(`.bookcase .spine[data-id="c00000002"]`);
+  await page.waitForSelector("#bc-stage.on .bc-card");
+  assert.equal(await page.locator("dialog[open]").count(), 0, "a wide screen uses the stage, not the sheet");
+  const facts = await page.locator("#bc-stage .gs-facts").innerText();
+  assert.match(facts, /Play time\s+[\d.]+ h/i, `facts: ${facts}`);
+  assert.match(facts, /Last played\s+\w+/i, `facts: ${facts}`);
+  assert.equal(await page.locator(".spine.staged").count(), 1, "the staged game's spine stays raised");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#bc-stage > *").count(), 0, "Escape puts it back");
+  // Only Super Mario Kart is never played (the PS5 game is tracked as played or not, so check the pool).
+  await page.click(".bc-pull");
+  await page.waitForSelector("#bc-stage.on .sh-title");
+  const pulled = await page.locator("#bc-stage .sh-title").innerText();
+  const played = ["done", "ongoing", "playing", "dropped"].includes(tg.s);
+  if (played) assert.equal(pulled, "Super Mario Kart");
   assert.deepEqual(errors, []);
   await ctx.close();
 });
