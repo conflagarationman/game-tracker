@@ -35,6 +35,12 @@ var Shelf = (function () {
   var data = null, steam = null, busy = false, err = '';
   var F = { q: '', p: 'all', f: 'all', k: 'game', review: false, hl: 'all' };
   var TR = {};   // copy id -> the tracker game it counts for, rebuilt on every render
+  // On a wide screen a tapped game is pulled out onto a stage above the bookcase (the shelf stays
+  // in view) instead of the sheet a phone gets. STAGED is that copy's id; LASTPULL keeps "Pull one"
+  // from drawing the same game twice in a row.
+  var STAGED = null, LASTPULL = null;
+  function wide() { return !!(window.matchMedia && window.matchMedia('(min-width: 900px)').matches); }
+  function still() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
 
   var HOST = 'family-holocron.pages.dev';
   // index.html defines esc/foldText in a later script; add.html doesn't have them at all.
@@ -299,10 +305,13 @@ var Shelf = (function () {
     // Cases on the tall shelves, bare cartridges on shorter ones below (as most people keep them).
     var cases = ORDER().filter(function (p) { return !CART[p]; }).map(group).join('');
     var carts = ORDER().filter(function (p) { return CART[p]; }).map(group).join('');
-    return '<div class="bc-wrap"><div class="bc-stats">' + mine.length + ' on the shelf · ' + done + ' finished · ' + waiting + ' never played</div>' +
+    if (STAGED && !byCopy(STAGED)) STAGED = null;
+    return '<div class="bc-wrap"><div class="bc-top"><div class="bc-stats">' + mine.length + ' on the shelf · ' + done + ' finished · ' + waiting + ' never played</div>' +
+      (waiting ? '<button type="button" class="sh-btn bc-pull" onclick="Shelf.pull(this)" title="Pull a random never-played game off the shelf">🎲 Pull one</button>' : '') + '</div>' +
       chips('hl', [['all', 'Everything'], ['wait', 'Never played'], ['done', 'Finished']], 'Highlight') +
+      '<div id="bc-stage" class="bc-stage' + (STAGED ? ' on' : '') + '" aria-live="polite">' + (STAGED ? stageHtml(byCopy(STAGED)) : '') + '</div>' +
       '<div class="bookcase" role="list" aria-label="Your physical games" style="--rh:' + (px(190) + 40) + 'px">' + (cases ? '<div class="bc-row">' + cases + '</div>' : '') +
-      (carts ? '<div class="bc-row bc-carts" style="--rh:' + (px(135) + 44) + 'px">' + carts + '</div>' : '') + '</div></div>';
+      (carts ? '<div class="bc-row bc-carts" style="--rh:' + (px(135) + 44) + 'px">' + carts + '</div>' : '') + '<i class="bc-vig" aria-hidden="true"></i></div></div>';
   }
   // The real cartridge photos used by the tap view (icons/media, CREDITS.md there), with the
   // label area measured on each photo.
@@ -326,7 +335,7 @@ var Shelf = (function () {
     // The end shows the game's own art (a US SNES label wraps over the cart's top; NES end labels
     // vary by publisher), the same way the case spines do, with the title over it.
     var art = c.cv ? ';--art:url(https://images.igdb.com/igdb/image/upload/t_cover_small_2x/' + c.cv + '.jpg)' : '';
-    return '<span class="cs-slot" role="listitem"><button type="button" class="spine cart end c-' + cs[0] + (art ? ' art' : '') + '" data-id="' + c.id + '" data-st="' + h(st) + '"' +
+    return '<span class="cs-slot" role="listitem"><button type="button" class="spine cart end c-' + cs[0] + (art ? ' art' : '') + (c.id === STAGED ? ' staged' : '') + '" data-id="' + c.id + '" data-st="' + h(st) + '"' +
       ' style="width:' + px(cs[2]) + 'px;height:' + px(cs[1]) + 'px;--w:' + px(cs[2]) + 'px' + art + '" title="' + h(tip) + '" aria-label="' + h(tip) + '" onclick="Shelf.card(\'' + c.id + '\', this)">' +
       '<span class="ce-lab"><span class="ce-t' + (c.t.length > 24 ? ' xl' : c.t.length > 15 ? ' long' : '') + '">' + h(c.t) + '</span></span>' +
       (st === 'playing' ? '<i class="sp-rib" aria-hidden="true"></i>' : '') +
@@ -343,7 +352,7 @@ var Shelf = (function () {
       : '<span class="sp-band txt">' + h(BAND[cs[0]] || PLAT[c.p] || '') + '</span>';
     // The spine shows a strip of the game's own cover art (small IGDB image), like printed spine art.
     var art = !CART[c.p] && c.cv ? ';--art:url(https://images.igdb.com/igdb/image/upload/t_cover_small_2x/' + c.cv + '.jpg)' : '';
-    return '<div class="sp-slot" role="listitem"><button type="button" class="spine c-' + cs[0] + (CART[c.p] ? ' cart' : '') + (art ? ' art' : '') + (c.ed ? ' special' : '') + '"' +
+    return '<div class="sp-slot" role="listitem"><button type="button" class="spine c-' + cs[0] + (CART[c.p] ? ' cart' : '') + (art ? ' art' : '') + (c.ed ? ' special' : '') + (c.id === STAGED ? ' staged' : '') + '"' +
       ' data-id="' + c.id + '" data-st="' + h(st) + '" style="height:' + ht + 'px;width:' + w + 'px;--w:' + w + 'px' + art + '"' +
       ' title="' + h(tip) + '" aria-label="' + h(tip) + '" onclick="Shelf.card(\'' + c.id + '\', this)">' +
       (CART[c.p] ? '<span class="sp-grip"></span><span class="sp-label">' + band + '<span class="sp-t' + (c.t.length > 14 ? ' long' : '') + '">' + h(c.t) + '</span></span>'
@@ -432,27 +441,84 @@ var Shelf = (function () {
       }).join('') + '</div>';
   }
 
-  // The pulled-out card: cover, what the copy is, and how it's going in the tracker.
-  function card(id, btn) {
-    var c = byCopy(id); if (!c) return;
-    if (btn) { btn.classList.add('out'); setTimeout(function () { btn.classList.remove('out'); }, 900); }
+  // Hours and last played for a tracked game, the way PyroCade shows them under the selected case.
+  // actualHours is bot-owned (null = the sync doesn't cover it, which is not zero); priorH adds
+  // hours from before the tracker's run.
+  function hoursLine(g) {
+    if (!g || (g.actualHours == null && !g.priorH)) return '';
+    var n = Math.round(((g.actualHours || 0) + (g.priorH || 0)) * 10) / 10;
+    return n ? n + ' h' : 'under an hour';
+  }
+  function lastLine(g) {
+    if (!g || !/^\d{4}-\d{2}-\d{2}$/.test(g.lastPlayed || '')) return '';
+    var p = g.lastPlayed.split('-').map(Number), then = new Date(p[0], p[1] - 1, p[2]), now = new Date();
+    var days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - then) / 864e5);
+    var when = then.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: p[0] === now.getFullYear() ? undefined : 'numeric' });
+    return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : when + ' (' + (days < 60 ? days + ' days ago' : Math.round(days / 30) + ' months ago') + ')';
+  }
+
+  // The pulled-out card: cover, what the copy is, and how it's going in the tracker. Shared by the
+  // phone sheet and the wide-screen stage; close is what its Close button runs.
+  function cardBody(c, close) {
     var g = TR[c.id], url = coverUrl(c);
     var stl = { playing: '▶ Playing now', queue: 'Up next', soon: 'Someday', ongoing: 'Ongoing', done: '✓ Finished', dropped: 'Dropped' };
     var facts = [['Copy', h(copyLabel(c))], ['Edition', h(c.ed || '')], ['Note', h(c.n || '')],
       ['Tracker', g ? h(stl[g.s] || g.s) + (g.s === 'done' && g.r ? ' · ' + g.r + '/10' : '') : 'Not tracked'],
+      ['Play time', h(hoursLine(g))], ['Last played', h(lastLine(g))],
       ['On the shelf since', h(c.add || '')]].filter(function (f) { return f[1]; });
+    return '<div class="bc-card">' + (c.k === 'game' && c.f === 'physical' ? medium(c, url)
+        : url ? '<img class="bc-cover" src="' + h(url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
+        : '<div class="bc-cover none c-' + (CASE[c.p] || CASE.other)[0] + '"><span>' + h(c.t) + '</span></div>') +
+      '<div class="sh-body"><div class="sh-title" tabindex="-1">' + h(c.t) + '</div><dl class="gs-facts">' +
+      facts.map(function (f) { return '<dt>' + f[0] + '</dt><dd>' + f[1] + '</dd>'; }).join('') + '</dl>' +
+      (!g && c.k === 'game' ? addRow(c) : '') +
+      '<div class="sh-actions">' + (g && typeof openGame === 'function' ? '<button type="button" class="sh-btn up" onclick="openGame(' + g.id + ')">Open in tracker</button>' : '') +
+      '<button type="button" class="sh-btn" onclick="Shelf.edit(\'' + c.id + '\')">✎ Edit copy</button>' +
+      '<button type="button" class="sh-btn" data-autofocus onclick="' + close + '">Close</button></div></div></div>';
+  }
+  function stageHtml(c) {
+    if (!c) return '';
+    return '<div class="bc-stage-in" role="region" aria-label="' + h(c.t) + ', pulled off the shelf" onkeydown="if(event.key===\'Escape\')Shelf.unstage()">' +
+      '<div class="bc-stage-kick">' + h(PLAT[c.p] || c.p) + ' · ' + h(c.f) + '</div>' + cardBody(c, 'Shelf.unstage()') + '</div>';
+  }
+  function card(id, btn) {
+    var c = byCopy(id); if (!c) return;
+    if (wide()) { stage(c); return; }
+    if (btn) { btn.classList.add('out'); setTimeout(function () { btn.classList.remove('out'); }, 900); }
     setTimeout(function () {
-      paintSheet(sheetTop(h(PLAT[c.p] || c.p) + ' · ' + c.f) +
-        '<div class="bc-card">' + (c.k === 'game' && c.f === 'physical' ? medium(c, url)
-          : url ? '<img class="bc-cover" src="' + h(url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
-          : '<div class="bc-cover none c-' + (CASE[c.p] || CASE.other)[0] + '"><span>' + h(c.t) + '</span></div>') +
-        '<div class="sh-body"><div class="sh-title">' + h(c.t) + '</div><dl class="gs-facts">' +
-        facts.map(function (f) { return '<dt>' + f[0] + '</dt><dd>' + f[1] + '</dd>'; }).join('') + '</dl>' +
-        (!g && c.k === 'game' ? addRow(c) : '') +
-        '<div class="sh-actions">' + (g && typeof openGame === 'function' ? '<button type="button" class="sh-btn up" onclick="openGame(' + g.id + ')">Open in tracker</button>' : '') +
-        '<button type="button" class="sh-btn" onclick="Shelf.edit(\'' + c.id + '\')">✎ Edit copy</button>' +
-        '<button type="button" class="sh-btn" data-autofocus onclick="closeSheet()">Close</button></div></div></div>');
+      paintSheet(sheetTop(h(PLAT[c.p] || c.p) + ' · ' + c.f) + cardBody(c, 'closeSheet()'));
     }, btn ? 180 : 0);
+  }
+  // Wide screens: the game comes off the shelf onto the stage above it, its spine stays raised.
+  function stage(c) {
+    var box = el('bc-stage'); if (!box) return;
+    STAGED = c.id;
+    box.innerHTML = stageHtml(c);
+    box.classList.remove('on'); void box.offsetWidth; box.classList.add('on');   // replay the slide-in for each new game
+    var list = document.querySelectorAll('#shelf .spine');
+    for (var i = 0; i < list.length; i++) list[i].classList.toggle('staged', list[i].getAttribute('data-id') === c.id);
+    var t = box.querySelector('.sh-title');
+    if (t) t.focus({ preventScroll: true });
+    var r = box.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) box.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' });
+  }
+  function unstage() {
+    var id = STAGED, box = el('bc-stage'); STAGED = null;
+    if (box) { box.innerHTML = ''; box.classList.remove('on'); }
+    var b = id && document.querySelector('#shelf .spine[data-id="' + id + '"]');
+    if (b) { b.classList.remove('staged'); b.focus({ preventScroll: true }); }
+  }
+  // "Pull one": a random never-played physical game, so the 113 waiting on the shelf get a turn.
+  function pull() {
+    if (!data) return;
+    var pool = physical().filter(function (c) { return !TR[c.id] || !PLAYED[TR[c.id].s]; });
+    if (pool.length > 1) pool = pool.filter(function (c) { return c.id !== LASTPULL; });
+    if (!pool.length) return;
+    var c = pool[Math.floor(Math.random() * pool.length)];
+    LASTPULL = c.id;
+    var b = document.querySelector('#shelf .spine[data-id="' + c.id + '"]');
+    if (b && !wide()) b.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'center' });
+    card(c.id, b);
   }
 
   // ─── Actions ─────────────────────────────────────────
@@ -503,5 +569,5 @@ var Shelf = (function () {
   document.addEventListener('familyauth', function (e) { if (!e.detail) data = null; render(); });
 
   return { render: render, load: load, set: set, edit: edit, save: save, remove: remove, quick: quick, skip: skip,
-    unlock: unlock, card: card, ownedLine: ownedLine, owns: owns, lookup: lookup, copiesFor: copiesFor, loaded: function () { return !!data; } };
+    unlock: unlock, card: card, pull: pull, unstage: unstage, ownedLine: ownedLine, owns: owns, lookup: lookup, copiesFor: copiesFor, loaded: function () { return !!data; } };
 })();
