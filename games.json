@@ -536,13 +536,13 @@
     "gotmFlair": false,
     "mastery": null,
     "diff": null,
-    "achPct": 59,
+    "achPct": 97,
     "achCount": [
-      17,
+      28,
       29
     ],
-    "actualHours": 16.4,
-    "lastPlayed": "2026-12-08",
+    "actualHours": 20.7,
+    "lastPlayed": "2026-12-10",
     "casual": false,
     "note": "Day one.",
     "start": "2026-10-16",
@@ -3914,7 +3914,7 @@
     "achPct": null,
     "achCount": null,
     "actualHours": null,
-    "lastPlayed": "2026-12-05",
+    "lastPlayed": "2026-12-08",
     "casual": true,
     "replay": false,
     "note": null,
@@ -3928,7 +3928,7 @@
     "y": 2025,
     "priorH": null,
     "id": 537,
-    "trackedH": 7.5
+    "trackedH": 8
   },
   {
     "r": 0,
