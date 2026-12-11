@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-11T04:38:38.271Z",
+ "updatedAt": "2026-12-11T04:49:49.860Z",
  "games": {
   "1": {
    "id": 366893,
@@ -4612,6 +4612,155 @@
    "rating": 80,
    "ttb": null,
    "pinned": false
+  },
+  "549": {
+   "id": 433842,
+   "name": "Sundown",
+   "url": "https://www.igdb.com/games/sundown--2",
+   "released": null,
+   "year": null,
+   "genres": [
+    "Strategy",
+    "Turn-based strategy (TBS)",
+    "Card & Board Game"
+   ],
+   "themes": [
+    "Science fiction"
+   ],
+   "series": null,
+   "platforms": [
+    "PC (Microsoft Windows)"
+   ],
+   "summary": "Sundown is a sci-fi western card dueler from Post Malone and Gylee Games. Build your deck, maneuver on a tactical grid, and manage HEAT. Queue your actions during planning, then watch both players' plans unfold simultaneously in execution.",
+   "cover": "codwol",
+   "rating": null,
+   "ttb": null,
+   "pinned": false
+  },
+  "551": {
+   "id": 434449,
+   "name": "Ovates of the Wheel",
+   "url": "https://www.igdb.com/games/ovates-of-the-wheel",
+   "released": null,
+   "year": null,
+   "genres": [
+    "Puzzle",
+    "Adventure",
+    "Indie"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": null,
+   "platforms": [
+    "PC (Microsoft Windows)"
+   ],
+   "summary": "Harness the magic of the four seasons in this low-poly 3D action-adventure game from the creators of Sea of Stars and The Messenger. Explore an immersive handcrafted world where dungeons, secrets and strange encounters abound as you hunt the forces threatening to corrupt the fabric of reality.",
+   "cover": "codxav",
+   "rating": null,
+   "ttb": null,
+   "pinned": false
+  },
+  "552": {
+   "id": 228527,
+   "name": "Judas",
+   "url": "https://www.igdb.com/games/judas--1",
+   "released": "2027-12-31",
+   "year": 2027,
+   "genres": [
+    "Shooter",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Science fiction"
+   ],
+   "series": null,
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "A disintegrating starship. A desperate escape plan. You are the mysterious and troubled Judas. Your only hope for survival is to make or break alliances with your worst enemies. Will you work together to fix what you broke – or will you leave it to burn?",
+   "cover": "coacvh",
+   "rating": null,
+   "ttb": null,
+   "pinned": false
+  },
+  "553": {
+   "id": 338104,
+   "name": "The Duskbloods",
+   "url": "https://www.igdb.com/games/the-duskbloods",
+   "released": "2027-03-18",
+   "year": 2027,
+   "genres": [],
+   "themes": [
+    "Action",
+    "Horror"
+   ],
+   "series": null,
+   "platforms": [
+    "Nintendo Switch 2"
+   ],
+   "summary": "An online multiplayer PvPvE game where players vie for supremacy among themselves and against challenging foes. Play as the \"Bloodsworn\"; a group that has transcended human strength thanks to their special blood, and throw yourself into a violent fray for \"First Blood\" as the twilight of humanity approaches. The moontears will flow for one and one alone.",
+   "cover": "cocqn8",
+   "rating": null,
+   "ttb": null,
+   "pinned": false
+  },
+  "554": {
+   "id": 405090,
+   "name": "Spyro: A Realm Beyond",
+   "url": "https://www.igdb.com/games/spyro-a-realm-beyond",
+   "released": "2027-04-02",
+   "year": 2027,
+   "genres": [
+    "Platform",
+    "Adventure"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Spyro the Dragon",
+   "platforms": [
+    "Xbox Series X|S",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "Take flight in a brand-new journey through a strange and wondrous realm. When Spyro finds himself stranded, his journey to discover a way home is interrupted by the arrival of a vicious invading force known as the Scavs.",
+   "cover": "coc7e0",
+   "rating": null,
+   "ttb": null,
+   "pinned": false
+  },
+  "555": {
+   "id": 196761,
+   "name": "Kingdom Hearts IV",
+   "url": "https://www.igdb.com/games/kingdom-hearts-iv",
+   "released": "2027-12-31",
+   "year": 2027,
+   "genres": [
+    "Role-playing (RPG)",
+    "Hack and slash/Beat 'em up",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "Kingdom Hearts",
+   "platforms": [
+    "Xbox Series X|S",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "Kingdom Hearts IV follows protagonist Sora and some familiar characters as they journey through the mysterious city of Quadratum. Sora will once again journey to various worlds, where new figures cross his path and new powers awaken in this next chapter.",
+   "cover": "cocp35",
+   "rating": null,
+   "ttb": null,
+   "pinned": false
   }
  },
  "unmatched": {
@@ -4627,6 +4776,22 @@
    "reason": "no exact title match",
    "candidates": [],
    "triedAt": "2026-12-08T03:20:46.086Z",
+   "v": 2
+  },
+  "548": {
+   "title": "The Simpsons: Hit & Run (Remake)",
+   "reason": "no exact title match",
+   "candidates": [],
+   "triedAt": "2026-12-11T04:49:49.860Z",
+   "v": 2
+  },
+  "550": {
+   "title": "Star Wars: Knights of the Old Republic Remake",
+   "reason": "no exact title match",
+   "candidates": [
+    "Star Wars: Knights of the Old Republic - Remake (?, id 168665)"
+   ],
+   "triedAt": "2026-12-11T04:49:49.860Z",
    "v": 2
   }
  }
