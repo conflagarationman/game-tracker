@@ -13,15 +13,31 @@
       "src": "switch"
     },
     "529": {
-      "mins": 737
+      "mins": 882
+    },
+    "534": {
+      "mins": 7
     },
     "537": {
-      "mins": 295,
-      "lastPlayed": "2026-12-08",
+      "mins": 240,
+      "lastPlayed": "2026-12-09",
       "src": "switch"
     }
   },
-  "offList": [],
+  "offList": [
+    {
+      "id": 529,
+      "t": "Castlevania: Belmont's Curse",
+      "s": "done",
+      "mins": 882
+    },
+    {
+      "id": 534,
+      "t": "Marvin's Mittens",
+      "s": "queue",
+      "mins": 7
+    }
+  ],
   "untracked": [
     {
       "title": "Fortnite",

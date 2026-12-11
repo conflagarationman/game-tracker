@@ -536,13 +536,13 @@
     "gotmFlair": false,
     "mastery": null,
     "diff": null,
-    "achPct": 97,
+    "achPct": 100,
     "achCount": [
-      28,
+      29,
       29
     ],
-    "actualHours": 20.7,
-    "lastPlayed": "2026-12-10",
+    "actualHours": 23.1,
+    "lastPlayed": "2026-12-11",
     "casual": false,
     "note": "Day one.",
     "start": "2026-10-16",
@@ -3406,10 +3406,10 @@
     "gotmFlair": false,
     "mastery": "100pct",
     "diff": null,
-    "achPct": 100,
+    "achPct": 92,
     "achCount": [
       48,
-      48
+      52
     ],
     "actualHours": 43.9,
     "lastPlayed": "2026-09-07",
@@ -3843,8 +3843,8 @@
     "diff": null,
     "achPct": null,
     "achCount": null,
-    "actualHours": null,
-    "lastPlayed": null,
+    "actualHours": 0.2,
+    "lastPlayed": "2026-12-11",
     "casual": false,
     "note": "Christmas snack game",
     "start": null,
@@ -3914,7 +3914,7 @@
     "achPct": null,
     "achCount": null,
     "actualHours": null,
-    "lastPlayed": "2026-12-08",
+    "lastPlayed": "2026-12-09",
     "casual": true,
     "replay": false,
     "note": null,
@@ -3928,7 +3928,7 @@
     "y": 2025,
     "priorH": null,
     "id": 537,
-    "trackedH": 8
+    "trackedH": 8.3
   },
   {
     "r": 0,

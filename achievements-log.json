@@ -1303,5 +1303,6 @@
   {"src":"steam","id":529,"key":"steam:4231820:20","ts":1796870011,"name":"The hunt goes on","game":"Castlevania: Belmont's Curse","pct":31.8},
   {"src":"steam","id":529,"key":"steam:4231820:21","ts":1796871146,"name":"Curse lifted","game":"Castlevania: Belmont's Curse","pct":36.2},
   {"src":"steam","id":529,"key":"steam:4231820:22","ts":1796871307,"name":"Perfectionist Hunter","game":"Castlevania: Belmont's Curse","pct":17.9},
-  {"src":"steam","id":529,"key":"steam:4231820:14","ts":1796874433,"name":"Pick a card, any card","game":"Castlevania: Belmont's Curse","pct":16.3}
+  {"src":"steam","id":529,"key":"steam:4231820:14","ts":1796874433,"name":"Pick a card, any card","game":"Castlevania: Belmont's Curse","pct":16.3},
+  {"src":"steam","id":529,"key":"steam:4231820:23","ts":1796963569,"name":"Dialog Skipper","game":"Castlevania: Belmont's Curse","pct":5.9}
 ]}
