@@ -3830,7 +3830,7 @@
     "id": 534,
     "t": "Marvin's Mittens",
     "p": "steam",
-    "s": "queue",
+    "s": "playing",
     "r": 0,
     "g": "Platformer",
     "y": 2013,
@@ -3847,7 +3847,7 @@
     "lastPlayed": "2026-12-11",
     "casual": false,
     "note": "Christmas snack game",
-    "start": null,
+    "start": "2026-12-10",
     "queued": "2026-11-02",
     "release": null
   },
