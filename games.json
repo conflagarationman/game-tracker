@@ -3665,7 +3665,7 @@
     "id": 527,
     "t": "Minishoot' Adventures",
     "p": "steam",
-    "s": "queue",
+    "s": "playing",
     "r": 0,
     "g": "Action-Adventure",
     "y": 2024,
@@ -3685,7 +3685,7 @@
     "lastPlayed": "2026-12-12",
     "casual": false,
     "note": null,
-    "start": null,
+    "start": "2026-12-11",
     "queued": "2026-10-02",
     "release": null
   },
