@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-11T13:07:24+00:00",
+ "generated": "2026-12-12T13:16:22+00:00",
  "inbox": [
   "page:dragon-ball-z-infinite-world-budokai-4",
   "post:1yhryuz",
@@ -536,62 +536,6 @@
    "title": "I made a dual-screen PPSSPP-Duo fork for Yu-Gi-Oh! GX Tag Force 3 on the AYN Thor!",
    "url": "https://www.reddit.com/r/AynThor/comments/1yb4z3b/i_made_a_dualscreen_ppssppduo_fork_for_yugioh_gx/"
   },
-  "post:1ybrviq": {
-   "cat": "",
-   "date": "2026-12-03",
-   "detail": "",
-   "first_seen": "2026-12-04",
-   "game": "Thor Raider v0.1.1 Out Now",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:thor raider v0 1 1 out now",
-   "source": "GAFT queue",
-   "title": "Thor Raider v0.1.1 Out Now",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ybrviq/thor_raider_v011_out_now/"
-  },
-  "post:1ybv44k": {
-   "cat": "",
-   "date": "2026-12-03",
-   "detail": "",
-   "first_seen": "2026-12-04",
-   "game": "World Trigger: Borderless Mission English Translation Complete",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:world trigger borderless mission english translation complete",
-   "source": "GAFT queue",
-   "title": "World Trigger: Borderless Mission English Translation Complete",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ybv44k/world_trigger_borderless_mission_english/"
-  },
-  "post:1ybwmmt": {
-   "cat": "",
-   "date": "2026-12-03",
-   "detail": "",
-   "first_seen": "2026-12-04",
-   "game": "Code Geass: Lelouch of the Rebellion R2 - Geass Theatric Boardgame English Translation Complete",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:code geass lelouch of the rebellion r2 geass theatric boardgame english translation complete",
-   "source": "GAFT queue",
-   "title": "Code Geass: Lelouch of the Rebellion R2 - Geass Theatric Boardgame English Translation Complete",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ybwmmt/code_geass_lelouch_of_the_rebellion_r2_geass/"
-  },
-  "post:1yc5nmi": {
-   "cat": "",
-   "date": "2026-12-03",
-   "detail": "",
-   "first_seen": "2026-12-04",
-   "game": "What wizardry is this?",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:what wizardry is this",
-   "source": "GAFT queue",
-   "title": "What wizardry is this?",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yc5nmi/what_wizardry_is_this/"
-  },
   "post:1yc911o": {
    "cat": "",
    "date": "2026-12-03",
@@ -605,20 +549,6 @@
    "source": "GAFT queue",
    "title": "I added Super Mario World and dual-screen clip recording to RetroDS (SNES & PS1 on dual-screen handhelds)",
    "url": "https://www.reddit.com/r/AynThor/comments/1yc911o/i_added_super_mario_world_and_dualscreen_clip/"
-  },
-  "post:1ycc3do": {
-   "cat": "",
-   "date": "2026-12-04",
-   "detail": "",
-   "first_seen": "2026-12-04",
-   "game": "Another app!! Rom Vault - a android server for your games.",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:another app rom vault a android server for your games",
-   "source": "GAFT queue",
-   "title": "Another app!! Rom Vault - a android server for your games.",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ycc3do/another_app_rom_vault_a_android_server_for_your/"
   },
   "post:1yccf9o": {
    "cat": "",
@@ -647,20 +577,6 @@
    "source": "GAFT queue",
    "title": "Pt. 2 : GTA V Recomp(Tried my Best\ud83d\ude14)",
    "url": "https://www.reddit.com/r/AynThor/comments/1ycecvn/pt_2_gta_v_recomptried_my_best/"
-  },
-  "post:1ycf384": {
-   "cat": "",
-   "date": "2026-12-04",
-   "detail": "",
-   "first_seen": "2026-12-04",
-   "game": "Alpine V2 build 489, Ganon fight",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:alpine v2 build 489 ganon fight",
-   "source": "GAFT queue",
-   "title": "Alpine V2 build 489, Ganon fight",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ycf384/alpine_v2_build_489_ganon_fight/"
   },
   "post:1ycr2y3": {
    "cat": "",
@@ -1472,13 +1388,7 @@
   "post:1ycvpx9",
   "post:1ycyby2",
   "post:1yd1m0u",
-  "post:1yd2gk1",
-  "post:1ycc3do",
-  "post:1ycf384",
-  "post:1ybrviq",
-  "post:1ybv44k",
-  "post:1ybwmmt",
-  "post:1yc5nmi"
+  "post:1yd2gk1"
  ],
  "tinker": [
   {
