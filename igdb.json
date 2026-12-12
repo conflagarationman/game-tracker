@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-12T06:55:26.755Z",
+ "updatedAt": "2026-12-12T15:25:26.194Z",
  "games": {
   "1": {
    "id": 366893,
@@ -4760,6 +4760,70 @@
    "cover": "cocp35",
    "rating": null,
    "ttb": null,
+   "pinned": false
+  },
+  "556": {
+   "id": 317627,
+   "name": "Ghost of Yotei",
+   "url": "https://www.igdb.com/games/ghost-of-yotei",
+   "released": "2025-10-02",
+   "year": 2025,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Historical",
+    "Stealth",
+    "Open world"
+   ],
+   "series": "Ghost",
+   "platforms": [
+    "PlayStation 5"
+   ],
+   "summary": "The game takes place 300 years after Ghost of Tsushima. Set in the lands surrounding Mount Yōtei, a towering peak in the heart of Ezo, an area of Japan known as Hokkaido in present day.\n\nThe area is outside the rule of Japan, and filled with sprawling grasslands, snowy tundras, and unexpected dangers.",
+   "cover": "co9coo",
+   "rating": 88,
+   "ttb": {
+    "hastily": 30,
+    "normally": 47.5,
+    "completely": 56.3
+   },
+   "pinned": false
+  },
+  "557": {
+   "id": 300976,
+   "name": "Assassin's Creed Shadows",
+   "url": "https://www.igdb.com/games/assassins-creed-shadows",
+   "released": "2025-03-20",
+   "year": 2025,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Historical",
+    "Stealth",
+    "Open world"
+   ],
+   "series": "Assassin's Creed",
+   "platforms": [
+    "Xbox Series X|S",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Mac"
+   ],
+   "summary": "Experience an epic historical action-adventure story set in feudal Japan! Become a lethal shinobi Assassin and a powerful legendary samurai as you explore a beautiful open world in a time of chaos. Switch seamlessly between two unlikely allies as you discover their common destiny. Master complementary playstyles, create your shinobi league, customize your hideout, and usher in a new era for Japan.",
+   "cover": "co87cu",
+   "rating": 79,
+   "ttb": {
+    "hastily": 15,
+    "normally": 35,
+    "completely": 74
+   },
    "pinned": false
   }
  },
