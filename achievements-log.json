@@ -1304,5 +1304,9 @@
   {"src":"steam","id":529,"key":"steam:4231820:21","ts":1796871146,"name":"Curse lifted","game":"Castlevania: Belmont's Curse","pct":36.2},
   {"src":"steam","id":529,"key":"steam:4231820:22","ts":1796871307,"name":"Perfectionist Hunter","game":"Castlevania: Belmont's Curse","pct":17.9},
   {"src":"steam","id":529,"key":"steam:4231820:14","ts":1796874433,"name":"Pick a card, any card","game":"Castlevania: Belmont's Curse","pct":16.3},
-  {"src":"steam","id":529,"key":"steam:4231820:23","ts":1796963569,"name":"Dialog Skipper","game":"Castlevania: Belmont's Curse","pct":5.9}
+  {"src":"steam","id":529,"key":"steam:4231820:23","ts":1796963569,"name":"Dialog Skipper","game":"Castlevania: Belmont's Curse","pct":5.9},
+  {"src":"steam","id":527,"key":"steam:1634860:FallInWater","ts":1797036851,"name":"I don't even fly","game":"Minishoot' Adventures","pct":98},
+  {"src":"steam","id":527,"key":"steam:1634860:UseGun","ts":1797036904,"name":"I'm not alone","game":"Minishoot' Adventures","pct":98.1},
+  {"src":"steam","id":527,"key":"steam:1634860:DestroyHouseJars","ts":1797038838,"name":"Lunatic","game":"Minishoot' Adventures","pct":74.5},
+  {"src":"steam","id":527,"key":"steam:1634860:WinRace","ts":1797040071,"name":"Faster than you!","game":"Minishoot' Adventures","pct":76.4}
 ]}
