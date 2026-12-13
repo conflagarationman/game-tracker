@@ -14,7 +14,8 @@
 //                      pasted link gets a real name. null when the site won't say.
 //
 // Same safety net as the Shelf: the previous document is kept under bhist:<ISO time> for 30 days
-// before every write, and Beast copies the live one nightly.
+// before every write, and Beast copies the live one nightly. Writes can include base, the
+// updatedAt they were based on. TrackerWrites checks non-null bases before each mutation.
 
 export const BOARD_KEY = 'board';
 const HIST_TTL = 30 * 86400;
@@ -72,9 +73,8 @@ function newId(taken) {
   }
 }
 
-export async function saveCard(env, body, now = new Date()) {
+export async function saveCard(env, body, board, now) {
   const card = cleanCard(body && body.card);
-  const board = await readBoard(env);
   const cards = [...board.cards];
   const today = now.toISOString().slice(0, 10);
   let idx = card.id ? cards.findIndex((c) => c.id === card.id) : -1;
@@ -92,10 +92,9 @@ export async function saveCard(env, body, now = new Date()) {
   return writeBoard(env, board, cards, now);
 }
 
-export async function deleteCard(env, body, now = new Date()) {
+export async function deleteCard(env, body, board, now) {
   const id = body && body.id;
   if (typeof id !== 'string' || !ID.test(id)) throw httpError('id must look like b1a2b3c4d', 400);
-  const board = await readBoard(env);
   if (!board.cards.some((c) => c.id === id)) throw httpError(`no card with id ${id}`, 404);
   return writeBoard(env, board, board.cards.filter((c) => c.id !== id), now);
 }

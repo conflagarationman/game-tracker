@@ -131,7 +131,7 @@ async function mutateFile(env, file, mutate, message, { attempts = 4, missing } 
   let last;
   for (let i = 0; i < attempts; i++) {
     const { data, sha } = await readJson(env, file, missing);
-    const next = mutate(data);
+    const next = await mutate(data);
     if (next === null) return data;
     const res = await writeJson(env, file, next, sha, message);
     if (res.ok) return next;
@@ -192,11 +192,22 @@ export function validateNewGame(input) {
   return validateGameFields(input);
 }
 
+// Reserve before committing. A failed add can leave a gap, but can never recycle an id.
+async function gameId(env, floor, reserve) {
+  const res = await env.WRITES.getByName("game-id").fetch("https://internal/game-id", {
+    method: "POST", body: JSON.stringify({ floor, reserve }),
+  });
+  if (!res.ok) throw new Error("could not update the next game id");
+  return res.json();
+}
+
 export async function addGame(env, input) {
   const err = validateNewGame(input);
   if (err) throw httpError(err, 400);
-  return mutateWithRetry(env, (games) => {
-    const id = Math.max(0, ...games.map(g => g.id)) + 1;
+  let id;
+  return mutateWithRetry(env, async (games) => {
+    const floor = Math.max(0, ...games.map(g => g.id)) + 1;
+    if (!id || id < floor) id = await gameId(env, floor, true);
     const game = { ...DEFAULT_GAME, ...input, t: input.t.trim(), id };
     return [...games, game];
   }, `Add game: ${input.t.trim()}`);
@@ -263,9 +274,11 @@ export async function reorderQueue(env, ids) {
 
 export async function deleteGame(env, id) {
   if (typeof id !== "number") throw httpError("id must be a number", 400);
-  return mutateWithRetry(env, (games) => {
+  return mutateWithRetry(env, async (games) => {
     const idx = games.findIndex(g => g.id === id);
     if (idx === -1) throw httpError(`no game with id ${id}`, 404);
+    // Also cover games that predate the counter, even if the last game is deleted.
+    await gameId(env, id + 1, false);
     return games.filter(g => g.id !== id);
   }, `Delete game #${id}`);
 }
@@ -374,6 +387,59 @@ export async function triggerSyncWorkflows(env) {
   ]);
 }
 
+const changes = {
+  "/shelf/save": saveCopy, "/shelf/delete": deleteCopy, "/shelf/skip": skipShelfGame,
+  "/board/save": saveCard, "/board/delete": deleteCard,
+};
+
+// KV has no conditional put. One Durable Object per key keeps the check and the write
+// together across Worker instances, including while awaiting the history and live puts.
+export class TrackerWrites {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+  }
+
+  fetch(request) {
+    return this.state.blockConcurrencyWhile(async () => {
+      try {
+        const path = new URL(request.url).pathname;
+        const body = await request.json();
+        const storage = this.state.storage;
+        if (path === "/game-id") {
+          const next = Math.max(await storage.get("nextId") || 1, body.floor);
+          await storage.put("nextId", next + (body.reserve ? 1 : 0));
+          return Response.json(next);
+        }
+
+        const read = path.startsWith("/shelf/") ? readShelf : readBoard;
+        let current = await read(this.env);
+        const last = await storage.get("last");
+        // KV reads can lag a successful put. Use the acknowledged copy during propagation,
+        // or fail closed if the object restarted and lost its in-memory copy.
+        if (last && (!current.updatedAt || current.updatedAt < last.updatedAt)) {
+          if (this.latest?.updatedAt !== last.updatedAt) throw httpError("still syncing, try again shortly", 503);
+          current = this.latest;
+        }
+        // Cached clients can omit base or send null. Their writes still run in order.
+        if (body?.base != null && body.base !== current.updatedAt) return Response.json(current, { status: 409 });
+        // KV permits one write per second to the same key.
+        const wait = last && last.writtenAt + 1000 - Date.now();
+        if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+        const now = new Date(Math.max(Date.now(), (Date.parse(current.updatedAt) || 0) + 1));
+        const next = await changes[path](this.env, body, current, now);
+        if (next.updatedAt !== current.updatedAt) {
+          this.latest = next;
+          await storage.put("last", { updatedAt: next.updatedAt, writtenAt: Date.now() });
+        }
+        return Response.json(next);
+      } catch (e) {
+        return Response.json({ error: String(e.message || e) }, { status: e.status || 502 });
+      }
+    });
+  }
+}
+
 export default {
   async fetch(request, env) {
     const reqOrigin = request.headers.get("Origin");
@@ -469,12 +535,13 @@ export default {
       // page and the weekend pick, so there is no sync to refresh.
       if (url.pathname.endsWith("/owl/skip")) return json(await skipGame(env, body), 200, origin);
       if (url.pathname.endsWith("/owl/restore")) return json(await restoreGame(env, body), 200, origin);
-      if (url.pathname.endsWith("/shelf/save")) return json(await saveCopy(env, body), 200, origin);
-      if (url.pathname.endsWith("/shelf/delete")) return json(await deleteCopy(env, body), 200, origin);
-      if (url.pathname.endsWith("/shelf/skip")) return json(await skipShelfGame(env, body), 200, origin);
+      const change = Object.keys(changes).find(path => url.pathname.endsWith(path));
+      if (change) {
+        const writer = env.WRITES.getByName(change.split("/")[1]);
+        const res = await writer.fetch("https://internal" + change, { method: "POST", body: JSON.stringify(body) });
+        return json(await res.json(), res.status, origin);
+      }
       if (url.pathname.endsWith("/thor/decide")) return json(await decideThor(env, body), 200, origin);
-      if (url.pathname.endsWith("/board/save")) return json(await saveCard(env, body), 200, origin);
-      if (url.pathname.endsWith("/board/delete")) return json(await deleteCard(env, body), 200, origin);
       if (url.pathname.endsWith("/board/title")) return json(await linkTitle(body), 200, origin);
       return json({ error: "not found" }, 404, origin);
     } catch (e) {

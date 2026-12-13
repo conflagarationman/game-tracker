@@ -13,7 +13,7 @@
 //     Thor "pass", so the hub stops offering it.
 // On a phone the columns scroll sideways and a card moves with its arrows; on a laptop they sit
 // side by side and cards also drag between columns.
-// Loaded by index.html after family-auth.js, worker-config.js and thor.js.
+// Loaded by index.html after family-auth.js, worker-config.js, shelf.js and thor.js.
 var Board = (function () {
   var COLS = [['inbox', 'Inbox'], ['want', 'Want to try'], ['tinker', 'Tinkering'], ['done', 'Got it working']];
   var NAME = { inbox: 'Inbox', want: 'Want to try', tinker: 'Tinkering', done: 'Got it working', nope: 'Not interested' };
@@ -21,7 +21,7 @@ var Board = (function () {
   var DEVN = {}; DEV.forEach(function (d) { DEVN[d[0]] = d[1]; });
   var HOST = 'family-holocron.pages.dev';
 
-  var data = null, thor = null, busy = false, err = '', saving = false;
+  var data = null, thor = null, busy = false, err = '', editing;
   var F = { dev: 'all', nope: false, more: false };
   try { F.dev = localStorage.getItem('gt_board_dev') || 'all'; } catch (e) {}
 
@@ -31,12 +31,14 @@ var Board = (function () {
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
 
-  function api(path, body) {
+  var write = documentWriter(api, function () { return data; }, function (d) { data = d; });
+  function api(path, body, conflict) {
     var init = body === undefined ? { headers: WORKER.headers(), cache: 'no-store' }
       : { method: 'POST', headers: WORKER.headers(), body: JSON.stringify(body) };
     return fetch(WORKER.url + path, init).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
-        if (r.status === 401) { FamilyAuth.locked(); data = null; }
+        if (r.status === 401) { FamilyAuth.locked(); data = editing = null; }
+        if (r.status === 409 && conflict) return conflict(d);
         if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
         return d;
       });
@@ -134,7 +136,7 @@ var Board = (function () {
 
   function render() {
     var box = el('board'); if (!box) return;
-    if (!unlocked()) { data = null; box.innerHTML = lockedCard(); return; }
+    if (!unlocked()) { data = editing = null; box.innerHTML = lockedCard(); return; }
     if (!data) {
       box.innerHTML = head() + (err ? '<div class="empty">Couldn\'t load your board: ' + h(err) +
         ' <button type="button" class="sh-btn" onclick="Board.load()">Try again</button></div>'
@@ -180,10 +182,9 @@ var Board = (function () {
     });
   }
 
-  function put(card) {
-    saving = true;
-    return api('/board/save', { card: card }).then(function (d) { data = d; saving = false; render(); return d; },
-      function (e) { saving = false; alert('Couldn\'t save: ' + e.message); render(); throw e; });
+  function put(card, original, autoTitle) {
+    return write('/board/save', { card: card }, original, autoTitle).then(function (d) { render(); return d; },
+      function (e) { alert('Couldn\'t save: ' + e.message); render(); throw e; });
   }
   function clean(c) {
     var out = {}; ['id', 't', 'url', 'col', 'dev', 'n', 'src', 'key', 'add', 'o'].forEach(function (k) { if (c[k] != null && c[k] !== '') out[k] = c[k]; });
@@ -196,13 +197,13 @@ var Board = (function () {
   }
 
   function move(r, col) {
-    var c = byRef(r); if (!c || c.col === col || saving) return;
+    var c = byRef(r); if (!c || c.col === col) return;
     var top = inCol(col, true)[0], o = top ? Math.min(top.o || 0, 0) - 1 : 0;
     if (c.virt && c.col === 'inbox' && col === 'nope') {   // pass on an undecided find: just tell the hub
       return thorDecide(c, 'pass').then(function () { GTThor.decideLocal(thor, { mute_key: c.key }, 'pass', today()); render(); });
     }
     var card = clean(c); card.col = col; card.o = o;
-    var p = put(card);
+    var p = put(card, c);
     if (c.virt && c.col === 'inbox') p.then(function () { thorDecide(c, 'tinker'); });
     return p;
   }
@@ -215,7 +216,7 @@ var Board = (function () {
   }
 
   function add() {
-    var inp = el('bd-in'), v = (inp.value || '').trim(); if (!v || saving) return;
+    var inp = el('bd-in'), v = (inp.value || '').trim(); if (!v) return;
     var dev = el('bd-dev').value, isLink = /^https?:\/\/\S+$/i.test(v);
     var guess = isLink ? guessTitle(v) : v;
     var card = { t: guess.slice(0, 300), col: 'inbox', src: 'me' };
@@ -227,7 +228,7 @@ var Board = (function () {
       var mine = d.cards.filter(function (c) { return c.url === v; }).sort(function (a, b) { return (a.o || 0) - (b.o || 0); })[0];
       api('/board/title', { url: v }).then(function (res) {
         var cur = mine && byRef(mine.id);
-        if (res.title && cur && cur.t === guess && res.title !== guess) { var nc = clean(cur); nc.t = res.title; put(nc); }
+        if (res.title && cur && cur.url === v && cur.t === guess && res.title !== guess) { var nc = clean(cur); nc.t = res.title; return put(nc, cur, true); }
       }).catch(function () {});
     });
   }
@@ -235,6 +236,7 @@ var Board = (function () {
   // The editor, in the page's shared sheet.
   function edit(r) {
     var c = byRef(r); if (!c) return;
+    editing = c;
     var opts = COLS.concat([['nope', 'Not interested']]);
     paintSheet(sheetTop(c.src === 'thor' ? '⚡ Thor Watch find' : 'Card') + '<div class="sh-body"><form class="bd-edit" onsubmit="event.preventDefault();Board.saveEdit(\'' + h(r) + '\')">' +
       '<label>Title<input id="be-t" class="search-box" value="' + h(c.t) + '" maxlength="300" required></label>' +
@@ -249,17 +251,17 @@ var Board = (function () {
       '<button type="button" class="sh-btn" data-autofocus onclick="closeSheet()">Close</button></div></form></div>');
   }
   function saveEdit(r) {
-    var c = byRef(r); if (!c) return;
+    var c = editing; if (!c || ref(c) !== r) return;
     var card = clean(c);
     card.t = el('be-t').value.trim(); card.url = el('be-url').value.trim(); card.dev = el('be-dev').value; card.n = el('be-n').value;
     var col = el('be-col').value;
     if (col !== c.col) { var top = inCol(col, true)[0]; card.o = top ? Math.min(top.o || 0, 0) - 1 : 0; }
     card.col = col;
-    put(clean(card)).then(function () { closeSheet(); if (c.virt && c.col === 'inbox') thorDecide(c, col === 'nope' ? 'pass' : 'tinker'); });
+    put(clean(card), c).then(function () { closeSheet(); if (c.virt && c.col === 'inbox') thorDecide(c, col === 'nope' ? 'pass' : 'tinker'); });
   }
   function remove(id) {
     var c = byRef(id); if (!c || !confirm('Delete "' + c.t + '"?')) return;
-    api('/board/delete', { id: id }).then(function (d) { data = d; closeSheet(); render(); }, function (e) { alert('Couldn\'t delete: ' + e.message); });
+    write('/board/delete', { id: id }).then(function () { closeSheet(); render(); }, function (e) { alert('Couldn\'t delete: ' + e.message); });
   }
 
   return {

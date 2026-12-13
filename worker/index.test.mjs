@@ -2,6 +2,7 @@
 // and its conflict retry are covered without needing a token or a network — same pattern as
 // steph-tv-tracker's worker/index.test.mjs.
 import worker, { validateNewGame, validateGameFields, SNOOZE_DAYS } from "./index.mjs";
+import { fakeWrites } from "./fake-writes.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
@@ -26,6 +27,7 @@ const b64 = (s) => btoa(unescape(encodeURIComponent(s)));
 // Minimal in-memory stand-in for the contents API, including sha-based optimistic locking,
 // plus the Actions dispatch endpoint triggerSyncWorkflows calls after a successful add.
 function fakeGitHub({ games = [], failWrites = 0, failDispatch = false } = {}) {
+  env.WRITES = fakeWrites(env);
   const state = { file: JSON.stringify(games), sha: "sha0", commits: [], writes: 0, dispatches: [] };
   globalThis.fetch = async (url, init = {}) => {
     const method = init.method || "GET";
@@ -245,6 +247,18 @@ await test("POST /games/delete removes the matching game and leaves the rest", a
   const games = await res.json();
   assert.equal(games.length, 1);
   assert.equal(games[0].t, "Keep Me");
+});
+
+await test("deleting the highest id, even the last game, never lets an add reuse it", async () => {
+  fakeGitHub({ games: [baseGame({ id: 8 }), baseGame({ id: 12 })] });
+  const add = async () => (await (await post("/games/add", { t: "New", p: "steam", s: "queue" })).json()).games.at(-1).id;
+  assert.equal((await post("/games/delete", { id: 12 })).status, 200);
+  env.WRITES.restart();
+  assert.equal(await add(), 13);
+  assert.equal((await post("/games/delete", { id: 13 })).status, 200);
+  assert.equal((await post("/games/delete", { id: 8 })).status, 200);
+  env.WRITES.restart();
+  assert.equal(await add(), 14);
 });
 
 await test("a write retries and succeeds after a sha conflict from a concurrent bot commit", async () => {
