@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-12T13:16:22+00:00",
+ "generated": "2026-12-13T13:24:37+00:00",
  "inbox": [
   "page:dragon-ball-z-infinite-world-budokai-4",
   "post:1yhryuz",
@@ -41,9 +41,7 @@
   "post:1y880ki",
   "post:1y8jf5v",
   "post:1y7pbfe",
-  "post:1y7ppiw",
-  "page:flycast-dual-screen",
-  "post:1y6q7wq"
+  "post:1y7ppiw"
  ],
  "items": {
   "page:atmarecomp": {
@@ -143,20 +141,6 @@
    "source": "GAFT",
    "title": "FTLDS",
    "url": "https://andreyvelsk.github.io/GAFT/project/faster-than-light-dual-screen-edition/"
-  },
-  "page:flycast-dual-screen": {
-   "cat": "emulator",
-   "date": "2026-11-28",
-   "detail": "A dual-screen Flycast fork that shows the Dreamcast VMU screen on the AYN Thor's bottom display.",
-   "first_seen": "2026-11-28",
-   "game": "Flycast Dual Screen",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:flycast dual screen",
-   "source": "GAFT",
-   "title": "Flycast Dual Screen",
-   "url": "https://andreyvelsk.github.io/GAFT/project/flycast-dual-screen/"
   },
   "page:gravity-rush-2": {
    "cat": "game",
@@ -410,20 +394,6 @@
    "title": "I recompiled TOTK for native Android on my AYN Thor- I think I like it more than in Eden",
    "url": "https://www.reddit.com/r/AynThor/comments/1y3tqqm/i_recompiled_totk_for_native_android_on_my_ayn/"
   },
-  "post:1y6q7wq": {
-   "cat": "",
-   "date": "2026-11-27",
-   "detail": "",
-   "first_seen": "2026-11-28",
-   "game": "Flycast now has a Dual Screen fork by ItsRetroPup on GitHub. VMU Screen set to the bottom screen",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:flycast now has a dual screen fork by itsretropup on github vmu screen set to the bottom screen",
-   "source": "GAFT queue",
-   "title": "Flycast now has a Dual Screen fork by ItsRetroPup on GitHub. VMU Screen set to the bottom screen",
-   "url": "https://www.reddit.com/r/AynThor/comments/1y6q7wq/flycast_now_has_a_dual_screen_fork_by_itsretropup/"
-  },
   "post:1y7pbfe": {
    "cat": "",
    "date": "2026-11-28",
@@ -578,76 +548,6 @@
    "title": "Pt. 2 : GTA V Recomp(Tried my Best\ud83d\ude14)",
    "url": "https://www.reddit.com/r/AynThor/comments/1ycecvn/pt_2_gta_v_recomptried_my_best/"
   },
-  "post:1ycr2y3": {
-   "cat": "",
-   "date": "2026-12-04",
-   "detail": "",
-   "first_seen": "2026-12-05",
-   "game": "Sneak a peak at new FOV Zoom - Fanmake Pokemon Maps",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:sneak a peak at new fov zoom fanmake pokemon maps",
-   "source": "GAFT queue",
-   "title": "Sneak a peak at new FOV Zoom - Fanmake Pokemon Maps v8.1",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ycr2y3/sneak_a_peak_at_new_fov_zoom_fanmake_pokemon_maps/"
-  },
-  "post:1ycrrq5": {
-   "cat": "",
-   "date": "2026-12-04",
-   "detail": "",
-   "first_seen": "2026-12-05",
-   "game": "GTA V on Thor Pro",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:gta v on thor pro",
-   "source": "GAFT queue",
-   "title": "GTA V on Thor Pro",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ycrrq5/gta_v_on_thor_pro/"
-  },
-  "post:1ycsaei": {
-   "cat": "",
-   "date": "2026-12-04",
-   "detail": "",
-   "first_seen": "2026-12-05",
-   "game": "An app to copy your game artwork between iiSU, Cocoon and ES-DE",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:an app to copy your game artwork between iisu cocoon and es de",
-   "source": "GAFT queue",
-   "title": "An app to copy your game artwork between iiSU, Cocoon and ES-DE",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ycsaei/an_app_to_copy_your_game_artwork_between_iisu/"
-  },
-  "post:1ycvpx9": {
-   "cat": "",
-   "date": "2026-12-04",
-   "detail": "",
-   "first_seen": "2026-12-05",
-   "game": "Avalon 0.9 beta 3: RomM support, emulators that use both screens, PS3/Vita/Xbox 360 and a notification center",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:avalon 0 9 beta 3 romm support emulators that use both screens ps3 vita xbox 360 and a notification center",
-   "source": "GAFT queue",
-   "title": "Avalon 0.9 beta 3: RomM support, emulators that use both screens, PS3/Vita/Xbox 360 and a notification center",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ycvpx9/avalon_09_beta_3_romm_support_emulators_that_use/"
-  },
-  "post:1ycyby2": {
-   "cat": "",
-   "date": "2026-12-04",
-   "detail": "",
-   "first_seen": "2026-12-05",
-   "game": "TotK companion update on Peanuts Native (crashes on Thor Base)",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:totk companion update on peanuts native crashes on thor base",
-   "source": "GAFT queue",
-   "title": "TotK companion update on Peanuts Native (crashes on Thor Base)",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ycyby2/totk_companion_update_on_peanuts_native_crashes/"
-  },
   "post:1yd0up7": {
    "cat": "",
    "date": "2026-12-04",
@@ -662,34 +562,6 @@
    "title": "MMBN1-6 DUAL SCREEN",
    "url": "https://www.reddit.com/r/AynThor/comments/1yd0up7/mmbn16_dual_screen/"
   },
-  "post:1yd1m0u": {
-   "cat": "",
-   "date": "2026-12-04",
-   "detail": "",
-   "first_seen": "2026-12-05",
-   "game": "Engram RPG (An original turn based RPG with Thor compatibility.)",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:engram rpg an original turn based rpg with thor compatibility",
-   "source": "GAFT queue",
-   "title": "Engram RPG (An original turn based RPG with Thor compatibility.)",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yd1m0u/engram_rpg_an_original_turn_based_rpg_with_thor/"
-  },
-  "post:1yd2gk1": {
-   "cat": "",
-   "date": "2026-12-04",
-   "detail": "",
-   "first_seen": "2026-12-05",
-   "game": "PixelNavigator - Going Open Source",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:pixelnavigator going open source",
-   "source": "GAFT queue",
-   "title": "PixelNavigator - Going Open Source",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yd2gk1/pixelnavigator_going_open_source/"
-  },
   "post:1yd7ywi": {
    "cat": "",
    "date": "2026-12-05",
@@ -703,20 +575,6 @@
    "source": "GAFT queue",
    "title": "Smash Brothers Brawl-Recompiled for the Thor",
    "url": "https://www.reddit.com/r/AynThor/comments/1yd7ywi/smash_brothers_brawlrecompiled_for_the_thor/"
-  },
-  "post:1yd9tti": {
-   "cat": "",
-   "date": "2026-12-05",
-   "detail": "",
-   "first_seen": "2026-12-05",
-   "game": "Project CARS 3 on AYN Thor via Bannerlator Bionic using the DashPanel on the bottom screen",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:project cars 3 on ayn thor via bannerlator bionic using the dashpanel on the bottom screen",
-   "source": "GAFT queue",
-   "title": "Project CARS 3 on AYN Thor via Bannerlator Bionic using the DashPanel on the bottom screen",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yd9tti/project_cars_3_on_ayn_thor_via_bannerlator_bionic/"
   },
   "post:1ydahmt": {
    "cat": "",
@@ -1380,15 +1238,7 @@
   "post:1yelzy9",
   "post:1ydd3eu",
   "post:1ydfevo",
-  "post:1ydippf",
-  "post:1yd9tti",
-  "post:1ycr2y3",
-  "post:1ycrrq5",
-  "post:1ycsaei",
-  "post:1ycvpx9",
-  "post:1ycyby2",
-  "post:1yd1m0u",
-  "post:1yd2gk1"
+  "post:1ydippf"
  ],
  "tinker": [
   {
