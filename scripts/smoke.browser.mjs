@@ -97,6 +97,39 @@ const noSideScroll = (page) => page.evaluate(async () => {
   return document.documentElement.scrollWidth <= window.innerWidth + 1;
 });
 
+await test("Game Night: shared picks, local player limits, spin and history", async () => {
+  const { page, ctx, writes, errors } = await open("game-night.html#couch=kart,lego", 390, { reducedMotion: "reduce" });
+  try {
+    const count = async n => assert.equal(await page.innerText("#count"), n + " of 6");
+    await count(2);
+    await page.click("#all");
+    await count(6);
+    await page.click('[data-person="2"]');
+    await count(5);
+    assert.match(await page.innerText('[data-game="lego"]'), /Max 2/);
+    await page.click('#pads [data-change="-1"]');
+    await page.click('#pads [data-change="-1"]');
+    await count(0);
+    ok(await page.isDisabled("#play"), "not enough controllers");
+    await page.click('#pads [data-change="1"]');
+    await page.selectOption("#console","1");
+    await count(3);
+    await page.click("#hub");
+    const first = await page.innerText("#modal h3");
+    await page.click("#again");
+    const selected = await page.innerText("#modal h3");
+    assert.notEqual(first, selected);
+    await page.click("#keep");
+    await page.click("#past");
+    assert.ok((await page.innerText("#modal")).includes(selected));
+    ok(await noSideScroll(page), "phone overflow");
+    assert.deepEqual(errors, []);
+    assert.deepEqual(writes, []);
+  } finally {
+    await ctx.close();
+  }
+});
+
 // The installable shell: every page links the manifest and the Apple icon, the manifest points at
 // icons that exist, and the service worker is network-first (never a cached copy while the network
 // answers), keys its fallback without the ?_= cache-buster, and leaves other origins alone.
@@ -109,7 +142,7 @@ await test("glyphs.test.mjs (platform glyphs) passes", async () => {
 await test("PWA: every page links the manifest and icon; manifest and its icons load", async () => {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
-  for (const f of ["index", "add", "owl", "wrapped"]) {
+  for (const f of ["index", "add", "owl", "wrapped", "game-night"]) {
     await page.goto(`${BASE}/${f}.html`);
     ok(await page.locator('link[rel="manifest"][href="manifest.webmanifest"]').count() === 1, `${f}.html has no manifest link`);
     ok(await page.locator('link[rel="apple-touch-icon"]').count() === 1, `${f}.html has no apple-touch-icon`);

@@ -445,7 +445,7 @@ section:first-of-type .slabel{margin-top:0;}
 .tn-head{display:flex;align-items:baseline;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.6rem;}
 .tn-owl{margin-left:auto;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);text-decoration:none;white-space:nowrap;}
 .tn-owl:hover,.tn-owl:focus-visible{color:var(--accent);}
-.tn-links{margin-left:auto;display:flex;gap:0.9rem;}
+.tn-links{margin-left:auto;display:flex;flex-wrap:wrap;gap:0.9rem;}
 .tn-thor[hidden]{display:none;}
 .tn-thor b{color:var(--accent);font-weight:500;}
 .tn-head h2{font-size:0.75rem;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.12em;color:var(--playing);font-weight:700;}
@@ -1097,6 +1097,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 </div>
 </div>
 <div class="tab" id="tab-shelf" role="tabpanel" aria-labelledby="tb-shelf" hidden>
+<div class="stats-cta"><a href="game-night.html">🎮 Family Game Night</a></div>
 <section class="lib-sec shelf-sec" id="shelf" aria-labelledby="shelf-heading"></section>
 </div>
 <div class="tab" id="tab-board" role="tabpanel" aria-labelledby="tb-board" hidden>
@@ -1109,7 +1110,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 <section class="radar-sec" id="radar-sec" hidden aria-labelledby="radar-heading"></section>
 <section class="gotm-sec" id="gotm-sec" style="display:none;" aria-labelledby="gotm-heading"></section>
 <section class="tonight" id="tonight-sec" style="display:none;" aria-labelledby="tonight-heading">
-  <div class="tn-head"><h2 id="tonight-heading">What should I play?</h2><span class="tn-links"><a class="tn-owl" href="owl.html" title="The owl: one pick at a time, by mood">🦉 Ask the owl</a><a class="tn-owl tn-thor" id="thorLink" href="thor.html" title="Thor Watch: what's new for the AYN Thor" hidden>⚡ Thor Watch</a></span></div>
+  <div class="tn-head"><h2 id="tonight-heading">What should I play?</h2><span class="tn-links"><a class="tn-owl" href="game-night.html">🎮 Family Game Night</a><a class="tn-owl" href="owl.html" title="The owl: one pick at a time, by mood">🦉 Ask the owl</a><a class="tn-owl tn-thor" id="thorLink" href="thor.html" title="Thor Watch: what's new for the AYN Thor" hidden>⚡ Thor Watch</a></span></div>
   <div class="chips" id="tn-time" role="group" aria-label="How long have you got"></div>
   <div class="chips" id="tn-device" role="group" aria-label="Which device"></div>
   <div class="tn-list" id="tn-list" aria-live="polite"></div>
