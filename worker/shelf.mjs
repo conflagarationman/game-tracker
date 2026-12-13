@@ -18,9 +18,8 @@
 //
 // Safety net, since KV has no git history: before every write the previous document is kept
 // under hist:<ISO time> for 30 days, and Beast copies the live document nightly
-// (~/shelf-tools/backup.sh). One person edits this, so last write wins; KV is eventually
-// consistent across locations (up to ~60 s), which is why every write answers the new document
-// and the page uses that instead of reading again.
+// (~/shelf-tools/backup.sh). Writes can include base, the updatedAt they were based on.
+// TrackerWrites checks non-null bases and passes the current document to the mutation.
 
 export const SHELF_KEY = 'shelf';
 const HIST_TTL = 30 * 86400;
@@ -82,9 +81,8 @@ function newId(taken) {
   }
 }
 
-export async function saveCopy(env, body, now = new Date()) {
+export async function saveCopy(env, body, shelf, now) {
   const copy = cleanCopy(body && body.copy);
-  const shelf = await readShelf(env);
   const copies = [...shelf.copies];
   const idx = copy.id ? copies.findIndex((c) => c.id === copy.id) : -1;
   if (idx >= 0) {
@@ -96,19 +94,17 @@ export async function saveCopy(env, body, now = new Date()) {
   return writeShelf(env, shelf, copies, now);
 }
 
-export async function deleteCopy(env, body, now = new Date()) {
+export async function deleteCopy(env, body, shelf, now) {
   const id = body && body.id;
   if (typeof id !== 'string' || !ID.test(id)) throw httpError('id must look like c1a2b3c4d', 400);
-  const shelf = await readShelf(env);
   if (!shelf.copies.some((c) => c.id === id)) throw httpError(`no copy with id ${id}`, 404);
   return writeShelf(env, shelf, shelf.copies.filter((c) => c.id !== id), now);
 }
 
-export async function skipGame(env, body, now = new Date()) {
+export async function skipGame(env, body, shelf, now) {
   const g = body && body.g, on = body && body.on;
   if (!Number.isInteger(g) || g <= 0) throw httpError('g (tracker game id) must be a positive integer', 400);
   if (typeof on !== 'boolean') throw httpError('on must be true or false', 400);
-  const shelf = await readShelf(env);
   const skip = new Set(shelf.skip || []);
   if (skip.has(g) === on) return { ...shelf, skip: [...skip] };
   if (on) skip.add(g); else skip.delete(g);

@@ -2,6 +2,7 @@
 // a Face ID session is seeded straight into it the way auth.mjs stores one (sess:<sha256 hex>).
 import worker from './index.mjs';
 import { cleanCard, titleFromHtml } from './board.mjs';
+import { fakeWrites } from './fake-writes.mjs';
 import assert from 'node:assert/strict';
 
 let pass = 0, fail = 0;
@@ -33,13 +34,14 @@ async function setup({ sites = ['games'] } = {}) {
   await env.FAMILY_AUTH.put('cred:c1', JSON.stringify({ sites, label: 'iPhone' }));
   // The board must never touch GitHub: any fetch is a test failure (the title test swaps its own in).
   globalThis.fetch = async (u) => { throw new Error('unexpected fetch ' + u); };
+  env.WRITES = fakeWrites(env);
   return env;
 }
 const call = (env, path, { method = 'POST', body, session = 'tok' } = {}) =>
   worker.fetch(new Request('https://w.dev' + path, {
     method,
     headers: { Origin: ORIGIN, 'X-Sync-Key': 'k', 'Content-Type': 'application/json', ...(session ? { 'X-Session': session } : {}) },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: JSON.stringify(body),
   }), env);
 
 
@@ -61,6 +63,40 @@ await test('an empty board reads as no cards', async () => {
   const env = await setup();
   const d = await (await call(env, '/board', { method: 'GET' })).json();
   assert.deepEqual(d.cards, []);
+});
+
+await test('legacy board saves with omitted and null bases update the same card', async () => {
+  const env = await setup();
+  const card = { id: 'b00000001', t: 'Original' };
+  const initial = { v: 1, updatedAt: '2026-01-01T00:00:00.000Z', cards: [card] };
+  await env.SHELF.put('board', JSON.stringify(initial));
+  const first = await call(env, '/board/save', { body: { card: { ...card, t: 'First' } } });
+  assert.equal(first.status, 200);
+  assert.equal((await first.json()).cards[0].t, 'First');
+  const last = await call(env, '/board/save', { body: { card: { ...card, t: 'Last' }, base: null } });
+  assert.equal(last.status, 200);
+  assert.deepEqual((await env.SHELF.get('board', 'json')).cards.map(c => c.t), ['Last']);
+});
+
+await test('concurrent board saves conflict and retry without losing either change', async () => {
+  const env = await setup();
+  const base = '2026-01-01T00:00:00.000Z';
+  await env.SHELF.put('board', JSON.stringify({ v: 1, updatedAt: base, cards: [] }));
+  const add = (t, base) => call(env, '/board/save', { body: { card: { t }, base } });
+  const results = await Promise.all([add('One', base), add('Two', base)]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+  const current = await results.find(r => r.ok).json();
+  assert.deepEqual(await results.find(r => !r.ok).json(), current);
+  assert.ok(current.updatedAt);
+  const del = await call(env, '/board/delete', { body: { id: current.cards[0].id, base } });
+  assert.equal(del.status, 409);
+  assert.equal(env.SHELF.m.size, 3, 'only the live board, one history entry and its TTL');
+  const retry = await add(current.cards[0].t === 'One' ? 'Two' : 'One', current.updatedAt);
+  assert.equal(retry.status, 200);
+  const next = await retry.json();
+  assert.deepEqual(next.cards.map(c => c.t).sort(), ['One', 'Two']);
+  assert.deepEqual(await env.SHELF.get('bhist:' + next.updatedAt, 'json'), current);
+  assert.equal((await env.SHELF.get('__opts:bhist:' + next.updatedAt, 'json')).expirationTtl, 30 * 86400);
 });
 
 await test('a pasted link lands in the inbox with an id, dates and top order', async () => {

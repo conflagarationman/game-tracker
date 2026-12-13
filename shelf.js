@@ -32,7 +32,7 @@ var Shelf = (function () {
   var TRACK_P = { switch: 'switch', switch2: 'switch2', ps5: 'ps5', ps4: 'ps5', wiiu: 'wiiu', pc: 'pc', mobile: 'mobile' };
   var KIND = { game: 'Games', hw: 'Hardware & accessories' };
 
-  var data = null, steam = null, busy = false, err = '';
+  var data = null, steam = null, busy = false, err = '', editing;
   var F = { q: '', p: 'all', f: 'all', k: 'game', review: false, hl: 'all' };
   var TR = {};   // copy id -> the tracker game it counts for, rebuilt on every render
   // On a wide screen a tapped game is pulled out onto a stage above the bookcase (the shelf stays
@@ -56,12 +56,14 @@ var Shelf = (function () {
   function words(q) { return fold(q).split(/\s+/).filter(Boolean); }
   function el(id) { return document.getElementById(id); }
 
-  function api(path, body) {
+  var write = documentWriter(api, function () { return data; }, function (d) { data = d; });
+  function api(path, body, conflict) {
     var init = body === undefined ? { headers: WORKER.headers(), cache: 'no-store' }
       : { method: 'POST', headers: WORKER.headers(), body: JSON.stringify(body) };
     return fetch(WORKER.url + path, init).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
-        if (r.status === 401) { FamilyAuth.locked(); data = null; }
+        if (r.status === 401) { FamilyAuth.locked(); data = editing = null; }
+        if (r.status === 409 && conflict) return conflict(d);
         if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
         return d;
       });
@@ -140,7 +142,7 @@ var Shelf = (function () {
   // ─── Rendering ───────────────────────────────────────
   function render() {
     var box = el('shelf'); if (!box) return;
-    if (!unlocked()) { data = null; box.innerHTML = lockedCard(); return; }
+    if (!unlocked()) { data = editing = null; box.innerHTML = lockedCard(); return; }
     if (!data) {
       box.innerHTML = head() + (err ? '<div class="empty">Couldn\'t load your shelf: ' + h(err) +
         ' <button type="button" class="sh-btn" onclick="Shelf.load()">Try again</button></div>'
@@ -528,20 +530,20 @@ var Shelf = (function () {
     if (k === 'q') { var r = el('own-res'); if (r) { r.innerHTML = ownResults(); mark(); return; } F.focus = true; }
     render();
   }
-  function saved(d) { data = d; if (!data.skip) data.skip = []; render(); if (typeof renderLibrary === 'function') { /* sheet lines read data live */ } }
-  function fail(e) { alert('Didn\'t save: ' + e.message); }
+  function fail(e) { render(); alert('Didn\'t save: ' + e.message); }
   function quick(gid, f) {
     var g = G.filter(function (x) { return x.id === gid; })[0]; if (!g) return;
     var d = IGDB[g.id], copy = { t: g.t, p: REVIEW[g.p], f: f, k: 'game', g: g.id };
     if (typeof g.igdb === 'number') copy.igdb = g.igdb; else if (d && d.id) copy.igdb = d.id;
-    api('/shelf/save', { copy: copy }).then(saved, fail);
+    return write('/shelf/save', { copy: copy }).then(render, fail);
   }
-  function skip(gid) { api('/shelf/skip', { g: gid, on: true }).then(saved, fail); }
+  function skip(gid) { return write('/shelf/skip', { g: gid, on: true }).then(render, fail); }
   function unlock() { FamilyAuth.unlock().then(function (ok) { if (ok) load(); }); }
 
   function edit(id) {
     var c = id ? data.copies.filter(function (x) { return x.id === id; })[0] : { t: '', p: F.p !== 'all' ? F.p : 'switch', f: 'physical', k: F.k === 'hw' ? 'hardware' : 'game' };
     if (!c) return;
+    editing = c;
     var opt = function (map, cur) { return Object.keys(map).map(function (k) { return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + h(map[k]) + '</option>'; }).join(''); };
     paintSheet(sheetTop(id ? 'Edit copy' : 'Add a copy') + '<div class="sh-body"><form id="shelf-form" class="shelf-form" onsubmit="event.preventDefault();Shelf.save(' + (id ? '\'' + id + '\'' : 'null') + ')">' +
       '<label>Title<input name="t" required maxlength="200" value="' + h(c.t) + '" data-autofocus></label>' +
@@ -555,19 +557,57 @@ var Shelf = (function () {
   }
   function save(id) {
     var f = el('shelf-form'), v = function (n) { return f.elements[n].value.trim(); };
-    var old = id ? data.copies.filter(function (x) { return x.id === id; })[0] : {};
+    var old = id && editing;
+    if (id && (!old || old.id !== id)) return;
     var copy = { t: v('t'), p: v('p'), f: v('f'), k: v('k'), ed: v('ed'), n: v('n') };
     ['id', 'igdb', 'g', 'add', 'src', 'cv'].forEach(function (k) { if (old && old[k] != null) copy[k] = old[k]; });
-    api('/shelf/save', { copy: copy }).then(function (d) { closeSheet(); saved(d); }, fail);
+    return write('/shelf/save', { copy: copy }, old).then(function () { closeSheet(); render(); }, fail);
   }
   function remove(id) {
     var c = data.copies.filter(function (x) { return x.id === id; })[0];
     if (!c || !confirm('Remove ' + c.t + ' (' + copyLabel(c) + ') from your shelf?')) return;
-    api('/shelf/delete', { id: id }).then(function (d) { closeSheet(); saved(d); }, fail);
+    return write('/shelf/delete', { id: id }).then(function () { closeSheet(); render(); }, fail);
   }
 
-  document.addEventListener('familyauth', function (e) { if (!e.detail) data = null; render(); });
+  document.addEventListener('familyauth', function (e) { if (!e.detail) data = editing = null; render(); });
 
   return { render: render, load: load, set: set, edit: edit, save: save, remove: remove, quick: quick, skip: skip,
     unlock: unlock, card: card, pull: pull, unstage: unstage, ownedLine: ownedLine, owns: owns, lookup: lookup, copiesFor: copiesFor, loaded: function () { return !!data; } };
 })();
+
+// Shared with board.js. Start each change with the previous answer, including after a
+// conflict. An edit replays only fields the user changed since opening the editor.
+function documentWriter(api, read, accept) {
+  var pending = Promise.resolve();
+  return function (path, body, original, autoTitle) {
+    var retries = 3;
+    function send() {
+      var doc = read();
+      if (!doc) throw new Error('Please unlock and try again.');
+      var request = Object.assign({ base: doc.updatedAt }, body);
+      if (original && (original.id || original.virt)) {
+        var key = body.card ? 'card' : 'copy';
+        var rows = body.card ? doc.cards : doc.copies;
+        var current = rows.find(function (x) {
+          return original.id ? x.id === original.id : x.src === 'thor' && x.key === original.key;
+        });
+        if (!current && original.id) throw new Error('This ' + key + ' was deleted.');
+        if (!current) current = original;
+        if (autoTitle && (current.t !== original.t || current.url !== original.url)) return doc;
+        var item = Object.assign({}, current);
+        Object.keys(Object.assign({}, original, body[key])).forEach(function (k) {
+          if ((original[k] ?? '') !== (body[key][k] ?? '')) item[k] = body[key][k];
+        });
+        request[key] = item;
+      }
+      return api(path, request, function (fresh) {
+        accept(fresh);
+        if (!retries--) throw new Error('Another device is still saving. Please try again.');
+        return send();
+      });
+    }
+    var result = pending.then(send).then(function (d) { accept(d); return d; });
+    pending = result.catch(function () {});
+    return result;
+  };
+}

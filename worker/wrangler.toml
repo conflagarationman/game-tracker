@@ -47,3 +47,11 @@ required = ["AUTH_SECRET", "GITHUB_TOKEN", "SYNC_KEY"]
 # nobody's running `wrangler tail` at the time.
 [observability]
 enabled = true
+
+[[durable_objects.bindings]]
+name = "WRITES"
+class_name = "TrackerWrites"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["TrackerWrites"]

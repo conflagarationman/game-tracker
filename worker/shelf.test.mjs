@@ -2,6 +2,7 @@
 // a Face ID session is seeded straight into it the way auth.mjs stores one (sess:<sha256 hex>).
 import worker from './index.mjs';
 import { cleanCopy } from './shelf.mjs';
+import { fakeWrites } from './fake-writes.mjs';
 import assert from 'node:assert/strict';
 
 let pass = 0, fail = 0;
@@ -33,13 +34,14 @@ async function setup({ sites = ['games'] } = {}) {
   await env.FAMILY_AUTH.put('cred:c1', JSON.stringify({ sites, label: 'iPhone' }));
   // The Shelf must never touch GitHub: any fetch is a test failure.
   globalThis.fetch = async (u) => { throw new Error('unexpected fetch ' + u); };
+  env.WRITES = fakeWrites(env);
   return env;
 }
 const call = (env, path, { method = 'POST', body, session = 'tok' } = {}) =>
   worker.fetch(new Request('https://w.dev' + path, {
     method,
     headers: { Origin: ORIGIN, 'X-Sync-Key': 'k', 'Content-Type': 'application/json', ...(session ? { 'X-Session': session } : {}) },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: JSON.stringify(body),
   }), env);
 
 const zelda = { t: 'The Legend of Zelda', p: 'nes', f: 'physical' };
@@ -62,6 +64,58 @@ await test('an empty shelf reads as no copies', async () => {
   assert.equal(r.status, 200);
   assert.deepEqual((await r.json()).copies, []);
   assert.equal(r.headers.get('Cache-Control'), 'no-store');
+});
+
+await test('legacy shelf saves with omitted and null bases update the same copy', async () => {
+  const env = await setup();
+  const copy = { ...zelda, id: 'c00000001' };
+  const initial = { v: 1, updatedAt: '2026-01-01T00:00:00.000Z', copies: [copy], skip: [] };
+  await env.SHELF.put('shelf', JSON.stringify(initial));
+  const first = await call(env, '/shelf/save', { body: { copy: { ...copy, n: 'first' } } });
+  assert.equal(first.status, 200);
+  assert.equal((await first.json()).copies[0].n, 'first');
+  const last = await call(env, '/shelf/save', { body: { copy: { ...copy, n: 'last' }, base: null } });
+  assert.equal(last.status, 200);
+  assert.deepEqual((await env.SHELF.get('shelf', 'json')).copies.map(c => c.n), ['last']);
+});
+
+await test('concurrent shelf saves conflict and retry without losing either change', async () => {
+  const env = await setup();
+  const base = '2026-01-01T00:00:00.000Z';
+  await env.SHELF.put('shelf', JSON.stringify({ v: 1, updatedAt: base, copies: [], skip: [] }));
+  const add = (t, base) => call(env, '/shelf/save', { body: { copy: { ...zelda, t }, base } });
+  const results = await Promise.all([add('One', base), add('Two', base)]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+  const current = await results.find(r => r.ok).json();
+  assert.deepEqual(await results.find(r => !r.ok).json(), current);
+  assert.ok(current.updatedAt);
+  const del = await call(env, '/shelf/delete', { body: { id: current.copies[0].id, base } });
+  assert.equal(del.status, 409);
+  const skip = await call(env, '/shelf/skip', { body: { g: 1, on: true, base } });
+  assert.equal(skip.status, 409);
+  assert.equal(env.SHELF.m.size, 3, 'only the live shelf, one history entry and its TTL');
+  const retry = await add(current.copies[0].t === 'One' ? 'Two' : 'One', current.updatedAt);
+  assert.equal(retry.status, 200);
+  const next = await retry.json();
+  assert.deepEqual(next.copies.map(c => c.t).sort(), ['One', 'Two']);
+  assert.deepEqual(await env.SHELF.get('hist:' + next.updatedAt, 'json'), current);
+  assert.equal((await env.SHELF.get('__opts:hist:' + next.updatedAt, 'json')).expirationTtl, 30 * 86400);
+});
+
+await test('a lagging KV read cannot roll back an acknowledged save, even after restart', async () => {
+  const env = await setup();
+  const current = await (await call(env, '/shelf/save', { body: { copy: zelda } })).json();
+  const get = env.SHELF.get;
+  env.SHELF.get = async () => null;
+  const stale = () => call(env, '/shelf/skip', { body: { g: 42, on: true, base: '' } });
+  const conflict = await stale();
+  assert.equal(conflict.status, 409);
+  assert.deepEqual(await conflict.json(), current);
+  env.WRITES.restart();
+  assert.equal((await stale()).status, 503);
+  env.SHELF.get = get;
+  assert.deepEqual(await get('shelf', 'json'), current);
+  assert.equal((await stale()).status, 409);
 });
 
 await test('save adds a copy with a fresh id and date, read returns it', async () => {

@@ -100,5 +100,7 @@ Face ID session for this site. Nothing about ownership is ever committed to this
 
 KV has no history, so: every write first keeps the previous document under `hist:<time>` for
 30 days, and Linux-beast copies the live document nightly (outside this repo). To restore,
-put a `hist:` value (or a nightly copy) back under the key `shelf` with
+set `updatedAt` in a working copy of the backup to the current UTC time (ISO format with
+milliseconds). The write guard treats older versions as stale KV reads. Put that copy under
+the key `shelf` with
 `wrangler kv key put --binding SHELF shelf --path <file> --remote`.
