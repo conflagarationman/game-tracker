@@ -8,7 +8,7 @@
   ],
   "recent": {
     "216": {
-      "mins": 245,
+      "mins": 135,
       "lastPlayed": "2026-12-03",
       "src": "switch"
     },
@@ -22,7 +22,7 @@
       "mins": 22
     },
     "537": {
-      "mins": 190,
+      "mins": 160,
       "lastPlayed": "2026-12-09",
       "src": "switch"
     }
@@ -50,11 +50,6 @@
       "title": "Bluey: The Videogame",
       "source": "ps5",
       "lastPlayed": "2026-12-04"
-    },
-    {
-      "title": "~Hack~ Pokémon Emerald Seaglass",
-      "source": "ra",
-      "lastPlayed": "2026-11-28"
     }
   ]
 }
