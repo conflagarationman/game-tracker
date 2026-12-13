@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>Family Game Night</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<script src="pwa.js" defer></script>
+<style>
+/* Family Game Night: a sibling of the Game Tracker (slate, sea glass and gold; Cinzel headings,
+   DM Mono labels and buttons, Syne body) and Home Hub (ambient glow, translucent panels, soft
+   borders). Every colour reads from the tracker's theme.css tokens through local --gn-* names,
+   with matching fallbacks, so nothing here redefines a theme variable. */
+*{box-sizing:border-box}
+:root{
+  --gn-bg:var(--bg,#0d1117);--gn-surface:var(--surface,#161c25);--gn-surface2:var(--surface2,#1e2632);
+  --gn-line:var(--border,#29333f);--gn-line2:var(--border2,#3d4a5b);
+  --gn-text:var(--text,#e6edf3);--gn-muted:var(--muted,#a3b3c5);--gn-dim:var(--dim,#8494a7);
+  --gn-sea:var(--accent,#4fd1c5);--gn-on-sea:var(--on-accent,#04201d);
+  --gn-gold:var(--done,#f2d27c);--gn-sky:var(--info,#82c7f5);
+  --gn-soft:rgba(255,255,255,.09);--gn-hi:rgba(255,255,255,.055);--gn-well:rgba(9,12,17,.55);
+  --gn-panel:rgba(22,28,37,.72);
+  --gn-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 12px 36px -14px rgba(0,0,0,.75);
+  --gn-head:'Cinzel',Georgia,'Times New Roman',serif;
+  --gn-body:'Syne',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --gn-mono:'DM Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --gn-r:20px;
+  color-scheme:dark;
+}
+@supports (color:color-mix(in srgb,red,blue)){:root{--gn-panel:color-mix(in srgb,var(--gn-surface) 72%,transparent)}}
+body{margin:0;color:var(--gn-text);background:var(--gn-bg);min-height:100vh;font:16px/1.45 var(--gn-body);font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased;position:relative}
+/* Home Hub's ambient glow, in the tracker's sea glass, gold and sky. Fixed so it never scrolls away. */
+body:before{content:"";pointer-events:none;position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(60% 45% at 10% 0%,rgba(79,209,197,.16),transparent 62%),
+  radial-gradient(50% 40% at 92% 4%,rgba(242,210,124,.10),transparent 60%),
+  radial-gradient(50% 36% at 55% 100%,rgba(130,199,245,.09),transparent 62%)}
+button,input,select{font:inherit;color:inherit;background:none;border:0;border-radius:12px;min-height:44px}
+button,select{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 14px;font-family:var(--gn-mono);font-size:14px;letter-spacing:.04em;transition:transform .12s cubic-bezier(.2,.8,.3,1),background-color .15s,border-color .15s,color .15s,filter .15s,box-shadow .15s}
+button:disabled{opacity:.45;cursor:not-allowed}
+/* Gold focus ring: distinct from the sea-glass "selected" state, visible on every surface. */
+:root :is(button,select,input,a):focus-visible{outline:3px solid var(--gn-gold);outline-offset:3px}
+h1,h2,p,h3{margin:0;font-weight:400}
+svg{flex-shrink:0;overflow:visible;display:block}
+.ico{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+main{width:min(1110px,93%);margin:auto;padding:26px 0 40px;overflow:clip}
+header,.between,.row,nav,h1,.label,.step,.select,#foot,h2,.resultMeta,.pastrow,.editor{display:flex;align-items:center}
+header,.between,.row,.editor{justify-content:space-between}
+header{padding:0 2px;gap:12px}
+nav{gap:10px}
+
+/* Title: the tracker's brand pattern, a small mono line above a gold Cinzel name. */
+h1{gap:14px;line-height:1;white-space:nowrap;min-width:0}
+h1 svg{width:64px;height:54px;filter:drop-shadow(0 6px 14px rgba(79,209,197,.25))}
+h1 span{flex-direction:column;align-items:flex-start;display:flex;gap:5px;font:500 12px/1.2 var(--gn-mono);letter-spacing:.2em;text-transform:uppercase;color:var(--gn-muted)}
+h1 em{font:700 clamp(26px,3.1vw,42px)/1 var(--gn-head);font-style:normal;letter-spacing:.04em;text-transform:none;color:var(--gn-gold);text-shadow:0 0 28px rgba(242,210,124,.28)}
+main h2,dialog h2{font:700 24px/1.2 var(--gn-head);letter-spacing:.03em;gap:12px;color:var(--gn-text)}
+
+/* Pill controls (Home Hub capsules, tracker mono labels). */
+.tool{min-height:44px;padding:0 16px;border-radius:999px;background:var(--gn-hi);border:1px solid var(--gn-soft);font-size:12.5px;text-transform:uppercase;letter-spacing:.1em;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.tool .ico{color:var(--gn-sea)}
+#sound{width:44px;padding:0}
+.text{color:var(--gn-sea);font-size:12.5px;text-transform:uppercase;letter-spacing:.1em;min-height:44px;padding:0 10px;border-radius:999px}
+.text .ico{width:17px;height:17px}
+.secondary{margin-top:14px;min-height:48px;padding:0 18px;border-radius:999px;border:1px solid var(--gn-line2);background:var(--gn-hi);font-size:12.5px;text-transform:uppercase;letter-spacing:.1em}
+.secondary .ico{color:var(--gn-sea);width:18px;height:18px}
+@media(hover:hover){
+  .tool:enabled:hover,.secondary:enabled:hover,.close:hover{border-color:var(--gn-line2);background-color:rgba(255,255,255,.09)}
+  .text:enabled:hover,.step button:enabled:hover{background-color:rgba(79,209,197,.12)}
+  .person[aria-pressed=false]:hover{border-color:var(--gn-line2)}
+  .game:not(.out):hover{border-color:var(--hue)}
+  .cta:enabled:hover,#hub:enabled:hover{filter:brightness(1.06)}
+}
+
+/* Layout */
+.stage{display:grid;grid-template-columns:1.24fr 1fr;gap:4%;align-items:center;padding:30px 2% 34px 0}
+.spinner{position:relative;display:grid;place-items:center;isolation:isolate}
+.spinner:before{content:'';position:absolute;width:122%;aspect-ratio:1;z-index:-2;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(79,209,197,.17),rgba(242,210,124,.06) 42%,transparent 66%)}
+#sky{position:absolute;inset:0;pointer-events:none;z-index:-1}
+#sky span{position:absolute;display:block;transform:translate(-50%,-50%) rotate(var(--tilt));line-height:1;opacity:.5;text-shadow:0 0 12px currentColor}
+
+/* The wheel: slate rim, gold bezel and studs, bright slices with dark labels. */
+.wheel{width:min(90%,525px);aspect-ratio:1;position:relative;isolation:isolate;filter:drop-shadow(0 22px 30px rgba(0,0,0,.55)) drop-shadow(0 0 30px rgba(79,209,197,.12))}
+.rim,#disk{position:absolute;inset:0;width:100%;height:100%}
+.rim-edge{fill:var(--gn-surface2);stroke:var(--gn-gold)}
+.rim-band{stroke:var(--gn-line2)}
+.rim-bed{fill:var(--gn-bg);stroke:var(--gn-gold)}
+.bulb{fill:var(--gn-gold);stroke:var(--gn-bg)}
+.bulb.sea{fill:var(--gn-sea);opacity:.8}
+#disk{overflow:hidden;border-radius:50%;font-family:var(--gn-body)}
+#disk .disk-pin{fill:var(--gn-gold);stroke:var(--gn-bg)}
+#disk .disk-hub{fill:var(--gn-bg);stroke:var(--gn-gold)}
+#disk .disk-empty{fill:var(--gn-surface)}
+#disk .disk-dash{stroke:var(--gn-line2)}
+#disk .disk-note{fill:var(--gn-muted)}
+.pointer{position:absolute;top:-3.2%;left:43.5%;width:13%;z-index:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))}
+.ptr-body{fill:var(--gn-gold);stroke:var(--gn-bg)}
+.ptr-gem{fill:var(--gn-sea);stroke:var(--gn-bg)}
+#hub{width:22%;aspect-ratio:1;min-height:0;border-radius:50%;position:absolute;inset:39% auto auto 39%;flex-direction:column;gap:3px;padding:0;
+  background:radial-gradient(circle at 36% 28%,#fff4d2,var(--gn-gold) 55%,#c9a24c);color:#11161d;border:4px solid var(--gn-bg);
+  box-shadow:0 0 0 2px var(--gn-gold),0 0 30px rgba(242,210,124,.35),inset 0 -5px 0 rgba(0,0,0,.14);
+  font:500 clamp(14px,1.55vw,21px)/1 var(--gn-mono);letter-spacing:.16em}
+#hub .ico{width:32%;height:32%;stroke-width:2.6}
+#hub b{font-weight:500;padding-left:.16em}
+#hub:disabled{opacity:1;background:var(--gn-surface2);color:var(--gn-dim);box-shadow:0 0 0 2px var(--gn-line2)}
+
+/* Translucent panels and dialogs (Home Hub). */
+.panel,dialog{border-radius:var(--gn-r);background:var(--gn-panel);border:1px solid var(--gn-soft);box-shadow:var(--gn-shadow);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+.panel{position:relative;padding:24px 26px 26px}
+.panel:before{content:"";position:absolute;inset:0 22px auto;height:1px;background:linear-gradient(90deg,transparent,var(--gn-sea) 25%,var(--gn-gold) 75%,transparent);opacity:.7}
+
+/* Players: avatars on soft tiles; selected ones glow sea glass with a check. */
+#people{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 18px}
+.person{position:relative;display:block;min-width:0;padding:12px 4px 9px;color:var(--gn-muted);background:var(--gn-hi);border:1px solid var(--gn-soft);border-radius:16px;font:600 15px/1.25 var(--gn-body);letter-spacing:0}
+.person .face{display:block;width:78%;max-width:64px;margin:0 auto 7px;border-radius:50%}
+.person span{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.person[aria-pressed=true]{color:var(--gn-text);background:rgba(79,209,197,.13);border-color:var(--gn-sea);box-shadow:0 0 0 1px var(--gn-sea) inset,0 8px 24px -10px rgba(79,209,197,.6)}
+.person[aria-pressed=true] .face{box-shadow:0 0 0 2px var(--gn-bg),0 0 0 4px var(--gn-sea)}
+.person[aria-pressed=false] .face{opacity:.55;filter:grayscale(.5)}
+.person[aria-pressed=false] img.face{opacity:.92;filter:none}
+.person i{display:grid;place-items:center;position:absolute;top:-5px;right:-1px;background:var(--gn-sea);color:var(--gn-on-sea);border-radius:50%;width:24px;height:24px;border:2px solid var(--gn-bg)}
+.person i .ico{width:15px;height:15px}
+
+/* Setup rows: mono labels, pill steppers and select. */
+.row{min-height:64px;gap:12px;border-top:1px solid var(--gn-soft)}
+.label{gap:10px;font:500 13px/1.2 var(--gn-mono);text-transform:uppercase;letter-spacing:.1em;color:var(--gn-muted)}
+.label svg{color:var(--gn-sea);width:22px;height:22px}
+.step,.select{background:var(--gn-well);border:1px solid var(--gn-line2);border-radius:999px;height:48px}
+.step{width:138px;justify-content:space-between;padding:0 1px}
+.step button{width:44px;min-height:44px;padding:0;border-radius:50%;font:500 22px/1 var(--gn-mono);color:var(--gn-sea)}
+.step output{font:500 18px/1 var(--gn-mono);min-width:2ch;text-align:center}
+.select{position:relative}
+select{appearance:none;-webkit-appearance:none;height:100%;padding:0 40px 0 16px;border-radius:999px;font:500 14px var(--gn-mono);letter-spacing:.02em}
+option{background:var(--gn-surface2);color:var(--gn-text)}
+.select .ico{position:absolute;right:13px;color:var(--gn-sea);width:17px}
+
+/* Primary action: the tracker's filled sea-glass button on its ledge. */
+.cta{width:100%;min-height:58px;margin-top:16px;gap:12px;border-radius:999px;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--gn-on-sea);
+  background:linear-gradient(180deg,#86e3da,var(--gn-sea));box-shadow:0 2px 0 #23736c,0 12px 28px -12px rgba(79,209,197,.6)}
+.cta .ico{width:22px;height:22px;stroke-width:2.4}
+#message:not(:empty),.hint{font:500 14px/1.5 var(--gn-body);color:var(--gn-muted);margin:10px 0}
+#message:not(:empty){color:var(--gn-gold);text-align:center;font-weight:600}
+
+/* Tonight's lineup */
+.lineup{padding:22px 2px 0;border-top:1px solid var(--gn-soft)}
+#count{font:500 12px/1 var(--gn-mono);letter-spacing:.08em;text-transform:none;padding:7px 11px;border-radius:999px;background:rgba(242,210,124,.1);border:1px solid rgba(242,210,124,.32);color:var(--gn-gold);white-space:nowrap}
+#games{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:14px}
+.game{position:relative;overflow:hidden;min-height:136px;padding:16px 6px 12px;gap:4px;flex-direction:column;justify-content:flex-start;border-radius:18px;
+  border:1px solid var(--gn-soft);background:var(--gn-hi);box-shadow:var(--gn-shadow);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+@supports (color:color-mix(in srgb,red,blue)){
+  .game{border-color:color-mix(in srgb,var(--hue) 42%,transparent);background:linear-gradient(170deg,color-mix(in srgb,var(--hue) 13%,transparent),rgba(255,255,255,.03) 72%)}
+}
+.game:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,var(--hue) 22%,var(--hue) 78%,transparent)}
+.game>svg{width:48px;height:48px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.game .title{font:700 15px/1.15 var(--gn-body);letter-spacing:0;color:var(--gn-text);min-height:2.3em;display:flex;align-items:center;justify-content:center;text-wrap:balance}
+.small{font:500 12.5px/1.45 var(--gn-mono);letter-spacing:.02em;color:var(--gn-muted)}
+.game .small{color:var(--hue);font-size:11.5px;letter-spacing:.05em;text-transform:none}
+/* Sat-out and unavailable games: calm and dashed, but their reason stays readable. */
+:root .game[aria-disabled=true]{opacity:1;cursor:not-allowed}
+.game.out{border:1px dashed var(--gn-line2);background:rgba(255,255,255,.02);box-shadow:none}
+.game.out:before{display:none}
+.game.out svg{opacity:.45;filter:grayscale(.6)}
+.game.out .title,.game.out .small{color:var(--gn-muted)}
+.game .mark{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:7px;color:var(--gn-bg);background:var(--hue);display:grid;place-items:center}
+.mark .ico{width:14px;height:14px;stroke-width:2.6}
+.game.out .mark{border:1.5px solid var(--gn-line2);background:transparent}
+#foot{justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px;font:500 13px var(--gn-mono);letter-spacing:.06em}
+a{color:var(--gn-sea);text-underline-offset:4px;border-radius:4px}
+
+/* Dialogs: result, names, games and history */
+dialog{color:var(--gn-text);width:min(480px,94vw);padding:24px;overflow:auto;max-height:88dvh;background:rgba(22,28,37,.95)}
+dialog::backdrop{background:rgba(6,9,13,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+dialog h2{font-size:22px}
+dialog .between{margin-bottom:14px}
+.close{width:44px;min-height:44px;padding:0;border-radius:50%;background:var(--gn-hi);border:1px solid var(--gn-soft)}
+.editor{gap:12px;padding:12px 0;border-top:1px solid var(--gn-soft);font:600 15px/1.35 var(--gn-body);cursor:pointer}
+.editor .small{font-weight:500}
+.portrait{position:relative;padding:0;border-radius:50%}
+.portrait img{display:block;width:50px;border-radius:50%}
+.portrait .ico{position:absolute;right:-4px;bottom:-1px;width:22px;height:22px;border:2px solid var(--gn-surface);padding:3px;border-radius:50%;background:var(--gn-sea);color:var(--gn-on-sea)}
+button.portrait img{box-shadow:0 0 0 2px var(--gn-sea)}
+#loadPhotos{display:block;width:100%;margin-top:8px}
+#loadPhotos::file-selector-button{min-height:44px;border:none;border-radius:14px;background:var(--gn-hi);color:var(--gn-sea);padding:0 16px;cursor:pointer}
+#rename .editor input{flex:1;min-width:0;font-size:16px}
+input[type=text]{width:68%;min-height:46px;padding:0 14px;background:var(--gn-well);border:1px solid var(--gn-line2);border-radius:12px;font:500 15px var(--gn-body)}
+input[type=text]:focus{border-color:var(--gn-sea)}
+input[type=checkbox]{width:24px;height:24px;min-height:24px;flex:none;accent-color:var(--gn-sea);cursor:pointer}
+#modal .secondary{width:100%}
+dialog .cta{font-size:14px;min-height:54px}
+dialog .text{margin-top:8px}
+.result{text-align:center}
+.prize{display:grid;place-items:center;margin:6px auto 20px;width:128px;height:128px;border-radius:50%;background:var(--hue);border:4px solid var(--gn-bg);
+  box-shadow:0 0 0 2px var(--gn-gold),0 0 0 9px rgba(242,210,124,.12),0 0 44px -4px var(--hue)}
+.prize svg{width:80px;height:80px}
+.result h3{font:700 30px/1.15 var(--gn-head);letter-spacing:.03em;text-wrap:balance}
+.resultMeta{justify-content:center;gap:6px;margin:12px 0;font:500 12.5px/1.4 var(--gn-mono);letter-spacing:.1em;text-transform:none;color:var(--gn-muted)}
+.result p{color:var(--gn-gold);margin:16px 0 8px;font:700 20px/1.3 var(--gn-body)}
+.result p img{vertical-align:middle;width:46px;border-radius:50%;margin-right:12px;box-shadow:0 0 0 2px var(--gn-sea)}
+.pastrow{gap:14px;border-top:1px solid var(--gn-soft);padding:12px 0;font:600 15px/1.3 var(--gn-body)}
+.pastrow>svg{width:48px;height:48px;padding:6px;border-radius:14px;background:var(--gn-hi);border:1px solid var(--gn-soft)}
+.pastrow .small{margin-top:3px;font-weight:500}
+.confetti{position:absolute;top:18px;pointer-events:none;left:50%;width:8px;height:14px;border-radius:2px;animation:fall 1.4s ease-out forwards}
+@keyframes fall{0%{transform:translateY(-20px)}to{transform:translate(var(--x),340px) rotate(480deg);opacity:0}}
+
+@media(max-width:1040px){
+.stage{grid-template-columns:1.2fr 1fr;padding-right:0;gap:2%}
+.panel{padding:18px 18px 22px}
+#people{gap:6px}
+.person{font-size:14px}
+#games{grid-template-columns:repeat(3,minmax(0,1fr))}
+.row{min-height:58px}
+main h2{font-size:22px}
+}
+@media(max-width:780px){
+main{width:100%;padding:16px max(15px,calc((100% - 525px)/2)) 30px}
+header{gap:8px}
+h1{gap:8px}
+h1 svg{width:clamp(32px,10vw,52px);height:clamp(28px,8.5vw,44px)}
+h1 span{font-size:10.5px;letter-spacing:.18em;gap:4px}
+h1 em{font-size:clamp(18px,5.6vw,30px);letter-spacing:.03em}
+nav{gap:6px}
+nav span{display:none}
+.tool{width:44px;padding:0}
+.stage{display:flex;flex-direction:column;padding:20px 0 26px;gap:26px}
+.spinner,.panel{width:100%}
+.wheel{width:94%}
+#hub{font-size:clamp(12px,4vw,20px);border-width:3px}
+#people{margin:10px 0 14px;gap:8px}
+.person .face{width:76%;max-width:56px;margin-bottom:5px}
+.person{padding:9px 2px 7px}
+.label{font-size:12.5px;gap:8px}
+.cta{min-height:54px;font-size:14px;margin-top:12px}
+.lineup{border-top:none;padding:0}
+main h2{font-size:20px;gap:8px}
+#count{font-size:11px;padding:6px 8px}
+.text{font-size:12px;gap:6px}
+#games{gap:8px}
+.game .title{font-size:14px}
+.game .mark{right:7px;top:7px}
+.game>svg{width:42px;height:42px}
+}
+@media(max-width:410px){.lineup h2{font-size:18px}.lineup .text svg{display:none}.lineup .text{padding:0 6px}.select select{font-size:13px;padding:0 32px 0 12px}.select .ico{right:10px}.panel{padding:14px 13px 18px}.label{letter-spacing:.06em}.step{width:128px}.game .title{font-size:13px}.game .small{font-size:10.5px;letter-spacing:.03em}.game .mark{width:17px;height:17px}.game>svg{width:38px;height:38px}.result h3{font-size:25px}dialog{padding:18px}}
+@media(max-width:365px){#games{grid-template-columns:repeat(2,minmax(0,1fr))}.lineup h2{flex-direction:column;align-items:start;gap:6px}.label .ico{display:none}.person{font-size:12px}.step{width:122px}.step button{width:40px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.confetti{display:none}}
+/* Keep the tracker's unlock control off the spin button on small screens. */
+html body>.fh-pill{position:static;display:flex;margin:0 auto 24px;min-height:38px}
+html body>.fh-menu{position:fixed;top:auto;right:auto;bottom:64px;left:50%;transform:translateX(-50%);width:max-content}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="pad" viewBox="0 0 24 24"><path d="M7 6h10c3 0 4 3 5 10 .3 3-2 4-4 2l-3-3H9l-3 3c-2 2-4.3 1-4-2C3 9 4 6 7 6Z"/><path d="M6 10.5h4m-2-2v4M15 11.5h.1m2.4-2h.1"/></symbol>
+<symbol id="group" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 5 0 0 1 14 0v1m0-15a3.5 3.5 0 0 1 0 6.5m2 3q4 1 4 5"/></symbol>
+<symbol id="history" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></symbol>
+<symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q6 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+<symbol id="spin" viewBox="0 0 24 24"><path d="M21 3v6h-6m6 0A9 9 0 0 0 4 8m-1 13v-6h6m-6 0a9 9 0 0 0 17 1"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path stroke-width="3.2" d="M5 12l5 5L20 6"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="m4 15 12-12q1-1 2 0l3 3q1 1 0 2L9 20l-6 1zM14 5l5 5"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="tv" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+<symbol id="tune" viewBox="0 0 24 24"><path d="M3 8h4m4 0h10M3 16h10m4 0h4"/><circle cx="9" cy="8" r="2"/><circle cx="15" cy="16" r="2"/></symbol>
+<symbol id="logo" viewBox="0 0 100 84">
+<g stroke="#0b1016" stroke-width="5" stroke-linejoin="round" transform="rotate(-12 50 44)">
+<path fill="#1f8f86" d="M28 15h44Q89 14 96 60C100 82 83 84 65 64H35C18 84 0 82 4 60Q11 14 28 15Z"/>
+<path fill="#4fd1c5" d="M28 10h44Q89 9 96 53C100 75 83 77 65 57H35C18 77 0 75 4 53Q11 9 28 10Z"/>
+<path fill="none" d="M16 28q5-13 15-13h35" stroke="#c4f3ed" stroke-width="5" stroke-linecap="round"/>
+<path fill="#f7f1e1" stroke-width="4" d="M25 24h9v8h8v9h-8v8h-9v-8h-8v-9h8z"/>
+<circle fill="#ef6b6b" cx="77" cy="31" r="6.5" stroke-width="3.5"/><circle fill="#f2d27c" cx="62" cy="41" r="6.5" stroke-width="3.5"/></g></symbol>
+<symbol id="flag" viewBox="0 0 76 76">
+<g transform="rotate(-14 38 38)" stroke="#121820" stroke-width="4" stroke-linejoin="round">
+<path fill="white" d="M16 11C35 3 44 24 67 14v36c-23 10-32-11-51-3z"/>
+<path fill="#121820" stroke="none" d="M16 11q6-2 12-1v12q-6-1-12 1zm12 11 13 4V14l13 3v12q7 0 13-3v12l-13 3V29l-13-3v12l13 3v12l-13-3V38l-13-4v12l-12 1V35l12-1z"/>
+<rect x="10" y="7" width="7" height="60" rx="3" fill="#f2d27c"/></g></symbol>
+<symbol id="star" viewBox="0 0 76 76"><g stroke="#121820" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+<path d="m8 46 17-11M13 61l22-15M28 65l16-11" stroke-width="6"/><path d="m8 46 17-11M13 61l22-15M28 65l16-11" stroke="#fff4dc" stroke-width="3"/>
+<path fill="#f7d465" d="M44 7q3-3 5 1l5 14 15 4q4 1 1 5L58 41l1 15q0 4-4 2l-13-8-15 4q-4 1-3-4l5-14-9-13q-2-3 2-3l16 1Z"/><path stroke="#fff6c4" d="m35 27 7 1 4-9"/></g></symbol>
+<symbol id="paw" viewBox="0 0 76 76"><g transform="rotate(12 38 38)" stroke="#121820" stroke-width="4" fill="#fbf5e6"><ellipse cx="12" cy="34" rx="7" ry="10" transform="rotate(-24 12 34)"/><ellipse cx="28" cy="19" rx="8" ry="11"/><ellipse cx="48" cy="19" rx="8" ry="11"/><ellipse cx="64" cy="34" rx="7" ry="10" transform="rotate(24 64 34)"/><path d="M38 34c-9 0-24 15-22 24s12 9 22 5c10 4 20 4 22-5S47 34 38 34Z"/></g></symbol>
+<symbol id="burst" viewBox="0 0 76 76"><path stroke="#121820" stroke-width="4" stroke-linejoin="round" fill="#ef6b6b" d="m34 6 10 15 21-10-6 19 13 7-16 9 7 19-21-7-10 13-5-18-22 4 12-18L4 25l23 2z"/><path fill="#fff1b8" d="M36 24l6 9 11-6-6 12 8 7-14-1-6 10-2-13-11-4 12-3z"/></symbol>
+<symbol id="arc" viewBox="0 0 76 76"><path fill="#f2a65a" stroke="#121820" stroke-width="4" stroke-linejoin="round" d="M6 52q-5-5 2-10L39 9q9-6 14 4l16 43q1 8-9 9-5 0-9-6L40 36 16 55q-5 3-10-3Z"/><path d="m16 35 11 10m-4-17 11 11m24 3-13 5m16 3-12 5" stroke="#fff6dc" stroke-width="5"/></symbol>
+<symbol id="brick" viewBox="0 0 76 76"><g stroke="#121820" stroke-linejoin="round" stroke-width="3.7"><path fill="#d6474f" d="M6 26 43 12l27 13v27L33 68 6 53Z"/><path fill="#ef6b6b" d="m6 26 27 14v28L6 53Z"/><path fill="#f7a8a2" d="m6 26 37-14 27 13-37 15z"/><g fill="#f07b72" stroke-width="3"><ellipse cx="23" cy="22" rx="7" ry="5"/><ellipse cx="42" cy="15" rx="7" ry="5"/><ellipse cx="37" cy="30" rx="7" ry="5"/><ellipse cx="55" cy="23" rx="7" ry="5"/></g></g></symbol>
+</defs></svg>
+<main>
+<header>
+<h1><svg aria-hidden="true"><use href="#logo"/></svg><span>Family <em>Game Night</em></span></h1>
+<nav><button id="sound" class="tool" aria-label="Turn sound on"></button><button id="past" class="tool" aria-label="Game history"><svg class="ico"><use href="#history"/></svg><span>History</span></button></nav>
+</header>
+<div class="stage">
+<section class="spinner" aria-label="Game wheel">
+<div id="sky" aria-hidden="true"></div>
+<div class="wheel">
+<svg class="rim" viewBox="0 0 500 500" aria-hidden="true"><circle class="rim-edge" cx="250" cy="250" r="246" fill="#1e2632" stroke="#f2d27c" stroke-width="2.5"/><circle class="rim-band" cx="250" cy="250" r="240" fill="#11161e" stroke="#3d4a5b" stroke-width="1.5"/><g id="bulbs"></g><circle class="rim-bed" cx="250" cy="250" r="218" fill="#0d1117" stroke="#f2d27c" stroke-opacity=".7" stroke-width="2"/></svg>
+<svg id="disk" viewBox="0 0 500 500" aria-hidden="true"></svg>
+<svg class="pointer" viewBox="0 0 68 76" aria-hidden="true"><path class="ptr-body" d="M34 73 9 30Q4 20 10 13 20 3 34 3T58 13Q64 20 59 30Z" fill="#f2d27c" stroke="#0d1117" stroke-width="4" stroke-linejoin="round"/><path class="ptr-facet" d="M34 63 16 29Q13 22 18 17 25 10 34 10Z" fill="#fff3cc" fill-opacity=".55"/><circle class="ptr-gem" cx="34" cy="24" r="7" fill="#4fd1c5" stroke="#0d1117" stroke-width="3"/></svg>
+<button id="hub" aria-label="Spin the wheel"><svg class="ico"><use href="#spin"/></svg><b>SPIN</b></button>
+</div>
+</section>
+<section class="panel">
+<div class="between"><h2>Who's playing?</h2><button id="names" class="text" aria-label="Edit players"><svg class="ico"><use href="#edit"/></svg>Edit</button></div>
+<div id="people"></div>
+<div class="row"><span class="label"><svg class="ico"><use href="#group"/></svg>Guests</span><div id="guest" class="step"></div></div>
+<div class="row"><label for="console" class="label"><svg class="ico"><use href="#tv"/></svg>Console</label><div class="select"><select id="console"></select><svg class="ico"><use href="#down"/></svg></div></div>
+<div class="row"><span class="label"><svg class="ico"><use href="#pad"/></svg>Controllers</span><div id="pads" class="step"></div></div>
+<div id="message" role="status"></div>
+<button class="cta" id="play"></button>
+</section>
+</div>
+<section class="lineup">
+<div class="between"><h2>Tonight's lineup <span id="count"></span></h2><button class="text" id="settings"><svg class="ico"><use href="#tune"/></svg>Manage games</button></div>
+<div id="games"></div>
+<div id="foot"></div>
+</section>
+</main>
+<dialog id="modal" aria-labelledby="heading"></dialog>
+<script src="family-auth.js"></script>
+<script src="worker-config.js"></script>
+<script src="shelf.js"></script>
+<script>(() => {
+'use strict';
+const by = id => document.getElementById(id);
+const svg = id => '<svg aria-hidden="true" class="ico"><use href="#'+id+'"/></svg>';
+const esc = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const platforms = ['Nintendo Switch 2','Nintendo Switch','PlayStation 5','Xbox','PC'];
+// Local seats on one screen. The platform order follows the selector. Zero means unavailable.
+const games = [
+  // Wheel palette: the tracker's status and accent tones, kept light so dark labels read clearly.
+  ['kart','Mario Kart World','Mario Kart|World','flag','#f4959a',[4,0,0,0,0]],
+  ['kirby','Kirby Air Riders','Kirby Air|Riders','star','#d7aef0',[4,0,0,0,0]],
+  ['bluey','Bluey: The Videogame','Bluey','paw','#82c7f5',[4,4,4,4,4]],
+  ['smash','Super Smash Bros. Ultimate','Smash Bros.','burst','#f2d27c',[8,8,0,0,0]],
+  ['fu','Boomerang Fu','Boomerang|Fu','arc','#6fdcc8',[6,6,4,6,6]],
+  ['lego','LEGO Star Wars: The Skywalker Saga','LEGO|Star Wars','brick','#f5ad6e',[2,2,2,2,2]]
+].map(([id,title,label,art,color,limits])=>({id,title,label,art,color,limits}));
+const defaultNames = ['Player 1','Player 2','Player 3','Player 4'];
+let portraits = null;
+const host = typeof FamilyAuth !== 'undefined' && typeof Shelf !== 'undefined';
+const key='family-game-night-v1';
+let saveOK=true;
+function load(){
+  try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}
+}
+const saved=load();
+const validInt=(n,min,max,fallback)=>Number.isInteger(n)&&n>=min&&n<=max?n:fallback;
+function photoChoices(pack){
+  return pack?.groups.map((ids,i)=>ids.includes(saved.photoIds?.[i])?saved.photoIds[i]:ids[0]) || [];
+}
+function playerNames(){
+  const names=defaultNames.map((n,i)=>typeof saved.names?.[i]==='string'?saved.names[i].trim().slice(0,16)||n:n);
+  // Repair old duplicate labels without changing other players' custom names.
+  const lower=names.map(n=>n.toLowerCase());
+  const used=new Set(lower);
+  return names.map((name,i)=>{
+    const label=lower[i];
+    const owner=defaultNames.findIndex((n,j)=>n.toLowerCase()===label&&lower[j]===label);
+    if(i===(owner<0?lower.indexOf(label):owner))return name;
+    let replacement=defaultNames[i], number=i+1;
+    while(used.has(replacement.toLowerCase()))replacement='Player '+number++;
+    used.add(replacement.toLowerCase());
+    return replacement;
+  });
+}
+const state={
+  photoIds:photoChoices(portraits),
+  names:playerNames(),
+  playing:[true,true,false,false], guests:0,
+  device:validInt(saved.device,0,4,0), pads:validInt(saved.pads,0,8,4),
+  sound:saved.sound===true, log:Array.isArray(saved.log)?saved.log.filter(e=>e&&games.some(g=>g.id===e.id)).slice(0,12):[],
+  // Each platform has an independent inclusion list. No private Shelf results are stored.
+  omitted:platforms.map((_,i)=>games.filter(g=>saved.omitted?.[i]?.includes?.(g.id)).map(g=>g.id))
+};
+function persist(){
+  const {names,device,pads,sound,log,omitted,photoIds}=state;
+  try{localStorage.setItem(key,JSON.stringify({names,device,pads,sound,log,omitted,photoIds}))}catch{saveOK=false}
+}
+const modal=by('modal');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let matchIds=null, shelfOnly=false, shelfBusy=false, currentSpin=null, last=null;
+// Couch sends only the IDs of games the couple selected, never individual votes.
+if(host && location.hash.startsWith('#couch=')){
+  const ids=location.hash.slice(7).split(',');
+  matchIds=games.filter(g=>ids.includes(g.id)).map(g=>g.id);
+  history.replaceState(null,'',location.pathname+location.search);
+}
+const players=()=>state.names.map((name,i)=>({name,i})).filter(p=>state.playing[p.i])
+  .concat(Array.from({length:state.guests},(_,i)=>({name:'Guest '+(i+1)})));
+const seats=g=>g.limits[state.device];
+const omitted=()=>state.omitted[state.device];
+const picture=g=>'<svg aria-hidden="true" viewBox="0 0 76 76"><use href="#'+g.art+'"/></svg>';
+function onShelf(g){
+  if(!host||!FamilyAuth.canWrite()||!Shelf.loaded())return false;
+  const codes=[['switch2','switch'],['switch'],['ps5','ps4'],['xsx','xone'],['pc']][state.device];
+  const variants=[g.title,...({bluey:['Bluey'],smash:['Smash Bros','Smash Bros Ultimate'],lego:['LEGO Star Wars The Skywalker Saga']}[g.id]||[])];
+  return variants.some(t=>Shelf.copiesFor({t,id:-1,p:'any'}).some(c=>codes.includes(c.p)));
+}
+function reason(g,n){
+  if(!seats(g))return 'Other console';
+  if(n>seats(g))return 'Max '+seats(g)+' players';
+  if(matchIds&&!matchIds.includes(g.id))return 'No Couch match';
+  if(shelfOnly&&!onShelf(g))return 'No Shelf match';
+  return '';
+}
+function eligible(){
+  const n=players().length;
+  return n>0&&n<=state.pads?games.filter(g=>!reason(g,n)&&!omitted().includes(g.id)):[];
+}
+const photo=src=>'<img class="face" alt="" src="'+src+'">';
+function avatar(i){
+  if(portraits)return photo(portraits.images[state.photoIds[i]]);
+  const bg=['#82c7f5','#e3a6d8','#8fe3c4','#f2d27c'][i];
+  const hair=['#553330','#793e31','#8b4c30','#b86537'][i];
+  const skin=['#ffc690','#ffcbab','#ffbf8c','#ffcfaa'][i];
+  const hairline=[
+    'M14 34Q7 9 25 10L25 4L34 8Q54 4 50 33L43 24Q33 26 25 20L18 33Z',
+    'M13 36Q7 9 31 8Q56 5 51 37Q44 30 39 20Q35 28 18 29L16 38Z',
+    'M12 35Q8 22 15 17L9 14L22 11L25 5L31 10Q55 7 52 33L45 27L42 21L33 26L34 20L17 30L16 35Z',
+    'M13 34Q9 11 31 10Q53 11 51 34L44 28L39 22L37 28L29 23L26 28L19 28Z'
+  ][i];
+  return '<svg class="face" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="'+bg+'"/><g stroke="#141a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><g fill="'+hair+'">'+
+    (i===1?'<rect x="10" y="9" width="44" height="46" rx="16"/>':i===3?'<circle cx="14" cy="19" r="10"/><circle cx="50" cy="19" r="10"/>':'')+
+    '</g><path fill="'+bg+'" d="M14 56Q32 33 50 56Q32 68 14 56Z"/><path fill="'+skin+'" d="M15 31Q7 28 10 38L15 40Q18 54 32 54T49 40Q57 38 54 32L50 31Q50 12 32 12T15 31Z"/>'+
+    '<path d="'+hairline+'" fill="'+hair+'"/>'+
+    (i===0?'<g fill="none"><rect x="17" y="29" width="13" height="11" rx="4"/><rect x="34" y="29" width="13" height="11" rx="4"/><path d="M30 33h4"/></g><path fill="'+hair+'" d="M16 40Q22 48 32 48Q42 48 48 40Q45 55 32 55T16 40Z"/>':'')+
+    (i===3?'<path d="M41 12Q45 3 49 6L50 10L56 9Q61 18 51 19Z" fill="#ff7e9e"/>':'')+
+    '<path d="M24 33v3m16-3v3" stroke-width="3.6"/><path d="M28 42q4 5 8 0" fill="none"/><path d="M19 41h3m20 0h3" stroke="#f28f75" stroke-width="3"/></g></svg>';
+}
+const coord=(angle,radius)=>[250+radius*Math.sin(angle*Math.PI/180),250-radius*Math.cos(angle*Math.PI/180)];
+// Rim studs: gold beads with small sea-glass beads between them (colours come from the stylesheet).
+by('bulbs').innerHTML=Array.from({length:36},(_,i)=>{
+  const [x,y]=coord(i*10,229);
+  return i%2?'<circle class="bulb sea" cx="'+x+'" cy="'+y+'" r="2.6" fill="#4fd1c5"/>':'<circle class="bulb" cx="'+x+'" cy="'+y+'" r="4.4" fill="#f2d27c" stroke="#0d1117" stroke-width="1.2"/>';
+}).join('');
+by('sky').innerHTML=[[8,21,31],[21,6,15],[90,12,28],[93,80,35],[5,71,22],[18,92,19],[84,93,15],[96,28,18],[4,45,10],[83,4,12],[9,84,12],[95,57,11]].map(([x,y,n],i)=>
+  '<span style="left:'+x+'%;top:'+y+'%;font-size:'+n+'px;--tilt:'+(i*29%45-20)+'deg;color:'+['var(--done,#f2d27c)','var(--accent,#4fd1c5)','var(--fairy,#e3a6d8)','var(--info,#82c7f5)'][i%4]+'">'+(i%3===2?'+':'✦')+'</span>').join('');
+let displayed=[];
+function draw(pool){
+  displayed=pool;
+  const count=pool.length, step=360/count, disk=by('disk');
+  if(!count){
+    disk.innerHTML='<circle class="disk-empty" cx="250" cy="250" r="215" fill="#161c25"/><circle class="disk-dash" cx="250" cy="250" r="176" fill="none" stroke="#3d4a5b" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round"/>'+
+      '<text class="disk-note" x="250" y="149" text-anchor="middle" font-size="22" font-weight="600" fill="#a3b3c5">No games fit yet</text>';
+    return;
+  }
+  // A soft sheen (light toward the middle, shaded at the rim) is the same at every angle, so it can turn with the disk.
+  const sheen='<defs><radialGradient id="gn-sheen" cx="250" cy="250" r="215" gradientUnits="userSpaceOnUse"><stop offset=".32" stop-color="#fff" stop-opacity=".18"/><stop offset=".64" stop-color="#fff" stop-opacity="0"/><stop offset=".93" stop-color="#0d1117" stop-opacity=".12"/><stop offset="1" stop-color="#0d1117" stop-opacity=".3"/></radialGradient></defs>';
+  const sectors=[], pins=[], labels=[];
+  pool.forEach((g,i)=>{
+    const angle=i*step, radius=count===1?135:count===2?132:140, [x,y]=coord(angle,radius);
+    const path='M250 250L'+coord(angle-step/2,215)+'A215 215 0 0 1 '+coord(angle+step/2,215)+'Z';
+    sectors.push((count===1?'<circle cx="250" cy="250" r="215"':'<path d="'+path+'"')+' fill="'+g.color+'" stroke="#0d1117" stroke-width="3" stroke-linejoin="round"/>');
+    if(count>1){const [px,py]=coord(angle-step/2,199);pins.push('<circle class="disk-pin" cx="'+px+'" cy="'+py+'" r="4" fill="#f2d27c" stroke="#0d1117" stroke-width="2"/>')}
+    const lines=g.label.split('|'), size=count===1?77:65, start=lines.length===1?39:29;
+    // Size each label to the narrowest part of its slice (the slice at the top, nearest the hub), so every name fits.
+    const room=j=>count<3?190:2*(radius-start-j*20)*Math.tan(Math.PI/count)-12;
+    const font=Math.max(15,Math.min(g.id==='fu'?17:20,...lines.map((line,j)=>Math.floor(room(j)/(line.length*.6)))));
+    labels.push('<g transform="translate('+x+' '+y+')"><g class="upright"><use href="#'+g.art+'" x="'+(-size/2)+'" y="'+(start-size-15)+'" width="'+size+'" height="'+size+'"/>'+
+      lines.map((line,j)=>'<text text-anchor="middle" fill="#0d1117" font-size="'+font+'" font-weight="700" y="'+(start+j*20)+'">'+line+'</text>').join('')+'</g></g>');
+  });
+  disk.innerHTML=sheen+sectors.join('')+'<circle cx="250" cy="250" r="215" fill="url(#gn-sheen)" pointer-events="none"/>'+
+    '<circle class="disk-ring" cx="250" cy="250" r="207" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.5"/>'+pins.join('')+
+    '<circle class="disk-hub" cx="250" cy="250" r="68" fill="#0d1117" fill-opacity=".88" stroke="#f2d27c" stroke-opacity=".6" stroke-width="2"/>'+labels.join('');
+}
+function stepper(id,val,min,max,label){
+  by(id).innerHTML=[-1,1].map(d=>'<button aria-label="'+(d<0?'Fewer ':'More ')+label+'" data-change="'+d+'" '+((d<0?val<=min:val>=max)?'disabled':'')+'>'+(d<0?'−':'+')+'</button>').join('<output aria-label="'+label+'">'+val+'</output>');
+}
+by('console').innerHTML=platforms.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('');
+function render(){
+  const n=players().length, pool=eligible(), who=n===1?'player':'players';
+  const active=document.activeElement;
+  const focus=active?.dataset.focus;
+  const step=active?.dataset.change, parent=active?.parentElement?.id;
+  by('people').innerHTML=state.names.map((name,i)=>'<button class="person" data-focus="p'+i+'" data-person="'+i+'" aria-pressed="'+state.playing[i]+'">'+avatar(i)+'<span>'+esc(name)+'</span>'+(state.playing[i]?'<i>'+svg('check')+'</i>':'')+'</button>').join('');
+  stepper('guest',state.guests,0,8-state.playing.filter(Boolean).length,'guests');
+  stepper('pads',state.pads,0,8,'controllers');
+  by('console').value=state.device;
+  by('sound').innerHTML=svg(state.sound?'speaker':'mute');
+  by('sound').setAttribute('aria-label',state.sound?'Mute sound':'Turn sound on');
+  by('count').textContent=pool.length+' of 6';
+  by('games').innerHTML=games.map(g=>{
+    const why=reason(g,n), off=omitted().includes(g.id), on=!why&&!off;
+    const subtitle=why||(off?'Skipped':seats(g)+' players max');
+    return '<button class="game'+(on?'':' out')+'" style="--hue:'+g.color+'" data-game="'+g.id+'" data-focus="'+g.id+'" aria-pressed="'+on+'" '+(why?'aria-disabled="true"':'')+'><span class="mark">'+(on?svg('check'):'')+'</span>'+picture(g)+'<span class="title">'+g.title+'</span><span class="small">'+subtitle+'</span></button>';
+  }).join('');
+  by('foot').innerHTML=(host?'<a href="./">Back to tracker</a>':'')+(matchIds?'<button class="text" id="all">Clear Couch filter</button>':'')+(shelfOnly?'<button class="text" id="clearShelf">Clear Shelf filter</button>':'')+
+    (!saveOK?'<span class="small">Storage unavailable. Settings last for this session.</span>':'');
+  if(by('all'))by('all').onclick=()=>{matchIds=null;render()};
+  if(by('clearShelf'))by('clearShelf').onclick=()=>{shelfOnly=false;render()};
+  by('message').textContent=!n?'Choose a player or add a guest.':n>state.pads?'You need '+(n-state.pads)+' more controller'+(n-state.pads===1?'':'s')+' for '+n+' players.':
+    !pool.length?'Try another setup or enable games in the lineup.':'';
+  by('play').innerHTML=svg('spin')+(pool.length===1?'Pick the game':'Spin the wheel');
+  by('play').disabled=by('hub').disabled=!pool.length;
+  by('hub').querySelector('b').textContent=pool.length===1?'PICK':'SPIN';
+  by('hub').setAttribute('aria-label',pool.length?('Choose from '+pool.length+' games for '+n+' '+who):'No games fit');
+  draw(pool);
+  if(focus)document.querySelector('[data-focus="'+focus+'"]')?.focus({preventScroll:true});
+  if(step)by(parent)?.querySelector('[data-change="'+step+'"]:enabled')?.focus({preventScroll:true});
+}
+by('people').onclick=e=>{
+  const i=e.target.closest('[data-person]')?.dataset.person;
+  if(i===undefined)return;
+  if(players().length===8&&!state.playing[i]){by('message').textContent='Eight players maximum. Remove a guest first.';return}
+  state.playing[i]=!state.playing[i];render();
+};
+for(const id of ['guest','pads'])by(id).onclick=e=>{
+  const d=Number(e.target.dataset.change);
+  if(!d)return;
+  if(id==='guest')state.guests+=d;
+  else state.pads+=d;
+  persist();render();
+};
+by('console').onchange=e=>{state.device=Number(e.target.value);persist();render()};
+function toggle(id){
+  const list=omitted(), i=list.indexOf(id);
+  if(i===-1)list.push(id);else list.splice(i,1);
+  persist();render();
+}
+by('games').onclick=e=>{
+  const id=e.target.closest('[data-game]')?.dataset.game;
+  const g=games.find(g=>g.id===id);
+  if(!g)return;
+  const why=reason(g,players().length);
+  if(why){by('message').textContent=g.title+' · '+why;return}
+  toggle(id);
+};
+function show(title,html){
+  modal.innerHTML='<div class="between"><h2 id="heading">'+title+'</h2><button class="close" aria-label="Close">'+svg('close')+'</button></div>'+html;
+  modal.querySelector('.close').onclick=()=>modal.close();
+  if(!modal.open)modal.showModal();
+  modal.scrollTop=0;
+}
+async function readPortraits(file){
+  if(!file || file.size>500000)throw Error();
+  const pack=JSON.parse(await file.text());
+  if(!Array.isArray(pack.images)||pack.images.length!==6||
+     !Array.isArray(pack.groups)||pack.groups.length!==4||
+     !pack.groups.every(ids=>Array.isArray(ids)&&ids.length&&ids.every(id=>Number.isInteger(id)&&id>=0&&id<6))||
+     pack.groups.flat().length!==6||new Set(pack.groups.flat()).size!==6)throw Error();
+  await Promise.all(pack.images.map(async src=>{
+    if(typeof src!=='string'||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(src))throw Error();
+    const img=new Image();
+    img.src=src;
+    await img.decode();
+    if(img.naturalWidth!==224||img.naturalHeight!==224)throw Error();
+  }));
+  return pack;
+}
+by('names').onclick=()=>{
+  let pack=portraits, choices=[...state.photoIds];
+  const rows=state.names.map((name,i)=>'<div class="editor"><label for="p'+i+'">Player '+(i+1)+'</label>'+
+    '<input type="text" name="p'+i+'" id="p'+i+'" maxlength="16" required value="'+esc(name)+'"></div>').join('');
+  const loadOption=host&&FamilyAuth.canWrite()&&!pack?
+    '<label class="hint">Load family photos for this visit<input id="loadPhotos" type="file" accept=".json,application/json"></label><p role="alert" id="photoError"></p>':'';
+  show('Edit players','<form id="rename">'+rows+loadOption+'<p class="hint" id="editHint">Names stay in this browser.</p><button class="cta">Save players</button></form>');
+  const form=by('rename');
+  function addPhotos(){
+    by('editHint').textContent='Tap a portrait with arrows to switch photos.'+(host?' Photos clear on reload or lock.':'');
+    choices.forEach((id,i)=>{
+      const row=form.elements['p'+i].parentElement;
+      row.querySelector('label').hidden=true;
+      const ids=pack.groups[i];
+      if(ids.length===1){
+        row.insertAdjacentHTML('afterbegin','<span class="portrait">'+photo(pack.images[id])+'</span>');
+        return;
+      }
+      row.insertAdjacentHTML('afterbegin','<button type="button" class="portrait">'+photo(pack.images[id])+svg('spin')+'</button>');
+      const button=row.firstElementChild;
+      function describe(){
+        button.setAttribute('aria-label','Switch photo for player '+(i+1)+', photo '+(ids.indexOf(choices[i])+1)+' of '+ids.length);
+      }
+      describe();
+      button.onclick=()=>{
+        choices[i]=ids[(ids.indexOf(choices[i])+1)%ids.length];
+        button.querySelector('img').src=pack.images[choices[i]];
+        describe();
+      };
+    });
+  }
+  if(pack)addPhotos();
+  const input=by('loadPhotos');
+  if(input)input.onchange=async()=>{
+    input.disabled=true;
+    try{
+      const loaded=await readPortraits(input.files[0]);
+      if(!form.isConnected||!modal.open||!FamilyAuth.canWrite())return;
+      pack=loaded;
+      choices=photoChoices(pack);
+      input.parentElement.remove();
+      by('photoError').remove();
+      addPhotos();
+    }catch{
+      if(input.isConnected)by('photoError').textContent='Choose the Family portraits.json file from your private download.';
+      input.value='';
+      input.disabled=false;
+    }
+  };
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if(host&&pack&&!FamilyAuth.canWrite()){modal.close();return}
+    const names=state.names.map((name,i)=>form.elements['p'+i].value.trim()||name);
+    const used=new Set();
+    for(const [i,name] of names.entries()){
+      const normalized=name.toLowerCase();
+      if(used.has(normalized)){
+        const field=form.elements['p'+i];
+        field.setCustomValidity('Choose a different name for each player.');
+        field.reportValidity();
+        field.setCustomValidity('');
+        return;
+      }
+      used.add(normalized);
+    }
+    portraits=pack;
+    state.photoIds=choices;
+    state.names=names;
+    persist();render();modal.close();
+  };
+};
+function manage(info=''){
+  show('Manage games','<p class="hint">Select games you have on '+platforms[state.device]+'. Tap a game in the lineup to sit it out. Count one usable controller setup per player.</p>'+
+    games.map(g=>'<label class="editor"><span>'+g.title+'<br><span class="small">'+(seats(g)?'Up to '+seats(g)+' local players':'Unavailable here')+'</span></span><input data-id="'+g.id+'" type="checkbox" '+(seats(g)?omitted().includes(g.id)?'':'checked':'disabled')+'></label>').join('')+
+    '<button class="text" id="reset">Enable all on this console</button>'+
+    (host?'<button id="shelfFilter" class="secondary" '+(shelfBusy?'disabled':'')+'>'+(shelfBusy?'Checking…':shelfOnly?'Clear Shelf filter':'Only games on my Shelf')+'</button><p class="hint">'+esc(info||'Optional. Uses your unlocked Shelf for this session. Only matching console copies count.')+'</p>':'')+
+    '<button class="cta" id="done">Done</button>');
+  modal.querySelectorAll('[data-id]').forEach(el=>el.onchange=()=>toggle(el.dataset.id));
+  by('reset').onclick=()=>{state.omitted[state.device]=[];persist();render();manage()};
+  by('done').onclick=()=>modal.close();
+  if(host)by('shelfFilter').onclick=async()=>{
+    if(shelfOnly){shelfOnly=false;render();manage();return}
+    if(!FamilyAuth.canWrite()){manage('Unlock your tracker first, then try again.');return}
+    shelfBusy=true;manage();
+    try{
+      await new Promise(resolve=>Shelf.load(resolve));
+      if(!FamilyAuth.canWrite()||!Shelf.loaded())throw Error();
+      shelfOnly=true;render();
+      if(modal.open&&by('shelfFilter'))manage('Showing only matches on your Shelf. Clear this filter to see the full list.');
+    }catch{
+      if(modal.open&&by('shelfFilter'))manage('Could not check your Shelf. Try again when connected and unlocked.');
+    }finally{shelfBusy=false;if(by('shelfFilter')){by('shelfFilter').disabled=false;by('shelfFilter').textContent=shelfOnly?'Clear Shelf filter':'Only games on my Shelf'}}
+  };
+}
+by('settings').onclick=()=>manage();
+by('past').onclick=()=>{
+  show('Game history',(state.log.length?state.log.map(item=>{
+    const game=games.find(g=>g.id===item.id);
+    return '<div class="pastrow">'+picture(game)+'<div>'+game.title+'<div class="small">'+esc(item.date)+' · '+esc(item.n)+' player'+(item.n===1?'':'s')+' · '+esc(platforms[item.platform])+'</div></div></div>';
+  }).join('')+'<button class="secondary" id="clearLog">Clear history</button>':'<p class="hint">Choose “Let’s play” after a spin to remember the game here. Your last 12 picks stay on this device.</p>'));
+  if(by('clearLog'))by('clearLog').onclick=()=>{if(confirm('Clear game history on this device?')){state.log=[];persist();modal.close()}};
+};
+let audio;
+function note(hz,delay=0,length=.07){
+  if(!state.sound)return;
+  try{
+    audio??=new (window.AudioContext||window.webkitAudioContext)();
+    if(audio.state==='suspended')audio.resume().catch(()=>{});
+    const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+delay;
+    osc.type='triangle';osc.frequency.value=hz;
+    gain.gain.setValueAtTime(.08,t);gain.gain.exponentialRampToValueAtTime(.001,t+length);
+    osc.connect(gain).connect(audio.destination);osc.start(t);osc.stop(t+length);
+  }catch{}
+}
+by('sound').onclick=()=>{state.sound=!state.sound;persist();render();note(700)};
+const choose=list=>list[Math.floor(Math.random()*list.length)];
+function result(g){
+  const people=players(), {name:leader,i:starter}=choose(people);
+  show('Tonight’s pick','<div class="result"><div class="prize" style="--hue:'+g.color+'">'+picture(g)+'</div><h3>'+g.title+'</h3><div class="resultMeta">'+platforms[state.device]+' · '+people.length+' player'+(people.length===1?'':'s')+'</div><p>'+esc(leader)+' goes first!</p><button class="cta" id="keep">'+svg('pad')+'Let’s play</button>'+(eligible().length>1?'<button class="secondary" id="again">'+svg('spin')+'Spin again</button>':'')+'</div>');
+  if(portraits&&starter!==undefined)modal.querySelector('.result p').insertAdjacentHTML('afterbegin',avatar(starter));
+  if(!reduce.matches)for(let i=0;i<24;i++){
+    const bit=document.createElement('i');
+    bit.className='confetti';
+    bit.style.cssText='--x:'+(Math.random()*400-200)+'px;background:'+choose(games).color+';animation-delay:'+Math.random()*.22+'s';
+    modal.append(bit);
+  }
+  by('keep').onclick=()=>{
+    state.log.unshift({id:g.id,platform:state.device,n:people.length,date:new Date().toLocaleDateString()});
+    state.log=state.log.slice(0,12);persist();modal.close();
+    by('message').textContent=g.title+' · '+leader+' goes first!';
+  };
+  if(by('again'))by('again').onclick=()=>{modal.close();spin(true)};
+}
+async function spin(retry=false){
+  if(currentSpin)return;
+  const pool=eligible();
+  if(!pool.length)return;
+  const winner=choose(retry===true&&pool.length>1?pool.filter(g=>g.id!==last):pool);
+  // A reroll starts from the previous result, which may have rotated the list.
+  const order=displayed.length===pool.length && displayed.every(g=>pool.includes(g))?displayed:pool;
+  const distance=1440-(360/order.length)*order.indexOf(winner);
+  const disk=by('disk'), main=document.querySelector('main');
+  const run={};currentSpin=run;main.inert=true;
+  by('play').textContent='Picking…';by('message').textContent='';
+  if(innerWidth<=780)by('hub').scrollIntoView({block:'center',behavior:'instant'});
+  const motion=pool.length>1&&!reduce.matches&&typeof disk.animate==='function';
+  if(motion){
+    const timing={duration:3050,easing:'cubic-bezier(.15,.64,.13,1)',fill:'forwards'};
+    const rotate=(el,d)=>el.animate([{transform:'rotate(0deg)'},{transform:'rotate('+d+'deg)'}],timing);
+    const wheel=rotate(disk,distance);
+    const animations=[wheel,...Array.from(disk.querySelectorAll('.upright'),el=>rotate(el,-distance))];
+    for(let i=0;i<16;i++)note(390+15*i,(i*i+2*i)/102,.055);
+    await wheel.finished.catch(()=>{});
+    animations.forEach(a=>a.cancel());
+  }
+  main.inert=false;currentSpin=null;render();
+  if(run.cancelled||!eligible().includes(winner))return;
+  const index=order.indexOf(winner);
+  draw(order.slice(index).concat(order.slice(0,index)));
+  last=winner.id;
+  [523,659,784,1047].forEach((hz,i)=>note(hz,i*.09,.24));
+  result(winner);
+}
+by('hub').onclick=by('play').onclick=()=>spin();
+function checkLock(){
+  if(!host||FamilyAuth.canWrite()||(!shelfOnly&&!shelfBusy&&!portraits&&!modal.querySelector('img,#loadPhotos')))return;
+  portraits=null;
+  state.photoIds=[];
+  if(currentSpin)currentSpin.cancelled=true;
+  shelfOnly=false;modal.close();modal.replaceChildren();render();
+}
+document.addEventListener('familyauth',checkLock);
+window.addEventListener('storage',checkLock);
+window.addEventListener('pageshow',checkLock);
+render();
+})();
+</script></body></html>
