@@ -8,7 +8,7 @@
   ],
   "recent": {
     "216": {
-      "mins": 135,
+      "mins": 110,
       "lastPlayed": "2026-12-03",
       "src": "switch"
     },
@@ -36,6 +36,12 @@
     }
   ],
   "untracked": [
+    {
+      "title": "Super Mega Baseball 4",
+      "source": "switch",
+      "mins": 75,
+      "lastPlayed": "2026-12-12"
+    },
     {
       "title": "Fortnite",
       "source": "ps5",

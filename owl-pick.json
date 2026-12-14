@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-13",
+  "generated": "2026-12-14",
   "pick": {
     "id": 534,
     "t": "Marvin's Mittens",
@@ -10,12 +10,13 @@
     ]
   },
   "weekend": {
-    "key": "steam:440",
-    "t": "Team Fortress 2",
+    "key": "id:527",
+    "t": "Minishoot' Adventures",
     "p": "steam",
     "reasons": [
-      "40h logged · last played May 2014"
+      "Could finish it (~6.5h left)",
+      "1h in the last 14 days"
     ],
-    "week": "2026-W50"
+    "week": "2026-W51"
   }
 }

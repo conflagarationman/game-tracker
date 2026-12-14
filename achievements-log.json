@@ -1308,5 +1308,6 @@
   {"src":"steam","id":527,"key":"steam:1634860:FallInWater","ts":1797036851,"name":"I don't even fly","game":"Minishoot' Adventures","pct":98},
   {"src":"steam","id":527,"key":"steam:1634860:UseGun","ts":1797036904,"name":"I'm not alone","game":"Minishoot' Adventures","pct":98.1},
   {"src":"steam","id":527,"key":"steam:1634860:DestroyHouseJars","ts":1797038838,"name":"Lunatic","game":"Minishoot' Adventures","pct":74.5},
-  {"src":"steam","id":527,"key":"steam:1634860:WinRace","ts":1797040071,"name":"Faster than you!","game":"Minishoot' Adventures","pct":76.4}
+  {"src":"steam","id":527,"key":"steam:1634860:WinRace","ts":1797040071,"name":"Faster than you!","game":"Minishoot' Adventures","pct":76.4},
+  {"src":"steam","id":527,"key":"steam:1634860:BeatBoss1","ts":1797220623,"name":"The Machine","game":"Minishoot' Adventures","pct":83.8}
 ]}
