@@ -713,6 +713,9 @@ await test("play check: a game finished inside the window isn't off-list, an old
   assert.deepEqual(c.offList.map(x => x.id).sort(), [2, 3, 4]);
   const c2 = buildPlayCheck(games, { steamOwned }, new Date("2026-12-10T12:00:00Z"));   // window from Nov 26
   assert.deepEqual(c2.offList.map(x => x.id).sort(), [2, 3]);
+  // Window start Dec 1 03:00 UTC is still Nov 30 in New York, so November counts as in-window.
+  const c3 = buildPlayCheck(games, { steamOwned }, new Date("2026-12-15T03:00:00Z"));
+  assert.deepEqual(c3.offList.map(x => x.id).sort(), [2, 3]);
 });
 
 console.log(`\n${pass}/${pass + fail} passing`);

@@ -650,7 +650,9 @@ export function buildPlayCheck(games, { steamOwned = [], farmedAppids = new Set(
   // (Castlevania: Belmont's Curse, marked done in December, sat here with 14.7h). Only the month
   // is recorded (cm is zero-indexed), so "inside" means finished in the window's first month or
   // later. A done game finished before that still shows, which is the replay this list exists for.
-  const cutoffMonth = cutoff.slice(0, 7);
+  // The month is read in Eastern time like the rest of the tracker's dates, not UTC.
+  const cutoffMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit" })
+    .format(new Date(today.getTime() - PLAY_CHECK_DAYS * 86400000)).slice(0, 7);
   const finishedInWindow = g => g.s === "done" && g.cy && g.cm != null
     && `${g.cy}-${String(g.cm + 1).padStart(2, "0")}` >= cutoffMonth;
   const offList = games
