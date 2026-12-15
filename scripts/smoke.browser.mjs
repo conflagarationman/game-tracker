@@ -245,6 +245,7 @@ await test("picker: chips change the suggestions and Start writes s:playing", as
   ok(await page.locator('#tn-time .chip:has-text("30 min")').getAttribute("aria-pressed") === "true", "chip not pressed");
   const after = await titles.allTextContents();
   assert.notDeepEqual(after, before, "changing the time changed nothing");
+  ok(after.includes("Daily Puzzle") && !before.includes("Daily Puzzle"), "30 min didn't bring in the quick ongoing game");
   await page.click('#tn-time .chip:has-text("Long haul")');
   const start = page.locator("#tn-list .tn-go").first();
   ok(await start.count() === 1, "no Start button on any suggestion");
