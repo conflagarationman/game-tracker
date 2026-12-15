@@ -791,7 +791,7 @@ function buildCards(d){
   // 12. Achievements.
   if(U) C(BG(COL.gold,'100% 0%'),
     `<div class="st-k rise">Achievements</div><div class="st-n rise" style="color:var(--done)">${U.count.toLocaleString()}</div>
-     <div class="st-l rise">unlocked across ${U.games} games${U.ra||U.psn?` (${[U.ra?`${U.ra.toLocaleString()} on RetroAchievements`:'',U.psn?`${U.psn.toLocaleString()} on PS5`:''].filter(Boolean).join(', ')})`:''}.</div>
+     <div class="st-l rise">unlocked across ${U.games} games${U.ra||U.psn?` (${[U.ra?`${U.ra.toLocaleString()} on RetroAchievements`:'',U.psn?`${U.psn.toLocaleString()} on PlayStation`:''].filter(Boolean).join(', ')})`:''}.</div>
      ${U.rarest?`<div class="st-s rise">Rarest: <b>${esc(U.rarest.name)}</b> in ${esc(U.rarest.game)}. Only ${U.rarest.pct}% of players have it.</div>`:''}
      ${U.busiest?`<div class="st-s rise">Biggest day: ${fmtDay(U.busiest.date)}, ${U.busiest.n} unlocks in ${esc(U.busiest.game)}.</div>`:''}`);
   // 13. The backlog.

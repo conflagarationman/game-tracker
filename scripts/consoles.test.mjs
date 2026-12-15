@@ -170,6 +170,55 @@ await test("expired trophy authorization warns and returns no rows", async () =>
   assert.match(log[0], /401/);
 });
 
+await test("a PS4 list used as a fallback never awards a PS5 record its platinum", () => {
+  const game = { t: "A", p: "ps5", mastery: null };
+  const ps4 = trophyTitle("A", "OLD", 7, "trophy");
+  ps4.earnedTrophies.platinum = 1;
+  applyPsnTrophies([game], [ps4]);
+  assert.equal(game.mastery, null);
+  assert.deepEqual(game.achCount, [8, 14]);
+});
+
+await test("a malformed trophy summary counts as zero instead of stopping the other games", () => {
+  const games = [{ t: "Bad", p: "ps5" }, { t: "Good", p: "ps5" }];
+  const bad = { trophyTitleName: "Bad", npCommunicationId: "B", npServiceName: "trophy2" };
+  const { matched } = applyPsnTrophies(games, [bad, trophyTitle("Good", "G", 3)]);
+  assert.equal(matched.length, 2);
+  assert.deepEqual(games[0].achCount, [0, 0]);
+  assert.deepEqual(games[1].achCount, [3, 14]);
+});
+
+await test("an unchanged list with an undated trophy is not fetched again every day", async () => {
+  const games = [{ id: 1, t: "A", p: "ps5" }];
+  const title = { ...trophyTitle("A", "X", 2), lastUpdatedDateTime: "2026-05-02T02:30:03Z" };
+  const fetched = [];
+  globalThis.fetch = async (url) => {
+    if (url.includes("trophyTitles")) return json({ trophyTitles: [title] });
+    fetched.push(url);
+    return json({ trophies: [] });
+  };
+  const logged = [{ key: "psn:X:0", ts: Date.UTC(2026, 4, 2, 2, 30, 3) / 1000 }];
+  await syncPsnTrophies(games, "tok", logged, [], []);
+  assert.deepEqual(fetched, []);
+  title.lastUpdatedDateTime = "2026-06-01T00:00:00Z";
+  await syncPsnTrophies(games, "tok", logged, [], []);
+  assert.equal(fetched.length, 2);
+});
+
+await test("a sign-in that expires mid-run warns once and stops fetching", async () => {
+  const games = ["A", "B", "C"].map((t, id) => ({ id, t, p: "ps5" }));
+  let details = 0;
+  globalThis.fetch = async (url) => {
+    if (url.includes("trophyTitles")) return json({ trophyTitles: ["A", "B", "C"].map(t => trophyTitle(t, t, 1)) });
+    details++;
+    return json({}, 401);
+  };
+  const log = [], warnings = [];
+  assert.deepEqual(await syncPsnTrophies(games, "tok", [], log, warnings), []);
+  assert.equal(details, 1);
+  assert.equal(warnings.length, 1);
+});
+
 await test("Switch log minutes become trackedH on matching Switch games", () => {
   const games = [{ id: 7, t: "Kirby Air Riders", p: "switch2" }, { id: 8, t: "Kirby Air Riders", p: "steam" }];
   const log = [];

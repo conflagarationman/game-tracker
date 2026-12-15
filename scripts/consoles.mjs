@@ -113,7 +113,7 @@ export async function syncPsn(games, log, warnings, npsso = process.env.PSN_NPSS
 async function psnTrophyGet(token, path) {
   const r = await fetch(`https://m.np.playstation.com/api/trophy/v1/${path}`,
     { headers: { Authorization: `Bearer ${token}` } });
-  if (!r.ok) throw new Error(`trophy request failed (${r.status})`);
+  if (!r.ok) throw Object.assign(new Error(`trophy request failed (${r.status})`), { status: r.status });
   return r.json();
 }
 
@@ -134,7 +134,7 @@ export async function psnTrophyDetails(token, title) {
   return { defs: defs.trophies, mine: mine.trophies };
 }
 
-const trophyCount = counts => ["bronze", "silver", "gold", "platinum"].reduce((n, k) => n + (counts[k] || 0), 0);
+const trophyCount = counts => ["bronze", "silver", "gold", "platinum"].reduce((n, k) => n + (Number(counts?.[k]) || 0), 0);
 
 export function applyPsnTrophies(games, trophyTitles, log = []) {
   const byName = new Map(), matched = [];
@@ -160,7 +160,10 @@ export function applyPsnTrophies(games, trophyTitles, log = []) {
     // PSN's progress weights trophy types. The tracker counts each trophy once.
     const earned = trophyCount(title.earnedTrophies), total = trophyCount(title.definedTrophies);
     const pct = total ? Math.round(earned / total * 100) : 0;
-    const promote = title.earnedTrophies.platinum >= 1 && (game.mastery == null || game.mastery === "in-progress");
+    // Only the game's own platform list can award its platinum: a PS4 list used as a fallback
+    // must not mark a PS5 record (whose own list may show up later without one).
+    const promote = title.npServiceName === service && Number(title.earnedTrophies?.platinum) >= 1
+      && (game.mastery == null || game.mastery === "in-progress");
     if (game.achPct !== pct || game.achCount?.[0] !== earned || game.achCount?.[1] !== total || promote) {
       game.achPct = pct;
       game.achCount = [earned, total];
@@ -181,22 +184,30 @@ export async function syncPsnTrophies(games, token, existingRows, log, warnings)
     const titles = await psnTrophyTitles(token);
     const { changed, matched } = applyPsnTrophies(games, titles, log);
     log.push(`PSN trophies: ${matched.length} matched, ${changed} updates`);
-    const logged = new Map();
-    for (const { key } of existingRows) {
-      if (!key.startsWith("psn:")) continue;
+    // Per list: how many unlocks are logged and the newest one's time. A list is fetched again
+    // only when it has more earned trophies than logged rows AND changed after the newest row,
+    // so an earned trophy PSN gives no date for can't cause a refetch every day.
+    const logged = new Map(), newest = new Map();
+    for (const { key, ts } of existingRows) {
+      if (!key || !key.startsWith("psn:")) continue;
       const id = key.split(":")[1];
       logged.set(id, (logged.get(id) || 0) + 1);
+      newest.set(id, Math.max(newest.get(id) || 0, ts || 0));
     }
     const attempted = new Set();
     for (const { game, title } of matched) {
       const id = title.npCommunicationId;
       if (attempted.has(id) || game.achCount[0] <= (logged.get(id) || 0)) continue;
+      const changedAt = Math.floor(Date.parse(title.lastUpdatedDateTime) / 1000);
+      if (logged.get(id) && Number.isFinite(changedAt) && changedAt <= newest.get(id)) continue;
       if (attempted.size) await new Promise(r => setTimeout(r, 300));
       attempted.add(id);
       try {
         const { defs, mine } = await psnTrophyDetails(token, title);
         rows.push(...psnUnlockRows(game, title, defs, mine));
       } catch (e) {
+        // A sign-in that expires mid-run fails every remaining game the same way: warn once, stop.
+        if (e.status === 401 || e.status === 403) { warn(e.message); break; }
         warn(`"${game.t}": ${e.message}`);
       }
     }
