@@ -124,7 +124,7 @@ async function steamGet(iface, method, version, params) {
 // earned PlayStation platinum does: only an empty or in-progress mastery is ever changed, so a
 // value set by hand (or a platinum) always stays.
 export function promoteMastery(entry, earned, total, level) {
-  if (!(total > 0 && earned >= total)) return false;
+  if (!(total > 0 && earned === total)) return false;
   if (entry.mastery != null && entry.mastery !== "in-progress") return false;
   entry.mastery = level;
   return true;
@@ -501,8 +501,12 @@ export async function fillRaPcts(rows, raGames, log) {
       for (const r of list) {
         const a = ach[r.key.split(":")[1]];
         if (!players || !a) continue;
-        r.pct = Math.round(Number(a.NumAwarded) / players * 1000) / 10;
-        if (Number.isFinite(r.pct)) filled++; else r.pct = null;
+        const pct = Number(a.NumAwarded) / players * 100;
+        if (!Number.isFinite(pct)) continue;
+        // 0.1 precision like Steam, but a real share under 0.05% keeps two decimals (floor 0.01)
+        // instead of rounding to 0, which Wrapped's rarest card would skip.
+        r.pct = pct >= 0.05 || pct === 0 ? Math.round(pct * 10) / 10 : Math.max(0.01, Math.round(pct * 100) / 100);
+        filled++;
       }
     } catch (e) {
       log.push(`RA rarity failed for game ${gid}: ${e.message}`);

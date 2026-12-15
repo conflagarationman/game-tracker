@@ -654,8 +654,6 @@ await test("buildPlayCheck folds in PS5 and Switch play: minutes add up, unknown
   assert.match(playCheckSummary(c, games), /Astro Bot \(soon\): PS5 2026-09-26/);
 });
 
-console.log(`\n${pass}/${pass + fail} passing`);
-process.exit(fail ? 1 : 0);
 
 await test("a full list promotes empty or in-progress mastery, never a hand-set one", () => {
   const g = (mastery) => ({ mastery });
@@ -666,6 +664,7 @@ await test("a full list promotes empty or in-progress mastery, never a hand-set 
   assert.equal(promoteMastery(d, 10, 10, "100pct"), false);
   assert.equal(promoteMastery(e, 9, 10, "100pct"), false);
   assert.equal(promoteMastery(e, 0, 0, "100pct"), false);
+  assert.equal(promoteMastery(e, 11, 10, "100pct"), false, "an over-count is a data glitch, not a finish");
   assert.deepEqual([a, b, c, d, e].map(x => x.mastery), ["100pct", "mastered", "platinum", "mastered", null]);
 });
 
@@ -674,6 +673,7 @@ await test("RA rarity fills missing pcts once per game from players who earned i
   const calls = [];
   globalThis.fetch = async (url) => {
     const u = new URL(url); calls.push(u.searchParams.get("i"));
+    if (u.searchParams.get("i") === "3") return { ok: true, json: async () => ({ NumDistinctPlayers: 90000, Achievements: { "70": { NumAwarded: 2 } } }) };
     if (u.searchParams.get("i") === "2") return { ok: false, status: 500, json: async () => ({}) };
     return { ok: true, json: async () => ({ NumDistinctPlayers: 400, Achievements: { "11": { NumAwarded: 100 }, "12": { NumAwarded: 3 } } }) };
   };
@@ -683,12 +683,13 @@ await test("RA rarity fills missing pcts once per game from players who earned i
     { src: "ra", key: "ra:99", game: "Zelda", pct: 7 },
     { src: "ra", key: "ra:50", game: "Broken", pct: null },
     { src: "ra", key: "ra:60", game: "Unknown game", pct: null },
+    { src: "ra", key: "ra:70", game: "Obscure", pct: null },
     { src: "steam", key: "steam:1:a", game: "Zelda", pct: null },
   ];
   const log = [];
-  await fillRaPcts(rows, [{ Title: "Zelda", GameID: 1 }, { Title: "Broken", GameID: 2 }], log);
-  assert.deepEqual(calls, ["1", "2"]);
-  assert.deepEqual(rows.map(r => r.pct), [25, 0.8, 7, null, null, null]);
+  await fillRaPcts(rows, [{ Title: "Zelda", GameID: 1 }, { Title: "Broken", GameID: 2 }, { Title: "Obscure", GameID: 3 }], log);
+  assert.deepEqual(calls, ["1", "2", "3"]);
+  assert.deepEqual(rows.map(r => r.pct), [25, 0.8, 7, null, null, 0.01, null], "a real but tiny share never rounds to 0");
   assert.match(log.join(" "), /game 2/);
 });
 
@@ -699,3 +700,6 @@ await test("syncRA marks a fully completed RA game mastered", async () => {
   await syncRA(games, []);
   assert.equal(games[0].mastery, "mastered");
 });
+
+console.log(`\n${pass}/${pass + fail} passing`);
+process.exit(fail ? 1 : 0);
