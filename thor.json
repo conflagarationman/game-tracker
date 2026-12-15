@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13T13:24:37+00:00",
+ "generated": "2026-12-15T13:12:02+00:00",
  "inbox": [
   "page:dragon-ball-z-infinite-world-budokai-4",
   "post:1yhryuz",
@@ -34,14 +34,7 @@
   "page:earthbound-ds",
   "page:gravity-rush-2",
   "post:1y9ug8h",
-  "post:1ya7hdv",
-  "page:hakux-ds",
-  "page:nova-hd-reborn",
-  "page:smz3-universe",
-  "post:1y880ki",
-  "post:1y8jf5v",
-  "post:1y7pbfe",
-  "post:1y7ppiw"
+  "post:1ya7hdv"
  ],
  "items": {
   "page:atmarecomp": {
@@ -156,20 +149,6 @@
    "title": "Gravity Rush 2",
    "url": "https://andreyvelsk.github.io/GAFT/project/gravity-rush-2/"
   },
-  "page:hakux-ds": {
-   "cat": "emulator",
-   "date": "2026-11-30",
-   "detail": "An unofficial dual-screen fork of the hakuX Xbox emulator that puts ESPN NFL 2K5's live playbook and pre-snap controls on the bottom screen.",
-   "first_seen": "2026-11-30",
-   "game": "hakuX DS",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:hakux ds",
-   "source": "GAFT",
-   "title": "hakuX DS",
-   "url": "https://andreyvelsk.github.io/GAFT/project/hakux-ds/"
-  },
   "page:knight-of-lodis-recomp": {
    "cat": "game",
    "date": "2026-11-18",
@@ -197,20 +176,6 @@
    "source": "GAFT",
    "title": "Might and Magic 7 Duo",
    "url": "https://andreyvelsk.github.io/GAFT/project/might-and-magic-7-duo/"
-  },
-  "page:nova-hd-reborn": {
-   "cat": "game",
-   "date": "2026-11-30",
-   "detail": "A community port of the classic iOS/Android sci-fi FPS N.O.V.A. HD with full controller support and a dual-screen tactical visor for the AYN Thor.",
-   "first_seen": "2026-11-30",
-   "game": "N.O.V.A. HD Reborn",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:n o v a hd reborn",
-   "source": "GAFT",
-   "title": "N.O.V.A. HD Reborn",
-   "url": "https://andreyvelsk.github.io/GAFT/project/nova-hd-reborn/"
   },
   "page:omorids": {
    "cat": "game",
@@ -281,20 +246,6 @@
    "source": "GAFT",
    "title": "RetroDS",
    "url": "https://andreyvelsk.github.io/GAFT/project/retrods/"
-  },
-  "page:smz3-universe": {
-   "cat": "game",
-   "date": "2026-11-29",
-   "detail": "Super Metroid, A Link to the Past and SMZ3 randomizers with a live tracker on the bottom screen, daily challenges, ladders and online races",
-   "first_seen": "2026-11-30",
-   "game": "SMZ3 Universe",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:smz3 universe",
-   "source": "GAFT",
-   "title": "SMZ3 Universe",
-   "url": "https://andreyvelsk.github.io/GAFT/project/smz3-universe/"
   },
   "page:super-smash-bros-brawl": {
    "cat": "game",
@@ -393,62 +344,6 @@
    "source": "GAFT queue",
    "title": "I recompiled TOTK for native Android on my AYN Thor- I think I like it more than in Eden",
    "url": "https://www.reddit.com/r/AynThor/comments/1y3tqqm/i_recompiled_totk_for_native_android_on_my_ayn/"
-  },
-  "post:1y7pbfe": {
-   "cat": "",
-   "date": "2026-11-28",
-   "detail": "",
-   "first_seen": "2026-11-30",
-   "game": "WalkThor 2.0: now a full dual-screen frontend for the AYN Thor, with emulator updates, controllers and shortcuts built in (free, open source)",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:walkthor 2 0 now a full dual screen frontend for the ayn thor with emulator updates controllers and shortcuts built in fr",
-   "source": "GAFT queue",
-   "title": "WalkThor 2.0: now a full dual-screen frontend for the AYN Thor, with emulator updates, controllers and shortcuts built in (free, open source)",
-   "url": "https://www.reddit.com/r/AynThor/comments/1y7pbfe/walkthor_20_now_a_full_dualscreen_frontend_for/"
-  },
-  "post:1y7ppiw": {
-   "cat": "",
-   "date": "2026-11-28",
-   "detail": "",
-   "first_seen": "2026-11-30",
-   "game": "ZomboidDS: a dual-screen mod for Android, version 1.7.0 - Skills, item details, search and more on the bottom screen",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:zomboidds a dual screen mod for android version 1 7 0 skills item details search and more on the bottom screen",
-   "source": "GAFT queue",
-   "title": "ZomboidDS: a dual-screen mod for Android, version 1.7.0 - Skills, item details, search and more on the bottom screen",
-   "url": "https://www.reddit.com/r/AynThor/comments/1y7ppiw/zomboidds_a_dualscreen_mod_for_android_version/"
-  },
-  "post:1y880ki": {
-   "cat": "",
-   "date": "2026-11-29",
-   "detail": "",
-   "first_seen": "2026-11-30",
-   "game": "JellyThorn, a Dual-Screen JellyFin Fork",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:jellythorn a dual screen jellyfin fork",
-   "source": "GAFT queue",
-   "title": "JellyThorn, a Dual-Screen JellyFin Fork",
-   "url": "https://www.reddit.com/r/AynThor/comments/1y880ki/jellythorn_a_dualscreen_jellyfin_fork/"
-  },
-  "post:1y8jf5v": {
-   "cat": "",
-   "date": "2026-11-29",
-   "detail": "",
-   "first_seen": "2026-11-30",
-   "game": "Cradle of Nightmare: Flowers to You \u2013 Unofficial Android Native Port (Fear & Hunger Like)",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:cradle of nightmare flowers to you unofficial android native port fear hunger like",
-   "source": "GAFT queue",
-   "title": "Cradle of Nightmare: Flowers to You \u2013 Unofficial Android Native Port (Fear & Hunger Like)",
-   "url": "https://www.reddit.com/r/AynThor/comments/1y8jf5v/cradle_of_nightmare_flowers_to_you_unofficial/"
   },
   "post:1y9ug8h": {
    "cat": "",
@@ -590,20 +485,6 @@
    "title": "Final Fantasy 6 Recomp - AtmaRecomp",
    "url": "https://www.reddit.com/r/AynThor/comments/1ydahmt/final_fantasy_6_recomp_atmarecomp/"
   },
-  "post:1ydd3eu": {
-   "cat": "",
-   "date": "2026-12-05",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "Alien Trilogy - Enhanced Via my SemaTor platform",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:alien trilogy enhanced via my semator platform",
-   "source": "GAFT queue",
-   "title": "Alien Trilogy - Enhanced Via my SemaTor platform",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ydd3eu/alien_trilogy_enhanced_via_my_semator_platform/"
-  },
   "post:1ydd4ql": {
    "cat": "",
    "date": "2026-12-05",
@@ -617,34 +498,6 @@
    "source": "GAFT queue",
    "title": "EmblemDS 1.0 (formerly ExaltDS): native Android ports of Fire Emblem Awakening, Fates and Shadows of Valentia",
    "url": "https://www.reddit.com/r/AynThor/comments/1ydd4ql/emblemds_10_formerly_exaltds_native_android_ports/"
-  },
-  "post:1ydfevo": {
-   "cat": "",
-   "date": "2026-12-05",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "ULTIMATE GW2 MMO EXPERIENCE!\u2019",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:ultimate gw2 mmo experience",
-   "source": "GAFT queue",
-   "title": "ULTIMATE GW2 MMO EXPERIENCE!\u2019",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ydfevo/ultimate_gw2_mmo_experience/"
-  },
-  "post:1ydippf": {
-   "cat": "",
-   "date": "2026-12-05",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "Just shouting out Game Twin, the best guide app for the Thor",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:just shouting out game twin the best guide app for the thor",
-   "source": "GAFT queue",
-   "title": "Just shouting out Game Twin, the best guide app for the Thor",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ydippf/just_shouting_out_game_twin_the_best_guide_app/"
   },
   "post:1ydkeye": {
    "cat": "",
@@ -660,90 +513,6 @@
    "title": "AtmaRecomp - Final Fantasy 6 2015 Steam Native Port for Android",
    "url": "https://www.reddit.com/r/AynThor/comments/1ydkeye/atmarecomp_final_fantasy_6_2015_steam_native_port/"
   },
-  "post:1ye8jyj": {
-   "cat": "",
-   "date": "2026-12-06",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "Try this new second-screen RetroAchievements tracker and launcher. Game Log Tracker",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:try this new second screen retroachievements tracker and launcher game log tracker",
-   "source": "GAFT queue",
-   "title": "Try this new second-screen RetroAchievements tracker and launcher. Game Log Tracker",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ye8jyj/try_this_new_secondscreen_retroachievements/"
-  },
-  "post:1ye91k7": {
-   "cat": "",
-   "date": "2026-12-06",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "Eden Duo...Switch Games With A 3DS Flair",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:eden duo switch games with a 3ds flair",
-   "source": "GAFT queue",
-   "title": "Eden Duo...Switch Games With A 3DS Flair",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ye91k7/eden_duoswitch_games_with_a_3ds_flair/"
-  },
-  "post:1yecu42": {
-   "cat": "",
-   "date": "2026-12-06",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "TotK Native w. Companion on Thor Base, 30-40 fps, *NO CRASHES*",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:totk native w companion on thor base 30 40 fps no crashes",
-   "source": "GAFT queue",
-   "title": "TotK Native w. Companion on Thor Base, 30-40 fps, *NO CRASHES*",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yecu42/totk_native_w_companion_on_thor_base_3040_fps_no/"
-  },
-  "post:1yegr96": {
-   "cat": "",
-   "date": "2026-12-06",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "Brotato Recompile (sort of). Steam version running on Thor, Steam Workshop compatible. Includes companion app for stats on second screen.",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:brotato recompile sort of steam version running on thor steam workshop compatible includes companion app for stats on sec",
-   "source": "GAFT queue",
-   "title": "Brotato Recompile (sort of). Steam version running on Thor, Steam Workshop compatible. Includes companion app for stats on second screen.",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yegr96/brotato_recompile_sort_of_steam_version_running/"
-  },
-  "post:1yeimk7": {
-   "cat": "",
-   "date": "2026-12-06",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "Might and Magic 7 Duo is out now! (Tested on retroid duo)",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:might and magic 7 duo is out now tested on retroid duo",
-   "source": "GAFT queue",
-   "title": "Might and Magic 7 Duo is out now! (Tested on retroid duo)",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yeimk7/might_and_magic_7_duo_is_out_now_tested_on/"
-  },
-  "post:1yejmb5": {
-   "cat": "",
-   "date": "2026-12-06",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "120Hz Bottom Screen Fix",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:120hz bottom screen fix",
-   "source": "GAFT queue",
-   "title": "120Hz Bottom Screen Fix",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yejmb5/120hz_bottom_screen_fix/"
-  },
   "post:1yejpb3": {
    "cat": "",
    "date": "2026-12-06",
@@ -758,76 +527,6 @@
    "title": "I made a native Android port of Resident Evil 3 with a dual-screen tracker",
    "url": "https://www.reddit.com/r/AynThor/comments/1yejpb3/i_made_a_native_android_port_of_resident_evil_3/"
   },
-  "post:1yekmrb": {
-   "cat": "",
-   "date": "2026-12-06",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "Finally got it set up Thor final boss theme /Bgm Music Retrohai",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:finally got it set up thor final boss theme bgm music retrohai",
-   "source": "GAFT queue",
-   "title": "Finally got it set up Thor final boss theme /Bgm Music Retrohai",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yekmrb/finally_got_it_set_up_thor_final_boss_theme_bgm/"
-  },
-  "post:1yekyv1": {
-   "cat": "",
-   "date": "2026-12-06",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "Here\u2019s it is ></ can u save or upload themes to community?",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:here s it is can u save or upload themes to community",
-   "source": "GAFT queue",
-   "title": "Here\u2019s it is ></ can u save or upload themes to community?",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yekyv1/heres_it_is_can_u_save_or_upload_themes_to/"
-  },
-  "post:1yellba": {
-   "cat": "",
-   "date": "2026-12-06",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "BOUNDLESS BLACK 2 DEFINITIVE EDITION (UNOFFICIAL) + PKFORGE SUPPORT",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:boundless black 2 definitive edition unofficial pkforge support",
-   "source": "GAFT queue",
-   "title": "BOUNDLESS BLACK 2 DEFINITIVE EDITION (UNOFFICIAL) + PKFORGE SUPPORT",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yellba/boundless_black_2_definitive_edition_unofficial/"
-  },
-  "post:1yelq6n": {
-   "cat": "",
-   "date": "2026-12-06",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "Smash Ultimate with Mods on Peanuts Native",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:smash ultimate with mods on peanuts native",
-   "source": "GAFT queue",
-   "title": "Smash Ultimate with Mods on Peanuts Native",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yelq6n/smash_ultimate_with_mods_on_peanuts_native/"
-  },
-  "post:1yelzy9": {
-   "cat": "",
-   "date": "2026-12-06",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "[Long Post] I Fixed AYN Thor 8GB from killing heavy emulators and games in sleep, no permanent root required",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:long post i fixed ayn thor 8gb from killing heavy emulators and games in sleep no permanent root required",
-   "source": "GAFT queue",
-   "title": "[Long Post] I Fixed AYN Thor 8GB from killing heavy emulators and games in sleep, no permanent root required",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yelzy9/long_post_i_fixed_ayn_thor_8gb_from_killing_heavy/"
-  },
   "post:1yenj3w": {
    "cat": "",
    "date": "2026-12-06",
@@ -841,20 +540,6 @@
    "source": "GAFT queue",
    "title": "OpenFF3 Enhanced: Android Release Trailer (A Final Fantasy III 3D Recompilation)",
    "url": "https://www.reddit.com/r/AynThor/comments/1yenj3w/openff3_enhanced_android_release_trailer_a_final/"
-  },
-  "post:1yeuime": {
-   "cat": "",
-   "date": "2026-12-07",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "Nintendo DS FF3 Modernized!",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:nintendo ds ff3 modernized",
-   "source": "GAFT queue",
-   "title": "Nintendo DS FF3 Modernized!",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yeuime/nintendo_ds_ff3_modernized/"
   },
   "post:1yf7ye0": {
    "cat": "",
@@ -1223,22 +908,7 @@
   "post:1yfjgzt",
   "post:1yfo67p",
   "post:1yff0va",
-  "post:1yfiik4",
-  "post:1yeuime",
-  "post:1ye8jyj",
-  "post:1ye91k7",
-  "post:1yecu42",
-  "post:1yegr96",
-  "post:1yeimk7",
-  "post:1yejmb5",
-  "post:1yekmrb",
-  "post:1yekyv1",
-  "post:1yellba",
-  "post:1yelq6n",
-  "post:1yelzy9",
-  "post:1ydd3eu",
-  "post:1ydfevo",
-  "post:1ydippf"
+  "post:1yfiik4"
  ],
  "tinker": [
   {
