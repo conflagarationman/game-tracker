@@ -23,11 +23,14 @@ vm.runInContext(`
 `, ctx);
 
 let passed = 0;
+function dealTitles() {
+  return [...deals.innerHTML.matchAll(/class="rd-name">([^<]+)/g)].map(m => m[1]);
+}
+
 function checkCards(order, status) {
   ctx.renderDeals();
   ctx.renderRadar();
-  const titles = [...deals.innerHTML.matchAll(/class="rd-name">([^<]+)/g)].map(m => m[1]);
-  assert.deepEqual(titles, order);
+  assert.deepEqual(dealTitles(), order);
   const cafe = deals.innerHTML.split("</li>").find(card => card.includes('class="rd-name">Cafe</div>'));
   const badge = `<span class="rd-tag">${status}</span>`;
   assert.ok(cafe.includes(badge));
@@ -42,23 +45,35 @@ checkCards(["Cafe", "Other", "Third"], "queue");
 games[1].s = "dropped";
 checkCards(["Other", "Third", "Cafe"], "dropped");
 
-// A newer low outranks the shortlist. Equal dates still use the first tracked status.
+// A newer low for unshortlisted Other outranks queued Cafe.
+games[0].s = "done";
 games[1].s = "queue";
 Object.assign(ctx.items[0], { l: "ever", f: "2026-11-29" });
 Object.assign(ctx.items[1], { l: "ever", f: "2026-11-30" });
 Object.assign(ctx.items[2], { l: "ever", f: "2026-11-29" });
 vm.runInContext("DEALS.view = 'new'", ctx);
 checkCards(["Other", "Cafe", "Third"], "queue");
+
+// On equal dates, queued Cafe beats Third's deeper discount.
+ctx.items[1].f = "2026-11-29";
+checkCards(["Cafe", "Third", "Other"], "queue");
 vm.runInContext("DEALS.view = 'all'", ctx);
 
 // Sorting more deals must not rescan the tracker for each comparison.
 const norm = ctx.GTPick.normTitle;
 let calls = 0;
 ctx.GTPick.normTitle = t => { calls++; return norm(t); };
-for (let i = 0; i < 100; i++) ctx.items.push(sale("Extra " + i, i % 7));
+const extras = Array.from({ length: 100 }, (_, i) => sale("Extra " + i, i % 7));
+ctx.items.push(...extras);
+const expected = ["Cafe", "Third", "Other", ...extras.sort((a, b) => b.o - a.o || a.n.localeCompare(b.n)).map(d => d.n)];
 ctx.renderDeals();
-assert.equal(deals.innerHTML.match(/class="rd-name"/g).length, 24);
+assert.deepEqual(dealTitles(), expected.slice(0, 24));
 assert.ok(calls > 0 && calls <= games.length + 3 * ctx.items.length, "title matching should be linear");
+passed++;
+
+vm.runInContext("DEALS.shown = 48", ctx);
+ctx.renderDeals();
+assert.deepEqual(dealTitles(), expected.slice(0, 48));
 passed++;
 
 calls = 0;
