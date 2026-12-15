@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-14T04:49:14.217Z",
+ "updatedAt": "2026-12-15T00:09:16.555Z",
  "games": {
   "1": {
    "id": 366893,
@@ -4856,6 +4856,15 @@
     "Star Wars: Knights of the Old Republic - Remake (?, id 168665)"
    ],
    "triedAt": "2026-12-11T04:49:49.860Z",
+   "v": 2
+  },
+  "558": {
+   "title": "Kingdom Hearts All-In-One Package",
+   "reason": "no exact title match",
+   "candidates": [
+    "Kingdom Hearts All-In-One Package (2019, id 27939)"
+   ],
+   "triedAt": "2026-12-15T00:09:16.555Z",
    "v": 2
   }
  }
