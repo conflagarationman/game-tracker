@@ -36,6 +36,12 @@ await test("normalize() strips punctuation/case so equivalent titles compare equ
   assert.notEqual(normalize("Tomb Raider I Remastered"), normalize("Tomb Raider IV-VI Remastered"));
 });
 
+await test("the shared matcher preserves separators and rejects malformed catalogue names", () => {
+  assert.equal(normalize("  Ōkami™:  A-B!®  "), "okami a-b");
+  assert.notEqual(normalize("A-B"), normalize("A B"));
+  assert.throws(() => normalize(null), TypeError);
+});
+
 await test("normalize() folds diacritics, so an accented catalogue title matches a plain one", () => {
   // The Pokopia regression: the catalogue calls it "Pokémon Pokopia", this library calls it
   // "Pokemon Pokopia", and one accent was enough for the exact-match rule to decline it.

@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Daily Steam + RetroAchievements sync — the actual automation this tracker exists for.
 // Runs via GitHub Actions (.github/workflows/sync-games.yml), commits games.json changes
-// directly (no Cloudflare Worker needed: this is the only writer, there's no client-side
-// editing yet, so there's nothing to merge/race against).
+// directly. Worker edits and the backfill workflow can also change games.json.
 //
 // Looks games up by id in the parsed JSON array rather than regex-matching text in an HTML
 // file the way the old game_tracker_update.py did — that approach had a real bug (the
@@ -31,8 +30,8 @@ const RA_BASE = "https://retroachievements.org/API";
 // backfill-covers.mjs's cover-art matching) means a new game just needs the right title and
 // platform in games.json — no code change needed to start syncing. The appid comes straight
 // off the matched owned-game record, so the separate achievement-appid map is gone too.
-function normalize(title) {
-  // Diacritics folded first, same as backfill-covers.mjs: RA and Steam write "Pokémon", this
+export function normalize(title) {
+  // Fold diacritics first for sync and cover matching: RA and Steam write "Pokémon", this
   // library writes "Pokemon".
   return title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[:'".!™®]/g, "").replace(/\s+/g, " ").trim();
 }
@@ -47,6 +46,16 @@ export const STEAM_NAME_ALIASES = {
   "Midnight Suns": "Marvel's Midnight Suns",
   "Placid Duck Simulator": "Placid Plastic Duck Simulator",
 };
+
+// ASF and play check both look across platforms. Keep the last row for a shared name.
+function trackedByName(games) {
+  const byName = new Map();
+  for (const g of games) {
+    byName.set(normalize(g.t), g);
+    if (STEAM_NAME_ALIASES[g.t]) byName.set(normalize(STEAM_NAME_ALIASES[g.t]), g);
+  }
+  return byName;
+}
 
 // RetroAchievements games are matched by title, the same way Steam is. This used to be a
 // 22-entry map that every RA game had to be added to before it would sync, which is the exact
@@ -228,11 +237,7 @@ export async function getAsfLedger(log, warnings = []) {
 export function buildAsfIdle(games, steamOwned, asf, today = new Date()) {
   if (!asf) return null;
   const nameOf = new Map(steamOwned.map(sg => [sg.appid, sg.name]));
-  const gameByName = new Map();
-  for (const g of games) {
-    gameByName.set(normalize(g.t), g);
-    if (STEAM_NAME_ALIASES[g.t]) gameByName.set(normalize(STEAM_NAME_ALIASES[g.t]), g);
-  }
+  const gameByName = trackedByName(games);
   const byGame = {}, years = {};
   for (const [appid, a] of asf.byAppid) {
     const name = nameOf.get(appid) || a.name || `App ${appid}`;
@@ -276,18 +281,22 @@ export async function syncSteam(games, log, farmedAppids = new Set(), asf = null
 
   for (const entry of games) {
     if (entry.p !== "steam" && entry.p !== "steamdeck") continue; // only these run through Steam
-    const searchName = STEAM_NAME_ALIASES[entry.t] || entry.t;
-    const sg = byNormalizedName.get(normalize(searchName));
+    const searchName = normalize(STEAM_NAME_ALIASES[entry.t] || entry.t);
+    const sg = byNormalizedName.get(searchName);
     if (!sg) {
       // A silent miss here is exactly what broke Halo (see above) — except that had playtime
       // to notice missing. A game GetOwnedGames simply never returns (some free/tool-type
       // apps aren't included even with include_played_free_games) would otherwise sit at
       // null forever with no signal anything was wrong. Same discipline as backfill-covers.mjs's
       // declines: name what the source actually offered instead of just saying "not found".
-      const firstWord = normalize(searchName).split(" ")[0];
-      const near = firstWord
-        ? [...byNormalizedName.values()].filter(g => normalize(g.name).includes(firstWord)).slice(0, 5)
-        : [];
+      const firstWord = searchName.split(" ")[0];
+      const near = [];
+      if (firstWord) {
+        for (const [name, game] of byNormalizedName) {
+          if (name.includes(firstWord)) near.push(game);
+          if (near.length === 5) break;
+        }
+      }
       const suffix = near.length
         ? ` — closest owned titles: ${near.map(g => `"${g.name}"`).join(", ")}`
         : "";
@@ -548,11 +557,7 @@ const PLAY_CHECK_IGNORE = new Set(["Bongo Cat"].map(normalize));
 export function buildPlayCheck(games, { steamOwned = [], farmedAppids = new Set(), raPlayed = new Map(), asf = null, consoles = [], tracking = ["steam", "ra"] } = {}, today = new Date()) {
   // Title lookup across every platform: a game tracked as "switch" but played on Steam is
   // still a known game, and reporting it as untracked would be wrong.
-  const byName = new Map();
-  for (const g of games) {
-    byName.set(normalize(g.t), g);
-    if (STEAM_NAME_ALIASES[g.t]) byName.set(normalize(STEAM_NAME_ALIASES[g.t]), g);
-  }
+  const byName = trackedByName(games);
   const raMatched = resolveRaTitles(games, [...raPlayed.keys()]);
   const raToGame = new Map([...raMatched].map(([id, t]) => [t, games.find(g => g.id === id)]));
 

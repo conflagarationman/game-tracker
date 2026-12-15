@@ -1686,8 +1686,17 @@ let DEALS = { view: null, shown: 24 };
 // A new low: Deku's lowest-ever price, first seen in the last 7 days (f, stamped by deku-prices.mjs).
 function dekuNewSince(){ return DEKU ? new Date(new Date(DEKU.updatedAt) - 7 * 86400000).toISOString().slice(0, 10) : ''; }
 const isNewLow = (d) => !!(d.f && d.l === 'ever' && d.f >= dekuNewSince());
-function dealCard(d){
-  const g = G.find(t => GTPick.normTitle(t.t) === GTPick.normTitle(d.n));
+// Deals and radar take the first matching tracker row, even across platforms.
+// Rebuild on each render so edits and queue moves are visible immediately.
+function firstTrackedByTitle(){
+  const byTitle = new Map();
+  for (const g of G) {
+    const title = GTPick.normTitle(g.t);
+    if (!byTitle.has(title)) byTitle.set(title, g);
+  }
+  return byTitle;
+}
+function dealCard(d, g){
   const art = d.i ? `<img src="https://cdn.dekudeals.com/images/${esc(d.i)}/w540.jpg" alt="" loading="lazy" decoding="async">` : '<div class="rd-noart" aria-hidden="true">🛒</div>';
   const fresh = (isNewLow(d) ? `<span class="dk-new">New low · ${esc(fmtDate(d.f))}</span>` : '') + (onArcade(d.n) ? ARCADE_TAG : '');
   return `<li class="rd-card dk-card"><a class="rd-art dk-art" href="${esc(dekuUrl(d))}" target="_blank" rel="noopener" title="${esc(d.n)} on Deku Deals">${art}</a>
@@ -1700,12 +1709,17 @@ function renderDeals(){
   const sale = onSale.filter(d => !isOwned(d.n)), ownedOut = onSale.length - sale.length;
   sec.hidden = !sale.length;
   if (!sale.length) return;
-  const mine = d => { const g = G.find(t => GTPick.normTitle(t.t) === GTPick.normTitle(d.n)); return g && (g.s === 'queue' || g.s === 'soon' || g.s === 'playing') ? 0 : 1; };
   const rank = d => (d.l === 'ever' ? 0 : d.l === 'match' ? 1 : 2);
   const lows = sale.filter(d => d.l);
   const fresh = sale.filter(isNewLow);
   if (!DEALS.view || (DEALS.view === 'new' && !fresh.length)) DEALS.view = fresh.length ? 'new' : 'lows';
   const base = DEALS.view === 'new' ? fresh : DEALS.view === 'lows' && lows.length ? lows : sale;
+  const tracked = firstTrackedByTitle();
+  const gameFor = new Map(base.map(d => [d, tracked.get(GTPick.normTitle(d.n))]));
+  const mine = d => {
+    const g = gameFor.get(d);
+    return g && (g.s === 'queue' || g.s === 'soon' || g.s === 'playing') ? 0 : 1;
+  };
   // New lows: newest first, then your shortlist, then the deepest cut. The others: shortlist first.
   const list = base.slice().sort(DEALS.view === 'new'
     ? (a, b) => b.f.localeCompare(a.f) || mine(a) - mine(b) || b.o - a.o || a.n.localeCompare(b.n)
@@ -1719,7 +1733,7 @@ function renderDeals(){
     <div class="lib-chips" role="group" aria-label="Which deals">${chips.map(([k, l, n]) =>
       `<button type="button" class="lib-chip" data-view="${k}" aria-pressed="${DEALS.view===k}" onclick="DEALS.view='${k}';DEALS.shown=24;renderDeals()">${l}<small>${n}</small></button>`).join('')}</div>
     <div class="lib-count">${note}${ownedOut ? ` ${ownedOut} game${ownedOut === 1 ? '' : 's'} you already own ${ownedOut === 1 ? 'is' : 'are'} left out.` : ''}</div>
-    <ol class="rd-row dk-row">${list.slice(0, DEALS.shown).map(dealCard).join('')}${list.length > DEALS.shown ? `<li class="rd-card dk-more"><button type="button" class="sh-btn" onclick="DEALS.shown+=24;renderDeals()">${Math.min(24, list.length - DEALS.shown)} more</button></li>` : ''}</ol>`;
+    <ol class="rd-row dk-row">${list.slice(0, DEALS.shown).map(d => dealCard(d, gameFor.get(d))).join('')}${list.length > DEALS.shown ? `<li class="rd-card dk-more"><button type="button" class="sh-btn" onclick="DEALS.shown+=24;renderDeals()">${Math.min(24, list.length - DEALS.shown)} more</button></li>` : ''}</ol>`;
   sec.title = 'Prices checked ' + when.toLocaleString();
 }
 
@@ -1823,8 +1837,7 @@ function renderNews(){
 // already marked; "Owned" (Steam) comes from the monthly file.
 const RADAR_ROWS = [['hot', '🔥 Hot new releases', 'Out in the last 30 days, most anticipated first'],
   ['gems', '💎 Hidden gems', 'Out in the last 90 days, rated well by only a few people']];
-function radarCard(x){
-  const g = G.find(t => GTPick.normTitle(t.t) === GTPick.normTitle(x.name));
+function radarCard(x, g){
   const art = x.cover ? `<img src="https://images.igdb.com/igdb/image/upload/t_cover_big/${esc(x.cover)}.jpg" alt="" loading="lazy" decoding="async">` : '<div class="rd-noart" aria-hidden="true">🎮</div>';
   const meta = [x.platforms.join(' · '), x.released ? fmtDate(x.released) : ''].filter(Boolean).join(' · ');
   const act = g ? `<span class="rd-tag">${esc(ST_LABEL[g.s] || g.s)}</span>`
@@ -1841,9 +1854,10 @@ function renderRadar(){
   const rows = RADAR ? RADAR_ROWS.filter(([k]) => (RADAR[k] || []).length) : [];
   sec.hidden = !rows.length;
   if (!rows.length) return;
+  const tracked = firstTrackedByTitle();
   const month = new Date(RADAR.month + '-15').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   sec.innerHTML = `<h2 class="slabel" id="radar-heading">Release radar <span class="rd-month">${esc(month)}</span></h2>` +
-    rows.map(([k, title, sub]) => `<h3 class="rd-h">${title} <small>${sub}</small></h3><ol class="rd-row">${RADAR[k].map(radarCard).join('')}</ol>`).join('');
+    rows.map(([k, title, sub]) => `<h3 class="rd-h">${title} <small>${sub}</small></h3><ol class="rd-row">${RADAR[k].map(x => radarCard(x, tracked.get(GTPick.normTitle(x.name)))).join('')}</ol>`).join('');
 }
 let SOON_LIST = [];
 

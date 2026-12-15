@@ -23,7 +23,7 @@
 
 import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { STEAM_NAME_ALIASES } from "./sync-apis.mjs";
+import { normalize, STEAM_NAME_ALIASES } from "./sync-apis.mjs";
 
 const SGDB_BASE = "https://www.steamgriddb.com/api/v2";
 
@@ -33,16 +33,7 @@ const SGDB_BASE = "https://www.steamgriddb.com/api/v2";
 // a search API's top result matched "ITTA" to an unrelated "It Takes Two" bundle, and
 // "Tomb Raider I Remastered" to the wrong remaster pack. Only an exact normalized match
 // is ever auto-accepted; anything else is left for a manual pick rather than guessed.
-export function normalize(title) {
-  return title
-    // Fold diacritics before anything else: SteamGridDB carries official titles, which use
-    // them ("Pokémon Pokopia"), while this library types them plainly ("Pokemon Pokopia").
-    // Without this the exact-match rule below rejects the correct game over one accent, which
-    // is what left every Pokémon title uncovered.
-    // NFD splits "é" into "e" + a combining accent; ̀-ͯ is that combining block.
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase().replace(/[:'".!™®]/g, "").replace(/\s+/g, " ").trim();
-}
+export { normalize };
 
 // Tracker titles that are genuinely shorter than the catalogue's, in ways no rule derives:
 // a dropped subtitle. Kept explicit and small for the same reason sync-apis.mjs keeps its
