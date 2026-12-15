@@ -63,6 +63,10 @@ export const SGDB_TITLE_ALIASES = {
   // A free DLC tracked for its release date. The base game has no record of its own here, so
   // nothing else ends up sharing this art.
   "Hollow Knight: Silksong - Sea of Sorrow": "Hollow Knight: Silksong",
+  // The PS4 bundle has no catalogue entry (2026-12-15 search offered only the single games and
+  // the HD remixes). The library has no separate Kingdom Hearts 1 record, so the original's art
+  // goes to nothing else.
+  "Kingdom Hearts All-In-One Package": "Kingdom Hearts",
 };
 
 // The titles that remain uncovered after all of the above, and why. Recorded so the next
