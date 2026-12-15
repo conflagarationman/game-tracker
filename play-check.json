@@ -31,15 +31,13 @@
       "src": "ps5"
     }
   },
-  "offList": [
-    {
-      "id": 529,
-      "t": "Castlevania: Belmont's Curse",
-      "s": "done",
-      "mins": 882
-    }
-  ],
+  "offList": [],
   "untracked": [
+    {
+      "title": "The Jackbox Survey Scramble",
+      "source": "steam",
+      "mins": 143
+    },
     {
       "title": "Super Mega Baseball 4",
       "source": "switch",

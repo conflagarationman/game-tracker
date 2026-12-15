@@ -400,10 +400,10 @@
     "gotmFlair": false,
     "mastery": "100pct",
     "diff": null,
-    "achPct": 100,
+    "achPct": 50,
     "achCount": [
       58,
-      58
+      115
     ],
     "actualHours": 34.2,
     "lastPlayed": "2026-08-16",
