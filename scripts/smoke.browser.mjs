@@ -219,21 +219,40 @@ for (const width of [390, 1280]) {
   });
 }
 
+// Live play can put three in-progress games on top, leaving nothing to Start.
+// Quick sessions bring in the ongoing game, Long haul favours the queued one.
+function openPicker() {
+  const games = [
+    { id: 9001, t: "Mountain Trail", p: "steam", s: "playing", h: "20h" },
+    { id: 9002, t: "Ocean Voyage", p: "steam", s: "playing", h: "40h" },
+    { id: 9003, t: "Daily Puzzle", p: "steam", s: "ongoing", h: null },
+    { id: 9004, t: "Island Quest", p: "steam", s: "queue", h: "8h", start: null },
+  ];
+  return open("index.html", 1280, { routes: async p => {
+    await p.route("**/games.json*", r => r.fulfill({ json: games }));
+    await p.route("**/play-check.json*", r => r.fulfill({ json: { recent: {} } }));
+    await p.route("**/gotm.json*", r => r.fulfill({ json: { picks: [] } }));
+  } });
+}
+
 await test("picker: chips change the suggestions and Start writes s:playing", async () => {
-  const { page, writes, errors, ctx } = await open("index.html", 1280);
+  const { page, writes, errors, ctx } = await openPicker();
   await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
   await tab(page, "pick");
-  const before = await page.locator("#tn-list").innerText();
+  const titles = page.locator("#tn-list .tn-title");
+  const before = await titles.allTextContents();
   await page.click('#tn-time .chip:has-text("30 min")');
   ok(await page.locator('#tn-time .chip:has-text("30 min")').getAttribute("aria-pressed") === "true", "chip not pressed");
-  const after = await page.locator("#tn-list").innerText();
-  ok(before !== after, "changing the time changed nothing");
+  const after = await titles.allTextContents();
+  assert.notDeepEqual(after, before, "changing the time changed nothing");
+  ok(after.includes("Daily Puzzle") && !before.includes("Daily Puzzle"), "30 min didn't bring in the quick ongoing game");
   await page.click('#tn-time .chip:has-text("Long haul")');
   const start = page.locator("#tn-list .tn-go").first();
   ok(await start.count() === 1, "no Start button on any suggestion");
   await start.click();
-  await page.waitForTimeout(100);
-  ok(writes.length === 1 && writes[0].path.endsWith("/games/edit") && writes[0].body.s === "playing" && writes[0].body.start,
+  await page.waitForFunction(() => localStorage.getItem("gt_saved_edits"));
+  ok(writes.length === 1 && writes[0].path.endsWith("/games/edit")
+    && writes[0].body.id === 9004 && writes[0].body.s === "playing" && writes[0].body.start,
     "Start sent " + JSON.stringify(writes));
   ok(errors.length === 0, errors.join(" | "));
   await ctx.close();
@@ -241,12 +260,12 @@ await test("picker: chips change the suggestions and Start writes s:playing", as
 
 await test("a save survives a reload before Pages publishes it, and stands aside once stale", async () => {
   // games.json here never changes, exactly like the minute before Pages republishes.
-  const { page, writes, errors, ctx } = await open("index.html", 1280);
+  const { page, writes, errors, ctx } = await openPicker();
   await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
   await tab(page, "pick");
   await page.click('#tn-time .chip:has-text("Long haul")');
   await page.locator("#tn-list .tn-go").first().click();
-  await page.waitForTimeout(100);
+  await page.waitForFunction(() => localStorage.getItem("gt_saved_edits"));
   const id = writes.at(-1).body.id;
   const status = () => page.evaluate(id => G.find(g => g.id === id).s, id);
   ok(await status() === "playing", "Start didn't apply");
@@ -255,7 +274,7 @@ await test("a save survives a reload before Pages publishes it, and stands aside
   // Ten minutes on with the file still unchanged, the published copy wins again.
   await page.evaluate(() => { const l = JSON.parse(localStorage.getItem("gt_saved_edits")); l.forEach(e => e.ts -= 11*60*1000); localStorage.setItem("gt_saved_edits", JSON.stringify(l)); });
   await page.reload(); await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
-  ok(await status() !== "playing", "an expired save still overrode games.json");
+  ok(await status() === "queue", "an expired save still overrode games.json");
   ok(await page.evaluate(() => localStorage.getItem("gt_saved_edits")) === null, "expired save wasn't cleared");
   ok(errors.length === 0, errors.join(" | "));
   await ctx.close();
