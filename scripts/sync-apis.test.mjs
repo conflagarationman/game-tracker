@@ -99,6 +99,21 @@ await test("syncSteam leaves a game untouched when it's not in the owned-games r
   assert.equal(games[0].actualHours, 5, "no match in Steam's own library means nothing changes");
 });
 
+await test("Steam misses report the first five distinct matches in map order with original spelling", async () => {
+  const names = ["Café A", "Other", "My Cafe", "Cafe A!", "Cafe B", "Cafe C", "Cafe D", "Cafe E"];
+  const calls = [], log = [];
+  globalThis.fetch = async url => {
+    calls.push(url.pathname);
+    return Response.json({ response: { games: names.map(name => ({ name })) } });
+  };
+  await syncSteam([baseGame({ t: "Café: Z" }), baseGame({ id: 2, t: "!" })], log);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(log, [
+    'Steam: no library match for "Café: Z" among 7 owned titles — closest owned titles: "Cafe A!", "My Cafe", "Cafe B", "Cafe C", "Cafe D"',
+    'Steam: no library match for "!" among 7 owned titles',
+  ]);
+});
+
 await test("syncSteam matches a brand-new game by title alone — no hand-added map entry needed (the Halo regression)", async () => {
   // Regression test for the actual incident that prompted this rewrite: Halo: Campaign
   // Evolved had real playtime on release day but never synced, because the old design
@@ -125,7 +140,9 @@ await test("syncSteam matches a brand-new game by title alone — no hand-added 
 });
 
 await test("syncSteam ignores a same-titled game on a non-Steam platform", async () => {
+  const calls = [];
   globalThis.fetch = async (url) => {
+    calls.push(url.pathname);
     if (String(url).includes("GetOwnedGames")) {
       return new Response(JSON.stringify({
         response: { games: [{ appid: 1, name: "Tetris", playtime_forever: 600, rtime_last_played: 1785000000 }] },
@@ -135,6 +152,7 @@ await test("syncSteam ignores a same-titled game on a non-Steam platform", async
   };
   const games = [baseGame({ t: "Tetris", p: "ayn", actualHours: null })]; // AYN Thor Tetris, not the Steam one
   await syncSteam(games, []);
+  assert.equal(calls.length, 1, "only the owned-games request should run");
   assert.equal(games[0].actualHours, null, "a retro/AYN-Thor game must never pick up Steam library data just because the title matches");
 });
 
@@ -486,6 +504,17 @@ await test("buildAsfIdle summarizes farming by year and maps tracked games", () 
   assert.deepEqual(out.years["2026"].games.map(g => [g.name, g.hours, g.id]), [["Brotato", 3, 7], ["Untracked Idler", 1.5, null]]);
   assert.equal(out.years["2025"].hours, 0.5);
   assert.equal(buildAsfIdle(games, [], null), null);
+});
+
+await test("ASF and play check agree on the last cross-platform title and its Steam alias", () => {
+  const games = [
+    baseGame({ id: 1, t: "Marvel's Midnight Suns" }),
+    baseGame({ id: 2, t: "Midnight Suns", p: "ps5" }),
+  ];
+  const steamOwned = [{ appid: 555, name: "Marvel's Midnight Suns™", playtime_2weeks: 80 }];
+  const asf = summarizeLedger(LEDGER, LEDGER_TODAY);
+  assert.deepEqual(Object.keys(buildAsfIdle(games, steamOwned, asf, LEDGER_TODAY).byGame), ["2"]);
+  assert.deepEqual(buildPlayCheck(games, { steamOwned, asf }, LEDGER_TODAY).recent, { 2: { mins: 80 } });
 });
 
 await test("summarizeLedger exposes what ASF is farming at this minute (the open interval)", () => {
