@@ -701,5 +701,22 @@ await test("syncRA marks a fully completed RA game mastered", async () => {
   assert.equal(games[0].mastery, "mastered");
 });
 
+await test("play check: a game finished inside the window isn't off-list, an older finish still is", () => {
+  const games = [
+    { id: 1, t: "Just Beat It", p: "steam", s: "done", cy: 2026, cm: 11 },   // December
+    { id: 2, t: "Replayed", p: "steam", s: "done", cy: 2026, cm: 6 },        // July
+    { id: 3, t: "Done, No Date", p: "steam", s: "done", cy: null, cm: null },
+    { id: 4, t: "Late November", p: "steam", s: "done", cy: 2026, cm: 10 },  // the window starts Dec 1
+  ];
+  const steamOwned = games.map((g, i) => ({ appid: 100 + i, name: g.t, playtime_2weeks: 120 }));
+  const c = buildPlayCheck(games, { steamOwned }, new Date("2026-12-15T12:00:00Z"));
+  assert.deepEqual(c.offList.map(x => x.id).sort(), [2, 3, 4]);
+  const c2 = buildPlayCheck(games, { steamOwned }, new Date("2026-12-10T12:00:00Z"));   // window from Nov 26
+  assert.deepEqual(c2.offList.map(x => x.id).sort(), [2, 3]);
+  // Window start Dec 1 03:00 UTC is still Nov 30 in New York, so November counts as in-window.
+  const c3 = buildPlayCheck(games, { steamOwned }, new Date("2026-12-15T03:00:00Z"));
+  assert.deepEqual(c3.offList.map(x => x.id).sort(), [2, 3]);
+});
+
 console.log(`\n${pass}/${pass + fail} passing`);
 process.exit(fail ? 1 : 0);
