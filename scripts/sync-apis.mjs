@@ -120,6 +120,16 @@ async function steamGet(iface, method, version, params) {
   return res.json();
 }
 
+// A finished achievement list marks the game mastered on its own (Jonny, 2026-12-15), the way an
+// earned PlayStation platinum does: only an empty or in-progress mastery is ever changed, so a
+// value set by hand (or a platinum) always stays.
+export function promoteMastery(entry, earned, total, level) {
+  if (!(total > 0 && earned >= total)) return false;
+  if (entry.mastery != null && entry.mastery !== "in-progress") return false;
+  entry.mastery = level;
+  return true;
+}
+
 async function raGet(endpoint, params) {
   const url = new URL(`${RA_BASE}/${endpoint}`);
   url.searchParams.set("z", process.env.RA_USER);
@@ -344,6 +354,7 @@ export async function syncSteam(games, log, farmedAppids = new Set(), asf = null
           entry.achCount = [earned, total];
           changed = true;
         }
+        if (promoteMastery(entry, earned, total, "100pct")) changed = true;
       }
     } catch (e) {
       log.push(`Steam achievements failed for "${entry.t}" (appid ${sg.appid}): ${e.message}`);
@@ -429,6 +440,7 @@ export async function syncRA(games, log, sink = {}) {
         entry.achCount = [earned, total];
         changed = true;
       }
+      if (promoteMastery(entry, earned, total, "mastered")) { changed = true; parts.push("mastered"); }
       parts.push(`${earned}/${total} (${pct}%)`);
     }
 
@@ -463,6 +475,41 @@ export async function syncRaUnlocks(games, log, existingRows = [], now = new Dat
     log.push(`RA unlock log failed: ${e.message} (achievements-log.json keeps its rows)`);
     return [];
   }
+}
+
+// RetroAchievements rarity for logged RA unlocks that don't have one yet: the share of the game's
+// players who earned each achievement (NumAwarded / NumDistinctPlayers, hardcore and softcore
+// together), from API_GetGameExtended, one call per game. RA rows carry the RA game title, and
+// `raGames` (API_GetUserCompletedGames rows) maps that title to its game id. Every unlock ever
+// logged is filled once, not just this year's, because rupees are a lifetime score.
+export async function fillRaPcts(rows, raGames, log) {
+  const idOf = new Map((raGames || []).map(g => [g.Title, g.GameID]));
+  const want = new Map();
+  for (const r of rows) {
+    if (r.src !== "ra" || r.pct != null) continue;
+    const gid = idOf.get(r.game);
+    if (!gid) continue;
+    if (!want.has(gid)) want.set(gid, []);
+    want.get(gid).push(r);
+  }
+  let filled = 0;
+  for (const [gid, list] of want) {
+    try {
+      const g = await raGet("API_GetGameExtended.php", { i: gid });
+      const players = Number(g.NumDistinctPlayers) || 0;
+      const ach = g.Achievements || {};
+      for (const r of list) {
+        const a = ach[r.key.split(":")[1]];
+        if (!players || !a) continue;
+        r.pct = Math.round(Number(a.NumAwarded) / players * 1000) / 10;
+        if (Number.isFinite(r.pct)) filled++; else r.pct = null;
+      }
+    } catch (e) {
+      log.push(`RA rarity failed for game ${gid}: ${e.message}`);
+    }
+    await new Promise(r => setTimeout(r, 300));
+  }
+  if (filled) log.push(`RA rarity: ${filled} unlocks across ${want.size} games`);
 }
 
 // Steam's global unlock percentage for this year's unlocks that don't have one yet, one call per
@@ -658,6 +705,7 @@ async function main() {
   const psnRows = psn.ok ? await syncPsnTrophies(games, psn.token, logged, log, warnings) : [];
   const unlocks = mergeUnlocks(logged, [...steamSink.steamUnlocks, ...psnRows, ...await syncRaUnlocks(games, log, logged)]);
   await fillGlobalPcts(unlocks.rows, steamSink.appidOf, log);
+  await fillRaPcts(unlocks.rows, raSink.raGames, log);
   await fs.writeFile("achievements-log.json", formatUnlocks(unlocks.rows));
   if (unlocks.added) log.push(`Unlock log: ${unlocks.added} new unlocks (${unlocks.rows.length} in all)`);
   const consoles = consoleRecent({ play: switchPlay, psnTitles: psn.titles || [], ledger, games });

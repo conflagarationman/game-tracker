@@ -21,15 +21,17 @@ await test("rupee tiers by Steam rarity, with the boundaries on the higher-value
 await test("PSN trophies earn the same rupees as Steam at each rarity", () => {
   for (const pct of [50, 20, 5, 1, 0.9, null]) assert.equal(R.rupeeTier(u(pct, "psn")), R.rupeeTier(u(pct)));
 });
-await test("no pct is green; RA is green whatever it carries", () => {
+await test("no pct is green; RA unlocks are coloured by their rarity like the rest", () => {
   assert.equal(R.rupeeTier(u(null)), "green");
   assert.equal(R.rupeeTier(u(undefined)), "green");
-  assert.equal(R.rupeeTier(u(0.1, "ra")), "green");
+  assert.equal(R.rupeeTier(u(null, "ra")), "green");
+  assert.equal(R.rupeeTier(u(0.1, "ra")), "gold");
+  assert.equal(R.rupeeTier(u(30, "ra")), "blue");
   assert.equal(R.rupeeTier(null), "green");
 });
 await test("values are one constant: 1 / 5 / 20 / 100 / 300", () => {
   assert.deepEqual({ ...R.VALUES }, { green: 1, blue: 5, red: 20, silver: 100, gold: 300 });
-  assert.equal(R.earned([u(80), u(30), u(10), u(2), u(0.5), u(null), u(0.5, "ra")]), 1 + 5 + 20 + 100 + 300 + 1 + 1);
+  assert.equal(R.earned([u(80), u(30), u(10), u(2), u(0.5), u(null), u(0.5, "ra")]), 1 + 5 + 20 + 100 + 300 + 1 + 300);
   assert.equal(R.earned(null), 0);
 });
 await test("the real log earns what we think it does", async () => {
