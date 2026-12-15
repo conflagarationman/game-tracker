@@ -183,8 +183,8 @@ await test("a malformed trophy summary counts as zero instead of stopping the ot
   const games = [{ t: "Bad", p: "ps5" }, { t: "Good", p: "ps5" }];
   const bad = { trophyTitleName: "Bad", npCommunicationId: "B", npServiceName: "trophy2" };
   const { matched } = applyPsnTrophies(games, [bad, trophyTitle("Good", "G", 3)]);
-  assert.equal(matched.length, 2);
-  assert.deepEqual(games[0].achCount, [0, 0]);
+  assert.deepEqual(matched.map(m => m.game.t), ["Good"], "a bad summary is not fetched for unlocks either");
+  assert.equal(games[0].achCount, undefined, "a bad summary keeps whatever counts were stored");
   assert.deepEqual(games[1].achCount, [3, 14]);
 });
 

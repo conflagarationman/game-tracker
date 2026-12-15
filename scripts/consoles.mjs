@@ -155,6 +155,8 @@ export function applyPsnTrophies(games, trophyTitles, log = []) {
     const preferred = lists.filter(t => t.npServiceName === service);
     const title = (preferred.length ? preferred : lists).reduce((a, b) =>
       trophyCount(b.earnedTrophies) > trophyCount(a.earnedTrophies) ? b : a);
+    // A summary without its trophy counts is a bad response: keep the counts already stored.
+    if (!title.definedTrophies || !title.earnedTrophies) { log.push(`PSN: trophy counts missing for "${game.t}"`); continue; }
     matched.push({ game, title });
 
     // PSN's progress weights trophy types. The tracker counts each trophy once.
