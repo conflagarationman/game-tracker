@@ -18,6 +18,9 @@ await test("rupee tiers by Steam rarity, with the boundaries on the higher-value
   const t = (p) => R.rupeeTier(u(p));
   assert.deepEqual([t(100), t(50), t(49.9), t(20), t(19.9), t(5), t(4.9), t(1), t(0.9), t(0)], ["green", "green", "blue", "blue", "red", "red", "silver", "silver", "gold", "gold"]);
 });
+await test("PSN trophies earn the same rupees as Steam at each rarity", () => {
+  for (const pct of [50, 20, 5, 1, 0.9, null]) assert.equal(R.rupeeTier(u(pct, "psn")), R.rupeeTier(u(pct)));
+});
 await test("no pct is green; RA is green whatever it carries", () => {
   assert.equal(R.rupeeTier(u(null)), "green");
   assert.equal(R.rupeeTier(u(undefined)), "green");

@@ -142,7 +142,8 @@
     const rarest = rare.length ? rare.reduce((a, b) => (b.pct < a.pct ? b : a)) : null;
     return { count: rows.length, games: games.size, days: days.length, hours, peakHour, nightPct: Math.round(night / rows.length * 100),
       busiest, streak, rarest, first: rows[0], last: rows[rows.length - 1],
-      steam: rows.filter(r => r.src === 'steam').length, ra: rows.filter(r => r.src === 'ra').length };
+      steam: rows.filter(r => r.src === 'steam').length, ra: rows.filter(r => r.src === 'ra').length,
+      psn: rows.filter(r => r.src === 'psn').length };
   }
 
   // Day by day from the Steam ledger (cumulative hours per game, one snapshot a day): the biggest

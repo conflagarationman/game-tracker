@@ -6,10 +6,10 @@
 // year" across every game, finished or not (wrapped-stats.js turns snapshots into hours).
 //
 // achievements-log.json: one row per unlock with its timestamp, for the night-owl, busiest-day,
-// streak and rarest-unlock cards. Steam keeps unlock times forever, so the first sync fills in
+// streak and rarest-unlock cards. Steam and PSN keep unlock times, so the first sync fills in
 // every year at once; RetroAchievements is read from a window and merged.
 //
-// Both are merged, never rebuilt from scratch: a Steam or RA outage keeps every row already
+// Both are merged, never rebuilt from scratch: an API outage keeps every row already
 // there, and rows are only ever added or updated in place.
 
 export const LEDGER_VERSION = 1;
@@ -89,8 +89,8 @@ export function formatLedger(ledger) {
 
 // ─── achievements-log.json ────────────────────────────────
 
-// A row: { src: "steam"|"ra", id (tracker id or null), key (unique per unlock), ts (unix
-// seconds, UTC), name, game, pct (Steam global unlock %, when known), hc (RA hardcore) }.
+// A row: { src: "steam"|"ra"|"psn", id (tracker id or null), key (unique per unlock), ts (unix
+// seconds, UTC), name, game, pct (global unlock %), hc (RA hardcore), type (PSN trophy type) }.
 
 // Steam's GetPlayerAchievements for one tracked game -> its unlock rows.
 export function steamUnlockRows(game, appid, achievements) {
@@ -98,6 +98,23 @@ export function steamUnlockRows(game, appid, achievements) {
     .filter(a => a.achieved === 1 && a.unlocktime > 0)
     .map(a => ({ src: "steam", id: game.id, key: `steam:${appid}:${a.apiname}`, ts: a.unlocktime,
       name: a.name || a.apiname, game: game.t, pct: null }));
+}
+
+// Trophy names and earned dates come from separate lists in no guaranteed order.
+export function psnUnlockRows(game, title, defs, mine) {
+  const byId = new Map(defs.map(d => [d.trophyId, d]));
+  const rows = [];
+  for (const t of mine) {
+    if (!t.earned) continue;
+    const ts = Math.floor(Date.parse(t.earnedDateTime) / 1000);
+    if (!Number.isFinite(ts)) continue;
+    const def = byId.get(t.trophyId);
+    const rate = String(t.trophyEarnedRate ?? "").trim();
+    rows.push({ src: "psn", id: game.id, key: `psn:${title.npCommunicationId}:${t.trophyId}`, ts,
+      name: def?.trophyName || `Trophy #${t.trophyId}`, game: game.t,
+      pct: rate && Number.isFinite(Number(rate)) ? round1(Number(rate)) : null, type: t.trophyType || def?.trophyType });
+  }
+  return rows;
 }
 
 // RA's dates come back as "2026-10-12 21:33:05" with no zone. RA's servers keep UTC, so the

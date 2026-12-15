@@ -10,7 +10,7 @@
 
 import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { syncPsn, applySwitchPlay, consoleRecent, SWITCH_PLATFORMS } from "./consoles.mjs";
+import { syncPsn, syncPsnTrophies, applySwitchPlay, consoleRecent, SWITCH_PLATFORMS } from "./consoles.mjs";
 import { appendLedgerDay, formatLedger, steamUnlockRows, raUnlockRows, mergeUnlocks, raWindowStart, formatUnlocks } from "./ledger.mjs";
 
 // Read inside functions, not cached as module-level consts at import time: ESM import
@@ -655,7 +655,8 @@ async function main() {
     { zeroFor: switchPlay && switchPlay.days ? SWITCH_PLATFORMS : new Set() });
   await fs.writeFile("ledger.json", formatLedger(ledger));
   const logged = (await readJson("achievements-log.json"))?.unlocks || [];
-  const unlocks = mergeUnlocks(logged, [...steamSink.steamUnlocks, ...await syncRaUnlocks(games, log, logged)]);
+  const psnRows = psn.ok ? await syncPsnTrophies(games, psn.token, logged, log, warnings) : [];
+  const unlocks = mergeUnlocks(logged, [...steamSink.steamUnlocks, ...psnRows, ...await syncRaUnlocks(games, log, logged)]);
   await fillGlobalPcts(unlocks.rows, steamSink.appidOf, log);
   await fs.writeFile("achievements-log.json", formatUnlocks(unlocks.rows));
   if (unlocks.added) log.push(`Unlock log: ${unlocks.added} new unlocks (${unlocks.rows.length} in all)`);

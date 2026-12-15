@@ -2,8 +2,8 @@
 // (scripts/rupees.test.mjs); index.html loads it as a plain script and reads globalThis.GTRupees.
 //
 // Rupees are only a lifetime score now: every unlock in achievements-log.json is worth rupees by
-// rarity (nothing is for sale; the shop, masks, bombs and fairy in a bottle were cut). Steam's
-// global unlock % sets the colour: green >=50 = 1, blue 20-50 = 5, red 5-20 = 20, silver 1-5 = 100,
+// rarity (nothing is for sale; the shop, masks, bombs and fairy in a bottle were cut). Steam and PSN
+// use global unlock % for colour: green >=50 = 1, blue 20-50 = 5, red 5-20 = 20, silver 1-5 = 100,
 // gold <1 = 300; no pct, and every RetroAchievements unlock, is green. Wallet tiers (Child, Adult,
 // Giant, Tycoon) follow lifetime earned. The Great Fairy scene plays the first time a game's
 // mastery becomes mastered/platinum/100pct (seen-set in localStorage `gt_gf_seen`, seeded silently
@@ -11,13 +11,13 @@
 // rupees.json in the repo is a leftover of the shop: nothing reads or writes it.
 (function (root) {
   // ─── Earning ─────────────────────────────────────────
-  // Steam unlocks are coloured by global rarity (pct); an unlock with no pct, and every
+  // Steam and PSN unlocks are coloured by global rarity (pct); an unlock with no pct, and every
   // RetroAchievements unlock (no points data yet), is green.
   const VALUES = { green: 1, blue: 5, red: 20, silver: 100, gold: 300 };
   const TIER_ORDER = ['green', 'blue', 'red', 'silver', 'gold'];
   function rupeeTier(u) {
     const p = u && u.pct;
-    if (!u || u.src !== 'steam' || typeof p !== 'number' || !isFinite(p)) return 'green';
+    if (!u || (u.src !== 'steam' && u.src !== 'psn') || typeof p !== 'number' || !isFinite(p)) return 'green';
     if (p >= 50) return 'green';
     if (p >= 20) return 'blue';
     if (p >= 5) return 'red';

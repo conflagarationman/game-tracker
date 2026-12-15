@@ -129,6 +129,9 @@ One flat array. Every record carries every key, `null` for unset.
 - **`achPct` / `achCount` / `actualHours` / `lastPlayed` are bot-owned**; hand edits are overwritten
   by the next sync. Exception: `lastPlayed` on a non-Steam, non-RA platform has no source and
   stays where it was, so "dormant" is only meaningful for Steam and RetroAchievements titles.
+- **PlayStation trophies** use `src: "psn"` and key `psn:<npCommunicationId>:<trophyId>` in
+  `achievements-log.json`. Counts include DLC. An earned platinum sets `mastery` to `"platinum"`
+  only when it was null or `"in-progress"`.
 - **An `ongoing` game with null `h`, `cy` and `cm` is not missing data.**
 - **Finished is not flair.** `s` and `gotmFlair` are independent (see the club rules below).
 

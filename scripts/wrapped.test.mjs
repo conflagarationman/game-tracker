@@ -243,7 +243,7 @@ await test("unlockStats: night share, peak hour, busiest day, streak and rarest,
   const rows = [
     u("2026-03-01T03:00:00Z", "A", 12.5),          // Feb 28, 10 PM ET (night)
     u("2026-03-02T15:00:00Z", "A", 2.1),           // Mar 2, 10 AM
-    u("2026-03-02T16:00:00Z", "B", 0.4),           // Mar 2, 11 AM: rarest
+    u("2026-03-02T16:00:00Z", "B", 0.4, "psn"),    // Mar 2, 11 AM: rarest
     u("2026-03-03T18:00:00Z", "B"),                // Mar 3
     u("2026-03-05T05:30:00Z", "B", null, "ra"),    // Mar 5, 12:30 AM (night)
     u("2025-12-31T12:00:00Z", "Old", 0.1),         // another year
@@ -255,7 +255,7 @@ await test("unlockStats: night share, peak hour, busiest day, streak and rarest,
   assert.deepEqual(plain(s.busiest), { date: "2026-03-02", n: 2, game: "A" });
   assert.deepEqual(plain(s.streak), { len: 2, from: "2026-03-02", to: "2026-03-03" });
   assert.equal(s.rarest.pct, 0.4);
-  assert.deepEqual([s.steam, s.ra], [4, 1]);
+  assert.deepEqual([s.steam, s.ra, s.psn], [3, 1, 1]);
   assert.equal(s.first.date, "2026-02-28");
   assert.equal(unlockStats([], 2026), null);
 });
