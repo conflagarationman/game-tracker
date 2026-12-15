@@ -1,10 +1,12 @@
-// Real console hours for the tracker (Jonny, 2026-12-03: "can it also do ps5?").
+// Console hours and PlayStation trophies for the tracker (Jonny, 2026-12-03: "can it also do ps5?").
 //
 // PS5 / PS4: PlayStation's own gamelist API keeps lifetime play time per title, the same numbers
 // the console's profile shows. sync-apis.mjs signs in with PSN_NPSSO (a sign-in cookie Jonny saves
 // as a GitHub secret, good for about two months), reads the list, and sets actualHours and
 // lastPlayed on matching ps5/ps4 games, the way Steam's playtime does. The daily ledger then
 // snapshots them, so the year in review sees PS5 binges and streaks from that day on.
+// The same sign-in reads trophy counts (including DLC) and promotes earned platinums.
+// Only lists with more earned trophies than logged unlocks need their details fetched.
 //
 // Switch / Switch 2: Nintendo has no such list. Home Assistant's Nintendo parental controls
 // integration reports today's minutes per game per player; a Home Assistant template sensor
@@ -14,6 +16,8 @@
 // but the ledger records it (from a zero baseline) so each day's play counts.
 //
 // Matching is by title, normalized like the Steam sync, with SWITCH/PSN alias maps for the odd one out.
+
+import { psnUnlockRows } from "./ledger.mjs";
 
 export function normalize(title) {
   return String(title || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
@@ -94,15 +98,112 @@ export function applyPsnTitles(games, titles, log = []) {
 export async function syncPsn(games, log, warnings, npsso = process.env.PSN_NPSSO) {
   if (!npsso) { log.push("PSN: no PSN_NPSSO set, PS5 hours skipped"); return { ok: false }; }
   try {
-    const titles = await psnTitles(await psnAccessToken(npsso));
+    const token = await psnAccessToken(npsso);
+    const titles = await psnTitles(token);
     const n = applyPsnTitles(games, titles, log);
     log.push(`PSN: ${titles.length} titles read, ${n} updates`);
-    return { ok: true, titles };
+    return { ok: true, titles, token };
   } catch (e) {
     log.push(`PSN failed: ${e.message}`);
     warnings.push(`PS5 hours not updated: ${e.message}`);
     return { ok: false };
   }
+}
+
+async function psnTrophyGet(token, path) {
+  const r = await fetch(`https://m.np.playstation.com/api/trophy/v1/${path}`,
+    { headers: { Authorization: `Bearer ${token}` } });
+  if (!r.ok) throw new Error(`trophy request failed (${r.status})`);
+  return r.json();
+}
+
+export async function psnTrophyTitles(token) {
+  const out = [];
+  for (let offset = 0, guard = 0; offset != null && guard < 20; guard++) {
+    const j = await psnTrophyGet(token, `users/me/trophyTitles?limit=800&offset=${offset}`);
+    out.push(...j.trophyTitles);
+    offset = j.nextOffset != null && j.nextOffset > offset ? j.nextOffset : null;
+  }
+  return out;
+}
+
+export async function psnTrophyDetails(token, title) {
+  const path = `npCommunicationIds/${title.npCommunicationId}/trophyGroups/all/trophies?npServiceName=${title.npServiceName}`;
+  const defs = await psnTrophyGet(token, path);
+  const mine = await psnTrophyGet(token, `users/me/${path}`);
+  return { defs: defs.trophies, mine: mine.trophies };
+}
+
+const trophyCount = counts => ["bronze", "silver", "gold", "platinum"].reduce((n, k) => n + (counts[k] || 0), 0);
+
+export function applyPsnTrophies(games, trophyTitles, log = []) {
+  const byName = new Map(), matched = [];
+  for (const title of trophyTitles) {
+    const k = normalize(title.trophyTitleName);
+    if (!byName.has(k)) byName.set(k, []);
+    byName.get(k).push(title);
+  }
+  let changed = 0;
+  for (const game of games) {
+    if (!PSN_PLATFORMS.has(game.p)) continue;
+    const lists = byName.get(normalize(PSN_NAME_ALIASES[game.t] || game.t));
+    if (!lists) {
+      if (game.actualHours || game.s === "playing" || game.s === "done") log.push(`PSN: no trophy list for "${game.t}"`);
+      continue;
+    }
+    const service = game.p === "ps5" ? "trophy2" : "trophy";
+    const preferred = lists.filter(t => t.npServiceName === service);
+    const title = (preferred.length ? preferred : lists).reduce((a, b) =>
+      trophyCount(b.earnedTrophies) > trophyCount(a.earnedTrophies) ? b : a);
+    matched.push({ game, title });
+
+    // PSN's progress weights trophy types. The tracker counts each trophy once.
+    const earned = trophyCount(title.earnedTrophies), total = trophyCount(title.definedTrophies);
+    const pct = total ? Math.round(earned / total * 100) : 0;
+    const promote = title.earnedTrophies.platinum >= 1 && (game.mastery == null || game.mastery === "in-progress");
+    if (game.achPct !== pct || game.achCount?.[0] !== earned || game.achCount?.[1] !== total || promote) {
+      game.achPct = pct;
+      game.achCount = [earned, total];
+      if (promote) game.mastery = "platinum";
+      changed++;
+    }
+  }
+  return { changed, matched };
+}
+
+export async function syncPsnTrophies(games, token, existingRows, log, warnings) {
+  const rows = [];
+  const warn = message => {
+    log.push(`PSN trophies failed: ${message}`);
+    warnings.push(`PS5 trophies not updated: ${message}`);
+  };
+  try {
+    const titles = await psnTrophyTitles(token);
+    const { changed, matched } = applyPsnTrophies(games, titles, log);
+    log.push(`PSN trophies: ${matched.length} matched, ${changed} updates`);
+    const logged = new Map();
+    for (const { key } of existingRows) {
+      if (!key.startsWith("psn:")) continue;
+      const id = key.split(":")[1];
+      logged.set(id, (logged.get(id) || 0) + 1);
+    }
+    const attempted = new Set();
+    for (const { game, title } of matched) {
+      const id = title.npCommunicationId;
+      if (attempted.has(id) || game.achCount[0] <= (logged.get(id) || 0)) continue;
+      if (attempted.size) await new Promise(r => setTimeout(r, 300));
+      attempted.add(id);
+      try {
+        const { defs, mine } = await psnTrophyDetails(token, title);
+        rows.push(...psnUnlockRows(game, title, defs, mine));
+      } catch (e) {
+        warn(`"${game.t}": ${e.message}`);
+      }
+    }
+  } catch (e) {
+    warn(e.message);
+  }
+  return rows;
 }
 
 // ─── Switch ─────────────────────────────────────────────
