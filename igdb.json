@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-16T03:37:23.802Z",
+ "updatedAt": "2026-12-16T03:38:13.292Z",
  "games": {
   "1": {
    "id": 366893,
@@ -4871,6 +4871,27 @@
    ],
    "summary": "Get ready to freely explore the World Beyond using Copy Abilities in Kirby and the World Beyond, the latest 3D Kirby adventure, coming to Nintendo Switch 2 in spring 2027!",
    "cover": "codtn3",
+   "rating": null,
+   "ttb": null,
+   "pinned": false
+  },
+  "562": {
+   "id": 404676,
+   "name": "Mighty Cuphead Adventure",
+   "url": "https://www.igdb.com/games/mighty-cuphead-adventure",
+   "released": null,
+   "year": null,
+   "genres": [],
+   "themes": [],
+   "series": "Cuphead",
+   "platforms": [
+    "Xbox Series X|S",
+    "Nintendo Switch 2",
+    "PlayStation 5",
+    "Sega Master System/Mark III"
+   ],
+   "summary": null,
+   "cover": "coc6n9",
    "rating": null,
    "ttb": null,
    "pinned": false
