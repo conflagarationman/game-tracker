@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-16T03:36:37.268Z",
+ "updatedAt": "2026-12-16T03:37:23.802Z",
  "games": {
   "1": {
    "id": 366893,
@@ -4850,6 +4850,30 @@
    "rating": null,
    "ttb": null,
    "pinned": false
+  },
+  "560": {
+   "id": 417186,
+   "name": "Kirby and the World Beyond",
+   "url": "https://www.igdb.com/games/kirby-and-the-world-beyond",
+   "released": "2027-03-04",
+   "year": 2027,
+   "genres": [
+    "Platform",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Open world"
+   ],
+   "series": "Kirby",
+   "platforms": [
+    "Nintendo Switch 2"
+   ],
+   "summary": "Get ready to freely explore the World Beyond using Copy Abilities in Kirby and the World Beyond, the latest 3D Kirby adventure, coming to Nintendo Switch 2 in spring 2027!",
+   "cover": "codtn3",
+   "rating": null,
+   "ttb": null,
+   "pinned": false
   }
  },
  "unmatched": {
@@ -4890,6 +4914,13 @@
     "Kingdom Hearts All-In-One Package (2019, id 27939)"
    ],
    "triedAt": "2026-12-15T00:09:16.555Z",
+   "v": 2
+  },
+  "561": {
+   "title": "Pokémon Winds & Waves",
+   "reason": "no exact title match",
+   "candidates": [],
+   "triedAt": "2026-12-16T03:37:23.802Z",
    "v": 2
   }
  }
