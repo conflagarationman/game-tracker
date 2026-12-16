@@ -4584,5 +4584,32 @@
     "release": null,
     "note": "2027, no date yet. Platform assumed Switch 2.",
     "queued": "2026-12-15"
+  },
+  {
+    "r": 0,
+    "h": null,
+    "cy": null,
+    "cm": null,
+    "gotm": null,
+    "gotmFlair": false,
+    "mastery": null,
+    "diff": null,
+    "achPct": null,
+    "achCount": null,
+    "actualHours": null,
+    "lastPlayed": null,
+    "casual": false,
+    "replay": false,
+    "start": null,
+    "priorH": null,
+    "id": 562,
+    "t": "Mighty Cuphead Adventure",
+    "p": "steam",
+    "s": "soon",
+    "g": "Action",
+    "y": 2027,
+    "release": null,
+    "note": "Studio MDHR. 2027, no date yet. Platform TBD.",
+    "queued": "2026-12-15"
   }
 ]
