@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-15T14:12:57.346Z",
+ "updatedAt": "2026-12-16T03:36:37.268Z",
  "games": {
   "1": {
    "id": 366893,
@@ -4824,6 +4824,31 @@
     "normally": 35,
     "completely": 74
    },
+   "pinned": false
+  },
+  "559": {
+   "id": 404063,
+   "name": "God of War Laufey",
+   "url": "https://www.igdb.com/games/god-of-war-laufey",
+   "released": "2027-05-20",
+   "year": 2027,
+   "genres": [
+    "Role-playing (RPG)",
+    "Hack and slash/Beat 'em up",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy"
+   ],
+   "series": "God of War",
+   "platforms": [
+    "PlayStation 5"
+   ],
+   "summary": "God of War: Laufey is an upcoming action-adventure game developed by Santa Monica Studio for PlayStation 5. The game follows Laufey, also known as Faye, after she awakens in a strange afterlife realm following her death. To protect Kratos and Atreus, she travels through the Everywhen, an afterlife of the gods where deities from different mythologies compete for power. The game shifts the focus from Kratos to Faye and features sword-based combat, magic, and new supporting characters.",
+   "cover": "coc5rc",
+   "rating": null,
+   "ttb": null,
    "pinned": false
   }
  },
