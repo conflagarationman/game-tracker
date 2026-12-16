@@ -1379,5 +1379,7 @@
   {"src":"steam","id":527,"key":"steam:1634860:WinRace","ts":1797040071,"name":"Faster than you!","game":"Minishoot' Adventures","pct":76.4},
   {"src":"steam","id":527,"key":"steam:1634860:BeatBoss1","ts":1797220623,"name":"The Machine","game":"Minishoot' Adventures","pct":83.8},
   {"src":"psn","id":556,"key":"psn:NPWR51746_00:1","ts":1797297971,"name":"The Snake","game":"Ghost of Yōtei","pct":95.2,"type":"bronze"},
-  {"src":"psn","id":556,"key":"psn:NPWR51746_00:51","ts":1797299937,"name":"Fireside Performance","game":"Ghost of Yōtei","pct":79.2,"type":"bronze"}
+  {"src":"psn","id":556,"key":"psn:NPWR51746_00:51","ts":1797299937,"name":"Fireside Performance","game":"Ghost of Yōtei","pct":79.2,"type":"bronze"},
+  {"src":"psn","id":556,"key":"psn:NPWR51746_00:19","ts":1797384627,"name":"Naming a Friend","game":"Ghost of Yōtei","pct":76.2,"type":"bronze"},
+  {"src":"psn","id":556,"key":"psn:NPWR51746_00:37","ts":1797388935,"name":"Inheritance","game":"Ghost of Yōtei","pct":65,"type":"bronze"}
 ]}
