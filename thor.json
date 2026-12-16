@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-15T15:11:55+00:00",
+ "generated": "2026-12-16T13:21:32+00:00",
  "inbox": [
   "page:boxxy",
   "post:1yjio5p",
@@ -588,20 +588,6 @@
    "title": "Big update for Bluejay (dual screen YouTube/Twitch client)",
    "url": "https://www.reddit.com/r/AynThor/comments/1yf7ye0/big_update_for_bluejay_dual_screen_youtubetwitch/"
   },
-  "post:1yff0va": {
-   "cat": "",
-   "date": "2026-12-07",
-   "detail": "",
-   "first_seen": "2026-12-08",
-   "game": "RetroDS v1.2: Yoshi's Island now uses the second screen (plus a full UI overhaul)",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:retrods v1 2 yoshi s island now uses the second screen plus a full ui overhaul",
-   "source": "GAFT queue",
-   "title": "RetroDS v1.2: Yoshi's Island now uses the second screen (plus a full UI overhaul)",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yff0va/retrods_v12_yoshis_island_now_uses_the_second/"
-  },
   "post:1yffcc1": {
    "cat": "",
    "date": "2026-12-07",
@@ -615,34 +601,6 @@
    "source": "GAFT queue",
    "title": "Gears of War 1, 2, 3, and Judgment go handheld (recomp) with Emergence Native, out now on Android",
    "url": "https://www.reddit.com/r/AynThor/comments/1yffcc1/gears_of_war_1_2_3_and_judgment_go_handheld/"
-  },
-  "post:1yfiik4": {
-   "cat": "",
-   "date": "2026-12-07",
-   "detail": "",
-   "first_seen": "2026-12-08",
-   "game": "Asterwake: Switch 2/1 games native on android",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:asterwake switch 2 1 games native on android",
-   "source": "GAFT queue",
-   "title": "Asterwake: Switch 2/1 games native on android",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yfiik4/asterwake_switch_21_games_native_on_android/"
-  },
-  "post:1yfjgzt": {
-   "cat": "",
-   "date": "2026-12-08",
-   "detail": "",
-   "first_seen": "2026-12-08",
-   "game": "Release - Thor Rescreen v0.2 (AI Assisted)",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:release thor rescreen v0 2 ai assisted",
-   "source": "GAFT queue",
-   "title": "Release - Thor Rescreen v0.2 (AI Assisted)",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yfjgzt/release_thor_rescreen_v02_ai_assisted/"
   },
   "post:1yfl2tq": {
    "cat": "",
@@ -671,20 +629,6 @@
    "source": "GAFT queue",
    "title": "Dark Souls III - PS4 Recomp - Dual Screen - Early Build",
    "url": "https://www.reddit.com/r/AynThor/comments/1yfm53q/dark_souls_iii_ps4_recomp_dual_screen_early_build/"
-  },
-  "post:1yfo67p": {
-   "cat": "",
-   "date": "2026-12-08",
-   "detail": "",
-   "first_seen": "2026-12-08",
-   "game": "Game Log Tracker",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:game log tracker",
-   "source": "GAFT queue",
-   "title": "Game Log Tracker",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yfo67p/game_log_tracker/"
   },
   "post:1yftkzl": {
    "cat": "",
@@ -1414,11 +1358,7 @@
   "post:1ygr2a1",
   "post:1ygiqvn",
   "post:1yftkzl",
-  "post:1yg8kbe",
-  "post:1yfjgzt",
-  "post:1yfo67p",
-  "post:1yff0va",
-  "post:1yfiik4"
+  "post:1yg8kbe"
  ],
  "tinker": [
   {
