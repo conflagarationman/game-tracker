@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-16T03:38:13.292Z",
+ "updatedAt": "2026-12-16T03:39:44.553Z",
  "games": {
   "1": {
    "id": 366893,
@@ -4892,6 +4892,61 @@
    ],
    "summary": null,
    "cover": "coc6n9",
+   "rating": null,
+   "ttb": null,
+   "pinned": false
+  },
+  "563": {
+   "id": 381249,
+   "name": "Mega Man: Dual Override",
+   "url": "https://www.igdb.com/games/mega-man-dual-override",
+   "released": "2027-06-30",
+   "year": 2027,
+   "genres": [
+    "Platform"
+   ],
+   "themes": [
+    "Action"
+   ],
+   "series": "Mega Man",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "Nintendo Switch 2",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Mega Man returns in 2027 with a brand-new entry in the classic action platforming series! Override challenges and blast down legions of robots while springboarding across a new array of futuristic frontiers!",
+   "cover": "cobksp",
+   "rating": null,
+   "ttb": null,
+   "pinned": false
+  },
+  "564": {
+   "id": 92550,
+   "name": "Fable",
+   "url": "https://www.igdb.com/games/fable--1",
+   "released": "2027-02-23",
+   "year": 2027,
+   "genres": [
+    "Role-playing (RPG)",
+    "Adventure"
+   ],
+   "themes": [
+    "Action",
+    "Fantasy",
+    "Open world"
+   ],
+   "series": "Fable",
+   "platforms": [
+    "Xbox Series X|S",
+    "PC (Microsoft Windows)",
+    "PlayStation 5"
+   ],
+   "summary": "Become the Hero you want to be in an immersive open-world action-RPG where each choice shapes your journey, reputation is everything, and fairytale endings are never guaranteed.",
+   "cover": "cobc6d",
    "rating": null,
    "ttb": null,
    "pinned": false
