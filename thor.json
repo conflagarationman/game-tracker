@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-16T13:21:32+00:00",
+ "generated": "2026-12-17T13:30:49+00:00",
  "inbox": [
   "page:boxxy",
   "post:1yjio5p",
@@ -35,11 +35,7 @@
   "post:1yc911o",
   "page:omorids",
   "post:1yay6m9",
-  "post:1yb4z3b",
-  "page:earthbound-ds",
-  "page:gravity-rush-2",
-  "post:1y9ug8h",
-  "post:1ya7hdv"
+  "post:1yb4z3b"
  ],
  "items": {
   "page:atmarecomp": {
@@ -126,20 +122,6 @@
    "title": "DSnes",
    "url": "https://andreyvelsk.github.io/GAFT/project/dsnes/"
   },
-  "page:earthbound-ds": {
-   "cat": "game",
-   "date": "2026-12-02",
-   "detail": "A dual-screen EarthBound companion for the AYN Thor that runs the game in widescreen on top and a touch companion below.",
-   "first_seen": "2026-12-02",
-   "game": "Earthbound DS",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:earthbound ds",
-   "source": "GAFT",
-   "title": "Earthbound DS",
-   "url": "https://andreyvelsk.github.io/GAFT/project/earthbound-ds/"
-  },
   "page:emergence-native": {
    "cat": "game",
    "date": "2026-12-08",
@@ -167,20 +149,6 @@
    "source": "GAFT",
    "title": "FTLDS",
    "url": "https://andreyvelsk.github.io/GAFT/project/faster-than-light-dual-screen-edition/"
-  },
-  "page:gravity-rush-2": {
-   "cat": "game",
-   "date": "2026-12-02",
-   "detail": "An unofficial Android port of Gravity Rush 2 with dedicated AYN Thor dual-screen support.",
-   "first_seen": "2026-12-02",
-   "game": "Gravity Rush 2",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:gravity rush 2",
-   "source": "GAFT",
-   "title": "Gravity Rush 2",
-   "url": "https://andreyvelsk.github.io/GAFT/project/gravity-rush-2/"
   },
   "page:knight-of-lodis-recomp": {
    "cat": "game",
@@ -377,34 +345,6 @@
    "source": "GAFT queue",
    "title": "I recompiled TOTK for native Android on my AYN Thor- I think I like it more than in Eden",
    "url": "https://www.reddit.com/r/AynThor/comments/1y3tqqm/i_recompiled_totk_for_native_android_on_my_ayn/"
-  },
-  "post:1y9ug8h": {
-   "cat": "",
-   "date": "2026-12-01",
-   "detail": "",
-   "first_seen": "2026-12-02",
-   "game": "ThorTracker - a dual-screen chiptune tracker for the Thor",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:thortracker a dual screen chiptune tracker for the thor",
-   "source": "GAFT queue",
-   "title": "ThorTracker - a dual-screen chiptune tracker for the Thor",
-   "url": "https://www.reddit.com/r/AynThor/comments/1y9ug8h/thortracker_a_dualscreen_chiptune_tracker_for_the/"
-  },
-  "post:1ya7hdv": {
-   "cat": "",
-   "date": "2026-12-01",
-   "detail": "",
-   "first_seen": "2026-12-02",
-   "game": "Gravity Rush 2 running on the AYN Thor with dedicated dual-screen support",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:gravity rush 2 running on the ayn thor with dedicated dual screen support",
-   "source": "GAFT queue",
-   "title": "Gravity Rush 2 running on the AYN Thor with dedicated dual-screen support",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ya7hdv/gravity_rush_2_running_on_the_ayn_thor_with/"
   },
   "post:1yay6m9": {
    "cat": "",
