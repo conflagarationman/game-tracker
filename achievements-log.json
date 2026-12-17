@@ -1381,5 +1381,8 @@
   {"src":"psn","id":556,"key":"psn:NPWR51746_00:1","ts":1797297971,"name":"The Snake","game":"Ghost of Yōtei","pct":95.2,"type":"bronze"},
   {"src":"psn","id":556,"key":"psn:NPWR51746_00:51","ts":1797299937,"name":"Fireside Performance","game":"Ghost of Yōtei","pct":79.2,"type":"bronze"},
   {"src":"psn","id":556,"key":"psn:NPWR51746_00:19","ts":1797384627,"name":"Naming a Friend","game":"Ghost of Yōtei","pct":76.2,"type":"bronze"},
-  {"src":"psn","id":556,"key":"psn:NPWR51746_00:37","ts":1797388935,"name":"Inheritance","game":"Ghost of Yōtei","pct":65,"type":"bronze"}
+  {"src":"psn","id":556,"key":"psn:NPWR51746_00:37","ts":1797388935,"name":"Inheritance","game":"Ghost of Yōtei","pct":65,"type":"bronze"},
+  {"src":"steam","id":527,"key":"steam:1634860:WakeUpTree","ts":1797472259,"name":"Stop snoring","game":"Minishoot' Adventures","pct":59.5},
+  {"src":"steam","id":527,"key":"steam:1634860:DestroyBigEnemies","ts":1797472539,"name":"Giant Hunter","game":"Minishoot' Adventures","pct":76.6},
+  {"src":"steam","id":527,"key":"steam:1634860:Find3Scarab","ts":1797472707,"name":"Shiny Shiny","game":"Minishoot' Adventures","pct":73.4}
 ]}

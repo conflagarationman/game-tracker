@@ -3685,13 +3685,13 @@
     "gotmFlair": false,
     "mastery": null,
     "diff": null,
-    "achPct": 15,
+    "achPct": 24,
     "achCount": [
-      5,
+      8,
       34
     ],
-    "actualHours": 1.6,
-    "lastPlayed": "2026-12-14",
+    "actualHours": 2.4,
+    "lastPlayed": "2026-12-17",
     "casual": false,
     "note": null,
     "start": "2026-12-11",
