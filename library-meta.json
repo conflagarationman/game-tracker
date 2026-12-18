@@ -84,6 +84,7 @@
   "22200": {"g":["Action","Indie"],"m":77,"d":2},
   "22380": {"g":["Action","RPG"],"m":84,"d":2},
   "23490": {"g":["Simulation","Strategy"],"m":79,"d":2},
+  "24010": {"g":["Simulation"],"m":null,"d":2},
   "24980": {"g":["RPG"],"m":94,"d":2},
   "26800": {"g":["Casual","Indie","Strategy"],"m":90,"d":3},
   "28050": {"g":[],"m":null,"d":0},
