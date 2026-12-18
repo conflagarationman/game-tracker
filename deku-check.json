@@ -1,13 +1,13 @@
 {
-  "checkedAt": "2026-12-17T18:12:50.409Z",
+  "checkedAt": "2026-12-18T05:11:45.776Z",
   "lists": {
     "collection": {
       "state": "ok",
       "status": 200,
       "count": 2112,
       "detail": null,
-      "checkedAt": "2026-12-17T18:12:50.409Z",
-      "lastOkAt": "2026-12-17T18:12:50.409Z",
+      "checkedAt": "2026-12-18T05:11:45.776Z",
+      "lastOkAt": "2026-12-18T05:11:45.776Z",
       "lastOkCount": 2112
     },
     "wishlist": {
@@ -15,8 +15,8 @@
       "status": 200,
       "count": 1093,
       "detail": null,
-      "checkedAt": "2026-12-17T18:12:50.409Z",
-      "lastOkAt": "2026-12-17T18:12:50.409Z",
+      "checkedAt": "2026-12-18T05:11:45.776Z",
+      "lastOkAt": "2026-12-18T05:11:45.776Z",
       "lastOkCount": 1093
     }
   }
