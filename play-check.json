@@ -22,7 +22,7 @@
       "src": "switch"
     },
     "556": {
-      "lastPlayed": "2026-12-16",
+      "lastPlayed": "2026-12-19",
       "src": "ps5"
     }
   },
@@ -34,12 +34,6 @@
       "mins": 143
     },
     {
-      "title": "Super Mega Baseball 4",
-      "source": "switch",
-      "mins": 75,
-      "lastPlayed": "2026-12-12"
-    },
-    {
       "title": "Fortnite",
       "source": "ps5",
       "lastPlayed": "2026-12-08"
@@ -48,11 +42,6 @@
       "title": "Stray",
       "source": "ps5",
       "lastPlayed": "2026-12-05"
-    },
-    {
-      "title": "Bluey: The Videogame",
-      "source": "ps5",
-      "lastPlayed": "2026-12-04"
     }
   ]
 }

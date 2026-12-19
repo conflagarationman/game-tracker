@@ -1384,5 +1384,6 @@
   {"src":"psn","id":556,"key":"psn:NPWR51746_00:37","ts":1797388935,"name":"Inheritance","game":"Ghost of Yōtei","pct":65,"type":"bronze"},
   {"src":"steam","id":527,"key":"steam:1634860:WakeUpTree","ts":1797472259,"name":"Stop snoring","game":"Minishoot' Adventures","pct":59.5},
   {"src":"steam","id":527,"key":"steam:1634860:DestroyBigEnemies","ts":1797472539,"name":"Giant Hunter","game":"Minishoot' Adventures","pct":76.6},
-  {"src":"steam","id":527,"key":"steam:1634860:Find3Scarab","ts":1797472707,"name":"Shiny Shiny","game":"Minishoot' Adventures","pct":73.4}
+  {"src":"steam","id":527,"key":"steam:1634860:Find3Scarab","ts":1797472707,"name":"Shiny Shiny","game":"Minishoot' Adventures","pct":73.4},
+  {"src":"psn","id":556,"key":"psn:NPWR51746_00:32","ts":1797658125,"name":"Purely Decorative","game":"Ghost of Yōtei","pct":73.6,"type":"bronze"}
 ]}
