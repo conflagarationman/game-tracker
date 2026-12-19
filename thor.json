@@ -1,12 +1,12 @@
 {
- "generated": "2026-12-19T13:15:59+00:00",
+ "generated": "2026-12-19T15:15:39+00:00",
  "inbox": [
   "page:paint-splash",
+  "release:SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED:1.7",
   "page:torchlight-rekindled",
   "page:minecraft",
   "page:thor-rts",
   "page:zelda-wind-waker-hd",
-  "release:SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED:1.5",
   "page:pt-for-android",
   "page:cinderbox-ds",
   "release:igawa6/dusklight:v2.0.3-ds-3.0.3",
@@ -1914,19 +1914,19 @@
    "title": "Wind Waker HD for Android v0.9.9f",
    "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.9f"
   },
-  "release:SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED:1.5": {
+  "release:SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED:1.7": {
    "cat": "",
-   "date": "2026-10-13",
-   "detail": "v1.5 Enhanced \u2014 Up to date with the original Android port (v0.9.3)",
-   "first_seen": "2026-12-17",
+   "date": "2026-10-19",
+   "detail": "v1.7 Enhanced \u2014 HDR, GameCube look and the latest of both upstream projects",
+   "first_seen": "2026-12-19",
    "game": "Wind Waker HD Enhanced",
    "hope": false,
    "kind": "release",
    "link_ok": true,
    "mute_key": "ra:wind waker hd enhanced",
    "source": "SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED",
-   "title": "Wind Waker HD Enhanced 1.5",
-   "url": "https://github.com/SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED/releases/tag/1.5"
+   "title": "Wind Waker HD Enhanced 1.7",
+   "url": "https://github.com/SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED/releases/tag/1.7"
   },
   "release:igawa6/dusklight:v2.0.3-ds-3.0.3": {
    "cat": "",
