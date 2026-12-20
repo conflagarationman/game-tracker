@@ -1,6 +1,7 @@
 {
- "generated": "2026-12-20T13:25:06+00:00",
+ "generated": "2026-12-20T15:24:51+00:00",
  "inbox": [
+  "page:rerac-for-android-dual-screen-mod",
   "page:paint-splash",
   "release:SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED:1.7",
   "page:torchlight-rekindled",
@@ -774,6 +775,20 @@
    "source": "GAFT",
    "title": "re3-recomp",
    "url": "https://andreyvelsk.github.io/GAFT/project/re3-recomp/"
+  },
+  "page:rerac-for-android-dual-screen-mod": {
+   "cat": "emulator",
+   "date": "2026-10-19",
+   "detail": "A dual-screen Android adaptation of Ratchet & Clank (2002) built for the AYN Thor.",
+   "first_seen": "2026-12-20",
+   "game": "ReRAC for Android \u2014 Dual-Screen Mod",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:rerac for android dual screen mod",
+   "source": "GAFT",
+   "title": "ReRAC for Android \u2014 Dual-Screen Mod",
+   "url": "https://andreyvelsk.github.io/GAFT/project/rerac-for-android-dual-screen-mod/"
   },
   "page:retrods": {
    "cat": "emulator",
