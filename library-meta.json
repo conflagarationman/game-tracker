@@ -1183,6 +1183,7 @@
   "1051200": {"g":["Action","Adventure","Indie"],"m":null,"d":1},
   "1053710": {"g":["Adventure","Casual","Indie","RPG"],"m":null,"d":3},
   "1054430": {"g":["Action","Casual","Indie","Racing"],"m":null,"d":3},
+  "1054490": {"g":["Indie","Strategy"],"m":84,"d":3},
   "1055170": {"g":["Action","Indie"],"m":null,"d":0},
   "1057090": {"g":["Action"],"m":88,"d":2},
   "1058200": {"g":["Casual","Indie","Simulation","Strategy","Free To Play"],"m":null,"d":2},
@@ -1331,6 +1332,7 @@
   "1325200": {"g":["Action","RPG"],"m":86,"d":2},
   "1328670": {"g":["Action","RPG"],"m":86,"d":2},
   "1329500": {"g":["Action","Casual","Indie"],"m":null,"d":3},
+  "1336490": {"g":["Simulation","Strategy"],"m":91,"d":2},
   "1337520": {"g":["Action"],"m":null,"d":3},
   "1338580": {"g":["Adventure","Casual","Indie"],"m":null,"d":3},
   "1341820": {"g":["Adventure"],"m":null,"d":1},
@@ -1522,6 +1524,7 @@
   "2134770": {"g":["Simulation","Strategy"],"m":null,"d":2},
   "2142790": {"g":["Indie","RPG","Simulation"],"m":null,"d":3},
   "2166060": {"g":["Indie"],"m":null,"d":2},
+  "2187290": {"g":["Action","Adventure","Indie","Strategy"],"m":null,"d":3},
   "2216830": {"g":["Casual","Indie","Strategy"],"m":null,"d":3},
   "2218750": {"g":["Action","Indie","RPG"],"m":88,"d":3},
   "2237970": {"g":["Adventure","Simulation","Strategy"],"m":null,"d":2},
@@ -1595,6 +1598,7 @@
   "3303780": {"g":["Action","Indie"],"m":null,"d":0},
   "3361470": {"g":["Casual","Simulation"],"m":null,"d":2},
   "3364070": {"g":["Adventure","Casual","Indie","RPG","Simulation","Strategy"],"m":null,"d":3},
+  "3370870": {"g":["Adventure","Casual","Indie"],"m":null,"d":2},
   "3372980": {"g":["Indie","RPG","Simulation","Strategy"],"m":null,"d":2},
   "3376990": {"g":["Casual","Indie","RPG","Simulation","Strategy"],"m":null,"d":2},
   "3405340": {"g":["Action","Casual","Indie"],"m":null,"d":3},
@@ -1608,5 +1612,6 @@
   "4231820": {"g":["Action","RPG"],"m":null,"d":2},
   "4244510": {"g":["Action","Adventure","Indie"],"m":null,"d":3},
   "4248000": {"g":[],"m":null,"d":0},
+  "4992070": {"g":["Casual","Simulation"],"m":null,"d":3},
   "5711280": {"g":["Action","Casual"],"m":null,"d":0}
 }

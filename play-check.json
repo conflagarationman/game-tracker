@@ -11,13 +11,13 @@
       "mins": 144
     },
     "529": {
-      "mins": 867
+      "mins": 659
     },
     "534": {
       "mins": 22
     },
     "537": {
-      "mins": 140,
+      "mins": 45,
       "lastPlayed": "2026-12-09",
       "src": "switch"
     },
@@ -29,6 +29,11 @@
   "offList": [],
   "untracked": [
     {
+      "title": "Berry Bury Berry",
+      "source": "steam",
+      "mins": 416
+    },
+    {
       "title": "The Jackbox Survey Scramble",
       "source": "steam",
       "mins": 143
@@ -37,11 +42,6 @@
       "title": "Fortnite",
       "source": "ps5",
       "lastPlayed": "2026-12-08"
-    },
-    {
-      "title": "Stray",
-      "source": "ps5",
-      "lastPlayed": "2026-12-05"
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-19T17:27:24.050Z",
+  "asOf": "2026-12-20T17:36:20.154Z",
   "coverageFrom": "2026-07-18",
   "years": {
     "2026": {
@@ -45,9 +45,9 @@
           "id": null
         }
       ],
-      "finished": 551,
-      "hours": 2836.9,
-      "gameCount": 578
+      "finished": 552,
+      "hours": 2843.1,
+      "gameCount": 581
     }
   },
   "byGame": {
