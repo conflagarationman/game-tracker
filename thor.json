@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19T15:15:39+00:00",
+ "generated": "2026-12-20T13:25:06+00:00",
  "inbox": [
   "page:paint-splash",
   "release:SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED:1.7",
@@ -58,28 +58,9 @@
   "post:1yejpb3",
   "post:1yenj3w",
   "post:1ydd4ql",
-  "post:1ydkeye",
-  "page:atmarecomp",
-  "page:super-smash-bros-brawl",
-  "post:1yd7ywi",
-  "post:1ydahmt",
-  "post:1yd0up7"
+  "post:1ydkeye"
  ],
  "items": {
-  "page:atmarecomp": {
-   "cat": "game",
-   "date": "2026-12-05",
-   "detail": "A native ARM64 recompilation of Final Fantasy VI for Android with a dual-screen companion and Atma Weapon mod launcher.",
-   "first_seen": "2026-12-05",
-   "game": "AtmaRecomp",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:atmarecomp",
-   "source": "GAFT",
-   "title": "AtmaRecomp",
-   "url": "https://andreyvelsk.github.io/GAFT/project/atmarecomp/"
-  },
   "page:ayn-thor-wow-launcher": {
    "cat": "app",
    "date": "2026-10-09",
@@ -906,20 +887,6 @@
    "title": "Super Metroid Android",
    "url": "https://andreyvelsk.github.io/GAFT/project/super-metroid/"
   },
-  "page:super-smash-bros-brawl": {
-   "cat": "game",
-   "date": "2026-12-05",
-   "detail": "Super Smash Bros. Brawl statically recompiled to run natively on the AYN Thor, with a live match HUD companion on the bottom screen.",
-   "first_seen": "2026-12-05",
-   "game": "Super Smash Bros. Brawl",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:super smash bros brawl",
-   "source": "GAFT",
-   "title": "Super Smash Bros. Brawl",
-   "url": "https://andreyvelsk.github.io/GAFT/project/super-smash-bros-brawl/"
-  },
   "page:thor-rts": {
    "cat": "game",
    "date": "2026-10-15",
@@ -1199,48 +1166,6 @@
    "source": "GAFT queue",
    "title": "I recompiled TOTK for native Android on my AYN Thor- I think I like it more than in Eden",
    "url": "https://www.reddit.com/r/AynThor/comments/1y3tqqm/i_recompiled_totk_for_native_android_on_my_ayn/"
-  },
-  "post:1yd0up7": {
-   "cat": "",
-   "date": "2026-12-04",
-   "detail": "",
-   "first_seen": "2026-12-05",
-   "game": "MMBN1-6 DUAL SCREEN",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:mmbn1 6 dual screen",
-   "source": "GAFT queue",
-   "title": "MMBN1-6 DUAL SCREEN",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yd0up7/mmbn16_dual_screen/"
-  },
-  "post:1yd7ywi": {
-   "cat": "",
-   "date": "2026-12-05",
-   "detail": "",
-   "first_seen": "2026-12-05",
-   "game": "Smash Brothers Brawl-Recompiled for the Thor",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:smash brothers brawl recompiled for the thor",
-   "source": "GAFT queue",
-   "title": "Smash Brothers Brawl-Recompiled for the Thor",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yd7ywi/smash_brothers_brawlrecompiled_for_the_thor/"
-  },
-  "post:1ydahmt": {
-   "cat": "",
-   "date": "2026-12-05",
-   "detail": "",
-   "first_seen": "2026-12-05",
-   "game": "Final Fantasy 6 Recomp - AtmaRecomp",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:final fantasy 6 recomp atmarecomp",
-   "source": "GAFT queue",
-   "title": "Final Fantasy 6 Recomp - AtmaRecomp",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ydahmt/final_fantasy_6_recomp_atmarecomp/"
   },
   "post:1ydd4ql": {
    "cat": "",
