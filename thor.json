@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-20T15:24:51+00:00",
+ "generated": "2026-12-21T15:02:47+00:00",
  "inbox": [
   "page:rerac-for-android-dual-screen-mod",
   "page:paint-splash",
@@ -818,6 +818,20 @@
    "title": "Selaco",
    "url": "https://andreyvelsk.github.io/GAFT/project/selaco/"
   },
+  "page:sephiria-companion": {
+   "cat": "companion",
+   "date": "2026-10-21",
+   "detail": "A second-screen companion for the PC game Sephiria that shows a live HUD, floor map, backpack and combo tiers on the AYN Thor's second display. English and Russian interface.",
+   "first_seen": "2026-12-21",
+   "game": "Sephiria Companion",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:sephiria companion",
+   "source": "GAFT",
+   "title": "Sephiria Companion",
+   "url": "https://andreyvelsk.github.io/GAFT/project/sephiria-companion/"
+  },
   "page:showdown-ds": {
    "cat": "companion",
    "date": "2026-09-26",
@@ -873,6 +887,20 @@
    "source": "GAFT",
    "title": "SleepManager",
    "url": "https://andreyvelsk.github.io/GAFT/project/sleepmanager/"
+  },
+  "page:square-ds": {
+   "cat": "app",
+   "date": "2026-10-21",
+   "detail": "An unofficial Spotify Premium and YouTube Music client with a Liquid Glass interface, adapted for the AYN Thor's dual screens.",
+   "first_seen": "2026-12-21",
+   "game": "SquareDS",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:squareds",
+   "source": "GAFT",
+   "title": "SquareDS",
+   "url": "https://andreyvelsk.github.io/GAFT/project/square-ds/"
   },
   "page:stardew-valley": {
    "cat": "game",
@@ -1884,6 +1912,8 @@
   }
  },
  "more": [
+  "page:sephiria-companion",
+  "page:square-ds",
   "page:voimathor",
   "post:1ymy7pl",
   "post:1yn3z4l",
