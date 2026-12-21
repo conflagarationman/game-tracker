@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-21T03:21:08.813Z",
+ "updatedAt": "2026-12-21T20:29:16.773Z",
  "games": {
   "1": {
    "id": 366893,
@@ -4979,6 +4979,31 @@
     "hastily": 5,
     "normally": 6,
     "completely": 10
+   },
+   "pinned": false
+  },
+  "566": {
+   "id": 412357,
+   "name": "Sort Them Ducks",
+   "url": "https://www.igdb.com/games/sort-them-ducks",
+   "released": "2026-08-13",
+   "year": 2026,
+   "genres": [
+    "Puzzle",
+    "Simulator"
+   ],
+   "themes": [],
+   "series": null,
+   "platforms": [
+    "PC (Microsoft Windows)"
+   ],
+   "summary": "Sort Them Ducks is a cozy organizing simulator where you sort over 4,000 unique rubber ducks onto the correct shelves. Enjoy the satisfying process of turning a messy duck store into a perfectly organized collection at your own pace.",
+   "cover": "cocmhw",
+   "rating": null,
+   "ttb": {
+    "hastily": 8,
+    "normally": 11,
+    "completely": 16
    },
    "pinned": false
   }
