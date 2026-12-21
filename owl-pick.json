@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-20",
+  "generated": "2026-12-21",
   "pick": {
     "id": 534,
     "t": "Marvin's Mittens",
@@ -10,13 +10,12 @@
     ]
   },
   "weekend": {
-    "key": "id:527",
-    "t": "Minishoot' Adventures",
+    "key": "steam:812140",
+    "t": "Assassin's Creed Odyssey",
     "p": "steam",
     "reasons": [
-      "Could finish it (~5h left)",
-      "2.5h in the last 14 days"
+      "20h logged · last played Jul 2021"
     ],
-    "week": "2026-W51"
+    "week": "2026-W52"
   }
 }

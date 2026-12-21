@@ -7,11 +7,14 @@
     "switch"
   ],
   "recent": {
+    "516": {
+      "mins": 274
+    },
     "527": {
       "mins": 144
     },
     "529": {
-      "mins": 659
+      "mins": 447
     },
     "534": {
       "mins": 22
@@ -24,15 +27,23 @@
     "556": {
       "lastPlayed": "2026-12-19",
       "src": "ps5"
+    },
+    "565": {
+      "mins": 529
+    },
+    "566": {
+      "mins": 167
     }
   },
-  "offList": [],
-  "untracked": [
+  "offList": [
     {
-      "title": "Berry Bury Berry",
-      "source": "steam",
-      "mins": 416
-    },
+      "id": 516,
+      "t": "Placid Duck Simulator",
+      "s": "done",
+      "mins": 274
+    }
+  ],
+  "untracked": [
     {
       "title": "The Jackbox Survey Scramble",
       "source": "steam",
