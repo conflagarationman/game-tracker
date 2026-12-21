@@ -4666,5 +4666,29 @@
     "note": "Playground Games. Platform TBD.",
     "queued": "2026-12-15"
   },
-  {"id": 565, "t": "Berry Bury Berry", "p": "steam", "s": "done", "g": null, "y": null, "h": null, "r": 8, "cy": 2026, "cm": 11, "gotm": null, "gotmFlair": false, "mastery": "100pct", "diff": null, "achPct": null, "achCount": null, "actualHours": null, "lastPlayed": null, "casual": false, "note": null, "start": null, "queued": null, "release": null}
+  {
+    "id": 565,
+    "t": "Berry Bury Berry",
+    "p": "steam",
+    "s": "done",
+    "g": "Adventure",
+    "y": 2026,
+    "h": "4.5h",
+    "r": 8,
+    "cy": 2026,
+    "cm": 11,
+    "gotm": null,
+    "gotmFlair": false,
+    "mastery": "100pct",
+    "diff": null,
+    "achPct": null,
+    "achCount": null,
+    "actualHours": null,
+    "lastPlayed": null,
+    "casual": false,
+    "note": null,
+    "start": null,
+    "queued": null,
+    "release": null
+  }
 ]
