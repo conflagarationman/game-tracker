@@ -1459,5 +1459,6 @@
   {"src":"steam","id":516,"key":"steam:1999360:NEW_ACHIEVEMENT_1_50","ts":1797872400,"name":"Synchronize Your Watch","game":"Placid Duck Simulator","pct":37},
   {"src":"steam","id":566,"key":"steam:4992070:Bomb","ts":1797882251,"name":"Boooooooooom!!!","game":"Sort Them Ducks","pct":70.8},
   {"src":"steam","id":566,"key":"steam:4992070:efficiency_expert","ts":1797883081,"name":"Efficiency Expert","game":"Sort Them Ducks","pct":60.2},
-  {"src":"steam","id":566,"key":"steam:4992070:maxed_out","ts":1797883330,"name":"Maxed Out","game":"Sort Them Ducks","pct":57.7}
+  {"src":"steam","id":566,"key":"steam:4992070:maxed_out","ts":1797883330,"name":"Maxed Out","game":"Sort Them Ducks","pct":57.7},
+  {"src":"steam","id":566,"key":"steam:4992070:category_complete","ts":1797886269,"name":"Category Complete","game":"Sort Them Ducks","pct":69.4}
 ]}
