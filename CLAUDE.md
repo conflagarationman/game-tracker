@@ -52,6 +52,12 @@ gold frames, the wallet pill and the title Triforce are gone; only the Koroks (k
 `hearts.js` and `rupees.js` are no longer loaded by index.html (kept, with their unit tests, until
 Jonny okays deleting them). `rupees.json` stays: the Home Hub still reads its `fairyUntil`.
 
+**The Now tab has two looks, both kept** (`ledge.js` + `ledge.css`, 2026-12, Jonny: easy to roll back).
+"ledge" (default) stands the games in play on the Shelf's wood with a finish moment; "classic" is the old
+cards. Roll back one device with the button at the foot of the page, everyone with `EVERYONE = 'classic'` in
+`ledge.js`. Both draw into the same `#now`/`#queue`/`#ongoing`; edit mode always uses the classic cards.
+The older smoke tests run on classic on purpose, so the way back stays tested.
+
 **index.html is seven tabs** (Now, Library, Shelf, Listen!, Pick, Hunts, Stats), chosen by the `#/name` hash or the last
 tab used (`gt_tab`). Tabs only hide sections, so every section id stays where usage.js and the
 smoke test expect it. The Library tab is a cover grid of every game (filters in `gt_lib`), and

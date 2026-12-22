@@ -67,7 +67,10 @@ const tab = (page, name) => page.evaluate(n => showTab(n), name);
 
 // A page with the Worker stubbed and the outside world cut off. Returns the page, the writes
 // it attempted, and the uncaught errors it hit.
-async function open(path, width, { clock = false, reducedMotion = "no-preference", init = null, routes = null } = {}) {
+// Both looks of the Now tab are kept (ledge.js). The older tests drive the old cards, which is also what
+// proves the way back still works; the ledge has its own tests at the end and passes look: "ledge".
+async function open(path, width, { clock = false, reducedMotion = "no-preference", init = null, routes = null, look = "classic", saved = false } = {}) {
+  if (look === "ledge" && !saved) path = path.replace("#", "?look=ledge#");   // the link beats EVERYONE, so a rollback still passes here
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width < 500, isMobile: width < 500, reducedMotion });
   const page = await ctx.newPage();
   const writes = [], errors = [];
@@ -86,6 +89,7 @@ async function open(path, width, { clock = false, reducedMotion = "no-preference
     return route.abort();
   });
   if (routes) await routes(page);   // registered after the catch-all, so these win
+  await page.addInitScript(l => { try { if (!localStorage.getItem("gt_look")) localStorage.setItem("gt_look", l); } catch {} }, look);
   if (init) await page.addInitScript(init);
   if (clock) await page.clock.install();
   await page.goto(BASE + "/" + path);
@@ -514,7 +518,7 @@ await test("index.html at 390x844: the first Now Playing card is on the first sc
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
   await page.route("**/*", r => r.request().url().startsWith(BASE) ? r.continue() : r.abort());
-  await page.goto(BASE + "/index.html");
+  await page.goto(BASE + "/index.html?look=classic");
   await page.waitForSelector("#now .hero-card");
   const box = await page.locator("#now .hero-card").first().boundingBox();
   ok(box.y + 240 <= 844, `first card starts at ${Math.round(box.y)}px, its art and title would fall below the fold`);
@@ -701,7 +705,7 @@ await test("index.html: reduced motion keeps card hover from moving the card", a
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
   const page = await ctx.newPage();
   await page.route("**/*", r => r.request().url().startsWith(BASE) ? r.continue() : r.abort());
-  await page.goto(BASE + "/index.html");
+  await page.goto(BASE + "/index.html?look=classic");
   await page.waitForSelector("#queue .card");
   await page.hover("#queue .card");
   ok(await page.locator("#queue .card").first().evaluate(e => getComputedStyle(e).transform) === "none", "card moved on hover");
@@ -1509,6 +1513,164 @@ await test("apple arcade: a deal on Arcade is tagged, the game sheet says so, ad
   ok(!/Apple Arcade/.test(await plain.page.locator("#own-hint").innerText()), "a game not on Arcade got the Arcade warning");
   ok(!add.errors.length && !plain.errors.length, [...add.errors, ...plain.errors].join(" | "));
   await add.ctx.close(); await plain.ctx.close();
+});
+
+// ─── The ledge (ledge.js), the Now tab's look since 2026-12 ───────────────────────────────────
+for (const width of [390, 1280]) {
+  await test(`ledge at ${width}px: cases, info and rows render, nothing overflows, the old Now cards are gone`, async () => {
+    const { page, errors, ctx } = await open("index.html#/now", width, { look: "ledge" });
+    await page.waitForSelector("#now .lg-case");
+    const games = JSON.parse(readFileSync(join(ROOT, "games.json"), "utf8"));
+    const n = s => games.filter(g => g.s === s).length;
+    ok(await page.locator("#now .lg-case").count() === n("playing"), "not one case per game in play");
+    ok(await page.locator("#queue .lg-next").count() === n("queue"), "Up next lost a game");
+    if (width > 1000 && n("playing") > 1) {
+      const [stage, dots, info] = await Promise.all(["stage", "dots", "info"].map(x => page.locator(`#now .lg-${x}`).boundingBox()));
+      ok(info.x >= stage.x + stage.width - 1 && info.y < stage.y + stage.height && dots.y >= stage.y + stage.height - 1 && dots.x < info.x, "the details aren't beside the cases");
+      const was = await page.locator("#now .lg-title").innerText();
+      await page.mouse.move(stage.x + stage.width / 2, stage.y + 150); await page.mouse.wheel(60, 0); await page.waitForTimeout(500);
+      ok(await page.locator("#now .lg-title").innerText() !== was, "a trackpad swipe doesn't turn it");
+    }
+    const nums = await page.locator("#queue .lg-num").allInnerTexts(), ids = await page.locator("#queue .lg-next").evaluateAll(e => e.map(x => Number(x.dataset.open)));
+    assert.deepEqual([nums.map(Number), ids], [nums.map((_, i) => i + 1), games.filter(g => g.s === "queue").map(g => g.id)], "Up next isn't numbered 1..N in array order");
+    ok(await page.locator("#now .hero-card, #queue .qtile").count() === 0, "old cards are drawn too");
+    ok(await noSideScroll(page), "page scrolls sideways");
+    ok(!errors.length, errors.join(" | "));
+    await ctx.close();
+  });
+}
+
+const LEDGE_GAMES = [{ id: 1, t: "First", p: "switch", s: "playing", r: 6, lastPlayed: "2026-12-10" }, { id: 2, t: "Second", p: "steam", s: "playing", casual: true, achCount: [3, 10], lastPlayed: "2026-12-05" },
+  { id: 3, t: "Third", p: "ps5", s: "playing" }];
+const ledgeGames = p => p.route("**/games.json*", r => r.fulfill({ json: LEDGE_GAMES }));
+await test("ledge: a side case comes forward, the front one opens the sheet", async () => {
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", reducedMotion: "reduce", routes: ledgeGames });
+  await page.waitForSelector('#now .lg-case[data-pos="right"]');
+  const id = await page.locator('#now .lg-case[data-pos="right"]').getAttribute("data-id");
+  await page.locator('#now .lg-case[data-pos="right"]').click({ position: { x: 130, y: 90 } });
+  ok(await page.locator('#now .lg-case[data-pos="front"]').getAttribute("data-id") === id, "the tapped case didn't come forward");
+  ok(id === "2" && !/achievements/.test(await page.locator("#now .lg-facts").innerText()), "a casual game shows achievements");
+  await page.locator('#now .lg-case[data-pos="front"]').click();
+  ok(await page.locator("#sheet").evaluate(d => d.open), "the front case didn't open the sheet");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("ledge: the cases follow a finger, a flick turns one, it loops, and a swipe is never a tap", async () => {
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: ledgeGames });
+  await page.waitForSelector("#now .lg-case");
+  const box = await page.locator("#now .lg-stage").boundingBox(), y = box.y + box.height / 2, cdp = await ctx.newCDPSession(page);
+  const touch = (type, x, yy = y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x == null ? [] : [{ x, y: yy }] });
+  const title = () => page.locator("#now .lg-title").innerText(), front = () => page.locator('#now .lg-case[data-id="1"]').evaluate(e => new DOMMatrix(getComputedStyle(e).transform).m41);
+  const swipe = async (from, to) => { await touch("touchStart", from); for (let i = 1; i <= 8; i++) { await touch("touchMove", from + (to - from) * i / 8); await page.waitForTimeout(12); } await touch("touchEnd"); await page.waitForTimeout(450); };
+  await touch("touchStart", 240); for (const x of [225, 215, 205, 200]) await touch("touchMove", x);
+  await page.waitForTimeout(150);
+  const held = await front(); ok(held < -10 && held > -60, `the case isn't under the finger (${held})`);
+  await touch("touchEnd"); await page.waitForTimeout(450);
+  ok(await title() === "First" && Math.abs(await front()) < 1, "a small slow drag didn't settle back");
+  await swipe(260, 160); ok(await title() === "Second", "swiping left didn't bring the next one");
+  await swipe(260, 160); ok(await title() === "Third");
+  await swipe(260, 160); ok(await title() === "First", "it doesn't loop");
+  await swipe(140, 240); ok(await title() === "Third", "swiping right didn't go back");
+  ok(await page.locator("#now .lg-dots i.on").count() === 1 && !(await page.locator("#sheet").evaluate(d => d.open)), "a swipe opened the sheet");
+  await page.locator('#now .lg-case[data-pos="front"]').focus(); await page.keyboard.press("ArrowRight"); await page.waitForTimeout(450);
+  ok(await title() === "First", "the arrow keys don't turn it");
+  await page.keyboard.press("Enter"); ok(await page.locator("#sheet").evaluate(d => d.open) && (await page.locator("#sheet").innerText()).includes("First"), "Enter after an arrow doesn't open the front game");
+  await page.evaluate(() => closeSheet()); await page.waitForTimeout(400);
+  await page.locator('#now .lg-case[data-pos="front"]').tap();
+  ok(await page.locator("#sheet").evaluate(d => d.open), "a tap after swiping doesn't open the game");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("ledge: the page still scrolls up and down from the carousel", async () => {
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: ledgeGames });
+  await page.waitForSelector("#now .lg-case");
+  const box = await page.locator("#now .lg-stage").boundingBox(), cdp = await ctx.newCDPSession(page);
+  const y = box.y + box.height / 2, touch = (type, dy) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: dy == null ? [] : [{ x: 195 - dy / 20, y: y - dy }] });
+  await touch("touchStart", 0); for (let dy = 15; dy <= 180; dy += 15) { await touch("touchMove", dy); await page.waitForTimeout(16); } await touch("touchEnd"); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => scrollY) > 80, "the carousel eats vertical scrolling");
+  ok(await page.locator("#now .lg-title").innerText() === "First", "scrolling turned it");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("ledge: the finish moment writes nothing until the shelf button, then one edit", async () => {
+  const { page, writes, errors, ctx } = await open("index.html#/now", 390, { look: "ledge" });
+  await page.waitForSelector("#now [data-fin]");
+  const id = Number(await page.locator("#now [data-fin]").getAttribute("data-fin"));
+  await page.click("#now [data-fin]");
+  await page.click('.lg-fin [data-r="9"]');
+  await page.click(".lg-fin [data-no]");
+  ok(writes.length === 0, "Not yet still saved something");
+  await page.click("#now [data-fin]");
+  await page.click('.lg-fin [data-r="8"]');
+  await page.click(".lg-fin [data-save]");
+  await page.waitForFunction(() => localStorage.getItem("gt_saved_edits"));
+  const [cy, cm] = await page.evaluate(() => Ledge.monthOf(new Date()));
+  assert.deepEqual(writes.map(w => [w.path.split("/").slice(-2).join("/"), w.body]), [["games/edit", { id, s: "done", cy, cm, r: 8 }]]);
+  ok(await page.locator(`#now .lg-case[data-id="${id}"]`).count() === 0, "the finished game is still on the ledge");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("ledge: Finished earlier keeps the rating just picked, and clearing one saves 0", async () => {
+  const { page, writes, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: ledgeGames });
+  await page.click('#now [data-fin="1"]');
+  await page.click('.lg-fin [data-r="9"]'); await page.click(".lg-fin [data-older]");
+  ok(await page.locator('#fin-r [aria-pressed="true"]').innerText() === "9", "the sheet lost the rating");
+  await page.click('#fin-r [data-r="9"]');
+  ok(await page.evaluate(() => finPatch().r) === 0, "the old sheet can't clear a saved rating");
+  await page.evaluate(() => closeSheet());
+  await page.click('#now [data-fin="1"]');
+  await page.click('.lg-fin [data-r="6"]'); await page.click(".lg-fin [data-save]");
+  await page.waitForFunction(() => localStorage.getItem("gt_saved_edits"));
+  ok(writes.at(-1).body.r === 0, "clearing the rating wasn't saved");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("ledge.css not loading means the old Now tab", async () => {
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: p => p.route("**/ledge.css", r => r.abort()) });
+  await page.waitForSelector("#now .hero-card");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("ledge.js not loading leaves the whole old Now tab", async () => {
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: async p => { await ledgeGames(p); await p.route("**/ledge.js", r => r.abort()); } });
+  await page.waitForSelector("#now .hero-card");
+  ok(await page.locator(".lg-case").count() === 0 && !(await page.locator("#look-switch").isVisible()), "something of the ledge is left");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("ledge: the foot button goes back to the old Now tab and it stays; edit mode uses the old cards", async () => {
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", saved: true });
+  if (await page.evaluate(() => Ledge.EVERYONE)) return ctx.close();   // rolled back for everyone: there is no button
+  await page.waitForSelector("#now .lg-case");
+  await page.evaluate(() => setEditMode(true));
+  ok(await page.locator("#now .hero-card").count() > 0 && await page.locator(".lg-case").count() === 0, "edit mode isn't on the old cards");
+  await page.evaluate(() => setEditMode(false));
+  ok(await page.locator(".lg-case").count() > 0, "the ledge didn't come back after editing");
+  await page.click("#look-switch");
+  ok(await page.locator("#now .hero-card").count() > 0, "the old cards didn't come back");
+  await page.reload();
+  await page.waitForSelector("#now .hero-card");
+  ok(await page.locator(".lg-case").count() === 0, "the choice didn't stick");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("ledge: with nothing in play and no art it still reads", async () => {
+  const games = [{ id: 1, t: "Artless", p: "switch", s: "playing" }, { id: 2, t: "Queued", p: "ps5", s: "queue" }];
+  const one = await open("index.html#/now", 390, { look: "ledge", routes: p => p.route("**/games.json*", r => r.fulfill({ json: games })) });
+  await one.page.waitForSelector("#now .lg-blank svg");
+  ok((await one.page.locator("#now .lg-kick").innerText()) === "No play logged yet on Switch", "wrong line for a game with no plays");
+  const none = await open("index.html#/now", 390, { look: "ledge", routes: p => p.route("**/games.json*", r => r.fulfill({ json: [] })) });
+  await none.page.waitForSelector("#now .empty-card");
+  ok(!one.errors.length && !none.errors.length, [...one.errors, ...none.errors].join(" | "));
+  await one.ctx.close(); await none.ctx.close();
 });
 
 await browser.close();
