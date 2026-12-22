@@ -52,6 +52,13 @@ test("already unlocked, unobtainable, rarity unknown, capstones and long guide c
   assert.deepEqual(names(r), ["yes"]);
   assert.equal(r[0].card.nudge, "n");
 });
+test("just beating it offers only the easy grabs; going for 100% offers the lot", () => {
+  const c = (n) => ({ n, r: "r", nudge: "n", hint: "h", full: ["f"] });
+  const hunts = [{ id: 1, beat: { parts: [{ t: "One", a: [c("Step")] }], grab: ["Cheap"] }, parts: [{ t: "All", a: [c("Cheap"), c("Grind")] }] }];
+  const L = lock({ 1: [["Cheap", 60], ["Grind", 61]], 2: [["Other", 60]] });
+  assert.deepEqual(names(S.rank([g(1), g(2)], L, log, { hunts })).sort(), ["Cheap", "Other"]);
+  assert.deepEqual(names(S.rank([g(1, { mastery: "in-progress" }), g(2)], L, log, { hunts })).sort(), ["Cheap", "Grind", "Other"]);
+});
 test("a normal achievement that mentions trophies isn't taken for a capstone", () => {
   assert.deepEqual(names(S.rank([g(1)], lock({ 1: [["t", 60, { d: "Display 3 trophies in the hall" }]] }), log, {})), ["t"]);
 });

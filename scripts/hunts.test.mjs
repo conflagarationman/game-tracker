@@ -66,6 +66,54 @@ test("closest to done first, finished guides last", () => {
   const x = (left) => ({ pr: { left } });
   assert.deepEqual(H.order([x(0), x(9), x(2)]).map(y => y.pr.left), [2, 9, 0]);
 });
+// ── Two routes ──
+const two = { id: 7, made: "2026-12-22", sources: ["A", { n: "B", u: "https://b.example/x" }],
+  rate: { skill: 6, grind: 4, beat: "7 hours", full: "12 hours", why: { skill: "s", grind: "g" }, from: [{ k: "guide", s: "3/10", u: "https://b.example/x" }, { k: "players", s: "17%" }] },
+  beat: { parts: [{ t: "Start", d: "", a: [card("Go north"), { ...card("Second boss"), ach: "The Corruption" }] }, { t: "End", d: "", a: [card("Last door")] }], grab: ["Jackpot!"] },
+  parts: hunt.parts };
+test("beat it is the default; going for 100%, or having it, is the other route", () => {
+  assert.deepEqual([null, "in-progress", "100pct", "platinum"].map(mastery => H.goalOf(two, { mastery })), ["beat", "full", "full", "full"]);
+  assert.equal(H.goalOf(hunt, { mastery: null }), "full", "a guide with one route shows it");
+  assert.equal(H.goalOf({ ...two, parts: undefined }, { mastery: "in-progress" }), "beat", "a game with no achievements has only one");
+});
+test("a synced boss ticks its step and every step before it", () => {
+  const p = H.beatProgress(two, { s: "playing" }, [u("the corruption")]);
+  assert.deepEqual(p.parts.flatMap(x => x.cards.map(c => c.state)), ["done", "done", "open"]);
+  assert.deepEqual([p.earned, p.total, p.left, p.next.n], [2, 3, 1, "Last door"]);
+});
+test("a step ticked by hand is counted apart, and a finished game has nothing left", () => {
+  const p = H.beatProgress(two, { s: "playing" }, [], { "7:beat:gonorth": 1 });
+  assert.deepEqual([p.mine, p.left, p.next.n], [1, 2, "Second boss"]);
+  assert.deepEqual(H.beatProgress(two, { s: "playing" }, [], { "7:beat:secondboss": 1 }).parts[0].cards.map(c => c.state), ["mine", "mine"], "a later step means the earlier ones are behind him");
+  assert.equal(H.beatProgress(two, { s: "done" }, []).left, 0);
+});
+test("arcs you can play in any order don't tick each other, but the finale ticks them all", () => {
+  const step = (n, ach) => ({ ...card(n), ach });
+  const h = { id: 7, beat: { parts: [{ t: "Start", a: [card("a")] }, { t: "Arc 1", any: true, a: [card("b"), step("c", "One")] }, { t: "Arc 2", any: true, a: [card("d"), step("e", "Two"), card("f")] }, { t: "End", a: [step("g", "Fin")] }] } };
+  const at = (...names) => H.beatProgress(h, { s: "playing" }, names.map(n => u(n))).parts.flatMap(p => p.cards.map(c => c.state === "done" ? 1 : 0)).join("");
+  assert.equal(at("Two"), "1001100");
+  assert.equal(at("One"), "1110000");
+  assert.equal(at("Fin"), "1111111");
+});
+test("the easy grabs are the real cards, with their real state", () => {
+  assert.deepEqual(H.beatProgress(two, null, [u("Jackpot!")]).grab.map(c => [c.a.n, c.state]), [["Jackpot!", "done"]]);
+});
+test("a game he's playing comes before one he finished", () => {
+  const x = (left, s) => ({ g: { s }, pr: { left } });
+  assert.deepEqual(H.order([x(2, "done"), x(9, "playing"), x(0, "playing")]).map(y => y.pr.left), [9, 2, 0]);
+});
+test("problems() accepts a two-route guide, and a beat-only one", () => {
+  assert.deepEqual(H.problems({ hunts: [two] }, [{ id: 7 }]), []);
+  const { parts, ...rest } = two;
+  assert.deepEqual(H.problems({ hunts: [{ ...rest, beat: { parts: two.beat.parts }, rate: { beat: "40 hours", from: [{ k: "time", s: "40 hours" }] } }] }, [{ id: 7 }]), []);
+});
+test("problems() catches bad ratings, links, trips and checklists", () => {
+  const bad = { ...two, sources: [{ n: "B", u: "javascript:alert(1)" }], rate: { ...two.rate, skill: 11, from: [{ k: "rumour", s: "x" }] },
+    beat: { ...two.beat, grab: ["Nope"] },
+    parts: [{ t: "One", d: "", a: [{ ...card("A"), with: ["Gone"], src: [4], of: 1, list: ["x", "y"] }] }] };
+  const p = H.problems({ hunts: [bad] }, [{ id: 7 }]).join("\n");
+  for (const m of [/no https link/, /sources aren't right/, /score from 1 to 10/, /"Nope" is to grab/, /shares a trip with "Gone"/, /source 4/, /more than there are/]) assert.match(p, m);
+});
 test("problems() names what's wrong", () => {
   const bad = { hunts: [{ id: 1, made: "soon", parts: [{ t: "", a: [{ n: "A" }, card("a")] }] }] };
   const p = H.problems(bad, [{ id: 2 }]).join("\n");
