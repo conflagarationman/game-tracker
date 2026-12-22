@@ -1458,6 +1458,49 @@ await test("ledge: the cases follow a finger, a flick turns one, it loops, and a
   await ctx.close();
 });
 
+await test("ledge: a tap mid-glide keeps that game, a late sample is still a flick, a second finger lets go", async () => {
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: ledgeGames });
+  await page.waitForSelector("#now .lg-case");
+  const box = await page.locator("#now .lg-stage").boundingBox(), y = box.y + box.height / 2, cdp = await ctx.newCDPSession(page);
+  const touch = (type, ...xs) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: xs.map((x, id) => ({ x, y, id })) });
+  const title = () => page.locator("#now .on .lg-title").innerText(), front = () => page.locator('#now .lg-case[data-id="1"]').evaluate(e => new DOMMatrix(getComputedStyle(e).transform).m41);
+  await page.evaluate(() => {   // it has started to glide away when she taps it
+    const c = document.querySelector('#now .lg-case[data-pos="front"]');
+    c.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    c.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+  });
+  ok((await page.locator("#sheet").innerText()).includes("First"), "the tap opened another game");
+  await page.evaluate(() => closeSheet()); await page.waitForTimeout(700);
+  ok(await title() === "First" && Math.abs(await front()) < 1, "closing Details shows a different game");
+  await touch("touchStart", 260); await page.waitForTimeout(110); await touch("touchMove", 205); await touch("touchEnd"); await page.waitForTimeout(700);
+  ok(await title() === "Second", "a flick with one late sample was missed");
+  await page.locator('#now .lg-case[data-pos="left"]').click({ position: { x: 20, y: 90 } }); await page.waitForTimeout(700); ok(await title() === "First");
+  await page.evaluate(() => { window.held = 0; document.addEventListener("touchmove", e => { if (e.touches.length > 1 && e.defaultPrevented) held++; }, { passive: true }); });
+  await touch("touchStart", 200); await touch("touchMove", 180); await touch("touchMove", 165);
+  await touch("touchStart", 165, 260); for (const d of [10, 20, 30, 40]) { await touch("touchMove", 165 - d, 260 + d); await page.waitForTimeout(16); }
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => held) === 0, "a pinch is blocked");
+  ok(await title() === "First" && Math.abs(await front()) < 1, "a pinch drags the case");
+  await touch("touchEnd"); await page.waitForTimeout(300);
+  ok(!(await page.locator("#sheet").evaluate(d => d.open)) && !errors.length, errors.join(" | ") || "a pinch opened the sheet");
+  await ctx.close();
+});
+
+await test("ledge: with two games the ends give a little and spring back", async () => {
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: p => p.route("**/games.json*", r => r.fulfill({ json: LEDGE_GAMES.slice(0, 2) })) });
+  await page.waitForSelector("#now .lg-case");
+  const box = await page.locator("#now .lg-stage").boundingBox(), y = box.y + box.height / 2, cdp = await ctx.newCDPSession(page);
+  const touch = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x == null ? [] : [{ x, y }] });
+  const at = () => page.evaluate(() => [document.querySelector("#now .on .lg-title").textContent, Number(document.querySelector("#now .lg-one.on").style.opacity)]);
+  const pull = async (from, to) => { await touch("touchStart", from); for (let i = 1; i <= 8; i++) { await touch("touchMove", from + (to - from) * i / 8); await page.waitForTimeout(12); } };
+  await pull(120, 320); ok(String(await at()) === "First,1", "the words fade past the first game: " + await at());
+  await touch("touchEnd"); await page.waitForTimeout(600); ok(String(await at()) === "First,1");
+  await pull(280, 140); await touch("touchEnd"); await page.waitForTimeout(600); ok(String(await at()) === "Second,1", "didn't reach the second");
+  await pull(320, 120); ok(String(await at()) === "Second,1", "the words fade past the last game");
+  await touch("touchEnd"); await page.waitForTimeout(600); ok(String(await at()) === "Second,1" && !errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
 await test("ledge: expanding Always on keeps the carousel, and Library leaves Shelf alone", async () => {
   const games = LEDGE_GAMES.concat(Array.from({ length: 5 }, (_, i) => ({ id: i + 10, t: "Extra " + i, p: "steam", s: "ongoing" })));
   const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: p => p.route("**/games.json*", r => r.fulfill({ json: games })) });
@@ -1465,9 +1508,9 @@ await test("ledge: expanding Always on keeps the carousel, and Library leaves Sh
   await page.locator("#ongoing [data-more]").click();
   ok(await page.locator("#ongoing [data-open]").count() === 5 && await stage.evaluate(el => el.isConnected), "expansion lost rows or replaced the carousel");
   ok(await page.evaluate(() => {
-    const shelf = document.getElementById("shelf"), before = shelf.firstChild;
+    const mark = document.getElementById("shelf").appendChild(document.createElement("i"));
     showTab("library");
-    return shelf.firstChild === before;
+    return mark.isConnected;
   }), "opening Library rebuilt Shelf");
   ok(!errors.length, errors.join(" | "));
   await ctx.close();

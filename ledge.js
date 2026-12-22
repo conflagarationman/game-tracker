@@ -51,6 +51,8 @@ var Ledge = (function () {
   // Measure recent travel in pixels/ms, including the lift. A pause kills momentum.
   function velocity(trail, t) {
     var i = trail.length - 1, last = trail[i];
+    if (t - last.timeStamp > 90) return 0;
+    if (i) i--;   // always one step back: after a stutter that may be all there is
     while (i && t - trail[i - 1].timeStamp <= 90) i--;
     var dt = t - trail[i].timeStamp;
     return dt > 0 ? (last.clientX - trail[i].clientX) / dt : 0;
@@ -185,10 +187,16 @@ var Ledge = (function () {
       if (!still) raf = requestAnimationFrame(tick);
     });
   }
+  function nearest() { return list.length < 3 ? shown : Math.round(pos); }
   function step(by) { var to = goal + by; glide(list.length < 3 ? Math.max(0, Math.min(list.length - 1, to)) : to); }
 
   // Safari lets a sideways swipe that drifts up or down turn into page scroll (WebKit bug 203335). Once it is ours, it stays ours.
-  function keep(e) { if (drag && drag.live && e.cancelable) e.preventDefault(); }
+  // A second finger is a pinch: let go and leave the zoom to the browser.
+  function keep(e) {
+    if (!drag) return;
+    if (e.touches.length > 1) { drag = null; vel = 0; return glide(nearest()); }
+    if (drag.live && e.cancelable) e.preventDefault();
+  }
   function swipes() {
     var now = document.getElementById('now');
     var inStage = function (e) { return on() && list.length > 1 && e.target.closest('.lg-stage'); };
@@ -211,7 +219,7 @@ var Ledge = (function () {
       var trail = drag.trail, samples = e.getCoalescedEvents && e.getCoalescedEvents();
       if (samples && samples.length) trail.push.apply(trail, samples);
       else trail.push(e);
-      while (trail.length > 1 && e.timeStamp - trail[0].timeStamp > 90) trail.shift();
+      while (trail.length > 2 && e.timeStamp - trail[1].timeStamp > 90) trail.shift();
       var p = drag.pos - dx / drag.w, end = list.length - 1;
       drag.gain = list.length < 3 && (p < 0 || p > end) ? 0.3 : 1;
       drag.to = drag.gain === 1 ? p : p < 0 ? p * drag.gain : end + (p - end) * drag.gain;
@@ -332,8 +340,9 @@ var Ledge = (function () {
     else if (b.dataset.open) openGame(Number(b.dataset.open));
     else if ('more' in b.dataset) { allOn = true; b.closest('#ongoing').innerHTML = always(rows); }
     else if (b.classList.contains('lg-case')) {
-      if (b.dataset.pos === 'front' || (!e.detail && b === els.cases[front(goal)])) return openGame(Number(b.dataset.id));
-      glide((list.length < 3 ? shown : Math.round(pos)) + (b.dataset.pos === 'left' ? -1 : 1));
+      if (!e.detail && b === els.cases[front(goal)]) return openGame(Number(b.dataset.id));
+      if (b.dataset.pos === 'front') { vel = 0; glide(nearest()); return openGame(Number(b.dataset.id)); }   // tapped mid-glide: it stays
+      glide(nearest() + (b.dataset.pos === 'left' ? -1 : 1));
     }
   });
   document.addEventListener('DOMContentLoaded', function () { paintSwitch(); if (!bare) swipes(); });
