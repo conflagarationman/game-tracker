@@ -1451,9 +1451,10 @@ await test("hunts: coming back to the tab later picks up a new sync, and a faile
 await test("hunts: the real guides render on a small phone; a missing log says so instead of showing nothing ticked", async () => {
   const { page, errors, ctx } = await open("index.html#/hunts", 360);
   await page.waitForSelector("#hunts .hn");
-  const doc = await READ("hunts.json");
-  ok(await page.locator("#hunts .hn").count() === doc.hunts.length, "a guide is missing");
-  for (const h of doc.hunts) {
+  const casual = new Set((await READ("games.json")).filter(g => g.casual).map(g => g.id));
+  const guides = (await READ("hunts.json")).hunts.filter(h => !casual.has(h.id));
+  ok(await page.locator("#hunts .hn").count() === guides.length, "a guide is missing");
+  for (const h of guides) {
     const head = page.locator(`[data-hunt="${h.id}"] .hn-head`);
     if (await head.getAttribute("aria-expanded") === "false") await head.click();
     ok(await page.locator(`[data-hunt="${h.id}"] .hn-part`).count() >= h.parts.length, `hunt ${h.id} lost a part`);

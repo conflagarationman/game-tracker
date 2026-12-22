@@ -71,6 +71,11 @@ test("problems() names what's wrong", () => {
   const p = H.problems(bad, [{ id: 2 }]).join("\n");
   for (const m of [/no game/, /isn't a date/, /no title/, /repeated/, /no nudge/, /no full answer/]) assert.match(p, m);
 });
+test("problems() catches a guide that would break the page when opened", () => {
+  const bad = { hunts: [{ id: 1, made: "2026-12-22", counters: { x: [{ n: "Altars" }] }, parts: [{ t: "One", a: [{ ...card("A"), full: "one line" }] }] }] };
+  const p = H.problems(bad, [{ id: 1 }]).join("\n");
+  for (const m of [/"sources" isn't a list/, /a counter has no name or total/, /full that isn't a list/]) assert.match(p, m);
+});
 test("hunts.json is sound and every guide's game is in the tracker", () => {
   assert.deepEqual(H.problems(read("hunts.json"), read("games.json")), []);
 });

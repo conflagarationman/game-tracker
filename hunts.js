@@ -88,6 +88,10 @@
       if (seen.has(h.id)) out.push(`${at}: listed twice`);
       seen.add(h.id);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(h.made || '')) out.push(`${at}: "made" isn't a date`);
+      // Everything the tab loops over has to be a list, or opening the guide would break the page.
+      const lists = (x, ...ks) => ks.every(k => Array.isArray(x[k]));
+      if (!lists(h, 'sources')) out.push(`${at}: "sources" isn't a list`);
+      if (h.counters && (!lists(h.counters, 'x') || h.counters.x.some(c => !c.n || !(c.of > 0)))) out.push(`${at}: a counter has no name or total`);
       const names = new Set();
       for (const p of h.parts || []) {
         if (!p.t || !(p.a || []).length) out.push(`${at}: a part has no title or no cards`);
@@ -96,6 +100,7 @@
           if (!k || names.has(k)) out.push(`${at}: card "${a.n}" is unnamed or repeated`);
           names.add(k);
           for (const f of ['r', 'nudge', 'hint']) if (!a[f]) out.push(`${at}: "${a.n}" has no ${f}`);
+          for (const f of ['full', 'list']) if (a[f] != null && !Array.isArray(a[f])) out.push(`${at}: "${a.n}" has a ${f} that isn't a list`);
           if (!(a.full || []).length && !(a.list || []).length) out.push(`${at}: "${a.n}" has no full answer`);
         }
       }
@@ -141,8 +146,8 @@
       ${a.flag ? `<p class="hn-flag">⚠ ${esc(a.flag)}</p>` : ''}
       <p class="hn-nudge"><b>Nudge</b> ${esc(a.nudge)}</p>
       <details><summary>Hint</summary><p>${esc(a.hint)}</p></details>
-      <details><summary>Full answer</summary>${a.ok ? `<p class="hn-ok">✓ ${esc(a.ok)}</p>` : ''}${a.list ? `<ul class="hn-subs">${a.list.map((s, i) => {
-        const k = `${c.key}:${i}`;
+      <details><summary>Full answer</summary>${a.ok ? `<p class="hn-ok">✓ ${esc(a.ok)}</p>` : ''}${a.list ? `<ul class="hn-subs">${a.list.map((s) => {
+        const k = `${c.key}:${norm(s)}`;   // by its words, so reordering a guide keeps the ticks
         return `<li><label><input type="checkbox" data-sub="${esc(k)}"${mem.subs[k] ? ' checked' : ''}><span>${esc(s)}</span></label></li>`;
       }).join('')}</ul>` : ''}${(a.full || []).length ? `<ul class="hn-full">${a.full.map(line).join('')}</ul>` : ''}</details></article>`;
   }
