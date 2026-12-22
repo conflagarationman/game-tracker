@@ -1,6 +1,7 @@
 {
- "generated": "2026-12-22T13:12:35+00:00",
+ "generated": "2026-12-22T15:11:56+00:00",
  "inbox": [
+  "page:re2ds",
   "page:rerac-for-android-dual-screen-mod",
   "page:paint-splash",
   "release:SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED:1.7",
@@ -725,6 +726,20 @@
    "source": "GAFT",
    "title": "RACiT (Ratchet & Clank: A Crack in Time)",
    "url": "https://andreyvelsk.github.io/GAFT/project/racit/"
+  },
+  "page:re2ds": {
+   "cat": "game",
+   "date": "2026-12-11",
+   "detail": "Native Android recompilation of the 1998 PC Resident Evil 2 (GOG) for the AYN Thor, with a bottom-screen tracker.",
+   "first_seen": "2026-12-22",
+   "game": "Resident Evil 2",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:resident evil 2",
+   "source": "GAFT",
+   "title": "Resident Evil 2",
+   "url": "https://andreyvelsk.github.io/GAFT/project/re2ds/"
   },
   "page:rerac-for-android-dual-screen-mod": {
    "cat": "emulator",
