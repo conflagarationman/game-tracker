@@ -28,17 +28,20 @@ Bot-written files are overwritten wholesale on each run. Anything a human needs 
 | `asf-idle.json` | bot: ASF card farming per year and per game; kept as-is when the hub doesn't answer |
 | `ledger.json` | bot (daily); backfilled once from git on 2026-10-17: every game's `actualHours`, one line per UTC day |
 | `achievements-log.json` | bot: one row per unlock, merged never rebuilt |
+| `ach-locked.json` | bot (`scripts/locked.mjs`, in the daily sync): what's still locked, with rarity, in started games. One Sitting (`sitting.js`) reads it; a game is refreshed when its count changes or its row is a week old |
 | `wrapped-<year>.json` | bot (`freeze-wrapped.mjs`): a finished year's inputs, written once on Jan 1, never overwritten |
 | `igdb.json` | bot (`backfill-igdb.mjs`, in the backfill workflow): IGDB details per game, keyed by tracker **id** (genres, series, release date, platforms, summary, cover id, rating, time to beat) plus `unmatched` with the reason. The Shelf uses the IGDB id to match a copy to a tracked game. A person settles a wrong or missing match with the optional `igdb` key in `games.json` (an IGDB id, or `false` for not on IGDB) |
 | `library.json` | bot: every owned Steam game and RA game with progress. **Published in full on purpose (Jonny's call).** Only rewritten when Steam answers |
 | `library-meta.json`, `library-hltb.json` | bot: genres/Metacritic/Deck rating and HLTB lengths for the owl's wildcards; a title already answered is never asked again (delete its entry to retry) |
 | `owl-pick.json` | bot (`owl-pick.mjs`): runs the real `pick.js` for the Home Hub's owl, so the hub never re-implements the ranking |
+| `sitting-pick.json` | bot (`sitting-pick.mjs`, in the daily sync): the real `sitting.js` ranking saved as data, so Claude can suggest an achievement through the Home Hub connector without a second ranking |
 | `owl-skips.json` | **Worker only** (`/owl/skip`, `/owl/restore`). Never touches `games.json`; keep human edits out |
 | `thor.json` | the **Home Hub** (home-hub `thor_publish.py`, through the GitHub API): Thor Watch's inbox and Tinker list for `thor.html` and the owl's Thor picks. Never by hand |
 | `thor-decisions.json` | **Worker only** (`/thor/decide`): `thor.html`'s "tinker" / "pass" per project. The hub reads it back |
 | `deku-check.json` | bot (`deku-watch.mjs`, in the daily sync): whether Jonny's public Deku Deals collection and wishlist still answer as JSON. The list id is the `DEKU_DEALS_ID` repo variable, never in this repo; a broken link becomes a `last-synced.json` warning |
 | `rupees.json` | nobody: a leftover of the removed shop |
 | **The Shelf** (not a file) | **Worker only**, in KV (`worker/shelf.mjs`), behind Face ID even for reads. What Jonny owns: physical and non-Steam digital copies, consoles, accessories. **Never put ownership in this repo** (public); `shelf.js` renders it only for an unlocked device, in its own Shelf tab (`#/shelf`): physical games as spines on a bookcase at real case sizes in mm with the real platform logos from `icons/platforms` (CREDITS.md there; cases on tall shelves, cartridges on short ones, a bookend per platform; tap a spine for a card with the cover, from the copy's optional IGDB cover id `cv`), then the full list. Replaced VideoGameTrackarr in 2026-12. Steam ownership comes from `library.json`, not the Shelf |
+| `hunts.json` | you, or a session PR: the achievement guides behind the Hunts tab (shape and rules in `hunts.js`). Cards join to `achievements-log.json` by the **exact achievement name**; `scripts/hunts.test.mjs` checks the file. A guide is public like everything here |
 | `retro-canon.json`, `worker-config.js` | you (hand-curated retro must-plays; the Worker URL) |
 | `worker/` | you, **deployed by hand with wrangler**. The pages must never call something the deployed Worker lacks, so a page change that needs a Worker change waits for the deploy |
 
@@ -56,7 +59,7 @@ cards. Roll back one device with the button at the foot of the page, everyone wi
 `ledge.js`. Both draw into the same `#now`/`#queue`/`#ongoing`; edit mode always uses the classic cards.
 The older smoke tests run on classic on purpose, so the way back stays tested.
 
-**index.html is four tabs** (Now, Library, Pick, Stats), chosen by the `#/name` hash or the last
+**index.html is seven tabs** (Now, Library, Shelf, Listen!, Pick, Hunts, Stats), chosen by the `#/name` hash or the last
 tab used (`gt_tab`). Tabs only hide sections, so every section id stays where usage.js and the
 smoke test expect it. The Library tab is a cover grid of every game (filters in `gt_lib`), and
 tapping any game outside edit mode opens its sheet (with `igdb.json` details when present).
