@@ -1480,6 +1480,7 @@ await test("ledge: a tap mid-glide keeps that game, a late sample is still a fli
   await touch("touchStart", 165, 260); for (const d of [10, 20, 30, 40]) { await touch("touchMove", 165 - d, 260 + d); await page.waitForTimeout(16); }
   await page.waitForTimeout(500);
   ok(await page.evaluate(() => held) === 0, "a pinch is blocked");
+  ok(await page.evaluate(() => visualViewport.scale) > 1.05, "a pinch mid-swipe doesn't zoom");
   ok(await title() === "First" && Math.abs(await front()) < 1, "a pinch drags the case");
   await touch("touchEnd"); await page.waitForTimeout(300);
   ok(!(await page.locator("#sheet").evaluate(d => d.open)) && !errors.length, errors.join(" | ") || "a pinch opened the sheet");

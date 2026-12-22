@@ -135,6 +135,7 @@ var Ledge = (function () {
     var all = function (sel) { return Array.from(el.querySelectorAll(sel)); };
     els = { cases: all('.lg-case'), dims: all('.lg-dim'), infos: all('.lg-one'), dots: all('.lg-dots i'), say: el.querySelector('.lg-say') };
     el.querySelector('.lg-stage').addEventListener('touchmove', keep, { passive: false });
+    el.querySelector('.lg-stage').addEventListener('touchstart', keep, { passive: true });
     if (window.ResizeObserver) {
       if (!resize) resize = new ResizeObserver(function (entries) { width = entries[0].contentRect.width; });
       resize.observe(els.cases[0]);
