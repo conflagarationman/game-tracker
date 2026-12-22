@@ -1424,6 +1424,85 @@ for (const width of [390, 1280]) {
   });
 }
 
+// Fixed unlock history: 30 common ones 10 minutes apart, 30 rare ones 80 minutes apart.
+const SIT_LOG = { unlocks: [...HUNT_LOG.unlocks,
+  ...Array.from({ length: 31 }, (_, i) => ({ src: "steam", id: null, key: "c" + i, ts: 1.6e9 + i * 600, name: "c" + i, game: "Common", pct: 60 })),
+  ...Array.from({ length: 31 }, (_, i) => ({ src: "steam", id: null, key: "r" + i, ts: 1.5e9 + i * 4800, name: "r" + i, game: "Rare", pct: 7 }))] };
+const SIT_LOCKED = { games: {
+  9101: { src: "steam", at: "2026-12-22", n: [5, 9], left: [{ n: "Jackpot!", d: "Obtain every upgrade", pct: 60 }, { n: "Rare Duck", d: "Find the rare one", pct: 7, h: 1 }] },
+  9102: { src: "psn", at: "2026-12-22", n: [1, 40], left: Array.from({ length: 38 }, (_, i) => ({ n: "Trophy " + i, d: "Secret way " + i, pct: 55, h: 1 })) } } };
+for (const width of [390, 1280]) {
+  await test(`one sitting at ${width}px: time changes the pick, the time is called a guess, another one, set aside and bring back`, async () => {
+    const { page, errors, ctx } = await open("index.html#/hunts", width, { routes: async p => { await huntRoutes(p);
+      await p.route("**/achievements-log.json*", r => r.fulfill({ json: SIT_LOG })); await p.route("**/ach-locked.json*", r => r.fulfill({ json: SIT_LOCKED })); } });
+    const box = page.locator("#sitting"), title = () => box.locator(".st-pick h3").innerText();
+    await box.locator(".st-pick").waitFor();
+    ok(await title() === "Jackpot!", "45 minutes picked " + await title());
+    ok(/30 of your 30 past unlocks/.test(await box.innerText()) && /guess/.test(await box.innerText()), "the time isn't explained as a guess");
+    ok(/Keep pulling/.test(await box.innerText()) && !/Hidden hint|Secret answer/.test(await box.innerText()), "the guide's nudge is missing, or a spoiler leaked");
+    await box.getByRole("button", { name: "90 min" }).click();
+    ok(await title() === "Rare Duck", "90 minutes picked " + await title());
+    await box.getByRole("button", { name: "Another one" }).click();
+    ok(/^Trophy/.test(await title()), "Another one stayed on the same game");
+    ok(await box.getByText(/^Secret way/).isHidden(), "a hidden trophy's description shows before it's asked for");
+    await box.getByRole("button", { name: "PS5" }).click();
+    ok(/^Trophy/.test(await title()), "the PS5 chip didn't filter");
+    await box.getByRole("button", { name: "Not this game" }).click();
+    ok(/Nothing left/.test(await box.innerText()), "a set-aside game is still offered");
+    await box.getByRole("button", { name: "Any" }).click();
+    ok(await title() === "Rare Duck", "the other game is gone too");
+    await box.getByRole("button", { name: "45 min" }).click();
+    await page.reload(); await box.locator(".st-pick").waitFor();
+    ok(/1 game set aside/.test(await box.innerText()), "the set-aside game was forgotten");
+    await box.getByRole("button", { name: /bring back/ }).click();
+    ok(!/set aside/.test(await box.innerText()), "bring back did nothing");
+    await box.getByRole("button", { name: "Open the guide" }).click();
+    ok(await page.locator('[data-hunt="9101"] .hn-card').first().isVisible(), "the guide didn't open");
+    ok(await box.locator("button").evaluateAll(bs => bs.every(b => b.getBoundingClientRect().height >= 40)), "a button is under 40px tall");
+    ok(await noSideScroll(page), "sideways scroll");
+    ok(errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+}
+await test("one sitting: a hidden achievement only a guide describes stays folded until it's asked for", async () => {
+  const locked = { games: { 9101: { src: "steam", at: "2026-12-22", n: [5, 9], left: [{ n: "Egg Hunt", pct: 60, h: 1 }] } } };
+  const { page, errors, ctx } = await open("index.html#/hunts", 390, { routes: async p => { await huntRoutes(p);
+    await p.route("**/achievements-log.json*", r => r.fulfill({ json: SIT_LOG })); await p.route("**/ach-locked.json*", r => r.fulfill({ json: locked })); } });
+  const box = page.locator("#sitting");
+  await box.locator(".st-pick").waitFor();
+  ok(await box.getByText("Find two eggs").isHidden(), "the guide gave a hidden achievement away");
+  await box.getByText("show what it asks").click();
+  ok(await box.getByText("Find two eggs").isVisible(), "it can't be opened");
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("one sitting: without the unlock log it suggests nothing, and a hand tick drops the suggestion", async () => {
+  let up = false;
+  const { page, errors, ctx } = await open("index.html#/hunts", 390, { routes: async p => { await huntRoutes(p); await p.route("**/ach-locked.json*", r => r.fulfill({ json: SIT_LOCKED }));
+    await p.route("**/achievements-log.json*", r => up ? r.fulfill({ json: SIT_LOG }) : r.fulfill({ status: 503, body: "" })); } });
+  const box = page.locator("#sitting");
+  await box.getByText("load your unlocks").waitFor();
+  ok(await box.locator(".st-pick").count() === 0, "it guessed without the log");
+  up = true;
+  await page.click("#tb-now"); await page.click("#tb-hunts");
+  await box.locator(".st-pick").waitFor();
+  ok(await box.locator("h3").innerText() === "Jackpot!", "first pick: " + await box.locator("h3").innerText());
+  await page.locator('[data-hunt="9101"] .hn-card').filter({ hasText: "Jackpot!" }).locator(".hn-tick").click();
+  await page.click("#tb-now"); await page.click("#tb-hunts");
+  await page.waitForFunction(() => document.querySelector("#sitting h3") && document.querySelector("#sitting h3").textContent !== "Jackpot!", null, { timeout: 5000 });
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("one sitting: before the first sync it says so, and the guides below still work", async () => {
+  const { page, errors, ctx } = await open("index.html#/hunts", 390, { routes: async p => { await huntRoutes(p); await p.route("**/ach-locked.json*", r => r.fulfill({ status: 404, body: "" })); } });
+  await page.waitForSelector("#sitting .empty"); await page.waitForSelector("#hunts .hn-card");
+  ok(/next daily sync/.test(await page.locator("#sitting").innerText()), "no explanation");
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
 await test("hunts: coming back to the tab later picks up a new sync, and a failed refresh keeps the page", async () => {
   let log = HUNT_LOG, asked = 0;
   const { page, errors, ctx } = await open("index.html#/hunts", 390, { routes: async p => {

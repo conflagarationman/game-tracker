@@ -30,8 +30,8 @@ The read surface: reads games.json and friends and renders them. Things the code
   are no longer loaded here; rupees.json is still published because the Home Hub reads it.
 - Seven tabs (face lift, 2026-11; Shelf, Listen! and Hunts added 2026-12): Now (Now playing, Up next, Ongoing), Library (a cover
   grid of every game with search, status/platform chips and sort, plus the Someday and Archive panels),
-  Shelf (shelf.js: the private bookcase of what you own), Pick (picker, GOTM), Hunts (hunts.js:
-  achievement guides that tick themselves off) and Stats (stats row, Year
+  Shelf (shelf.js: the private bookcase of what you own), Pick (picker, GOTM), Hunts (sitting.js:
+  One Sitting, one achievement for the time you have; hunts.js: guides that tick themselves off) and Stats (stats row, Year
   log). The tab is in the URL hash (#/now #/library #/shelf #/board #/pick #/hunts #/stats) and
   `gt_tab`; library filters are `gt_lib`. Every section id is unchanged (usage.js and the smoke test
   count on them); a tab only hides its sections. Tapping a game outside edit mode opens the game sheet
@@ -639,6 +639,24 @@ html body .fh-pill.on::before{content:"\1F513";}
 }
 /* Seven tabs: a little tighter on the smallest phones so none is pushed off the bar. */
 @media (max-width:380px){.tabbar{padding-left:0.15rem;padding-right:0.15rem;gap:0;}.tabbar button{letter-spacing:0;padding-left:0.1rem;padding-right:0.1rem;}}
+/* One Sitting (sitting.js) */
+#sitting{margin-bottom:1.6rem;}
+.st-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0.75rem;}
+#sitting .chip{min-height:40px;}
+.st-pick{border-top:1px solid var(--border);margin-top:0.4rem;padding-top:0.8rem;}
+.st-game{display:flex;gap:0.75rem;align-items:center;}
+.st-game .thumb,.st-game .thumb-placeholder{margin:0;width:72px;min-width:72px;height:54px;}
+.st-gt{font-weight:600;line-height:1.3;overflow-wrap:anywhere;}
+.st-meta{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);line-height:1.8;}
+.st-pick h3{font-size:1.25rem;font-weight:800;line-height:1.25;margin:0.8rem 0 0.25rem;overflow-wrap:anywhere;}
+.st-d{font-size:0.95rem;line-height:1.5;}
+.st-d.dim{color:var(--muted);}
+.st-hid summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:0.85rem;font-weight:700;color:var(--accent);}
+.st-hid summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.st-why{font-size:0.82rem;color:var(--muted);line-height:1.5;margin:0.6rem 0 0.9rem;max-width:70ch;}
+.st-why b{color:var(--text);}
+.st-acts{display:flex;flex-wrap:wrap;gap:0.5rem;}
+.st-back{font-family:'DM Mono',monospace;font-size:0.75rem;min-height:40px;margin-top:0.4rem;border:0;background:transparent;color:var(--muted);text-decoration:underline;cursor:pointer;}
 /* Hunts (hunts.js): one guide open at a time; nudge showing, hint and full answer folded. */
 .hn-lead,.hn-d,.hn-src{font-size:0.8rem;color:var(--muted);line-height:1.5;max-width:70ch;}
 .hn-lead{margin-bottom:0.9rem;}
@@ -1198,6 +1216,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 </section>
 </div>
 <div class="tab" id="tab-hunts" role="tabpanel" aria-labelledby="tb-hunts" hidden>
+<section class="lib-sec" id="sitting" aria-labelledby="sitting-heading"></section>
 <section class="lib-sec hunts-sec" id="hunts" aria-labelledby="hunts-heading"></section>
 </div>
 <div class="tab" id="tab-stats" role="tabpanel" aria-labelledby="tb-stats" hidden>
@@ -1220,6 +1239,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 <script src="shelf.js"></script>
 <script src="board.js"></script>
 <script src="hunts.js"></script>
+<script src="sitting.js"></script>
 <script src="pick.js"></script>
 <script src="glyphs.js"></script>
 <script>
@@ -2751,7 +2771,7 @@ function showTab(name, { push = true } = {}){
   if (name === 'library') renderLibrary();
   if (name === 'shelf') Shelf.render();
   if (name === 'board') Board.render();
-  if (name === 'hunts') Hunts.render();
+  if (name === 'hunts') { Sitting.render(); Hunts.render(); }
   if (name === 'stats') loadInsights();
 }
 document.getElementById('tabbar').addEventListener('click', (e) => {
@@ -3019,7 +3039,7 @@ Promise.all([
   LOADED=true;
   render();
   if (!document.getElementById('tab-stats').hidden) loadInsights();
-  if (!document.getElementById('tab-hunts').hidden) Hunts.render();
+  if (!document.getElementById('tab-hunts').hidden) { Sitting.render(); Hunts.render(); }
   const reprice=()=>{ renderSteam(); renderDeals(); renderNews(); };
   loadOwned().then(list=>{ OWN_SET=new Set(list.filter(x=>x.src==='steam').map(x=>GTPick.normTitle(x.t))); reprice(); });
   if (typeof Shelf!=='undefined' && Shelf.load && typeof FamilyAuth!=='undefined' && FamilyAuth.canWrite()) Shelf.load(reprice);

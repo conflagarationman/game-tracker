@@ -10,8 +10,9 @@
 
 import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { syncPsn, syncPsnTrophies, applySwitchPlay, consoleRecent, SWITCH_PLATFORMS } from "./consoles.mjs";
+import { syncPsn, syncPsnTrophies, psnTrophyDetails, applySwitchPlay, consoleRecent, SWITCH_PLATFORMS } from "./consoles.mjs";
 import { appendLedgerDay, formatLedger, steamUnlockRows, raUnlockRows, mergeUnlocks, raWindowStart, formatUnlocks } from "./ledger.mjs";
+import { buildLocked, formatLocked, steamLocked, raLocked, psnLocked } from "./locked.mjs";
 
 // Read inside functions, not cached as module-level consts at import time: ESM import
 // statements are hoisted above other top-level code in the importing file, so a test that
@@ -273,10 +274,11 @@ export function buildAsfIdle(games, steamOwned, asf, today = new Date()) {
 
 // `sink.steamUnlocks`, when passed, receives every tracked game's unlock rows (with timestamps,
 // which the counts below throw away) and `sink.appidOf` each matched game's appid, for
-// achievements-log.json.
+// achievements-log.json. `sink.steamAch` keeps each game's full achievement list for ach-locked.json.
 export async function syncSteam(games, log, farmedAppids = new Set(), asf = null, sink = {}) {
   sink.steamUnlocks = [];
   sink.appidOf = {};
+  sink.steamAch = {};
   const steamId = process.env.STEAM_ID;
   if (!process.env.STEAM_API_KEY || !steamId) {
     log.push("Steam: missing STEAM_API_KEY/STEAM_ID, skipped");
@@ -346,6 +348,7 @@ export async function syncSteam(games, log, farmedAppids = new Set(), asf = null
       if (stats && stats.success && stats.achievements) {
         sink.steamUnlocks.push(...steamUnlockRows(entry, sg.appid, stats.achievements));
         sink.appidOf[entry.id] = sg.appid;
+        sink.steamAch[entry.id] = stats.achievements;
         const total = stats.achievements.length;
         const earned = stats.achievements.filter(a => a.achieved === 1).length;
         const pct = total ? Math.round((earned / total) * 100) : 0;
@@ -691,6 +694,27 @@ export function playCheckSummary(check, games) {
   return lines.join("\n") + "\n";
 }
 
+// ─── Locked achievements (ach-locked.json, for One Sitting) ───
+// See locked.mjs. Steam's list is already in hand from syncSteam, so only its rarity is a call;
+// RetroAchievements and PSN are asked per game.
+export async function syncLocked(games, prevDoc, { steamAch = {}, appidOf = {}, raGames = [], psnToken = null, psnMatched = [] }, log, today = new Date().toISOString().slice(0, 10), wait = 250) {
+  const raIdOf = new Map(raGames.map(g => [g.Title, g.GameID]));
+  const raTitle = resolveRaTitles(games, [...raIdOf.keys()]);
+  const psnTitle = new Map(psnMatched.map(({ game, title }) => [game.id, title]));
+  const srcOf = (g) => steamAch[g.id] ? { src: "steam", ref: appidOf[g.id] }
+    : raTitle.has(g.id) ? { src: "ra", ref: raIdOf.get(raTitle.get(g.id)) }
+      : psnToken && psnTitle.has(g.id) ? { src: "psn", ref: psnTitle.get(g.id).npCommunicationId } : null;
+  const fetchers = {
+    steam: async (g) => {
+      const res = await steamGet("ISteamUserStats", "GetGlobalAchievementPercentagesForApp", 2, { gameid: appidOf[g.id] });
+      return steamLocked(steamAch[g.id], new Map((res.achievementpercentages?.achievements || []).map(a => [a.name, a.percent])));
+    },
+    ra: async (g) => raLocked(await raGet("API_GetGameInfoAndUserProgress.php", { u: process.env.RA_USER, g: raIdOf.get(raTitle.get(g.id)) })),
+    psn: async (g) => { const { defs, mine } = await psnTrophyDetails(psnToken, psnTitle.get(g.id)); return psnLocked(defs, mine); },
+  };
+  return buildLocked(games, prevDoc, { srcOf, fetchers, today, log, wait });
+}
+
 async function main() {
   const games = JSON.parse(await fs.readFile("games.json", "utf8"));
   const log = [];
@@ -715,11 +739,19 @@ async function main() {
     { zeroFor: switchPlay && switchPlay.days ? SWITCH_PLATFORMS : new Set() });
   await fs.writeFile("ledger.json", formatLedger(ledger));
   const logged = (await readJson("achievements-log.json"))?.unlocks || [];
-  const psnRows = psn.ok ? await syncPsnTrophies(games, psn.token, logged, log, warnings) : [];
+  const psnSink = {};
+  const psnRows = psn.ok ? await syncPsnTrophies(games, psn.token, logged, log, warnings, psnSink) : [];
   const unlocks = mergeUnlocks(logged, [...steamSink.steamUnlocks, ...psnRows, ...await syncRaUnlocks(games, log, logged)]);
   await fillGlobalPcts(unlocks.rows, steamSink.appidOf, log);
   await fillRaPcts(unlocks.rows, raSink.raGames, log);
   await fs.writeFile("achievements-log.json", formatUnlocks(unlocks.rows));
+  try {
+    const locked = await syncLocked(games, await readJson("ach-locked.json"), { steamAch: steamSink.steamAch, appidOf: steamSink.appidOf,
+      raGames: raSink.raGames, psnToken: psn.ok ? psn.token : null, psnMatched: psnSink.matched }, log);
+    await fs.writeFile("ach-locked.json", formatLocked(locked));
+  } catch (e) {
+    softFail(log, warnings, `Locked achievements failed: ${e.message} (ach-locked.json kept)`, `One Sitting's locked list not updated: ${e.message}`);
+  }
   if (unlocks.added) log.push(`Unlock log: ${unlocks.added} new unlocks (${unlocks.rows.length} in all)`);
   const consoles = consoleRecent({ play: switchPlay, psnTitles: psn.titles || [], ledger, games });
   const tracking = ["steam", "ra", ...(psn.ok ? ["ps5"] : []), ...(switchPlay && switchPlay.days ? ["switch"] : [])];

@@ -9,7 +9,8 @@
 //           counters?: { t, d, x: [{ n, of, s }] } }] }
 //     card = { n (the EXACT achievement name, which is the join), r (requirement), g? (trophy
 //       grade), flag? (warning), ok? (a checked fact), nudge, hint, full: [line],
-//       list?: [thing to find, tickable] }. A line starting "Unconfirmed:" is shown as such.
+//       list?: [thing to find, tickable],
+//       long?: true (a whole run or many hours, so One Sitting never offers it) }. A line starting "Unconfirmed:" is shown as such.
 //     `goal` + `extra` parts: what the headline goal counts (Yōtei's Platinum leaves DLC out).
 //     This repo is public, so a guide says nothing private.
 //   - achievements-log.json (bot): an unlock row whose `id` is the guide's game and whose name
@@ -194,10 +195,17 @@
     if (!doc && !failed) el.innerHTML = '<h2 class="slabel" id="hunts-heading">Hunts</h2><div class="skel" style="height:92px"></div>';
     load().then(paint);
   }
-  function openHunt(id) {
+  // From One Sitting: open a guide at one card (or at its top when the card is already done).
+  function openHunt(id, name) {
     mem.open = Number(id); save();
-    showTab('hunts');
-    load().then(() => { paint(); const el = document.querySelector(`[data-hunt="${Number(id)}"]`); if (el) el.scrollIntoView({ block: 'start' }); });
+    load().then(() => {
+      paint();
+      const hn = document.querySelector(`[data-hunt="${Number(id)}"]`); if (!hn) return;
+      const card = [...hn.querySelectorAll('.hn-card')].find(c => c.dataset.key === keyOf({ id }, name));
+      (card || hn).scrollIntoView({ block: 'start' });
+      const to = card ? card.querySelector('summary') : hn.querySelector('.hn-head');
+      to.focus({ preventScroll: true });
+    });
   }
 
   // Ticks and counters change in place, so an opened hint never snaps shut under your thumb.
@@ -234,5 +242,5 @@
     save();
   });
 
-  root.Hunts = { render, open: openHunt, load };
+  root.Hunts = { render, open: openHunt, load, ready: () => !!doc, ticks: () => mem.ticks, unlocks: () => unlocks, guides: () => (doc && doc.hunts) || [] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
