@@ -33,17 +33,23 @@ var Ledge = (function () {
   // Three or more go round in a loop; two just sit side by side, since a loop would make one jump across.
   function away(i, pos, n) { return n < 3 ? i - pos : (((i - pos + n / 2) % n) + n) % n - n / 2; }
   // How a case that far away looks: one step is the side spot, past that it slips back behind the front one.
+  // The curve parts two neighbours before they are equally near, so neither pops over the other mid-swipe.
   function spot(d) {
-    var a = Math.abs(d), back = Math.max(0, (1.5 - a) / 0.5);
-    return a <= 1 ? { x: 66 * d, scale: 1 - 0.26 * a, dim: 0.5 * a, show: 1 }
-      : { x: 66 * (d < 0 ? -1 : 1) * back, scale: 0.74, dim: 0.5, show: back };
+    var a = Math.abs(d), s = d < 0 ? -1 : 1, back = Math.max(0, (1.5 - a) / 0.5);
+    return a <= 1 ? { x: 66 * s * a * (1.64 - 0.64 * a), scale: 1 - 0.26 * a, dim: 0.5 * a, show: 1 }
+      : { x: 66 * s * back, scale: 0.74, dim: 0.5, show: back };
   }
   function place(i, cur, n) { var d = Math.round(away(i, cur, n)); return d === 0 ? 'front' : d === 1 ? 'right' : d === -1 ? 'left' : 'behind'; }
-  // Where a swipe lands: a flick (px/ms) always moves at least one, a slow drag goes to the nearest.
+  // Where a swipe lands: where its speed (games per ms) would carry it, two at most; a flick always gets one.
   function land(from, pos, speed, n) {
-    var to = Math.round(pos);
-    if (Math.abs(speed) > 0.3 && to === from) to = from + (speed < 0 ? 1 : -1);
+    var to = Math.max(from - 2, Math.min(from + 2, Math.round(pos + speed * 120)));
+    if (to === from && Math.abs(speed) > 0.0015 && speed * (pos - from) > 0) to += speed > 0 ? 1 : -1;
     return n < 3 ? Math.max(0, Math.min(n - 1, to)) : to;
+  }
+  // A spring that takes over at the finger's own speed: how far from rest after t ms, and how fast.
+  function spring(off, speed, t) {
+    var w = 0.0155, b = speed + w * off, e = Math.exp(-w * t);
+    return { off: (off + b * t) * e, speed: (b - w * (off + b * t)) * e };
   }
   // Only facts the tracker really has. logged = Switch hours counted since Dec 2026, not a lifetime total.
   // An idle game's hours are a machine left running, not play (house rule), so it shows none.
@@ -65,7 +71,7 @@ var Ledge = (function () {
   function ago(days) {
     return days == null ? '' : days <= 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago';
   }
-  var api = { DEFAULT_LOOK: DEFAULT_LOOK, pickLook: pickLook, order: order, place: place, away: away, spot: spot, land: land, progress: progress, ago: ago, monthOf: monthOf };
+  var api = { DEFAULT_LOOK: DEFAULT_LOOK, pickLook: pickLook, order: order, place: place, away: away, spot: spot, land: land, spring: spring, progress: progress, ago: ago, monthOf: monthOf };
   if (typeof document === 'undefined') return api;
 
   // ─── Which look ───────────────────────────────────────
@@ -98,49 +104,64 @@ var Ledge = (function () {
   }
 
   // ─── Now playing ──────────────────────────────────────
-  var list = [], curId = null, pos = 0, shown = null, drag = null, swiped = false, raf = 0, goal = 0;
+  var list = [], curId = null, pos = 0, shown = null, drag = null, swiped = false, raf = 0, goal = 0, vel = 0, els = null;
   function now(playing) {
     list = order(playing);
     var el = document.getElementById('now');
     if (!list.length) return false;
     if (!list.some(function (g) { return g.id === curId; })) curId = list[0].id;
     el.innerHTML = '<div class="lg-stage"><div class="lg-lamp"></div><div class="lg-wood"></div>' + list.map(function (g) {
-      return '<button type="button" class="lg-case" data-id="' + g.id + '">' + art(g, 't_cover_big_2x') + '</button>';
+      return '<button type="button" class="lg-case" data-id="' + g.id + '">' + art(g, 't_cover_big_2x') + '<i class="lg-dim"></i></button>';
     }).join('') + '</div>' + (list.length > 1 ? '<div class="lg-dots" aria-hidden="true">' + list.map(function () { return '<i></i>'; }).join('') + '</div>' : '')
-      + '<div class="lg-info" aria-live="polite"></div>';
-    cancelAnimationFrame(raf); drag = null; shown = null;
+      + '<div class="lg-info">' + list.map(info).join('') + '</div><div class="lg-say" aria-live="polite"></div>';
+    var all = function (sel) { return Array.from(el.querySelectorAll(sel)); };
+    els = { cases: all('.lg-case'), dims: all('.lg-dim'), infos: all('.lg-one'), dots: all('.lg-dots i'), say: el.querySelector('.lg-say') };
+    cancelAnimationFrame(raf); drag = null; shown = null; vel = 0;
     goal = list.findIndex(function (g) { return g.id === curId; });
     turn(list.findIndex(function (g) { return g.id === curId; }));
     return true;
   }
   function front(p) { var n = list.length; return n < 3 ? Math.max(0, Math.min(n - 1, Math.round(p))) : ((Math.round(p) % n) + n) % n; }
-  // Turn the ledge to p. The words under it change as soon as another case is nearest.
+  // Turn the ledge to p. Everything here is transform and opacity on layers of their own, so a frame costs no
+  // layout or paint. Every game's words are already there, stacked: they fade past each other, and the page
+  // below never moves because the box is as tall as the tallest.
   function turn(p) {
     pos = p;
     var cur = front(p), n = list.length;
-    document.querySelectorAll('#now .lg-case').forEach(function (c, i) {
-      var d = away(i, p, n), s = spot(d);
-      c.style.cssText = 'transform:translate3d(' + s.x.toFixed(2) + '%,0,0) scale(' + s.scale.toFixed(3) + ');opacity:' + s.show.toFixed(2) + ';z-index:' + (50 - Math.round(Math.abs(d) * 10)) + ';--dim:' + s.dim.toFixed(2);
-      if (cur === shown) return;
+    for (var i = 0; i < n; i++) {
+      var d = away(i, p, n), s = spot(d), c = els.cases[i].style, o = els.infos[i].style, seen = Math.max(0, 1 - 2 * Math.abs(d));
+      c.transform = 'translate3d(' + s.x.toFixed(3) + '%,0,0) scale(' + s.scale.toFixed(4) + ')';
+      c.opacity = s.show.toFixed(3);
+      c.zIndex = 50 - Math.round(Math.abs(d) * 10);
+      els.dims[i].style.opacity = s.dim.toFixed(3);
+      o.opacity = seen.toFixed(3);
+      o.transform = 'translate3d(' + (d * 40).toFixed(2) + 'px,0,0)';
+      o.visibility = seen ? 'visible' : 'hidden';
+    }
+    if (cur === shown) return;
+    els.cases.forEach(function (c, i) {
       var at = place(i, cur, n);
       c.dataset.pos = at;
       c.tabIndex = at === 'behind' ? -1 : 0;
       c.setAttribute('aria-label', at === 'front' ? list[i].t + ', details' : 'Bring ' + list[i].t + ' forward');
+      els.infos[i].classList.toggle('on', i === cur);
+      els.infos[i].inert = i !== cur;
+      if (els.dots[i]) els.dots[i].className = i === cur ? 'on' : '';
     });
-    if (cur === shown) return;
-    document.querySelector('#now .lg-info').innerHTML = info(list[cur], shown != null);
-    document.querySelectorAll('#now .lg-dots i').forEach(function (x, i) { x.className = i === cur ? 'on' : ''; });
+    if (shown != null) els.say.textContent = list[cur].t;
     shown = cur; curId = list[cur].id;
   }
   function glide(to) {
     goal = to;
     cancelAnimationFrame(raf);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return turn(to);
-    var from = pos, t0 = performance.now(), ms = 300;
-    raf = requestAnimationFrame(function step(t) {
-      var k = Math.min(1, Math.max(0, (t - t0) / ms));
-      turn(k === 1 ? to : from + (to - from) * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) raf = requestAnimationFrame(step);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { vel = 0; return turn(to); }
+    var off = pos - to, v0 = Math.max(-0.012, Math.min(0.012, vel)), t0 = 0;
+    raf = requestAnimationFrame(function tick(t) {
+      if (!t0) t0 = t - 8;   // the first frame already moves
+      var now = spring(off, v0, t - t0), still = Math.abs(now.off) < 0.002 && Math.abs(now.speed) < 0.00005;
+      vel = still ? 0 : now.speed;
+      turn(still ? to : to + now.off);
+      if (!still) raf = requestAnimationFrame(tick);
     });
   }
   function step(by) { var to = goal + by; glide(list.length < 3 ? Math.max(0, Math.min(list.length - 1, to)) : to); }
@@ -151,14 +172,14 @@ var Ledge = (function () {
     now.addEventListener('pointerdown', function (e) {
       swiped = false;
       if (!inStage(e) || !e.isPrimary || e.button) return;
-      cancelAnimationFrame(raf);   // catch it mid-glide
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, pos: pos, from: Math.round(pos), live: false, w: 0.66 * document.querySelector('#now .lg-case').offsetWidth, trail: [[e.timeStamp, e.clientX]] };
+      cancelAnimationFrame(raf); vel = 0;   // catch it mid-glide
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, pos: pos, from: Math.round(pos), live: false, w: 1.08 * els.cases[0].offsetWidth /* the front case keeps up with the finger */, trail: [[e.timeStamp, e.clientX]] };
     });
     now.addEventListener('pointermove', function (e) {
       if (!drag || e.pointerId !== drag.id) return;
       var dx = e.clientX - drag.x;
       if (!drag.live) {
-        if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+        if (Math.abs(dx) < 4 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
         drag.live = swiped = true; drag.x = e.clientX; dx = 0;   // start from here, so it doesn't jump
         try { e.target.closest('.lg-stage').setPointerCapture(e.pointerId); } catch (x) {}
       }
@@ -166,14 +187,20 @@ var Ledge = (function () {
       while (drag.trail.length > 2 && e.timeStamp - drag.trail[0][0] > 90) drag.trail.shift();
       var p = drag.pos - dx / drag.w, end = list.length - 1;
       if (list.length < 3) p = p < 0 ? p * 0.3 : p > end ? end + (p - end) * 0.3 : p;   // two games: the ends give a little
-      turn(p);
+      drag.to = p;
+      if (!drag.wait) { drag.wait = true; raf = requestAnimationFrame(function () { if (drag && drag.live) { drag.wait = false; turn(drag.to); } }); }   // once per frame, however fast the screen reports
     });
+    // Once a swipe is sideways it stays ours: a finger drifting up or down can't hand it to the page's scroll.
+    now.addEventListener('touchmove', function (e) { if (drag && drag.live && e.cancelable) e.preventDefault(); }, { passive: false });
     var done = function (e) {
       if (!drag || e.pointerId !== drag.id) return;
-      var d = drag, a = d.trail[0], dt = e.timeStamp - a[0]; drag = null;
+      var d = drag, a = d.trail[0], last = d.trail[d.trail.length - 1], dt = last[0] - a[0]; drag = null;
       setTimeout(function () { swiped = false; }, 80);   // only the click this very swipe may cause is dropped
-      var last = d.trail[d.trail.length - 1], held = e.timeStamp - last[0] > 80;
-      glide(d.live && e.type === 'pointerup' ? land(d.from, pos, held || dt <= 0 ? 0 : (last[1] - a[1]) / dt, list.length) : land(d.from, pos, 0, list.length));
+      cancelAnimationFrame(raf);
+      if (d.to != null) turn(d.to);
+      var held = e.type !== 'pointerup' || e.timeStamp - last[0] > 80 || dt <= 0;
+      vel = d.live && !held ? -(last[1] - a[1]) / dt / d.w : 0;
+      glide(land(d.from, pos, vel, list.length));
     };
     now.addEventListener('pointerup', done);
     now.addEventListener('pointercancel', done);
@@ -194,12 +221,12 @@ var Ledge = (function () {
       if (Math.abs(sum) > 40) { step(sum > 0 ? 1 : -1); sum = null; }
     }, { passive: false });
   }
-  function info(g, moved) {
+  function info(g) {
     var p = progress(g, parseHltb(g.h)), d = daysSince(g.lastPlayed), where = ' on ' + esc(PL[g.p] || g.p);
     var kick = d == null ? 'No play logged yet' + where : 'Last played ' + ago(d) + where;
     var side = g.achCount && !g.casual ? g.achCount[0] + ' of ' + g.achCount[1] + (g.p === 'ps5' ? ' trophies' : ' achievements')
       : g.start && daysSince(g.start) != null ? 'Day ' + (daysSince(g.start) + 1) : '';
-    return '<div class="' + (moved ? 'lg-swap' : '') + '"><div class="lg-kick">' + kick + '</div><h3 class="lg-title">' + esc(g.t) + '</h3>'
+    return '<div class="lg-one"><div class="lg-kick">' + kick + '</div><h3 class="lg-title">' + esc(g.t) + '</h3>'
       + '<div class="lg-track"' + (p.part == null ? ' data-empty' : '') + '><i style="transform:scaleX(' + (p.part || 0).toFixed(3) + ')"></i></div>'
       + '<div class="lg-facts"><span><b>' + p.big + '</b> ' + p.rest + '</span><span>' + side + '</span></div>'
       + '<div class="lg-acts">' + (CAN_EDIT ? '<button type="button" class="lg-btn pri" data-fin="' + g.id + '">I finished it</button>' : '')

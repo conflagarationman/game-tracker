@@ -1389,9 +1389,9 @@ for (const width of [390, 1280]) {
     if (width > 1000 && n("playing") > 1) {
       const [stage, dots, info] = await Promise.all(["stage", "dots", "info"].map(x => page.locator(`#now .lg-${x}`).boundingBox()));
       ok(info.x >= stage.x + stage.width - 1 && info.y < stage.y + stage.height && dots.y >= stage.y + stage.height - 1 && dots.x < info.x, "the details aren't beside the cases");
-      const was = await page.locator("#now .lg-title").innerText();
+      const was = await page.locator("#now .on .lg-title").innerText();
       await page.mouse.move(stage.x + stage.width / 2, stage.y + 150); await page.mouse.wheel(60, 0); await page.waitForTimeout(500);
-      ok(await page.locator("#now .lg-title").innerText() !== was, "a trackpad swipe doesn't turn it");
+      ok(await page.locator("#now .on .lg-title").innerText() !== was, "a trackpad swipe doesn't turn it");
     }
     const nums = await page.locator("#queue .lg-num").allInnerTexts(), ids = await page.locator("#queue .lg-next").evaluateAll(e => e.map(x => Number(x.dataset.open)));
     assert.deepEqual([nums.map(Number), ids], [nums.map((_, i) => i + 1), games.filter(g => g.s === "queue").map(g => g.id)], "Up next isn't numbered 1..N in array order");
@@ -1411,7 +1411,7 @@ await test("ledge: a side case comes forward, the front one opens the sheet", as
   const id = await page.locator('#now .lg-case[data-pos="right"]').getAttribute("data-id");
   await page.locator('#now .lg-case[data-pos="right"]').click({ position: { x: 130, y: 90 } });
   ok(await page.locator('#now .lg-case[data-pos="front"]').getAttribute("data-id") === id, "the tapped case didn't come forward");
-  ok(id === "2" && !/achievements/.test(await page.locator("#now .lg-facts").innerText()), "a casual game shows achievements");
+  ok(id === "2" && !/achievements/.test(await page.locator("#now .on .lg-facts").innerText()), "a casual game shows achievements");
   await page.locator('#now .lg-case[data-pos="front"]').click();
   ok(await page.locator("#sheet").evaluate(d => d.open), "the front case didn't open the sheet");
   ok(!errors.length, errors.join(" | "));
@@ -1423,13 +1423,18 @@ await test("ledge: the cases follow a finger, a flick turns one, it loops, and a
   await page.waitForSelector("#now .lg-case");
   const box = await page.locator("#now .lg-stage").boundingBox(), y = box.y + box.height / 2, cdp = await ctx.newCDPSession(page);
   const touch = (type, x, yy = y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x == null ? [] : [{ x, y: yy }] });
-  const title = () => page.locator("#now .lg-title").innerText(), front = () => page.locator('#now .lg-case[data-id="1"]').evaluate(e => new DOMMatrix(getComputedStyle(e).transform).m41);
+  const title = () => page.locator("#now .on .lg-title").innerText(), front = () => page.locator('#now .lg-case[data-id="1"]').evaluate(e => new DOMMatrix(getComputedStyle(e).transform).m41);
   const swipe = async (from, to) => { await touch("touchStart", from); for (let i = 1; i <= 8; i++) { await touch("touchMove", from + (to - from) * i / 8); await page.waitForTimeout(12); } await touch("touchEnd"); await page.waitForTimeout(450); };
   await touch("touchStart", 240); for (const x of [225, 215, 205, 200]) await touch("touchMove", x);
   await page.waitForTimeout(150);
   const held = await front(); ok(held < -10 && held > -60, `the case isn't under the finger (${held})`);
   await touch("touchEnd"); await page.waitForTimeout(450);
   ok(await title() === "First" && Math.abs(await front()) < 1, "a small slow drag didn't settle back");
+  const below = () => page.locator("#queue").evaluate(e => Math.round(e.getBoundingClientRect().top + scrollY)), top = await below();
+  await touch("touchStart", 260); for (let i = 1; i <= 8; i++) { await touch("touchMove", 260 - i * 12, y + i * 9); await page.waitForTimeout(12); if (i === 5) ok(await below() === top, "the page below moves during a swipe"); }
+  await touch("touchEnd"); await page.waitForTimeout(500);
+  ok(await title() === "Second" && await page.evaluate(() => scrollY) === 0 && await below() === top, "a slanted swipe was lost to scrolling, or moved the page");
+  await swipe(140, 240); ok(await title() === "First");
   await swipe(260, 160); ok(await title() === "Second", "swiping left didn't bring the next one");
   await swipe(260, 160); ok(await title() === "Third");
   await swipe(260, 160); ok(await title() === "First", "it doesn't loop");
@@ -1452,20 +1457,20 @@ await test("ledge: the page still scrolls up and down from the carousel", async 
   const y = box.y + box.height / 2, touch = (type, dy) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: dy == null ? [] : [{ x: 195 - dy / 20, y: y - dy }] });
   await touch("touchStart", 0); for (let dy = 15; dy <= 180; dy += 15) { await touch("touchMove", dy); await page.waitForTimeout(16); } await touch("touchEnd"); await page.waitForTimeout(400);
   ok(await page.evaluate(() => scrollY) > 80, "the carousel eats vertical scrolling");
-  ok(await page.locator("#now .lg-title").innerText() === "First", "scrolling turned it");
+  ok(await page.locator("#now .on .lg-title").innerText() === "First", "scrolling turned it");
   ok(!errors.length, errors.join(" | "));
   await ctx.close();
 });
 
 await test("ledge: the finish moment writes nothing until the shelf button, then one edit", async () => {
   const { page, writes, errors, ctx } = await open("index.html#/now", 390, { look: "ledge" });
-  await page.waitForSelector("#now [data-fin]");
-  const id = Number(await page.locator("#now [data-fin]").getAttribute("data-fin"));
-  await page.click("#now [data-fin]");
+  await page.waitForSelector("#now .on [data-fin]");
+  const id = Number(await page.locator("#now .on [data-fin]").getAttribute("data-fin"));
+  await page.click("#now .on [data-fin]");
   await page.click('.lg-fin [data-r="9"]');
   await page.click(".lg-fin [data-no]");
   ok(writes.length === 0, "Not yet still saved something");
-  await page.click("#now [data-fin]");
+  await page.click("#now .on [data-fin]");
   await page.click('.lg-fin [data-r="8"]');
   await page.click(".lg-fin [data-save]");
   await page.waitForFunction(() => localStorage.getItem("gt_saved_edits"));
@@ -1478,13 +1483,13 @@ await test("ledge: the finish moment writes nothing until the shelf button, then
 
 await test("ledge: Finished earlier keeps the rating just picked, and clearing one saves 0", async () => {
   const { page, writes, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: ledgeGames });
-  await page.click('#now [data-fin="1"]');
+  await page.click('#now .on [data-fin="1"]');
   await page.click('.lg-fin [data-r="9"]'); await page.click(".lg-fin [data-older]");
   ok(await page.locator('#fin-r [aria-pressed="true"]').innerText() === "9", "the sheet lost the rating");
   await page.click('#fin-r [data-r="9"]');
   ok(await page.evaluate(() => finPatch().r) === 0, "the old sheet can't clear a saved rating");
   await page.evaluate(() => closeSheet());
-  await page.click('#now [data-fin="1"]');
+  await page.click('#now .on [data-fin="1"]');
   await page.click('.lg-fin [data-r="6"]'); await page.click(".lg-fin [data-save]");
   await page.waitForFunction(() => localStorage.getItem("gt_saved_edits"));
   ok(writes.at(-1).body.r === 0, "clearing the rating wasn't saved");
@@ -1528,7 +1533,7 @@ await test("ledge: with nothing in play and no art it still reads", async () => 
   const games = [{ id: 1, t: "Artless", p: "switch", s: "playing" }, { id: 2, t: "Queued", p: "ps5", s: "queue" }];
   const one = await open("index.html#/now", 390, { look: "ledge", routes: p => p.route("**/games.json*", r => r.fulfill({ json: games })) });
   await one.page.waitForSelector("#now .lg-blank svg");
-  ok((await one.page.locator("#now .lg-kick").innerText()) === "No play logged yet on Switch", "wrong line for a game with no plays");
+  ok((await one.page.locator("#now .on .lg-kick").innerText()) === "No play logged yet on Switch", "wrong line for a game with no plays");
   const none = await open("index.html#/now", 390, { look: "ledge", routes: p => p.route("**/games.json*", r => r.fulfill({ json: [] })) });
   await none.page.waitForSelector("#now .empty-card");
   ok(!one.errors.length && !none.errors.length, [...one.errors, ...none.errors].join(" | "));
