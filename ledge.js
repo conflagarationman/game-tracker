@@ -3,7 +3,7 @@
 //
 // THE OLD NOW TAB IS KEPT, ON PURPOSE, so this can be rolled back:
 //   - one device: "Use the old Now tab" at the foot of the page (localStorage gt_look = classic|ledge)
-//   - everyone:   change DEFAULT_LOOK below to 'classic'
+//   - everyone:   set EVERYONE below to 'classic' (it beats what each device saved; '' = let them choose)
 //   - one visit:  index.html?look=classic
 // Both looks draw into the same #now, #queue and #ongoing, so usage counts, links and the play check
 // don't care which is on. Edit mode always uses the old cards: they are what drag and tap-to-move know.
@@ -13,11 +13,13 @@
 var Ledge = (function () {
   'use strict';
   var DEFAULT_LOOK = 'ledge';
+  var EVERYONE = '';
   var KEY = 'gt_look';
 
-  function pickLook(query, stored) {
+  function pickLook(query, stored, everyone) {
     var m = /[?&]look=(classic|ledge)\b/.exec(query || '');
     if (m) return m[1];
+    if (everyone) return everyone;
     return stored === 'classic' || stored === 'ledge' ? stored : DEFAULT_LOOK;
   }
   // Last played first; a game with no play date goes after those that have one, in list order.
@@ -33,7 +35,9 @@ var Ledge = (function () {
     return p === 0 ? 'front' : p === 1 ? 'right' : p === n - 1 ? 'left' : 'behind';
   }
   // Only facts the tracker really has. logged = Switch hours counted since Dec 2026, not a lifetime total.
+  // An idle game's hours are a machine left running, not play (house rule), so it shows none.
   function progress(g, estimate) {
+    if (/\bidle\b/i.test(g.g || '')) return { part: null, big: '', rest: '' };
     var h = g.actualHours || g.trackedH || 0, logged = !g.actualHours && !!g.trackedH;
     if (!h) return { part: null, big: '', rest: estimate ? 'About ' + estimate + ' hours to beat' : '' };
     var big = h + (h === 1 ? ' hour' : ' hours') + (logged ? ' logged' : '');
@@ -41,15 +45,20 @@ var Ledge = (function () {
     if (h > estimate) return { part: 1, big: big, rest: 'past the ' + estimate + ' hour estimate' };
     return { part: h / estimate, big: big, rest: 'of about ' + estimate };
   }
+  // [year, 0-indexed month] at home, whatever the device's clock is set to.
+  function monthOf(date) {
+    var p = date.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).split('-');
+    return [Number(p[0]), Number(p[1]) - 1];
+  }
   function ago(days) {
     return days == null ? '' : days <= 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago';
   }
-  var api = { DEFAULT_LOOK: DEFAULT_LOOK, pickLook: pickLook, order: order, place: place, progress: progress, ago: ago };
+  var api = { DEFAULT_LOOK: DEFAULT_LOOK, pickLook: pickLook, order: order, place: place, progress: progress, ago: ago, monthOf: monthOf };
   if (typeof document === 'undefined') return api;
 
   // ─── Which look ───────────────────────────────────────
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-  var look = pickLook(location.search, stored());
+  var look = pickLook(location.search, stored(), EVERYONE);
   function editing() { try { return editMode; } catch (e) { return false; } }
   function on() { return look === 'ledge' && !editing(); }
   function sync() { document.documentElement.setAttribute('data-look', on() ? 'ledge' : 'classic'); }
@@ -99,8 +108,8 @@ var Ledge = (function () {
   }
   function info(g, moved) {
     var p = progress(g, parseHltb(g.h)), d = daysSince(g.lastPlayed), where = ' on ' + esc(PL[g.p] || g.p);
-    var kick = d == null ? 'Not played yet' + where : 'Last played ' + ago(d) + where;
-    var side = g.achCount ? g.achCount[0] + ' of ' + g.achCount[1] + (g.p === 'ps5' ? ' trophies' : ' achievements')
+    var kick = d == null ? 'No play logged yet' + where : 'Last played ' + ago(d) + where;
+    var side = g.achCount && !g.casual ? g.achCount[0] + ' of ' + g.achCount[1] + (g.p === 'ps5' ? ' trophies' : ' achievements')
       : g.start && daysSince(g.start) != null ? 'Day ' + (daysSince(g.start) + 1) : '';
     return '<div class="' + (moved ? 'lg-swap' : '') + '"><div class="lg-kick">' + kick + '</div><h3 class="lg-title">' + esc(g.t) + '</h3>'
       + '<div class="lg-track"' + (p.part == null ? ' data-empty' : '') + '><i style="transform:scaleX(' + (p.part || 0).toFixed(3) + ')"></i></div>'
@@ -154,11 +163,15 @@ var Ledge = (function () {
     var id = Number(fin.dataset.id);
     if (b.dataset.r) { rating = rating === Number(b.dataset.r) ? 0 : Number(b.dataset.r); return paintRating(); }
     fin.close();
-    if ('older' in b.dataset) return openFinish(id);
+    if ('older' in b.dataset) {
+      openFinish(id);
+      if (FIN.r !== rating) finSet('r', rating || FIN.r);   // carry the rating over (tapping the same one clears it)
+      return;
+    }
     if (!('save' in b.dataset)) return;
-    var d = new Date(), patch = { s: 'done', cy: d.getFullYear(), cm: d.getMonth() };
-    if (rating) patch.r = rating;
-    saveEdit(byId(id), patch);
+    var g = byId(id), ym = monthOf(new Date()), patch = { s: 'done', cy: ym[0], cm: ym[1] };
+    if (rating !== (g.r || 0)) patch.r = rating;
+    saveEdit(g, patch);
   }
 
   document.addEventListener('click', function (e) {

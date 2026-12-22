@@ -1392,12 +1392,16 @@ for (const width of [390, 1280]) {
   });
 }
 
+const LEDGE_GAMES = [{ id: 1, t: "First", p: "switch", s: "playing", r: 6, lastPlayed: "2026-12-10" }, { id: 2, t: "Second", p: "steam", s: "playing", casual: true, achCount: [3, 10], lastPlayed: "2026-12-05" },
+  { id: 3, t: "Third", p: "ps5", s: "playing" }];
+const ledgeGames = p => p.route("**/games.json*", r => r.fulfill({ json: LEDGE_GAMES }));
 await test("ledge: a side case comes forward, the front one opens the sheet", async () => {
-  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", reducedMotion: "reduce" });
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", reducedMotion: "reduce", routes: ledgeGames });
   await page.waitForSelector('#now .lg-case[data-pos="right"]');
   const id = await page.locator('#now .lg-case[data-pos="right"]').getAttribute("data-id");
   await page.locator('#now .lg-case[data-pos="right"]').click({ position: { x: 130, y: 90 } });
   ok(await page.locator('#now .lg-case[data-pos="front"]').getAttribute("data-id") === id, "the tapped case didn't come forward");
+  ok(id === "2" && !/achievements/.test(await page.locator("#now .lg-facts").innerText()), "a casual game shows achievements");
   await page.locator('#now .lg-case[data-pos="front"]').click();
   ok(await page.locator("#sheet").evaluate(d => d.open), "the front case didn't open the sheet");
   ok(!errors.length, errors.join(" | "));
@@ -1423,6 +1427,28 @@ await test("ledge: the finish moment writes nothing until the shelf button, then
   await ctx.close();
 });
 
+await test("ledge: Finished earlier keeps the rating just picked, and clearing one saves 0", async () => {
+  const { page, writes, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: ledgeGames });
+  await page.click('#now [data-fin="1"]');
+  await page.click('.lg-fin [data-r="9"]'); await page.click(".lg-fin [data-older]");
+  ok(await page.locator('#fin-r [aria-pressed="true"]').innerText() === "9", "the sheet lost the rating");
+  await page.evaluate(() => closeSheet());
+  await page.click('#now [data-fin="1"]');
+  await page.click('.lg-fin [data-r="6"]'); await page.click(".lg-fin [data-save]");
+  await page.waitForFunction(() => localStorage.getItem("gt_saved_edits"));
+  ok(writes.at(-1).body.r === 0, "clearing the rating wasn't saved");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("ledge.js not loading leaves the whole old Now tab", async () => {
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: async p => { await ledgeGames(p); await p.route("**/ledge.js", r => r.abort()); } });
+  await page.waitForSelector("#now .hero-card");
+  ok(await page.locator(".lg-case").count() === 0 && !(await page.locator("#look-switch").isVisible()), "something of the ledge is left");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
 await test("ledge: the foot button goes back to the old Now tab and it stays; edit mode uses the old cards", async () => {
   const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge" });
   await page.waitForSelector("#now .lg-case");
@@ -1443,7 +1469,7 @@ await test("ledge: with nothing in play and no art it still reads", async () => 
   const games = [{ id: 1, t: "Artless", p: "switch", s: "playing" }, { id: 2, t: "Queued", p: "ps5", s: "queue" }];
   const one = await open("index.html#/now", 390, { look: "ledge", routes: p => p.route("**/games.json*", r => r.fulfill({ json: games })) });
   await one.page.waitForSelector("#now .lg-blank svg");
-  ok((await one.page.locator("#now .lg-kick").innerText()) === "Not played yet on Switch", "wrong line for a game with no plays");
+  ok((await one.page.locator("#now .lg-kick").innerText()) === "No play logged yet on Switch", "wrong line for a game with no plays");
   const none = await open("index.html#/now", 390, { look: "ledge", routes: p => p.route("**/games.json*", r => r.fulfill({ json: [] })) });
   await none.page.waitForSelector("#now .empty-card");
   ok(!one.errors.length && !none.errors.length, [...one.errors, ...none.errors].join(" | "));

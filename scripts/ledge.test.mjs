@@ -11,6 +11,8 @@ test("look: the link wins, then the saved choice, then the default; junk is igno
   assert.equal(L.pickLook("", "classic"), "classic");
   assert.equal(L.pickLook("?look=nope", "junk"), L.DEFAULT_LOOK);
   assert.equal(L.pickLook("", null), L.DEFAULT_LOOK);
+  assert.equal(L.pickLook("", "ledge", "classic"), "classic");   // the everyone switch beats a saved choice
+  assert.equal(L.pickLook("?look=ledge", "classic", "classic"), "ledge");
 });
 test("order: last played first, never-played last in list order, input untouched", () => {
   const g = [{ id: 1 }, { id: 2, lastPlayed: "2026-12-03" }, { id: 3 }, { id: 4, lastPlayed: "2026-12-19" }];
@@ -30,6 +32,13 @@ test("progress: says only what is known", () => {
   assert.deepEqual(L.progress({}, 30), { part: null, big: "", rest: "About 30 hours to beat" });
   assert.deepEqual(L.progress({}, null), { part: null, big: "", rest: "" });
   assert.deepEqual(L.progress({ actualHours: 35 }, 30), { part: 1, big: "35 hours", rest: "past the 30 hour estimate" });
+});
+test("progress: an idle game shows no hours, from either source", () => {
+  for (const h of [{ actualHours: 900 }, { trackedH: 12 }]) assert.deepEqual(L.progress({ g: "Idle / Desk pet", ...h }, 20), { part: null, big: "", rest: "" });
+});
+test("a finish is filed under the month at home, not the device's", () => {
+  assert.deepEqual(L.monthOf(new Date("2027-01-01T03:00:00Z")), [2026, 11]);
+  assert.deepEqual(L.monthOf(new Date("2027-01-01T06:00:00Z")), [2027, 0]);
 });
 console.log(`\n${pass}/${pass + fail} passing`);
 process.exit(fail ? 1 : 0);

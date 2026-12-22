@@ -52,7 +52,7 @@ Jonny okays deleting them). `rupees.json` stays: the Home Hub still reads its `f
 
 **The Now tab has two looks, both kept** (`ledge.js` + `ledge.css`, 2026-12, Jonny: easy to roll back).
 "ledge" (default) stands the games in play on the Shelf's wood with a finish moment; "classic" is the old
-cards. Roll back one device with the button at the foot of the page, everyone with `DEFAULT_LOOK` in
+cards. Roll back one device with the button at the foot of the page, everyone with `EVERYONE = 'classic'` in
 `ledge.js`. Both draw into the same `#now`/`#queue`/`#ongoing`; edit mode always uses the classic cards.
 The older smoke tests run on classic on purpose, so the way back stays tested.
 
