@@ -214,13 +214,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = KorokCore;
 
   function build() {
     var st = document.createElement('style');
-    st.textContent = '.korok-spot{height:22px;overflow:hidden;line-height:0;position:relative;z-index:5}' +
-      // 36px sprite with 5px of padding (the strip clips it to a 22px peek); the negative margin keeps
-      // the sprite exactly where it peeked from before.
+    st.textContent = '.korok-spot{height:36px;line-height:0;position:relative;z-index:5}' +
+      // the whole 36px sprite shows; 5px of padding makes it easier to tap, and the negative margin
+      // keeps that padding from moving anything.
       '.korok-btn{all:unset;display:inline-block;cursor:pointer;width:36px;height:36px;padding:5px;margin:-5px;opacity:.9;transition:transform .2s}' +
-      '.korok-top .korok-btn{margin-top:-17px}' +
-      // the ones at the top hang upside down, so it's the leaf face that peeks over the edge
-      '.korok-top .korok-btn svg{transform:rotate(180deg)}' +
       '.korok-btn:hover{transform:translateY(-3px)}.korok-btn:focus-visible{outline:2px solid #c8f542;outline-offset:2px}' +
       '.korok-btn.hop{animation:korok-hop .5s ease-out}' +
       '@keyframes korok-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-12px) rotate(-8deg)}70%{transform:translateY(-3px)}}' +
