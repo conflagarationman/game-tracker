@@ -43,6 +43,22 @@ test("carousel: it loops without a jump, and a swipe lands where the thumb meant
   assert.equal(L.land(0, 0.9, 0.05, 5), 2);      // a hard one: two, never more
   assert.equal(L.land(0, -0.2, -0.004, 2), 0);   // two games: the end is the end
 });
+test("the nearest case tracks the finger through the handoff, even on a long drag", () => {
+  for (const width of [150, 183.3, 250]) for (const dx of [-60, -5, 0, 17, 60]) {
+    const d = dx / (0.88 * width);
+    assert.ok(Math.abs(L.spot(d).x * width / 100 - dx) < 0.001);
+  }
+  assert.equal(L.land(0, -2.8, 0, 5), -3);
+});
+test("release speed follows recent samples at either refresh rate and expires on hold", () => {
+  for (const hz of [60, 120]) {
+    const trail = Array.from({ length: hz / 10 + 1 }, (_, i) => ({ timeStamp: 1000 * i / hz, clientX: 200 - 500 * i / hz }));
+    trail[0].clientX = 0;   // earlier travel was in the opposite direction
+    assert.ok(Math.abs(L.velocity(trail, 100) + 0.5) < 1e-8);
+    assert.equal(L.velocity(trail, 200), 0);
+  }
+  assert.equal(L.velocity([{ timeStamp: 0, clientX: 20 }, { timeStamp: 0, clientX: 10 }], 0), 0);
+});
 test("the glide starts at the finger's speed and settles inside half a second", () => {
   assert.deepEqual(L.spring(-0.6, 0.004, 0), { off: -0.6, speed: 0.004 });
   const step = (L.spring(-0.6, 0.004, 1).off - -0.6);

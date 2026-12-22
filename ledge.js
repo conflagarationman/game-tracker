@@ -33,18 +33,27 @@ var Ledge = (function () {
   // Three or more go round in a loop; two just sit side by side, since a loop would make one jump across.
   function away(i, pos, n) { return n < 3 ? i - pos : (((i - pos + n / 2) % n) + n) % n - n / 2; }
   // How a case that far away looks: one step is the side spot, past that it slips back behind the front one.
-  // The curve parts two neighbours before they are equally near, so neither pops over the other mid-swipe.
+  // The nearest case moves one pixel per pixel through the handoff. Ease out to the side spot.
+  var pitch = 0.88;
   function spot(d) {
     var a = Math.abs(d), s = d < 0 ? -1 : 1, back = Math.max(0, (1.5 - a) / 0.5);
-    return a <= 1 ? { x: 66 * s * a * (1.64 - 0.64 * a), scale: 1 - 0.26 * a, dim: 0.5 * a, show: 1 }
+    return a <= 1 ? { x: 100 * pitch * s * (a - Math.pow(Math.max(0, a - 0.5), 2)), scale: 1 - 0.26 * a, dim: 0.5 * a, show: 1 }
       : { x: 66 * s * back, scale: 0.74, dim: 0.5, show: back };
   }
   function place(i, cur, n) { var d = Math.round(away(i, cur, n)); return d === 0 ? 'front' : d === 1 ? 'right' : d === -1 ? 'left' : 'behind'; }
-  // Where a swipe lands: where its speed (games per ms) would carry it, two at most; a flick always gets one.
+  // Where a swipe lands: project speed (games per ms) up to two spots, keeping any extra distance dragged.
   function land(from, pos, speed, n) {
-    var to = Math.max(from - 2, Math.min(from + 2, Math.round(pos + speed * 120)));
+    var reach = Math.max(2, Math.round(Math.abs(pos - from)));   // never rewind a longer drag
+    var to = Math.max(from - reach, Math.min(from + reach, Math.round(pos + speed * 120)));
     if (to === from && Math.abs(speed) > 0.0015 && speed * (pos - from) > 0) to += speed > 0 ? 1 : -1;
     return n < 3 ? Math.max(0, Math.min(n - 1, to)) : to;
+  }
+  // Measure recent travel in pixels/ms, including the lift. A pause kills momentum.
+  function velocity(trail, t) {
+    var i = trail.length - 1, last = trail[i];
+    while (i && t - trail[i - 1].timeStamp <= 90) i--;
+    var dt = t - trail[i].timeStamp;
+    return dt > 0 ? (last.clientX - trail[i].clientX) / dt : 0;
   }
   // A spring that takes over at the finger's own speed: how far from rest after t ms, and how fast.
   function spring(off, speed, t) {
@@ -71,7 +80,7 @@ var Ledge = (function () {
   function ago(days) {
     return days == null ? '' : days <= 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago';
   }
-  var api = { DEFAULT_LOOK: DEFAULT_LOOK, pickLook: pickLook, order: order, place: place, away: away, spot: spot, land: land, spring: spring, progress: progress, ago: ago, monthOf: monthOf };
+  var api = { DEFAULT_LOOK: DEFAULT_LOOK, pickLook: pickLook, order: order, place: place, away: away, spot: spot, land: land, velocity: velocity, spring: spring, progress: progress, ago: ago, monthOf: monthOf };
   if (typeof document === 'undefined') return api;
 
   // ─── Which look ───────────────────────────────────────
@@ -81,7 +90,7 @@ var Ledge = (function () {
   var bare = !styled(), look = bare ? 'classic' : pickLook(location.search, stored(), EVERYONE);
   function editing() { try { return editMode; } catch (e) { return false; } }
   function on() { return look === 'ledge' && !editing(); }
-  function sync() { document.documentElement.setAttribute('data-look', on() ? 'ledge' : 'classic'); }
+  function sync() { if (els && !on()) reset(); document.documentElement.setAttribute('data-look', on() ? 'ledge' : 'classic'); }
   sync();
   function setLook(name) {
     look = name;
@@ -105,7 +114,14 @@ var Ledge = (function () {
 
   // ─── Now playing ──────────────────────────────────────
   var list = [], curId = null, pos = 0, shown = null, drag = null, swiped = false, raf = 0, goal = 0, vel = 0, els = null;
+  var width = 0, resize;
+  function reset() {
+    cancelAnimationFrame(raf);
+    if (resize) resize.disconnect();
+    drag = els = shown = null; width = vel = 0; swiped = false;
+  }
   function now(playing) {
+    reset();
     list = order(playing);
     var el = document.getElementById('now');
     if (!list.length) return false;
@@ -116,31 +132,37 @@ var Ledge = (function () {
       + '<div class="lg-info">' + list.map(info).join('') + '</div><div class="lg-say" aria-live="polite"></div>';
     var all = function (sel) { return Array.from(el.querySelectorAll(sel)); };
     els = { cases: all('.lg-case'), dims: all('.lg-dim'), infos: all('.lg-one'), dots: all('.lg-dots i'), say: el.querySelector('.lg-say') };
-    cancelAnimationFrame(raf); drag = null; shown = null; vel = 0;
+    el.querySelector('.lg-stage').addEventListener('touchmove', keep, { passive: false });
+    if (window.ResizeObserver) {
+      if (!resize) resize = new ResizeObserver(function (entries) { width = entries[0].contentRect.width; });
+      resize.observe(els.cases[0]);
+    }
+    all('.lg-case img').forEach(function (img) { if (img.decode) img.decode().catch(function () {}); });
     goal = list.findIndex(function (g) { return g.id === curId; });
-    turn(list.findIndex(function (g) { return g.id === curId; }));
+    turn(goal);
     return true;
   }
   function front(p) { var n = list.length; return n < 3 ? Math.max(0, Math.min(n - 1, Math.round(p))) : ((Math.round(p) % n) + n) % n; }
-  // Turn the ledge to p. Everything here is transform and opacity on layers of their own, so a frame costs no
-  // layout or paint. Every game's words are already there, stacked: they fade past each other, and the page
-  // below never moves because the box is as tall as the tallest.
+  // Only the front three move. Hidden words stay in the grid to reserve the tallest height.
   function turn(p) {
     pos = p;
     var cur = front(p), n = list.length;
-    for (var i = 0; i < n; i++) {
-      var d = away(i, p, n), s = spot(d), c = els.cases[i].style, o = els.infos[i].style, seen = Math.max(0, 1 - 2 * Math.abs(d));
+    for (var j = 0; j < Math.min(n, 3); j++) {
+      var i = n < 3 ? j : (cur + j - 1 + n) % n;
+      var d = away(i, p, n), s = spot(d), c = els.cases[i].style;
       c.transform = 'translate3d(' + s.x.toFixed(3) + '%,0,0) scale(' + s.scale.toFixed(4) + ')';
       c.opacity = s.show.toFixed(3);
-      c.zIndex = 50 - Math.round(Math.abs(d) * 10);
       els.dims[i].style.opacity = s.dim.toFixed(3);
-      o.opacity = seen.toFixed(3);
-      o.transform = 'translate3d(' + (d * 40).toFixed(2) + 'px,0,0)';
-      o.visibility = seen ? 'visible' : 'hidden';
     }
+    var offset = away(cur, p, n), o = els.infos[cur].style;
+    o.opacity = Math.max(0, 1 - 2 * Math.abs(offset)).toFixed(3);
+    o.transform = 'translate3d(' + (offset * 40).toFixed(2) + 'px,0,0)';
     if (cur === shown) return;
+    if (shown != null) els.infos[shown].style.transform = 'none';
     els.cases.forEach(function (c, i) {
       var at = place(i, cur, n);
+      if (c.dataset.pos === at) return;
+      if (at === 'behind') { c.style.opacity = '0'; c.style.transform = 'none'; }
       c.dataset.pos = at;
       c.tabIndex = at === 'behind' ? -1 : 0;
       c.setAttribute('aria-label', at === 'front' ? list[i].t + ', details' : 'Bring ' + list[i].t + ' forward');
@@ -154,11 +176,10 @@ var Ledge = (function () {
   function glide(to) {
     goal = to;
     cancelAnimationFrame(raf);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { vel = 0; return turn(to); }
-    var off = pos - to, v0 = Math.max(-0.012, Math.min(0.012, vel)), t0 = 0;
+    if ((pos === to && !vel) || matchMedia('(prefers-reduced-motion: reduce)').matches) { vel = 0; return turn(to); }
+    var off = pos - to, v0 = Math.max(-0.012, Math.min(0.012, vel)), t0 = performance.now();
     raf = requestAnimationFrame(function tick(t) {
-      if (!t0) t0 = t - 8;   // the first frame already moves
-      var now = spring(off, v0, t - t0), still = Math.abs(now.off) < 0.002 && Math.abs(now.speed) < 0.00005;
+      var now = spring(off, v0, Math.max(0, t - t0)), still = Math.abs(now.off) < 0.002 && Math.abs(now.speed) < 0.00005;
       vel = still ? 0 : now.speed;
       turn(still ? to : to + now.off);
       if (!still) raf = requestAnimationFrame(tick);
@@ -166,55 +187,68 @@ var Ledge = (function () {
   }
   function step(by) { var to = goal + by; glide(list.length < 3 ? Math.max(0, Math.min(list.length - 1, to)) : to); }
 
+  // Safari lets a sideways swipe that drifts up or down turn into page scroll (WebKit bug 203335). Once it is ours, it stays ours.
+  function keep(e) { if (drag && drag.live && e.cancelable) e.preventDefault(); }
   function swipes() {
     var now = document.getElementById('now');
     var inStage = function (e) { return on() && list.length > 1 && e.target.closest('.lg-stage'); };
     now.addEventListener('pointerdown', function (e) {
+      if (!e.isPrimary || e.button) return;
       swiped = false;
-      if (!inStage(e) || !e.isPrimary || e.button) return;
-      cancelAnimationFrame(raf); vel = 0;   // catch it mid-glide
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, pos: pos, from: Math.round(pos), live: false, w: 1.08 * els.cases[0].offsetWidth /* the front case keeps up with the finger */, trail: [[e.timeStamp, e.clientX]] };
+      var stage = inStage(e);
+      if (!stage) return;
+      cancelAnimationFrame(raf);   // catch it mid-glide
+      drag = { id: e.pointerId, stage: stage, x: e.clientX, y: e.clientY, pos: pos, from: Math.round(pos),
+        live: false, w: pitch * (width || els.cases[0].offsetWidth), trail: [e] };
     });
-    now.addEventListener('pointermove', function (e) {
-      if (!drag || e.pointerId !== drag.id) return;
+    function move(e) {
       var dx = e.clientX - drag.x;
       if (!drag.live) {
         if (Math.abs(dx) < 4 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
-        drag.live = swiped = true; drag.x = e.clientX; dx = 0;   // start from here, so it doesn't jump
-        try { e.target.closest('.lg-stage').setPointerCapture(e.pointerId); } catch (x) {}
+        drag.live = swiped = true;
+        try { drag.stage.setPointerCapture(e.pointerId); } catch (x) {}
       }
-      drag.trail.push([e.timeStamp, e.clientX]);
-      while (drag.trail.length > 2 && e.timeStamp - drag.trail[0][0] > 90) drag.trail.shift();
+      var trail = drag.trail, samples = e.getCoalescedEvents && e.getCoalescedEvents();
+      if (samples && samples.length) trail.push.apply(trail, samples);
+      else trail.push(e);
+      while (trail.length > 1 && e.timeStamp - trail[0].timeStamp > 90) trail.shift();
       var p = drag.pos - dx / drag.w, end = list.length - 1;
-      if (list.length < 3) p = p < 0 ? p * 0.3 : p > end ? end + (p - end) * 0.3 : p;   // two games: the ends give a little
-      drag.to = p;
-      if (!drag.wait) { drag.wait = true; raf = requestAnimationFrame(function () { if (drag && drag.live) { drag.wait = false; turn(drag.to); } }); }   // once per frame, however fast the screen reports
+      drag.gain = list.length < 3 && (p < 0 || p > end) ? 0.3 : 1;
+      drag.to = drag.gain === 1 ? p : p < 0 ? p * drag.gain : end + (p - end) * drag.gain;
+    }
+    now.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      move(e);
+      if (!drag.live || drag.wait) return;
+      drag.wait = true;
+      raf = requestAnimationFrame(function () { if (drag && drag.live) { drag.wait = false; turn(drag.to); } });
     });
-    // Once a swipe is sideways it stays ours: a finger drifting up or down can't hand it to the page's scroll.
-    now.addEventListener('touchmove', function (e) { if (drag && drag.live && e.cancelable) e.preventDefault(); }, { passive: false });
+    // If the browser takes the touch anyway, the swipe still finishes the way it was going.
     var done = function (e) {
       if (!drag || e.pointerId !== drag.id) return;
-      var d = drag, a = d.trail[0], last = d.trail[d.trail.length - 1], dt = last[0] - a[0]; drag = null;
-      setTimeout(function () { swiped = false; }, 80);   // only the click this very swipe may cause is dropped
+      var d = drag, up = e.type === 'pointerup';
+      if (up && e.clientX !== d.trail[d.trail.length - 1].clientX) move(e);
+      drag = null;
+      if (!d.live) { if (pos !== goal || vel) glide(goal); return; }
       cancelAnimationFrame(raf);
-      if (d.to != null) turn(d.to);
-      var held = e.type !== 'pointerup' || e.timeStamp - last[0] > 80 || dt <= 0;
-      vel = d.live && !held ? -(last[1] - a[1]) / dt / d.w : 0;
+      turn(d.to);
+      vel = -velocity(d.trail, e.timeStamp) * d.gain / d.w;
       glide(land(d.from, pos, vel, list.length));
     };
     now.addEventListener('pointerup', done);
     now.addEventListener('pointercancel', done);
+    now.addEventListener('lostpointercapture', function (e) { if (drag && e.target === drag.stage) done(e); });
     now.addEventListener('dragstart', function (e) { if (inStage(e)) e.preventDefault(); });
-    now.addEventListener('click', function (e) { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);
+    now.addEventListener('click', function (e) { if (swiped && e.detail && e.target.closest('.lg-stage')) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);
     now.addEventListener('keydown', function (e) {
-      if (!inStage(e) || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      if (drag || !inStage(e) || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
       e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1);
-      var c = document.querySelectorAll('#now .lg-case')[front(goal)];   // Enter then opens the one in front
+      var c = els.cases[front(goal)];   // Enter then opens the one in front
       c.tabIndex = 0; c.focus({ preventScroll: true });
     });
     var sum = 0, rest = 0;   // a trackpad's sideways swipe: one game per swipe
     now.addEventListener('wheel', function (e) {
-      if (!inStage(e) || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      if (drag || !inStage(e) || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
       e.preventDefault();
       if (e.timeStamp - rest > 160) sum = 0; else if (sum === null) { rest = e.timeStamp; return; }
       rest = e.timeStamp; sum += e.deltaX;
@@ -241,8 +275,9 @@ var Ledge = (function () {
         + (h ? '<small>' + h + (h === 1 ? ' hour' : ' hours') + '</small>' : '') + '</button>';
     }).join('');
   }
-  var allOn = false;
+  var allOn = false, rows;
   function always(ongoing) {
+    rows = ongoing;
     var shown = allOn || ongoing.length <= 4 ? ongoing : ongoing.slice(0, 3);
     return shown.map(function (g) {
       return '<button type="button" class="lg-row" data-open="' + g.id + '"><span>' + esc(g.t) + '</span><small>' + (g.lastPlayed ? esc(fmtDate(g.lastPlayed)) : '') + '</small></button>';
@@ -295,10 +330,10 @@ var Ledge = (function () {
     if (!on() || !b.closest('#now, #queue, #ongoing')) return;
     if (b.dataset.fin) finish(Number(b.dataset.fin));
     else if (b.dataset.open) openGame(Number(b.dataset.open));
-    else if ('more' in b.dataset) { allOn = true; render(); }
+    else if ('more' in b.dataset) { allOn = true; b.closest('#ongoing').innerHTML = always(rows); }
     else if (b.classList.contains('lg-case')) {
-      if (b.dataset.pos === 'front') return openGame(Number(b.dataset.id));
-      step(b.dataset.pos === 'left' ? -1 : 1);
+      if (b.dataset.pos === 'front' || (!e.detail && b === els.cases[front(goal)])) return openGame(Number(b.dataset.id));
+      glide((list.length < 3 ? shown : Math.round(pos)) + (b.dataset.pos === 'left' ? -1 : 1));
     }
   });
   document.addEventListener('DOMContentLoaded', function () { paintSwitch(); if (!bare) swipes(); });

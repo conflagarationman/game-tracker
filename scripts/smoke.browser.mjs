@@ -1421,16 +1421,22 @@ await test("ledge: a side case comes forward, the front one opens the sheet", as
 await test("ledge: the cases follow a finger, a flick turns one, it loops, and a swipe is never a tap", async () => {
   const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: ledgeGames });
   await page.waitForSelector("#now .lg-case");
+  ok(await page.locator("#now").evaluate(el => getComputedStyle(el).scrollSnapType === "none" &&
+    getComputedStyle(el.querySelector(".lg-case")).transitionProperty === "none"), "native snap or a button transition is fighting the drag");
   const box = await page.locator("#now .lg-stage").boundingBox(), y = box.y + box.height / 2, cdp = await ctx.newCDPSession(page);
   const touch = (type, x, yy = y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x == null ? [] : [{ x, y: yy }] });
   const title = () => page.locator("#now .on .lg-title").innerText(), front = () => page.locator('#now .lg-case[data-id="1"]').evaluate(e => new DOMMatrix(getComputedStyle(e).transform).m41);
   const swipe = async (from, to) => { await touch("touchStart", from); for (let i = 1; i <= 8; i++) { await touch("touchMove", from + (to - from) * i / 8); await page.waitForTimeout(12); } await touch("touchEnd"); await page.waitForTimeout(450); };
   await touch("touchStart", 240); for (const x of [225, 215, 205, 200]) await touch("touchMove", x);
   await page.waitForTimeout(150);
-  const held = await front(); ok(held < -10 && held > -60, `the case isn't under the finger (${held})`);
+  const held = await front(); ok(Math.abs(held + 40) < 1, `the case isn't under the finger (${held})`);
   await touch("touchEnd"); await page.waitForTimeout(450);
   ok(await title() === "First" && Math.abs(await front()) < 1, "a small slow drag didn't settle back");
   const below = () => page.locator("#queue").evaluate(e => Math.round(e.getBoundingClientRect().top + scrollY)), top = await below();
+  await touch("touchStart", 240); await touch("touchMove", 195); await page.waitForTimeout(120); await touch("touchCancel"); await page.waitForTimeout(500);
+  ok(await title() === "First" && Math.abs(await front()) < 1, "a cancelled hold stranded the case");
+  await touch("touchStart", 260); for (let x = 245; x >= 185; x -= 15) { await touch("touchMove", x); await page.waitForTimeout(12); } await touch("touchCancel"); await page.waitForTimeout(500);
+  ok(await title() === "Second", "a swipe the browser took over was lost"); await swipe(140, 240); ok(await title() === "First");
   await touch("touchStart", 260); for (let i = 1; i <= 8; i++) { await touch("touchMove", 260 - i * 12, y + i * 9); await page.waitForTimeout(12); if (i === 5) ok(await below() === top, "the page below moves during a swipe"); }
   await touch("touchEnd"); await page.waitForTimeout(500);
   ok(await title() === "Second" && await page.evaluate(() => scrollY) === 0 && await below() === top, "a slanted swipe was lost to scrolling, or moved the page");
@@ -1443,9 +1449,26 @@ await test("ledge: the cases follow a finger, a flick turns one, it loops, and a
   await page.locator('#now .lg-case[data-pos="front"]').focus(); await page.keyboard.press("ArrowRight"); await page.waitForTimeout(450);
   ok(await title() === "First", "the arrow keys don't turn it");
   await page.keyboard.press("Enter"); ok(await page.locator("#sheet").evaluate(d => d.open) && (await page.locator("#sheet").innerText()).includes("First"), "Enter after an arrow doesn't open the front game");
+  const stage = await page.locator("#now .lg-stage").elementHandle();
   await page.evaluate(() => closeSheet()); await page.waitForTimeout(400);
+  ok(await stage.evaluate(el => el.isConnected), "closing Details rebuilt the carousel");
   await page.locator('#now .lg-case[data-pos="front"]').tap();
   ok(await page.locator("#sheet").evaluate(d => d.open), "a tap after swiping doesn't open the game");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("ledge: expanding Always on keeps the carousel, and Library leaves Shelf alone", async () => {
+  const games = LEDGE_GAMES.concat(Array.from({ length: 5 }, (_, i) => ({ id: i + 10, t: "Extra " + i, p: "steam", s: "ongoing" })));
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: p => p.route("**/games.json*", r => r.fulfill({ json: games })) });
+  const stage = await page.waitForSelector("#now .lg-stage");
+  await page.locator("#ongoing [data-more]").click();
+  ok(await page.locator("#ongoing [data-open]").count() === 5 && await stage.evaluate(el => el.isConnected), "expansion lost rows or replaced the carousel");
+  ok(await page.evaluate(() => {
+    const shelf = document.getElementById("shelf"), before = shelf.firstChild;
+    showTab("library");
+    return shelf.firstChild === before;
+  }), "opening Library rebuilt Shelf");
   ok(!errors.length, errors.join(" | "));
   await ctx.close();
 });
@@ -1457,6 +1480,7 @@ await test("ledge: the page still scrolls up and down from the carousel", async 
   const y = box.y + box.height / 2, touch = (type, dy) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: dy == null ? [] : [{ x: 195 - dy / 20, y: y - dy }] });
   await touch("touchStart", 0); for (let dy = 15; dy <= 180; dy += 15) { await touch("touchMove", dy); await page.waitForTimeout(16); } await touch("touchEnd"); await page.waitForTimeout(400);
   ok(await page.evaluate(() => scrollY) > 80, "the carousel eats vertical scrolling");
+  ok(await page.locator(".header").evaluate(el => el.classList.contains("stuck")), "the header missed the scroll threshold");
   ok(await page.locator("#now .on .lg-title").innerText() === "First", "scrolling turned it");
   ok(!errors.length, errors.join(" | "));
   await ctx.close();
