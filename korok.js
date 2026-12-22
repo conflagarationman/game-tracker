@@ -63,8 +63,8 @@ var KorokCore = (function () {
   var UNLOCK = ' I grew you a Korok Forest: find the leaf at the foot of the page.';
   // The sprites. (Hestu, below, is our own drawing.)
   // Koroks: three of them, 18x18, from the badge sheet by SquareSprout that Jonny picked (2026-12-22). Their
-  // art, credited here, on personal non-commercial family pages. Each hiding spot always gets the same one
-  // (variantFor). Every Korok has its own rows and its own colours.
+  // art, credited here, on personal non-commercial family pages. The first spot on a page is always the
+  // same one (variantFor) and the rest follow in order. Every Korok has its own rows and its own colours.
   var KOROKS = [
     { rows: [
       '..aaa.............', '..abbaa.cc.aa.....', '..adbdbacecdba....', '...adddceeecda....',
@@ -215,7 +215,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = KorokCore;
   function build() {
     var st = document.createElement('style');
     st.textContent = '.korok-spot{height:22px;overflow:hidden;line-height:0;position:relative;z-index:5}' +
-      // 36px sprite in a 46px hit area (the phone tap-target minimum); the negative margin keeps
+      // 36px sprite with 5px of padding (the strip clips it to a 22px peek); the negative margin keeps
       // the sprite exactly where it peeked from before.
       '.korok-btn{all:unset;display:inline-block;cursor:pointer;width:36px;height:36px;padding:5px;margin:-5px;opacity:.9;transition:transform .2s}' +
       '.korok-top .korok-btn{margin-top:-17px}' +
@@ -276,12 +276,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = KorokCore;
       hestu.lastChild.textContent = KorokCore.LINES[m.kind] + (m.unlock ? KorokCore.UNLOCK : '');
       hestu.hidden = false; clearTimeout(hTimer); hTimer = setTimeout(function () { hestu.hidden = true; }, 8000);
     }
-    spots.forEach(function (sp) {
+    var first = KorokCore.variantFor(repo);   // then each spot on the page gets the next one, so they differ
+    spots.forEach(function (sp, i) {
       var wrap = document.createElement('div'); wrap.className = 'korok-spot' + (sp.top ? ' korok-top' : '');
-      wrap.setAttribute('style', 'margin:0 0 0 ' + sp.left);
+      wrap.setAttribute('style', 'margin:0 0 0 min(' + sp.left + ',calc(100% - 41px))');   // room for the whole Korok
       var b = document.createElement('button'); b.className = 'korok-btn'; b.type = 'button';
       b.setAttribute('aria-label', 'A hidden Korok. Activate to find it.');
-      b.innerHTML = KorokCore.korokSvg(KorokCore.variantFor(repo + '/' + sp.id));
+      b.innerHTML = KorokCore.korokSvg((first + i) % KorokCore.KOROKS.length);
       b.addEventListener('click', function () {
         var r = KorokCore.add(store, key, found, repo + '/' + sp.id); found = r.found;
         say.textContent = (r.isNew ? 'Yahaha! You found me!' : 'Yahaha! You found me again!') +
