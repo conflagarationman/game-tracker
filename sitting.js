@@ -8,6 +8,8 @@
 //   2. The achievement in that game: the rarest one that still fits the time (FITS of the unlocks
 //      that rare landed inside it), so a longer sitting aims higher. When none fits, the most common.
 //   3. "Another one" walks down the list, one per game before any game gets a second turn.
+//   4. A hidden achievement nothing describes (no text, no guide card) is never a good first idea, so
+//      those come after everything he could actually go and do (Jonny, 2026-12-22).
 //
 // THE TIME IS A GUESS, and the page says so. No source the tracker has knows how long one
 // achievement takes (HowLongToBeat and IGDB time whole games). What it does have is his own unlock log, so
@@ -78,15 +80,20 @@
         return { g, a, left: need, odds: o, fits: !!o && o.share >= FITS, card: cards.get(H.norm(a.n)) || null };
       }).filter(x => !(x.card && x.card.long));
       if (!offers.length) continue;
+      const told = offers.filter(x => x.a.d || x.card), blind = offers.filter(x => !x.a.d && !x.card);
       const by = (dir) => (x, y) => dir * (x.a.pct - y.a.pct) || x.a.n.localeCompare(y.a.n);
-      const fits = offers.filter(x => x.fits).sort(by(1)), rest = offers.filter(x => !x.fits).sort(by(-1));
-      rows.push({ cost: cost(left), fit: fits.length > 0, offers: [...fits, ...rest] });
+      const queue = (xs) => [...xs.filter(x => x.fits).sort(by(1)), ...xs.filter(x => !x.fits).sort(by(-1))];
+      rows.push({ cost: cost(left), told: queue(told), blind: queue(blind) });
     }
-    // A game with something that fits goes ahead of one with nothing that does.
-    rows.sort((x, y) => y.fit - x.fit || x.cost - y.cost);
-    const out = [];
-    for (let i = 0; rows.some(r => r.offers[i]); i++) for (const r of rows) if (r.offers[i]) out.push(r.offers[i]);
-    return out;
+    const round = (key) => {
+      const list = rows.map(r => ({ cost: r.cost, xs: r[key] })).filter(r => r.xs.length);
+      // A game with something that fits goes ahead of one with nothing that does.
+      list.sort((x, y) => y.xs[0].fits - x.xs[0].fits || x.cost - y.cost);
+      const out = [];
+      for (let i = 0; list.some(r => r.xs[i]); i++) for (const r of list) if (r.xs[i]) out.push(r.xs[i]);
+      return out;
+    };
+    return [...round('told'), ...round('blind')];
   }
 
   const api = { TIMES, FITS, pace, odds, cost, rank };

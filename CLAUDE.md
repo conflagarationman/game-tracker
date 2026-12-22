@@ -34,6 +34,7 @@ Bot-written files are overwritten wholesale on each run. Anything a human needs 
 | `library.json` | bot: every owned Steam game and RA game with progress. **Published in full on purpose (Jonny's call).** Only rewritten when Steam answers |
 | `library-meta.json`, `library-hltb.json` | bot: genres/Metacritic/Deck rating and HLTB lengths for the owl's wildcards; a title already answered is never asked again (delete its entry to retry) |
 | `owl-pick.json` | bot (`owl-pick.mjs`): runs the real `pick.js` for the Home Hub's owl, so the hub never re-implements the ranking |
+| `sitting-pick.json` | bot (`sitting-pick.mjs`, in the daily sync): the real `sitting.js` ranking saved as data, so Claude can suggest an achievement through the Home Hub connector without a second ranking |
 | `owl-skips.json` | **Worker only** (`/owl/skip`, `/owl/restore`). Never touches `games.json`; keep human edits out |
 | `thor.json` | the **Home Hub** (home-hub `thor_publish.py`, through the GitHub API): Thor Watch's inbox and Tinker list for `thor.html` and the owl's Thor picks. Never by hand |
 | `thor-decisions.json` | **Worker only** (`/thor/decide`): `thor.html`'s "tinker" / "pass" per project. The hub reads it back |

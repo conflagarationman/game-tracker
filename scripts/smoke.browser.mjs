@@ -1429,7 +1429,7 @@ const SIT_LOG = { unlocks: [...HUNT_LOG.unlocks,
   ...Array.from({ length: 31 }, (_, i) => ({ src: "steam", id: null, key: "c" + i, ts: 1.6e9 + i * 600, name: "c" + i, game: "Common", pct: 60 })),
   ...Array.from({ length: 31 }, (_, i) => ({ src: "steam", id: null, key: "r" + i, ts: 1.5e9 + i * 4800, name: "r" + i, game: "Rare", pct: 7 }))] };
 const SIT_LOCKED = { games: {
-  9101: { src: "steam", at: "2026-12-22", n: [5, 9], left: [{ n: "Jackpot!", d: "Obtain every upgrade", pct: 60 }, { n: "Rare Duck", pct: 7, h: 1 }] },
+  9101: { src: "steam", at: "2026-12-22", n: [5, 9], left: [{ n: "Jackpot!", d: "Obtain every upgrade", pct: 60 }, { n: "Rare Duck", d: "Find the rare one", pct: 7, h: 1 }] },
   9102: { src: "psn", at: "2026-12-22", n: [1, 40], left: Array.from({ length: 38 }, (_, i) => ({ n: "Trophy " + i, d: "Secret way " + i, pct: 55, h: 1 })) } } };
 for (const width of [390, 1280]) {
   await test(`one sitting at ${width}px: time changes the pick, the time is called a guess, another one, set aside and bring back`, async () => {

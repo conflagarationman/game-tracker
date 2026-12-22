@@ -14,7 +14,7 @@ const log = [];
 const run = (game, pct, gapMin, n) => { for (let i = 0; i <= n; i++) log.push({ src: "steam", id: null, game, name: `${game}${i}`, pct, ts: 1e9 + i * gapMin * 60 }); };
 run("common", 60, 10, 40); run("rare", 7, 80, 40); run("ultra", 2, 5, 5);
 const g = (id, over = {}) => ({ id, t: `G${id}`, p: "steam", s: "done", casual: false, achCount: [5, 9], ...over });
-const lock = (map) => ({ games: Object.fromEntries(Object.entries(map).map(([id, xs]) => [id, { src: "steam", at: "2026-12-22", n: [5, 9], left: xs.map(([n, pct, o]) => ({ n, pct, ...o })) }])) });
+const lock = (map) => ({ games: Object.fromEntries(Object.entries(map).map(([id, xs]) => [id, { src: "steam", at: "2026-12-22", n: [5, 9], left: xs.map(([n, pct, o]) => ({ n, pct, d: `Do ${n}`, ...o })) }])) });
 const names = (r) => r.map(x => x.a.n);
 
 test("the pace is his own gaps by rarity; pop-togethers and first unlocks don't count", () => {
@@ -62,6 +62,15 @@ test("device, casual, dropped and set-aside games are respected; a set-aside lap
   assert.deepEqual(names(S.rank(games, L, log, { plats: ["ps5"] })), ["b"]);
   assert.deepEqual(names(S.rank(games, L, log, { skip: { 1: "2027-01-01" }, today: "2026-12-22" })), ["b"]);
   assert.deepEqual(names(S.rank(games, L, log, { skip: { 1: "2026-12-22" }, today: "2026-12-22" })), ["a", "b"]);
+});
+test("a hidden achievement nothing describes comes after everything he could go and do", () => {
+  const L = lock({ 1: [["Mystery", 60, { d: undefined, h: 1 }]], 2: Array.from({ length: 9 }, (_, i) => [`t${i}`, 7]) });
+  const r = S.rank([g(1), g(2)], L, log, { mins: 45 });
+  assert.deepEqual([r[0].g.id, r.at(-1).a.n], [2, "Mystery"]);
+  // A guide card describes it, so it's a real suggestion again.
+  assert.equal(S.rank([g(1), g(2)], L, log, { mins: 45, hunts: [{ id: 1, parts: [{ a: [{ n: "Mystery", nudge: "n" }] }] }] })[0].a.n, "Mystery");
+  // Hidden with a description (PlayStation, RetroAchievements) can be shown on request, so it keeps its place.
+  assert.equal(S.rank([g(1), g(2)], lock({ 1: [["Told", 60, { h: 1 }]], 2: [["x", 7]] }), log, { mins: 45 })[0].a.n, "Told");
 });
 test("no data is an empty list, not an error", () => {
   assert.deepEqual(S.rank([g(1)], null, [], {}), []);
