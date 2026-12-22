@@ -184,7 +184,7 @@ await test("an outage is stamped once, survives more failures, and clears on suc
   assert.equal(mergeResult({ picks: [], error: "500", fetchedAt: t }, null, "2026-12", down).failingSince, t, "a record from before this field");
   const ours = mergeResult(later, null, "2026-12", new Error("could not parse"));
   assert.equal(ours.failingSince, null, "our own failure is not an outage");
-  assert.notEqual(mergeResult(ours, null, "2026-12", down).failingSince, ours.fetchedAt === t ? null : t);
+  assert.notEqual(mergeResult({ ...ours, fetchedAt: t }, null, "2026-12", down).failingSince, t, "a new outage starts now");
 });
 
 await test("only a short outage at the source keeps the run green", () => {
@@ -222,6 +222,8 @@ await test("an outage means every search failed in a way that passes, and nothin
   await assert.rejects(run({}, fails(404)), e => e.outage === false, "a dead address is ours to fix");
   const odd = () => new Response(JSON.stringify({ data: [{ id: "x", title: "A format this can't read" }] }), { status: 200 });
   await assert.rejects(run({ "GotM": odd }, fails(500)), e => e.outage === false, "posts came back, unreadable");
+  const none = () => new Response(JSON.stringify({ data: [] }), { status: 200 });
+  await assert.rejects(run({ "GotM": none }, fails(500)), e => e.outage === false, "one search worked and found nothing");
   await assert.rejects(fetchLatestGotmPost(arcticStub({})), e => !e.outage);
 });
 

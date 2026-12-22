@@ -261,8 +261,8 @@ export async function fetchLatestGotmPost(fetchImpl = fetch, opts = {}) {
   const fromTitle = newestPick(titlePosts);
   if (fromTitle) return fromTitle;
 
-  // Only an outage when nothing at all came back and every failure is the kind that passes on its own.
-  const outage = errors.length > 0 && errors.every(e => e.transient) && !hostPosts.length && !titlePosts.length;
+  // Only an outage when every search failed, each in a way that passes on its own.
+  const outage = errors.length === GOTM_HOSTS.length + TITLE_QUERIES.length && errors.every(e => e.transient);
   if (errors.length) throw Object.assign(new Error(errors.map(e => e.message).join("; ")), { outage });
   throw new Error(`no post matching a Game of the Month title (${hostPosts.length} host posts, ${titlePosts.length} title-search posts)`);
 }
@@ -334,7 +334,7 @@ async function main() {
 
   await fs.writeFile(FILE, JSON.stringify(out, null, 2) + "\n");
 
-  // The error marker is written first, then this exits non-zero so the workflow goes red and
+  // The error marker is written first, then (after shouldFailRun's 3 days for an outage) this exits non-zero so the workflow goes red and
   // GitHub's own failure notification fires. That's the "tell me when the fetch breaks"
   // channel, and it needs no extra service or secret.
   if (shouldFailRun(failure, out.failingSince)) process.exit(1);
