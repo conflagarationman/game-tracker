@@ -61,30 +61,37 @@ var KorokCore = (function () {
     all: 'Every last seed! Shaka-laka-LAKA!'
   };
   var UNLOCK = ' I grew you a Korok Forest: find the leaf at the foot of the page.';
-  // The sprites. Jonny's verdict on the first ones (2026-10-16): none looked like the real thing, so
-  // they were redrawn after references he sent, in our own pixels.
-  // Korok, Wind Waker style: a bark cloak whose top corners rise into twig horns, camo blotches, a
-  // fringed hem, and a heart-shaped leaf mask with slanted eyes. 16x26. Three colourways; each
-  // hiding spot always gets the same one (variantFor). A = cloak, a/X = its blotches, L/l/D = leaf,
-  // o = eye and mouth holes, t = twig tips.
-  var KOROK = [
-    '..t..........t..', '...t........t...', '...DDD....DDD...', '..DllLDDDDLllD..',
-    '.DlLLLLLDLLLLlD.', '.DLLLLLLLLLLLLD.', '.DLLwoLLLLwoLLD.', '.DDLooLLLLooLDD.',
-    '...DLLLLLLLLD...', '...XDLLooLLDA...', '...AADLLLLDAX...', '...AAXDLLDAXX...',
-    '.ttAAXXDDAAXXtt.', 't..AAAAAAAAAA..t', '..AAAAAAAAAAAA..', '..AAAAAAAAAAAA..',
-    '..XAAAAXXAAAAX..', '..XXAAAAXXAAAA..', '..XXAAAAXXAAAA..', '..AAA..AA..AAA..',
-    '...a...aa...a...'
-  ];
-  var KOROK_PAL = { o: '#1a1510', t: '#4a3626', w: '#f6f3e4' };
-  var KOROK_LOOKS = [
-    { L: '#4f9a32', l: '#8fd055', D: '#2b5e1c', A: '#7a5a40', a: '#5c4230', X: '#3e2c20' },   // green leaf, brown bark
-    { L: '#b8344a', l: '#e0707e', D: '#6e1a2a', A: '#8cc3c6', a: '#6aa3a8', X: '#4c7e84' },   // red leaf, pale-blue bark
-    { L: '#d9b22e', l: '#f2dc78', D: '#8a6a10', A: '#5d8c48', a: '#456f36', X: '#30522a' }    // yellow leaf, green bark
+  // The sprites. (Hestu, below, is our own drawing.)
+  // Koroks: three of them, 18x18, from the badge sheet by SquareSprout that Jonny picked (2026-12-22). Their
+  // art, credited here, on personal non-commercial family pages. The first spot on a page is always the
+  // same one (variantFor) and the rest follow in order. Every Korok has its own rows and its own colours.
+  var KOROKS = [
+    { rows: [
+      '..aaa.............', '..abbaa.cc.aa.....', '..adbdbacecdba....', '...adddceeecda....',
+      '....adceefgeca....', '....acefefgfec....', '....ceeefffeeec...', '...cefeeefeggfec..',
+      '...ceeggefeggeec..', '..acfeggfffeeefc..', '.abcffeeefeggffca.', 'abbdcfffggffffcdba',
+      'addadccccfccccadda', '.aadddbdcfcddddaa.', '...abbddccbddba...', '...abddbbbdbdda...',
+      '....adbaaaabba....', '.....aa....aa.....'],
+      pal: { a: '#5f2c00', b: '#f1c77f', c: '#2c4211', d: '#c88944', e: '#bbb940', f: '#68881b', g: '#011401' } },
+    { rows: [
+      '......aa.....bb...', 'bbb...aca...bdb...', 'bddb..acaa..bebb..', 'bedeaaccccabeddb..',
+      '.beacffcffcaeeb...', '..baffcccgfadb....', '..afccfcfcccab....', '..acggfcgfffab....',
+      '..afggccggffab....', '..afbdecfccfadb...', '.bacbbbcfffcaddb..', 'bddafccgcffadeddb.',
+      'beeacfgggccaebeeb.', '.bbeaffcffaeeebb..', '...bdaaaaaeddb....', '...beededdeedb....',
+      '....bddbbbdeb.....', '.....bb...bb......'],
+      pal: { a: '#19330e', b: '#541504', c: '#497818', d: '#e5a774', e: '#ba6d43', f: '#8eac3c', g: '#001300' } },
+    { rows: [
+      '..aaa........aa.aa', '..abca.......acaca', '..abddd...aadddbba', '...deffdaacdffeda.',
+      '..deeffedbdefeefd.', '..dffeffedefgeffd.', '..defeegeeeeggfed.', '...deeggebcaffed..',
+      '...addefeaaaedda..', '..abdeffggeffeda..', '.accdffeedefffdca.', 'accbcdeedbdeedbbca',
+      'abbabcddbbbddbabba', '.aabbbcbbcbbbbbaa.', '...accbbcccbbca...', '...acbbccbbcbba...',
+      '....abcaaaacca....', '.....aa....aa.....'],
+      pal: { a: '#684100', b: '#d2a846', c: '#f9df7e', d: '#395717', e: '#819a24', f: '#cece4a', g: '#011202' } }
   ];
   function variantFor(id) {
     var h = 0, s = String(id || '');
     for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    return h % KOROK_LOOKS.length;
+    return h % KOROKS.length;
   }
   function rects(rows, pal) {
     var out = '';
@@ -97,11 +104,9 @@ var KorokCore = (function () {
     return out;
   }
   function korokSvg(look) {
-    var pal = {}, k; var v = KOROK_LOOKS[look] || KOROK_LOOKS[0];
-    for (k in KOROK_PAL) pal[k] = KOROK_PAL[k];
-    for (k in v) pal[k] = v[k];
-    return '<svg viewBox="0 0 16 21" width="26" height="34" shape-rendering="crispEdges" aria-hidden="true">' +
-      rects(KOROK, pal) + '</svg>';
+    var k = KOROKS[look] || KOROKS[0];
+    return '<svg viewBox="0 0 18 18" width="36" height="36" shape-rendering="crispEdges" aria-hidden="true">' +
+      rects(k.rows, k.pal) + '</svg>';
   }
   // Hestu: a tall pale bark body, a bonsai crown, a small green leaf face on his chest, a brown sash,
   // red maracas. 26x29. m = maraca, W = its shine, h = handle (they shake); the rest sways.
@@ -159,7 +164,7 @@ var KorokCore = (function () {
   function skinActive(skin, d) { return !!SKINS[skin] && (skin !== 'bloodmoon' || isFullMoon(d)); }
   return { parseSpots: parseSpots, load: load, add: add, milestone: milestone, seedsLabel: seedsLabel,
     forestUnlocked: forestUnlocked, LINES: LINES, UNLOCK: UNLOCK, HESTU: HESTU, hestuSvg: hestuSvg,
-    KOROK: KOROK, KOROK_LOOKS: KOROK_LOOKS, korokSvg: korokSvg, variantFor: variantFor,
+    KOROKS: KOROKS, korokSvg: korokSvg, variantFor: variantFor,
     MILESTONES: MILESTONES, SKINS: SKINS, moonAge: moonAge, isFullMoon: isFullMoon, skinActive: skinActive };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = KorokCore;
@@ -210,9 +215,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = KorokCore;
   function build() {
     var st = document.createElement('style');
     st.textContent = '.korok-spot{height:22px;overflow:hidden;line-height:0;position:relative;z-index:5}' +
-      // 34px sprite in a 44px hit area (the phone tap-target minimum); the negative margin keeps
+      // 36px sprite with 5px of padding (the strip clips it to a 22px peek); the negative margin keeps
       // the sprite exactly where it peeked from before.
-      '.korok-btn{all:unset;display:inline-block;cursor:pointer;width:34px;height:34px;padding:5px;margin:-5px;opacity:.9;transition:transform .2s}' +
+      '.korok-btn{all:unset;display:inline-block;cursor:pointer;width:36px;height:36px;padding:5px;margin:-5px;opacity:.9;transition:transform .2s}' +
       '.korok-top .korok-btn{margin-top:-17px}' +
       // the ones at the top hang upside down, so it's the leaf face that peeks over the edge
       '.korok-top .korok-btn svg{transform:rotate(180deg)}' +
@@ -271,12 +276,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = KorokCore;
       hestu.lastChild.textContent = KorokCore.LINES[m.kind] + (m.unlock ? KorokCore.UNLOCK : '');
       hestu.hidden = false; clearTimeout(hTimer); hTimer = setTimeout(function () { hestu.hidden = true; }, 8000);
     }
-    spots.forEach(function (sp) {
+    var first = KorokCore.variantFor(repo);   // then each spot on the page gets the next one, so they differ
+    spots.forEach(function (sp, i) {
       var wrap = document.createElement('div'); wrap.className = 'korok-spot' + (sp.top ? ' korok-top' : '');
-      wrap.setAttribute('style', 'margin:0 0 0 ' + sp.left);
+      wrap.setAttribute('style', 'margin:0 0 0 min(' + sp.left + ',calc(100% - 41px))');   // room for the whole Korok
       var b = document.createElement('button'); b.className = 'korok-btn'; b.type = 'button';
       b.setAttribute('aria-label', 'A hidden Korok. Activate to find it.');
-      b.innerHTML = KorokCore.korokSvg(KorokCore.variantFor(repo + '/' + sp.id));
+      b.innerHTML = KorokCore.korokSvg((first + i) % KorokCore.KOROKS.length);
       b.addEventListener('click', function () {
         var r = KorokCore.add(store, key, found, repo + '/' + sp.id); found = r.found;
         say.textContent = (r.isNew ? 'Yahaha! You found me!' : 'Yahaha! You found me again!') +
