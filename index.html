@@ -28,10 +28,11 @@ The read surface: reads games.json and friends and renders them. Things the code
   since the log began, shown as "logged". The Zelda layer (Heart Containers, Great Fairy and gold frames, the title Triforce) was cut
   in the 2026-11 face lift at Jonny's call; only the Koroks (korok.js) stay. hearts.js and rupees.js
   are no longer loaded here; rupees.json is still published because the Home Hub reads it.
-- Five tabs (face lift, 2026-11; Shelf added 2026-12): Now (Now playing, Up next, Ongoing), Library (a cover
+- Seven tabs (face lift, 2026-11; Shelf, Listen! and Hunts added 2026-12): Now (Now playing, Up next, Ongoing), Library (a cover
   grid of every game with search, status/platform chips and sort, plus the Someday and Archive panels),
-  Shelf (shelf.js: the private bookcase of what you own), Pick (picker, GOTM) and Stats (stats row, Year
-  log). The tab is in the URL hash (#/now #/library #/shelf #/pick #/stats) and
+  Shelf (shelf.js: the private bookcase of what you own), Pick (picker, GOTM), Hunts (hunts.js:
+  achievement guides that tick themselves off) and Stats (stats row, Year
+  log). The tab is in the URL hash (#/now #/library #/shelf #/board #/pick #/hunts #/stats) and
   `gt_tab`; library filters are `gt_lib`. Every section id is unchanged (usage.js and the smoke test
   count on them); a tab only hides its sections. Tapping a game outside edit mode opens the game sheet
   (details, igdb.json when present, Start / Finish, and Edit when this device can write).
@@ -617,7 +618,7 @@ html body .fh-pill.on::before{content:"\1F513";}
 
 /* ─── Tabs (2026-11 face lift). Top pills on desktop, a bottom bar on phones. ─── */
 .tabbar{display:flex;gap:0.3rem;margin:0 0 1.1rem;padding:0.3rem;border:1px solid var(--border);border-radius:99px;background:var(--surface);width:max-content;max-width:100%;}
-.tabbar button{font-family:'DM Mono',monospace;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.08em;border:0;background:transparent;color:var(--muted);padding:0.5rem 1rem;border-radius:99px;cursor:pointer;display:flex;align-items:center;gap:0.4rem;min-height:40px;}
+.tabbar button{font-family:'DM Mono',monospace;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.08em;border:0;background:transparent;color:var(--muted);padding:0.5rem 0.85rem;border-radius:99px;cursor:pointer;display:flex;align-items:center;gap:0.4rem;min-height:40px;}
 .tabbar button:hover{color:var(--text);}
 .tabbar button[aria-selected="true"]{background:var(--accent);color:var(--on-accent);font-weight:700;}
 .tabbar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
@@ -633,6 +634,62 @@ html body .fh-pill.on::before{content:"\1F513";}
   /* family-auth.js's corner pill and the undo toast would sit under the bar; lift them above it. */
   .toast{bottom:calc(4.8rem + env(safe-area-inset-bottom));}
 }
+/* Seven tabs: a little tighter on the smallest phones so none is pushed off the bar. */
+@media (max-width:380px){.tabbar{padding-left:0.15rem;padding-right:0.15rem;gap:0;}.tabbar button{letter-spacing:0;padding-left:0.1rem;padding-right:0.1rem;}}
+/* Hunts (hunts.js): one guide open at a time; nudge showing, hint and full answer folded. */
+.hn-lead,.hn-d,.hn-src{font-size:0.8rem;color:var(--muted);line-height:1.5;max-width:70ch;}
+.hn-lead{margin-bottom:0.9rem;}
+.hn-src{color:var(--dim);font-size:0.75rem;margin-top:1.2rem;}
+.hn{background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:0.75rem;scroll-margin-top:4.5rem;}
+.hn-head{display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.6rem 0.75rem;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer;}
+.hn-head .thumb,.hn-head .thumb-placeholder{margin:0;width:72px;min-width:72px;height:54px;}
+.hn-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:0.35rem;}
+.hn-title{font-weight:700;line-height:1.25;overflow-wrap:anywhere;}
+.hn-bar{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden;}
+.hn-bar i{display:block;height:100%;background:var(--accent);}
+.hn-count,.hn-when,.hn-arr{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);line-height:1.4;}
+.hn-count b{color:var(--text);font-weight:500;}
+.hn-body{padding:0 0.75rem 0.9rem;}
+.hn-part{border-top:1px solid var(--border);padding-top:0.9rem;margin-top:0.9rem;}
+.hn-part:first-child{margin-top:0.2rem;}
+.hn-part h3{font-size:1rem;font-weight:700;line-height:1.3;margin-bottom:0.25rem;}
+.hn-part.all h3{color:var(--muted);}
+.hn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0.6rem;margin-top:0.7rem;align-items:start;}
+.hn-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.7rem 0.75rem 0.4rem;}
+.hn-card[data-state="mine"]{border-color:var(--accent);}
+.hn-card[data-state="mine"] h4{text-decoration:line-through;text-decoration-color:var(--accent);}
+.hn-top{display:flex;gap:0.35rem;align-items:flex-start;}
+.hn-tick{flex:none;width:44px;height:44px;margin:-0.45rem 0 0 -0.6rem;border:0;background:transparent;cursor:pointer;display:grid;place-content:center;border-radius:50%;}
+.hn-tick::before{content:"";display:grid;place-content:center;width:24px;height:24px;border:2px solid var(--accent);border-radius:50%;color:var(--on-accent);font:700 14px/1 'DM Mono',monospace;}
+.hn-tick[aria-checked="true"]::before{content:"\2713";background:var(--accent);}
+.hn-card h4{font-size:0.95rem;font-weight:700;line-height:1.3;}
+.hn-req{font-size:0.8rem;color:var(--muted);line-height:1.4;}
+.hn-flag{font-size:0.8rem;color:var(--warn);line-height:1.45;margin-top:0.5rem;}
+.hn-nudge{font-size:0.88rem;line-height:1.5;margin:0.5rem 0;}
+.hn-nudge b{font-family:'DM Mono',monospace;font-size:0.75rem;font-weight:500;color:var(--accent);text-transform:uppercase;letter-spacing:0.08em;margin-right:0.3rem;}
+.hn-card details{border-top:1px solid var(--border);}
+.hn-card summary,.hn-done summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:0.8rem;font-weight:700;color:var(--accent);list-style:none;}
+.hn-card summary::-webkit-details-marker,.hn-done summary::-webkit-details-marker{display:none;}
+.hn-card summary::before,.hn-done summary::before{content:"\25B8";margin-right:0.45rem;}
+.hn-card details[open] > summary::before,.hn-done[open] > summary::before{content:"\25BE";}
+.hn-card summary:focus-visible,.hn-done summary:focus-visible,.hn-tick:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.hn-card details p,.hn-full,.hn-subs{font-size:0.85rem;line-height:1.5;margin-bottom:0.6rem;}
+.hn-full{padding-left:1.1rem;display:grid;gap:0.3rem;}
+.hn-full .unc{color:var(--muted);font-style:italic;}
+.hn-ok{color:var(--ok);}
+.hn-subs{list-style:none;display:grid;gap:0.1rem;}
+.hn-subs label{display:flex;gap:0.6rem;align-items:flex-start;padding:0.35rem 0;cursor:pointer;}
+.hn-subs input{flex:none;width:20px;height:20px;accent-color:var(--accent);margin-top:0.05rem;}
+.hn-subs input:checked + span{color:var(--dim);text-decoration:line-through;}
+.hn-done summary{color:var(--ok);}
+.hn-done ul{list-style:none;display:grid;gap:0.3rem;margin-bottom:0.4rem;}
+.hn-done li{display:flex;flex-wrap:wrap;gap:0.1rem 0.6rem;justify-content:space-between;font-size:0.82rem;}
+.hn-cts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:0.5rem;margin-top:0.7rem;}
+.hn-ct{display:grid;grid-template-columns:1fr auto;gap:0.2rem 0.6rem;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.5rem 0.7rem;font-size:0.85rem;}
+.hn-ct small{grid-column:1/-1;font-size:0.75rem;color:var(--muted);line-height:1.4;}
+.hn-step{display:flex;align-items:center;gap:0.2rem;}
+.hn-step output{font-family:'DM Mono',monospace;font-size:0.8rem;min-width:4.2rem;text-align:center;}
+.hn-step button{width:40px;height:40px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--text);font-size:1.1rem;cursor:pointer;}
 /* Now playing on a phone: one swipeable row instead of three full-width cards stacked down two screens. */
 @media (max-width:600px){
   .hero-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0.75rem;margin:0 -1rem;padding:0 1rem 0.4rem;scrollbar-width:none;overscroll-behavior-x:contain;}
@@ -1036,6 +1093,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
   <button type="button" role="tab" id="tb-shelf" data-tab="shelf" aria-controls="tab-shelf" aria-selected="false"><span class="tb-ic" aria-hidden="true">🗄️</span>Shelf</button>
   <button type="button" role="tab" id="tb-board" data-tab="board" aria-controls="tab-board" aria-selected="false"><span class="tb-ic" aria-hidden="true">🧚</span>Listen!</button>
   <button type="button" role="tab" id="tb-pick" data-tab="pick" aria-controls="tab-pick" aria-selected="false"><span class="tb-ic" aria-hidden="true">🦉</span>Pick</button>
+  <button type="button" role="tab" id="tb-hunts" data-tab="hunts" aria-controls="tab-hunts" aria-selected="false"><span class="tb-ic" aria-hidden="true">🏹</span>Hunts</button>
   <button type="button" role="tab" id="tb-stats" data-tab="stats" aria-controls="tab-stats" aria-selected="false"><span class="tb-ic" aria-hidden="true">📊</span>Stats</button>
 </nav>
 <div class="tab" id="tab-now" role="tabpanel" aria-labelledby="tb-now">
@@ -1116,6 +1174,9 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
   <div class="tn-list" id="tn-list" aria-live="polite"></div>
 </section>
 </div>
+<div class="tab" id="tab-hunts" role="tabpanel" aria-labelledby="tb-hunts" hidden>
+<section class="lib-sec hunts-sec" id="hunts" aria-labelledby="hunts-heading"></section>
+</div>
 <div class="tab" id="tab-stats" role="tabpanel" aria-labelledby="tb-stats" hidden>
 <div class="stats-row" id="stats"></div>
 <div class="stats-cta"><a href="wrapped.html?cards=1">✨ Year in review</a><a href="owl.html">🦉 Ask the owl</a></div>
@@ -1135,6 +1196,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 <script src="worker-config.js"></script>
 <script src="shelf.js"></script>
 <script src="board.js"></script>
+<script src="hunts.js"></script>
 <script src="pick.js"></script>
 <script src="glyphs.js"></script>
 <script>
@@ -2652,7 +2714,7 @@ if (WORKER.url && WORKER.key){
 // ─── Tabs ──────────────────────────────────────────────
 // A tab only hides its sections; every id stays put. The hash wins (a shared link opens its tab),
 // then the last tab used on this device, then Now.
-const TABS = ['now', 'library', 'shelf', 'board', 'pick', 'stats'];
+const TABS = ['now', 'library', 'shelf', 'board', 'pick', 'hunts', 'stats'];
 function showTab(name, { push = true } = {}){
   if (!TABS.includes(name)) name = 'now';
   for (const t of TABS){
@@ -2664,6 +2726,7 @@ function showTab(name, { push = true } = {}){
   if (name === 'library') renderLibrary();
   if (name === 'shelf') Shelf.render();
   if (name === 'board') Board.render();
+  if (name === 'hunts') Hunts.render();
   if (name === 'stats') loadInsights();
 }
 document.getElementById('tabbar').addEventListener('click', (e) => {
@@ -2932,6 +2995,7 @@ Promise.all([
   LOADED=true;
   render();
   if (!document.getElementById('tab-stats').hidden) loadInsights();
+  if (!document.getElementById('tab-hunts').hidden) Hunts.render();
   const reprice=()=>{ renderSteam(); renderDeals(); renderNews(); };
   loadOwned().then(list=>{ OWN_SET=new Set(list.filter(x=>x.src==='steam').map(x=>GTPick.normTitle(x.t))); reprice(); });
   if (typeof Shelf!=='undefined' && Shelf.load && typeof FamilyAuth!=='undefined' && FamilyAuth.canWrite()) Shelf.load(reprice);

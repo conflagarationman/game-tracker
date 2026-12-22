@@ -485,10 +485,10 @@ await test("deku deals: hidden without deku.json; with it, a deals row on Pick (
   await n2.ctx.close();
 });
 
-await test("index.html layout: four tabs in order, each holding its sections in order; section ids intact", async () => {
+await test("index.html layout: seven tabs in order, each holding its sections in order; section ids intact", async () => {
   const { page, errors, ctx } = await open("index.html", 390);
   await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
-  ok((await page.locator("#tabbar [role=tab]").evaluateAll(els => els.map(e => e.dataset.tab))).join() === "now,library,shelf,board,pick,stats", "tab order");
+  ok((await page.locator("#tabbar [role=tab]").evaluateAll(els => els.map(e => e.dataset.tab))).join() === "now,library,shelf,board,pick,hunts,stats", "tab order");
   const groups = { now: ["now", "queue", "ongoing"], library: ["library", "so-toggle", "ar-toggle"], pick: ["steam-sec", "deals-sec", "radar-sec", "gotm-sec", "tonight-sec"], stats: ["stats", "yl-toggle"] };
   for (const [t, order] of Object.entries(groups)) {
     await tab(page, t);
@@ -1347,6 +1347,96 @@ await test("insights: the Stats tab shows streak tiles, a 12-week grid and break
   ok(await noSideScroll(page), "insights make the page scroll sideways");
   ok(!errors.length, errors.join(" | "));
   await ctx.close();
+});
+
+// A made-up guide and log, so the daily sync can't move the numbers under the test.
+const HUNT_GAMES = [
+  { id: 9101, t: "Duck Test", p: "steam", s: "done", achCount: [5, 9], achPct: 56, casual: false },
+  { id: 9102, t: "Mountain Test", p: "ps5", s: "playing", achCount: [1, 40], achPct: 3, casual: false },
+];
+const HUNT_DOC = { hunts: [
+  { id: 9102, made: "2026-12-01", goal: "Platinum", sources: ["A guide"], parts: [
+    { t: "Base", d: "Do these.", a: [{ n: "The First Name", r: "Start", g: "Bronze", nudge: "N", hint: "H", full: ["F"] }, { n: "Peak", r: "Climb", g: "Gold", nudge: "N", hint: "H", full: ["F"] }] },
+    { t: "Add-on", d: "Extra.", extra: true, a: [{ n: "Extra One", r: "More", nudge: "N", hint: "H", full: ["F"] }] }],
+    counters: { t: "Every activity", d: "All of them.", x: [{ n: "Altars", of: 2, s: "Two of them" }] } },
+  { id: 9101, made: "2026-12-02", sources: ["A guide", "Another"], parts: [
+    { t: "First part", d: "Before the end.", a: [{ n: "Ohhhh, Maaaan", r: "Copy", nudge: "Nudge one", hint: "Hint one", full: ["Full one"] }] },
+    { t: "Second part", d: "After the end.", a: [
+      { n: "Jackpot!", r: "Every upgrade", flag: "Bring money", nudge: "Keep pulling", hint: "Hidden hint", full: ["Secret answer", "Unconfirmed: a rumour"] },
+      { n: "Egg Hunt", r: "Find two eggs", nudge: "Look up", hint: "High up", list: ["On the lamp", "On the shelf"], full: ["Then hatch it."] }] }] }] };
+const HUNT_LOG = { unlocks: [
+  { src: "steam", id: 9101, key: "steam:1:om", ts: 1797907013, name: "ohhhh maaaan", game: "Duck Test", pct: 18.9 },
+  { src: "psn", id: 9102, key: "psn:x:1", ts: 1797297971, name: "The First Name", game: "Mountain Test", pct: 95.2 }] };
+const huntRoutes = async p => {
+  await p.route("**/games.json*", r => r.fulfill({ json: HUNT_GAMES }));
+  await p.route("**/hunts.json*", r => r.fulfill({ json: HUNT_DOC }));
+  await p.route("**/achievements-log.json*", r => r.fulfill({ json: HUNT_LOG }));
+};
+for (const width of [390, 1280]) {
+  await test(`hunts at ${width}px: synced unlocks tick cards, spoilers stay folded, a hand tick is counted apart and survives a reload`, async () => {
+    const asked = [];
+    const { page, errors, ctx } = await open("index.html#/now", width, { routes: async p => { await huntRoutes(p); p.on("request", r => { if (/hunts\.json|achievements-log/.test(r.url())) asked.push(r.url()); }); } });
+    await page.waitForSelector("#now .hero-card");
+    ok(asked.length === 0, "the guides were fetched before the tab opened");
+    await page.click("#tb-hunts");
+    await page.waitForSelector("#hunts .hn-card");
+    ok((await page.locator("#hunts .hn-title").allInnerTexts()).join() === "Duck Test,Mountain Test", "closest to done isn't first");
+    const duck = page.locator('[data-hunt="9101"]');
+    ok(/5 of 9 · 4 left/.test(await duck.locator(".hn-count").innerText()), "count: " + await duck.locator(".hn-count").innerText());
+    ok(await duck.locator(".hn-card").count() === 2, "the synced card should have left the open cards");
+    ok(await duck.getByText("Nudge one").count() === 0, "a done card still shows its nudge");
+    ok(/Ohhhh, Maaaan/.test(await duck.locator(".hn-done").first().textContent()), "the synced unlock isn't in the done list");
+    const jack = duck.locator('.hn-card').filter({ hasText: "Jackpot!" });
+    ok(await jack.getByText("Keep pulling").isVisible(), "the nudge is hidden");
+    ok(await jack.getByText("Hidden hint").isHidden() && await jack.getByText("Secret answer").isHidden(), "a spoiler shows before it's opened");
+    await jack.getByText("Full answer").click();
+    ok(await jack.getByText("Secret answer").isVisible(), "the full answer didn't open");
+    ok(await jack.locator(".unc").count() === 1, "an unconfirmed line isn't marked");
+    await jack.locator(".hn-tick").click();
+    ok(await jack.getByText("Secret answer").isVisible(), "ticking a card folded its answer");
+    ok(/5 of 9 · 4 left · \+1 ticked by you/.test(await duck.locator(".hn-count").innerText()), "hand tick count: " + await duck.locator(".hn-count").innerText());
+    const eggs = duck.locator('.hn-card').filter({ hasText: "Egg Hunt" });
+    await eggs.getByText("Full answer").click();
+    await eggs.getByLabel("On the lamp").check();
+    ok(await noSideScroll(page), "the open guide scrolls sideways");
+    await page.reload();
+    await page.waitForSelector("#hunts .hn-card");
+    ok(await duck.locator('.hn-card[data-state="mine"]').count() === 1, "the hand tick was lost on reload");
+    ok(await duck.locator("input[data-sub]:checked").count() === 1, "the list tick was lost on reload");
+    await page.locator('[data-hunt="9102"] .hn-head').click();
+    const mt = page.locator('[data-hunt="9102"]');
+    ok(await mt.locator(".hn-card").first().isVisible() && await duck.locator(".hn-card").count() === 0, "opening one guide should close the other");
+    ok(/1 of 40 · Platinum 1 of 2 · 39 left/.test(await mt.locator(".hn-count").innerText()), "goal count: " + await mt.locator(".hn-count").innerText());
+    for (let i = 0; i < 3; i++) await mt.locator('.hn-step [data-d="1"]').click();
+    ok((await mt.locator(".hn-step output").innerText()) === "2 / 2", "the counter ran past its total");
+    if (width === 390) {
+      const small = await page.locator("#hunts button:visible").evaluateAll(bs => bs.filter(b => b.getBoundingClientRect().height < 40).length);
+      ok(small === 0, `${small} buttons under 40px tall`);
+      ok(await page.locator("#tabbar button").evaluateAll(bs => bs.every(b => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().right <= innerWidth + 1)), "a tab is clipped");
+    }
+    ok(await noSideScroll(page), "sideways scroll");
+    ok(errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+}
+
+await test("hunts: the real guides render on a small phone; a missing log says so instead of showing nothing ticked", async () => {
+  const { page, errors, ctx } = await open("index.html#/hunts", 360);
+  await page.waitForSelector("#hunts .hn");
+  const doc = await READ("hunts.json");
+  ok(await page.locator("#hunts .hn").count() === doc.hunts.length, "a guide is missing");
+  for (const h of doc.hunts) {
+    const head = page.locator(`[data-hunt="${h.id}"] .hn-head`);
+    if (await head.getAttribute("aria-expanded") === "false") await head.click();
+    ok(await page.locator(`[data-hunt="${h.id}"] .hn-part`).count() >= h.parts.length, `hunt ${h.id} lost a part`);
+    ok(await noSideScroll(page), `hunt ${h.id} scrolls sideways at 360px`);
+  }
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+  const none = await open("index.html#/hunts", 390, { routes: p => p.route("**/achievements-log.json*", r => r.fulfill({ status: 404, body: "" })) });
+  await none.page.waitForSelector("#hunts .empty");
+  ok(await none.page.locator("#hunts .hn").count() === 0, "guides shown without the log");
+  await none.ctx.close();
 });
 
 await test("apple arcade: a deal on Arcade is tagged, the game sheet says so, add.html warns before a rebuy", async () => {
