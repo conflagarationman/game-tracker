@@ -69,7 +69,8 @@ const tab = (page, name) => page.evaluate(n => showTab(n), name);
 // it attempted, and the uncaught errors it hit.
 // Both looks of the Now tab are kept (ledge.js). The older tests drive the old cards, which is also what
 // proves the way back still works; the ledge has its own tests at the end and passes look: "ledge".
-async function open(path, width, { clock = false, reducedMotion = "no-preference", init = null, routes = null, look = "classic" } = {}) {
+async function open(path, width, { clock = false, reducedMotion = "no-preference", init = null, routes = null, look = "classic", saved = false } = {}) {
+  if (look === "ledge" && !saved) path = path.replace("#", "?look=ledge#");   // the link beats EVERYONE, so a rollback still passes here
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width < 500, isMobile: width < 500, reducedMotion });
   const page = await ctx.newPage();
   const writes = [], errors = [];
@@ -1385,6 +1386,13 @@ for (const width of [390, 1280]) {
     const n = s => games.filter(g => g.s === s).length;
     ok(await page.locator("#now .lg-case").count() === n("playing"), "not one case per game in play");
     ok(await page.locator("#queue .lg-next").count() === n("queue"), "Up next lost a game");
+    if (width > 1000 && n("playing") > 1) {
+      const [stage, dots, info] = await Promise.all(["stage", "dots", "info"].map(x => page.locator(`#now .lg-${x}`).boundingBox()));
+      ok(info.x >= stage.x + stage.width - 1 && info.y < stage.y + stage.height && dots.y >= stage.y + stage.height - 1 && dots.x < info.x, "the details aren't beside the cases");
+      const was = await page.locator("#now .lg-title").innerText();
+      await page.mouse.move(stage.x + stage.width / 2, stage.y + 150); await page.mouse.wheel(60, 0); await page.waitForTimeout(500);
+      ok(await page.locator("#now .lg-title").innerText() !== was, "a trackpad swipe doesn't turn it");
+    }
     const nums = await page.locator("#queue .lg-num").allInnerTexts(), ids = await page.locator("#queue .lg-next").evaluateAll(e => e.map(x => Number(x.dataset.open)));
     assert.deepEqual([nums.map(Number), ids], [nums.map((_, i) => i + 1), games.filter(g => g.s === "queue").map(g => g.id)], "Up next isn't numbered 1..N in array order");
     ok(await page.locator("#now .hero-card, #queue .qtile").count() === 0, "old cards are drawn too");
@@ -1429,6 +1437,8 @@ await test("ledge: the cases follow a finger, a flick turns one, it loops, and a
   ok(await page.locator("#now .lg-dots i.on").count() === 1 && !(await page.locator("#sheet").evaluate(d => d.open)), "a swipe opened the sheet");
   await page.locator('#now .lg-case[data-pos="front"]').focus(); await page.keyboard.press("ArrowRight"); await page.waitForTimeout(450);
   ok(await title() === "First", "the arrow keys don't turn it");
+  await page.keyboard.press("Enter"); ok(await page.locator("#sheet").evaluate(d => d.open) && (await page.locator("#sheet").innerText()).includes("First"), "Enter after an arrow doesn't open the front game");
+  await page.evaluate(() => closeSheet()); await page.waitForTimeout(400);
   await page.locator('#now .lg-case[data-pos="front"]').tap();
   ok(await page.locator("#sheet").evaluate(d => d.open), "a tap after swiping doesn't open the game");
   ok(!errors.length, errors.join(" | "));
@@ -1498,7 +1508,8 @@ await test("ledge.js not loading leaves the whole old Now tab", async () => {
 });
 
 await test("ledge: the foot button goes back to the old Now tab and it stays; edit mode uses the old cards", async () => {
-  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge" });
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", saved: true });
+  if (await page.evaluate(() => Ledge.EVERYONE)) return ctx.close();   // rolled back for everyone: there is no button
   await page.waitForSelector("#now .lg-case");
   await page.evaluate(() => setEditMode(true));
   ok(await page.locator("#now .hero-card").count() > 0 && await page.locator(".lg-case").count() === 0, "edit mode isn't on the old cards");

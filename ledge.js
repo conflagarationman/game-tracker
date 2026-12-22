@@ -84,7 +84,7 @@ var Ledge = (function () {
   }
   function paintSwitch() {
     var b = document.getElementById('look-switch');
-    if (b && !bare) b.textContent = look === 'ledge' ? 'Use the old Now tab' : 'Use the new Now tab';
+    if (b && !bare && !EVERYONE) b.textContent = look === 'ledge' ? 'Use the old Now tab' : 'Use the new Now tab';
   }
 
   // ─── Box art ──────────────────────────────────────────
@@ -98,7 +98,7 @@ var Ledge = (function () {
   }
 
   // ─── Now playing ──────────────────────────────────────
-  var list = [], curId = null, pos = 0, shown = null, drag = null, swiped = false, raf = 0;
+  var list = [], curId = null, pos = 0, shown = null, drag = null, swiped = false, raf = 0, goal = 0;
   function now(playing) {
     list = order(playing);
     var el = document.getElementById('now');
@@ -109,6 +109,7 @@ var Ledge = (function () {
     }).join('') + '</div>' + (list.length > 1 ? '<div class="lg-dots" aria-hidden="true">' + list.map(function () { return '<i></i>'; }).join('') + '</div>' : '')
       + '<div class="lg-info" aria-live="polite"></div>';
     cancelAnimationFrame(raf); drag = null; shown = null;
+    goal = list.findIndex(function (g) { return g.id === curId; });
     turn(list.findIndex(function (g) { return g.id === curId; }));
     return true;
   }
@@ -132,6 +133,7 @@ var Ledge = (function () {
     shown = cur; curId = list[cur].id;
   }
   function glide(to) {
+    goal = to;
     cancelAnimationFrame(raf);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return turn(to);
     var from = pos, t0 = performance.now(), ms = 300;
@@ -141,7 +143,7 @@ var Ledge = (function () {
       if (k < 1) raf = requestAnimationFrame(step);
     });
   }
-  function step(by) { var to = Math.round(pos) + by; glide(list.length < 3 ? Math.max(0, Math.min(list.length - 1, to)) : to); }
+  function step(by) { var to = goal + by; glide(list.length < 3 ? Math.max(0, Math.min(list.length - 1, to)) : to); }
 
   function swipes() {
     var now = document.getElementById('now');
@@ -169,6 +171,7 @@ var Ledge = (function () {
     var done = function (e) {
       if (!drag || e.pointerId !== drag.id) return;
       var d = drag, a = d.trail[0], dt = e.timeStamp - a[0]; drag = null;
+      setTimeout(function () { swiped = false; }, 80);   // only the click this very swipe may cause is dropped
       var last = d.trail[d.trail.length - 1], held = e.timeStamp - last[0] > 80;
       glide(d.live && e.type === 'pointerup' ? land(d.from, pos, held || dt <= 0 ? 0 : (last[1] - a[1]) / dt, list.length) : land(d.from, pos, 0, list.length));
     };
@@ -179,6 +182,8 @@ var Ledge = (function () {
     now.addEventListener('keydown', function (e) {
       if (!inStage(e) || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
       e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1);
+      var c = document.querySelectorAll('#now .lg-case')[front(goal)];   // Enter then opens the one in front
+      c.tabIndex = 0; c.focus({ preventScroll: true });
     });
     var sum = 0, rest = 0;   // a trackpad's sideways swipe: one game per swipe
     now.addEventListener('wheel', function (e) {
@@ -271,7 +276,7 @@ var Ledge = (function () {
   });
   document.addEventListener('DOMContentLoaded', function () { paintSwitch(); if (!bare) swipes(); });
 
-  api.on = on; api.sync = sync; api.now = now; api.next = next; api.always = always; api.finish = finish; api.setLook = setLook;
+  api.EVERYONE = EVERYONE; api.on = on; api.sync = sync; api.now = now; api.next = next; api.always = always; api.finish = finish; api.setLook = setLook;
   return api;
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Ledge;
