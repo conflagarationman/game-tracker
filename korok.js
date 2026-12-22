@@ -63,17 +63,19 @@ var KorokCore = (function () {
   var UNLOCK = ' I grew you a Korok Forest: find the leaf at the foot of the page.';
   // The sprites. Jonny's verdict on the first ones (2026-10-16): none looked like the real thing, so
   // they were redrawn after references he sent, in our own pixels.
-  // Korok, Wind Waker style: a bark cloak whose top corners rise into twig horns, camo blotches, a
-  // fringed hem, and a heart-shaped leaf mask with slanted eyes. 16x26. Three colourways; each
-  // hiding spot always gets the same one (variantFor). A = cloak, a/X = its blotches, L/l/D = leaf,
-  // o = eye and mouth holes, t = twig tips.
+  // Korok: a wide, wind-blown leaf for a face, veined and pointed at the sides, on a small striped twig
+  // body with its own arms and legs. 24x21, redrawn 2026-12-22 (Jonny: the tall narrow one had an
+  // unfortunate outline, so keep the head wider than the body is tall). Three colourways; each hiding
+  // spot always gets the same one (variantFor). A = body, X = its stripes, L/l/D = leaf, o = eyes and
+  // mouth, w = eye shine, t = twigs.
   var KOROK = [
-    '..t..........t..', '...t........t...', '...DDD....DDD...', '..DllLDDDDLllD..',
-    '.DlLLLLLDLLLLlD.', '.DLLLLLLLLLLLLD.', '.DLLwoLLLLwoLLD.', '.DDLooLLLLooLDD.',
-    '...DLLLLLLLLD...', '...XDLLooLLDA...', '...AADLLLLDAX...', '...AAXDLLDAXX...',
-    '.ttAAXXDDAAXXtt.', 't..AAAAAAAAAA..t', '..AAAAAAAAAAAA..', '..AAAAAAAAAAAA..',
-    '..XAAAAXXAAAAX..', '..XXAAAAXXAAAA..', '..XXAAAAXXAAAA..', '..AAA..AA..AAA..',
-    '...a...aa...a...'
+    '....tt..................', '.....t....DDDDD.........', '.....tt.DDlllllDDD......',
+    '......DDlllllLLLLLDD....', '.....DlllLLLlLLLLLLLD...', '....DllLLLLLlLLLLLLLLDD.',
+    '.DDDllLLLLLLlLLLLLLLLLLD', 'DllLLLwooLLLlLLLwooLLLD.', '.DLLLLoooLLLlLLLoooLLD..',
+    '..DLLLoooLLLlLLLoooLLLD.', '...DLLLLLLLLlLLLLLLLLLLD', '..DLLLLLLLoLLLoLLLLLLDD.',
+    '.DLLLLLLLLLoooLLLLLLD...', '..DDDLLLLLLLLLLLLLDD....', '.....DDDLLLLLLLDDD......',
+    '..tt...ADDDLDDDA...tt...', '....tttAAAADAAAAttt.....', '.......XXAAAAAXX........',
+    '.......AAAXXXAAA........', '.......tt.....tt........', '......ttt.....ttt.......'
   ];
   var KOROK_PAL = { o: '#1a1510', t: '#4a3626', w: '#f6f3e4' };
   var KOROK_LOOKS = [
@@ -100,7 +102,7 @@ var KorokCore = (function () {
     var pal = {}, k; var v = KOROK_LOOKS[look] || KOROK_LOOKS[0];
     for (k in KOROK_PAL) pal[k] = KOROK_PAL[k];
     for (k in v) pal[k] = v[k];
-    return '<svg viewBox="0 0 16 21" width="26" height="34" shape-rendering="crispEdges" aria-hidden="true">' +
+    return '<svg viewBox="0 0 24 21" width="34" height="30" shape-rendering="crispEdges" aria-hidden="true">' +
       rects(KOROK, pal) + '</svg>';
   }
   // Hestu: a tall pale bark body, a bonsai crown, a small green leaf face on his chest, a brown sash,
@@ -157,7 +159,7 @@ var KorokCore = (function () {
     return Math.abs(moonAge(noon) - SYNODIC / 2) <= 1;
   }
   function skinActive(skin, d) { return !!SKINS[skin] && (skin !== 'bloodmoon' || isFullMoon(d)); }
-  return { parseSpots: parseSpots, load: load, add: add, milestone: milestone, seedsLabel: seedsLabel,
+  return { KOROK_PAL: KOROK_PAL, parseSpots: parseSpots, load: load, add: add, milestone: milestone, seedsLabel: seedsLabel,
     forestUnlocked: forestUnlocked, LINES: LINES, UNLOCK: UNLOCK, HESTU: HESTU, hestuSvg: hestuSvg,
     KOROK: KOROK, KOROK_LOOKS: KOROK_LOOKS, korokSvg: korokSvg, variantFor: variantFor,
     MILESTONES: MILESTONES, SKINS: SKINS, moonAge: moonAge, isFullMoon: isFullMoon, skinActive: skinActive };
@@ -210,7 +212,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = KorokCore;
   function build() {
     var st = document.createElement('style');
     st.textContent = '.korok-spot{height:22px;overflow:hidden;line-height:0;position:relative;z-index:5}' +
-      // 34px sprite in a 44px hit area (the phone tap-target minimum); the negative margin keeps
+      // 34x30px sprite in a 44px hit area (the phone tap-target minimum); the negative margin keeps
       // the sprite exactly where it peeked from before.
       '.korok-btn{all:unset;display:inline-block;cursor:pointer;width:34px;height:34px;padding:5px;margin:-5px;opacity:.9;transition:transform .2s}' +
       '.korok-top .korok-btn{margin-top:-17px}' +

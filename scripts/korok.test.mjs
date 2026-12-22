@@ -44,7 +44,7 @@ t("forest needs 6 seeds", !K.forestUnlocked(new Array(5).fill("x"), 12) && K.for
 t("Hestu grid is 26x29", K.HESTU.length === 29 && K.HESTU.every(r => r.length === 26));
 t("Hestu uses only palette letters", /^[.KCcsGgtnFfobBmWhT]+$/.test(K.HESTU.join("")));
 t("Hestu svg renders, maracas split left/right", /<svg/.test(K.hestuSvg()) && /class="hs-l"><rect/.test(K.hestuSvg()) && /class="hs-r"><rect/.test(K.hestuSvg()));
-t("Korok grid is 16x21", K.KOROK.length === 21 && K.KOROK.every(r => r.length === 16));
+t("Korok grid is 24x21", K.KOROK.length === 21 && K.KOROK.every(r => r.length === 24));
 t("Korok uses only palette letters", /^[.ADLXalotw]+$/.test(K.KOROK.join("")));
 t("every Korok look colours every letter", K.KOROK_LOOKS.every((_, i) => !/undefined/.test(K.korokSvg(i))));
 t("a spot always gets the same Korok", K.variantFor("game-tracker/index") === K.variantFor("game-tracker/index"));
