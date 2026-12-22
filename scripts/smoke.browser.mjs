@@ -1385,6 +1385,8 @@ for (const width of [390, 1280]) {
     const n = s => games.filter(g => g.s === s).length;
     ok(await page.locator("#now .lg-case").count() === n("playing"), "not one case per game in play");
     ok(await page.locator("#queue .lg-next").count() === n("queue"), "Up next lost a game");
+    const nums = await page.locator("#queue .lg-num").allInnerTexts(), ids = await page.locator("#queue .lg-next").evaluateAll(e => e.map(x => Number(x.dataset.open)));
+    assert.deepEqual([nums.map(Number), ids], [nums.map((_, i) => i + 1), games.filter(g => g.s === "queue").map(g => g.id)], "Up next isn't numbered 1..N in array order");
     ok(await page.locator("#now .hero-card, #queue .qtile").count() === 0, "old cards are drawn too");
     ok(await noSideScroll(page), "page scrolls sideways");
     ok(!errors.length, errors.join(" | "));
@@ -1420,8 +1422,8 @@ await test("ledge: the finish moment writes nothing until the shelf button, then
   await page.click('.lg-fin [data-r="8"]');
   await page.click(".lg-fin [data-save]");
   await page.waitForFunction(() => localStorage.getItem("gt_saved_edits"));
-  const now = new Date();
-  assert.deepEqual(writes.map(w => [w.path.split("/").slice(-2).join("/"), w.body]), [["games/edit", { id, s: "done", cy: now.getFullYear(), cm: now.getMonth(), r: 8 }]]);
+  const [cy, cm] = await page.evaluate(() => Ledge.monthOf(new Date()));
+  assert.deepEqual(writes.map(w => [w.path.split("/").slice(-2).join("/"), w.body]), [["games/edit", { id, s: "done", cy, cm, r: 8 }]]);
   ok(await page.locator(`#now .lg-case[data-id="${id}"]`).count() === 0, "the finished game is still on the ledge");
   ok(!errors.length, errors.join(" | "));
   await ctx.close();
@@ -1432,11 +1434,20 @@ await test("ledge: Finished earlier keeps the rating just picked, and clearing o
   await page.click('#now [data-fin="1"]');
   await page.click('.lg-fin [data-r="9"]'); await page.click(".lg-fin [data-older]");
   ok(await page.locator('#fin-r [aria-pressed="true"]').innerText() === "9", "the sheet lost the rating");
+  await page.click('#fin-r [data-r="9"]');
+  ok(await page.evaluate(() => finPatch().r) === 0, "the old sheet can't clear a saved rating");
   await page.evaluate(() => closeSheet());
   await page.click('#now [data-fin="1"]');
   await page.click('.lg-fin [data-r="6"]'); await page.click(".lg-fin [data-save]");
   await page.waitForFunction(() => localStorage.getItem("gt_saved_edits"));
   ok(writes.at(-1).body.r === 0, "clearing the rating wasn't saved");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("ledge.css not loading means the old Now tab", async () => {
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: p => p.route("**/ledge.css", r => r.abort()) });
+  await page.waitForSelector("#now .hero-card");
   ok(!errors.length, errors.join(" | "));
   await ctx.close();
 });

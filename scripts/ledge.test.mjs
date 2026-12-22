@@ -36,6 +36,10 @@ test("progress: says only what is known", () => {
 test("progress: an idle game shows no hours, from either source", () => {
   for (const h of [{ actualHours: 900 }, { trackedH: 12 }]) assert.deepEqual(L.progress({ g: "Idle / Desk pet", ...h }, 20), { part: null, big: "", rest: "" });
 });
+test("progress: a replay counts only this run's hours", () => {
+  assert.deepEqual(L.progress({ actualHours: 80, priorH: 75 }, 20), { part: 0.25, big: "5 hours", rest: "of about 20" });
+  assert.equal(L.progress({ actualHours: 70, priorH: 75 }, 20).part, null);
+});
 test("a finish is filed under the month at home, not the device's", () => {
   assert.deepEqual(L.monthOf(new Date("2027-01-01T03:00:00Z")), [2026, 11]);
   assert.deepEqual(L.monthOf(new Date("2027-01-01T06:00:00Z")), [2027, 0]);

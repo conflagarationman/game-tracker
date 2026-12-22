@@ -1,5 +1,6 @@
 /* The ledge look of the Now tab (ledge.js). Every rule is scoped to html[data-look="ledge"] or an lg-
    class, so the old Now tab is untouched and one switch away. Motion is transform and opacity only. */
+html{--look-css:1;}   /* tells the script this file arrived */
 #look-switch:empty{display:none!important;}
 #look-switch{font:inherit;font-size:0.8rem;min-height:44px;padding:0 0.9rem;border-radius:99px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;}
 html[data-look="ledge"]{--cw:min(47vw,200px);}
@@ -69,3 +70,5 @@ html[data-look="ledge"] #ongoing{display:block;border-radius:16px;background:var
 @media (prefers-reduced-motion:reduce){
   .lg-case,.lg-case::after{transition:none;}.lg-swap,.lg-fin .lg-rays,.lg-fin-art{animation:none;}
 }
+.lg-art{position:relative;}
+.lg-num{position:absolute;left:6px;top:6px;min-width:22px;height:22px;padding:0 5px;border-radius:99px;display:grid;place-items:center;background:rgba(8,10,20,.82);color:#fff;font:700 0.78rem/1 inherit;font-style:normal;}

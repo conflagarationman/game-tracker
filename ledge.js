@@ -38,7 +38,7 @@ var Ledge = (function () {
   // An idle game's hours are a machine left running, not play (house rule), so it shows none.
   function progress(g, estimate) {
     if (/\bidle\b/i.test(g.g || '')) return { part: null, big: '', rest: '' };
-    var h = g.actualHours || g.trackedH || 0, logged = !g.actualHours && !!g.trackedH;
+    var h = Math.max(0, Math.round(((g.actualHours || g.trackedH || 0) - (g.actualHours && g.priorH || 0)) * 10) / 10), logged = !g.actualHours && !!g.trackedH;
     if (!h) return { part: null, big: '', rest: estimate ? 'About ' + estimate + ' hours to beat' : '' };
     var big = h + (h === 1 ? ' hour' : ' hours') + (logged ? ' logged' : '');
     if (!estimate) return { part: null, big: big, rest: '' };
@@ -47,8 +47,9 @@ var Ledge = (function () {
   }
   // [year, 0-indexed month] at home, whatever the device's clock is set to.
   function monthOf(date) {
-    var p = date.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).split('-');
-    return [Number(p[0]), Number(p[1]) - 1];
+    var p = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric' }).formatToParts(date).forEach(function (x) { p[x.type] = Number(x.value); });
+    return [p.year, p.month - 1];
   }
   function ago(days) {
     return days == null ? '' : days <= 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago';
@@ -58,7 +59,9 @@ var Ledge = (function () {
 
   // ─── Which look ───────────────────────────────────────
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-  var look = pickLook(location.search, stored(), EVERYONE);
+  // A stylesheet that didn't arrive (scripts wait for it, so this is known here) means the old look.
+  function styled() { return getComputedStyle(document.documentElement).getPropertyValue('--look-css').trim() === '1'; }
+  var bare = !styled(), look = bare ? 'classic' : pickLook(location.search, stored(), EVERYONE);
   function editing() { try { return editMode; } catch (e) { return false; } }
   function on() { return look === 'ledge' && !editing(); }
   function sync() { document.documentElement.setAttribute('data-look', on() ? 'ledge' : 'classic'); }
@@ -70,7 +73,7 @@ var Ledge = (function () {
   }
   function paintSwitch() {
     var b = document.getElementById('look-switch');
-    if (b) b.textContent = look === 'ledge' ? 'Use the old Now tab' : 'Use the new Now tab';
+    if (b && !bare) b.textContent = look === 'ledge' ? 'Use the old Now tab' : 'Use the new Now tab';
   }
 
   // ─── Box art ──────────────────────────────────────────
@@ -120,9 +123,9 @@ var Ledge = (function () {
 
   // ─── Up next and Always on ────────────────────────────
   function next(queue) {
-    return queue.map(function (g) {
+    return queue.map(function (g, i) {
       var h = parseHltb(g.h);
-      return '<button type="button" class="lg-next" data-open="' + g.id + '"><span class="lg-art">' + art(g, 't_cover_big') + '</span><b>' + esc(g.t) + '</b>'
+      return '<button type="button" class="lg-next" data-open="' + g.id + '"><span class="lg-art">' + art(g, 't_cover_big') + '<i class="lg-num">' + (i + 1) + '</i></span><b>' + esc(g.t) + '</b>'
         + (h ? '<small>' + h + (h === 1 ? ' hour' : ' hours') + '</small>' : '') + '</button>';
     }).join('');
   }
@@ -146,10 +149,10 @@ var Ledge = (function () {
       document.body.appendChild(fin);
       fin.addEventListener('click', finTap);
     }
-    var left = G.filter(function (x) { return x.s === 'playing' || x.s === 'queue' || x.s === 'soon'; }).length;
+    var left = G.filter(function (x) { return x.id !== id && (x.s === 'queue' || x.s === 'soon'); }).length;
     fin.dataset.id = id;
     fin.innerHTML = '<div class="lg-rays"></div><span class="lg-fin-art">' + art(g, 't_cover_big_2x') + '</span><h2 id="lg-fin-h">Finished!</h2><p>' + esc(g.t)
-      + '. Backlog: ' + left + ' down to ' + (left - 1) + '.</p><div class="lg-rate" role="group" aria-label="Rating out of 10">'
+      + '. ' + left + ' left in the backlog.</p><div class="lg-rate" role="group" aria-label="Rating out of 10">'
       + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<button type="button" data-r="' + n + '" aria-label="' + n + ' out of 10">' + n + '</button>'; }).join('')
       + '</div><button type="button" class="lg-btn pri" data-save autofocus>Put it on the shelf</button><div class="lg-fin-more"><button type="button" data-older>Finished earlier</button><button type="button" data-no>Not yet</button></div>';
     paintRating();

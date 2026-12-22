@@ -2183,7 +2183,7 @@ function gameFacts(g){
 let FIN = { cy:null, cm:null, r:0 };
 function finishFields(g, { defaultNow }){
   const nowY = NOW.getFullYear();
-  FIN = { cy: g.cy || (defaultNow ? nowY : null), cm: g.cm != null ? g.cm : (defaultNow ? NOW.getMonth() : null), r: g.r || 0 };
+  FIN = { cy: g.cy || (defaultNow ? nowY : null), cm: g.cm != null ? g.cm : (defaultNow ? NOW.getMonth() : null), r: g.r || 0, had: !!g.r };
   const lo = Math.max(g.y || nowY - 8, nowY - 8);
   const years = []; for (let y = nowY; y >= lo; y--) years.push(y);
   return `<div><div class="sh-q">Finished in</div><div class="sh-chips" id="fin-y">${years.map(y =>
@@ -2201,7 +2201,7 @@ function finSet(k, v){
 function finPatch(){
   const p = {};
   if (FIN.cy) { p.cy = FIN.cy; p.cm = FIN.cm; }
-  if (FIN.r) p.r = FIN.r;
+  if (FIN.r || FIN.had) p.r = FIN.r;   // 0 when a saved rating was cleared
   return p;
 }
 
