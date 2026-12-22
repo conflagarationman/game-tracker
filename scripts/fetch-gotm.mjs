@@ -259,8 +259,19 @@ export async function fetchLatestGotmPost(fetchImpl = fetch, opts = {}) {
   const fromTitle = newestPick(titlePosts);
   if (fromTitle) return fromTitle;
 
-  throw new Error(errors.length ? errors.join("; ")
-    : `no post matching a Game of the Month title (${hostPosts.length} host posts, ${titlePosts.length} title-search posts)`);
+  if (errors.length) throw Object.assign(new Error(errors.join("; ")), { outage: true });
+  throw new Error(`no post matching a Game of the Month title (${hostPosts.length} host posts, ${titlePosts.length} title-search posts)`);
+}
+
+// Someone else's outage isn't worth a failure email until it lasts: the list only changes once a
+// month and the last known picks stay up. Anything else (no post found, a title this can't read) is
+// ours to fix, so it goes red on the first run.
+export const OUTAGE_GRACE_DAYS = 3;
+export function shouldFailRun(error, failingSince, now = new Date()) {
+  if (!error) return false;
+  if (!error.outage) return true;
+  const since = Date.parse(failingSince ?? "");
+  return !Number.isFinite(since) || now.getTime() - since >= OUTAGE_GRACE_DAYS * 86400000;
 }
 
 // A fallback title search can come back without the newest post and land on an older pick.
@@ -279,7 +290,8 @@ export function assertNotBackwards(current, knownPicks, title) {
 export function mergeResult(previousFile, next, nowYm, error) {
   const base = previousFile && Array.isArray(previousFile.picks) ? previousFile : { picks: [], current: null, sourceUrl: null };
   if (error) {
-    return { ...base, fetchedAt: new Date().toISOString(), error: String(error.message || error) };
+    const at = new Date().toISOString();
+    return { ...base, fetchedAt: at, error: String(error.message || error), failingSince: (base.error && base.failingSince) || at };
   }
   return {
     fetchedAt: new Date().toISOString(),
@@ -288,6 +300,7 @@ export function mergeResult(previousFile, next, nowYm, error) {
     current: next.current ?? null,
     picks: next.picks,
     error: null,
+    failingSince: null,
   };
 }
 
@@ -318,7 +331,8 @@ async function main() {
   // The error marker is written first, then this exits non-zero so the workflow goes red and
   // GitHub's own failure notification fires. That's the "tell me when the fetch breaks"
   // channel, and it needs no extra service or secret.
-  if (failure) process.exit(1);
+  if (shouldFailRun(failure, out.failingSince)) process.exit(1);
+  if (failure) console.log(`::warning::Game of the Month source is down since ${out.failingSince}; this run goes red after ${OUTAGE_GRACE_DAYS} days.`);
 }
 
 // argv[1] is undefined under `node -e` / `--input-type=module`, and pathToFileURL throws on

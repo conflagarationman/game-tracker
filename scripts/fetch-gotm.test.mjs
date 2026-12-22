@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import {
   parseTitle, parsePreviousList, buildPicks, monthsLeft, monthIndex, toTag, mergeResult,
-  fetchLatestGotmPost, assertNotBackwards, GOTM_HOSTS, ELIGIBLE_MONTHS,
+  fetchLatestGotmPost, assertNotBackwards, GOTM_HOSTS, ELIGIBLE_MONTHS, shouldFailRun,
 } from "./fetch-gotm.mjs";
 
 let pass = 0, fail = 0;
@@ -172,6 +172,32 @@ await test("a successful fetch clears a previously recorded error", () => {
   assert.equal(merged.error, null);
   assert.equal(merged.sourceUrl, "https://new");
   assert.equal(merged.picks.length, 1);
+});
+
+await test("an outage is stamped once, survives more failures, and clears on success", () => {
+  const first = mergeResult({ picks: [], error: null }, null, "2026-12", new Error("500"));
+  assert.ok(Date.parse(first.failingSince));
+  const later = mergeResult({ ...first, failingSince: "2026-12-21T00:00:00.000Z" }, null, "2026-12", new Error("500"));
+  assert.equal(later.failingSince, "2026-12-21T00:00:00.000Z");
+  assert.equal(mergeResult(later, { current: null, picks: [] }, "2026-12", null).failingSince, null);
+  assert.notEqual(mergeResult({ picks: [], error: null, failingSince: "2026-01-01T00:00:00.000Z" }, null, "2026-12", new Error("500")).failingSince,
+    "2026-01-01T00:00:00.000Z", "an old outage that ended must not count toward a new one");
+});
+
+await test("only a short outage at the source keeps the run green", () => {
+  const down = Object.assign(new Error("500"), { outage: true });
+  const now = new Date("2026-12-24T00:00:00Z");
+  assert.equal(shouldFailRun(null, null, now), false);
+  assert.equal(shouldFailRun(down, "2026-12-22T00:00:00Z", now), false);
+  assert.equal(shouldFailRun(down, "2026-12-21T00:00:00Z", now), true, "three days is long enough to say so");
+  assert.equal(shouldFailRun(down, undefined, now), true, "no start date: say so rather than stay quiet for good");
+  assert.equal(shouldFailRun(new Error("could not parse a pick"), "2026-12-24T00:00:00Z", now), true);
+});
+
+await test("a source that answers with errors is marked as an outage; an empty answer is not", async () => {
+  const broken = async () => new Response(JSON.stringify({ data: null, error: "Technical difficulties" }), { status: 500 });
+  await assert.rejects(fetchLatestGotmPost(broken, { retryDelayMs: 0 }), e => e.outage === true);
+  await assert.rejects(fetchLatestGotmPost(arcticStub({})), e => !e.outage);
 });
 
 // Arctic Shift stub: answers each title search from `byTitle`, recording what was asked.

@@ -141,7 +141,8 @@ jobs:
 
       # After the commit and the healthcheck ping on purpose: a failed club fetch has already
       # kept the last known picks and recorded its error in gotm.json, and the Steam/RA sync
-      # succeeded. Going red here is the notification that the club list is going stale.
+      # succeeded. Going red here is the notification that the club list is going stale. An outage at
+      # the source stays green for its first 3 days (shouldFailRun in scripts/fetch-gotm.mjs).
       - name: Fail the run if the club fetch failed
         if: steps.gotm.outcome == 'failure'
         run: |
