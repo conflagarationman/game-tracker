@@ -1,5 +1,5 @@
 // The ledge: the Now tab's look since 2026-12 (Jonny's pick). Games in play stand as box art on the
-// Shelf's wood, last played in front; a finished game gets its moment (rating, then the save).
+// Shelf's wood, last played in front; swipe to turn it like a carousel; a finished game gets its moment (rating, then the save).
 //
 // THE OLD NOW TAB IS KEPT, ON PURPOSE, so this can be rolled back:
 //   - one device: "Use the old Now tab" at the foot of the page (localStorage gt_look = classic|ledge)
@@ -29,10 +29,21 @@ var Ledge = (function () {
       return x === y ? a[1] - b[1] : x < y ? 1 : -1;
     }).map(function (p) { return p[0]; });
   }
-  // Where each case stands: front, right, left, or waiting behind the front one.
-  function place(i, cur, n) {
-    var p = ((i - cur) % n + n) % n;
-    return p === 0 ? 'front' : p === 1 ? 'right' : p === n - 1 ? 'left' : 'behind';
+  // The carousel. How far case i is from the front when the ledge is turned to pos (a fraction mid-swipe).
+  // Three or more go round in a loop; two just sit side by side, since a loop would make one jump across.
+  function away(i, pos, n) { return n < 3 ? i - pos : (((i - pos + n / 2) % n) + n) % n - n / 2; }
+  // How a case that far away looks: one step is the side spot, past that it slips back behind the front one.
+  function spot(d) {
+    var a = Math.abs(d), back = Math.max(0, (1.5 - a) / 0.5);
+    return a <= 1 ? { x: 66 * d, scale: 1 - 0.26 * a, dim: 0.5 * a, show: 1 }
+      : { x: 66 * (d < 0 ? -1 : 1) * back, scale: 0.74, dim: 0.5, show: back };
+  }
+  function place(i, cur, n) { var d = Math.round(away(i, cur, n)); return d === 0 ? 'front' : d === 1 ? 'right' : d === -1 ? 'left' : 'behind'; }
+  // Where a swipe lands: a flick (px/ms) always moves at least one, a slow drag goes to the nearest.
+  function land(from, pos, speed, n) {
+    var to = Math.round(pos);
+    if (Math.abs(speed) > 0.3 && to === from) to = from + (speed < 0 ? 1 : -1);
+    return n < 3 ? Math.max(0, Math.min(n - 1, to)) : to;
   }
   // Only facts the tracker really has. logged = Switch hours counted since Dec 2026, not a lifetime total.
   // An idle game's hours are a machine left running, not play (house rule), so it shows none.
@@ -54,7 +65,7 @@ var Ledge = (function () {
   function ago(days) {
     return days == null ? '' : days <= 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago';
   }
-  var api = { DEFAULT_LOOK: DEFAULT_LOOK, pickLook: pickLook, order: order, place: place, progress: progress, ago: ago, monthOf: monthOf };
+  var api = { DEFAULT_LOOK: DEFAULT_LOOK, pickLook: pickLook, order: order, place: place, away: away, spot: spot, land: land, progress: progress, ago: ago, monthOf: monthOf };
   if (typeof document === 'undefined') return api;
 
   // ─── Which look ───────────────────────────────────────
@@ -87,7 +98,7 @@ var Ledge = (function () {
   }
 
   // ─── Now playing ──────────────────────────────────────
-  var list = [], curId = null;
+  var list = [], curId = null, pos = 0, shown = null, drag = null, swiped = false, raf = 0;
   function now(playing) {
     list = order(playing);
     var el = document.getElementById('now');
@@ -95,19 +106,88 @@ var Ledge = (function () {
     if (!list.some(function (g) { return g.id === curId; })) curId = list[0].id;
     el.innerHTML = '<div class="lg-stage"><div class="lg-lamp"></div><div class="lg-wood"></div>' + list.map(function (g) {
       return '<button type="button" class="lg-case" data-id="' + g.id + '">' + art(g, 't_cover_big_2x') + '</button>';
-    }).join('') + '</div><div class="lg-info" aria-live="polite"></div>';
-    arrange(false);
+    }).join('') + '</div>' + (list.length > 1 ? '<div class="lg-dots" aria-hidden="true">' + list.map(function () { return '<i></i>'; }).join('') + '</div>' : '')
+      + '<div class="lg-info" aria-live="polite"></div>';
+    cancelAnimationFrame(raf); drag = null; shown = null;
+    turn(list.findIndex(function (g) { return g.id === curId; }));
     return true;
   }
-  function arrange(moved) {
-    var cur = Math.max(0, list.findIndex(function (g) { return g.id === curId; })), g = list[cur];
+  function front(p) { var n = list.length; return n < 3 ? Math.max(0, Math.min(n - 1, Math.round(p))) : ((Math.round(p) % n) + n) % n; }
+  // Turn the ledge to p. The words under it change as soon as another case is nearest.
+  function turn(p) {
+    pos = p;
+    var cur = front(p), n = list.length;
     document.querySelectorAll('#now .lg-case').forEach(function (c, i) {
-      var pos = place(i, cur, list.length);
-      c.dataset.pos = pos;
-      c.tabIndex = pos === 'behind' ? -1 : 0;
-      c.setAttribute('aria-label', pos === 'front' ? list[i].t + ', details' : 'Bring ' + list[i].t + ' forward');
+      var d = away(i, p, n), s = spot(d);
+      c.style.cssText = 'transform:translate3d(' + s.x.toFixed(2) + '%,0,0) scale(' + s.scale.toFixed(3) + ');opacity:' + s.show.toFixed(2) + ';z-index:' + (50 - Math.round(Math.abs(d) * 10)) + ';--dim:' + s.dim.toFixed(2);
+      if (cur === shown) return;
+      var at = place(i, cur, n);
+      c.dataset.pos = at;
+      c.tabIndex = at === 'behind' ? -1 : 0;
+      c.setAttribute('aria-label', at === 'front' ? list[i].t + ', details' : 'Bring ' + list[i].t + ' forward');
     });
-    document.querySelector('#now .lg-info').innerHTML = info(g, moved);
+    if (cur === shown) return;
+    document.querySelector('#now .lg-info').innerHTML = info(list[cur], shown != null);
+    document.querySelectorAll('#now .lg-dots i').forEach(function (x, i) { x.className = i === cur ? 'on' : ''; });
+    shown = cur; curId = list[cur].id;
+  }
+  function glide(to) {
+    cancelAnimationFrame(raf);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return turn(to);
+    var from = pos, t0 = performance.now(), ms = 300;
+    raf = requestAnimationFrame(function step(t) {
+      var k = Math.min(1, Math.max(0, (t - t0) / ms));
+      turn(k === 1 ? to : from + (to - from) * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) raf = requestAnimationFrame(step);
+    });
+  }
+  function step(by) { var to = Math.round(pos) + by; glide(list.length < 3 ? Math.max(0, Math.min(list.length - 1, to)) : to); }
+
+  function swipes() {
+    var now = document.getElementById('now');
+    var inStage = function (e) { return on() && list.length > 1 && e.target.closest('.lg-stage'); };
+    now.addEventListener('pointerdown', function (e) {
+      swiped = false;
+      if (!inStage(e) || !e.isPrimary || e.button) return;
+      cancelAnimationFrame(raf);   // catch it mid-glide
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, pos: pos, from: Math.round(pos), live: false, w: 0.66 * document.querySelector('#now .lg-case').offsetWidth, trail: [[e.timeStamp, e.clientX]] };
+    });
+    now.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.live) {
+        if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+        drag.live = swiped = true; drag.x = e.clientX; dx = 0;   // start from here, so it doesn't jump
+        try { e.target.closest('.lg-stage').setPointerCapture(e.pointerId); } catch (x) {}
+      }
+      drag.trail.push([e.timeStamp, e.clientX]);
+      while (drag.trail.length > 2 && e.timeStamp - drag.trail[0][0] > 90) drag.trail.shift();
+      var p = drag.pos - dx / drag.w, end = list.length - 1;
+      if (list.length < 3) p = p < 0 ? p * 0.3 : p > end ? end + (p - end) * 0.3 : p;   // two games: the ends give a little
+      turn(p);
+    });
+    var done = function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var d = drag, a = d.trail[0], dt = e.timeStamp - a[0]; drag = null;
+      var last = d.trail[d.trail.length - 1], held = e.timeStamp - last[0] > 80;
+      glide(d.live && e.type === 'pointerup' ? land(d.from, pos, held || dt <= 0 ? 0 : (last[1] - a[1]) / dt, list.length) : land(d.from, pos, 0, list.length));
+    };
+    now.addEventListener('pointerup', done);
+    now.addEventListener('pointercancel', done);
+    now.addEventListener('dragstart', function (e) { if (inStage(e)) e.preventDefault(); });
+    now.addEventListener('click', function (e) { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);
+    now.addEventListener('keydown', function (e) {
+      if (!inStage(e) || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1);
+    });
+    var sum = 0, rest = 0;   // a trackpad's sideways swipe: one game per swipe
+    now.addEventListener('wheel', function (e) {
+      if (!inStage(e) || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      if (e.timeStamp - rest > 160) sum = 0; else if (sum === null) { rest = e.timeStamp; return; }
+      rest = e.timeStamp; sum += e.deltaX;
+      if (Math.abs(sum) > 40) { step(sum > 0 ? 1 : -1); sum = null; }
+    }, { passive: false });
   }
   function info(g, moved) {
     var p = progress(g, parseHltb(g.h)), d = daysSince(g.lastPlayed), where = ' on ' + esc(PL[g.p] || g.p);
@@ -186,10 +266,10 @@ var Ledge = (function () {
     else if ('more' in b.dataset) { allOn = true; render(); }
     else if (b.classList.contains('lg-case')) {
       if (b.dataset.pos === 'front') return openGame(Number(b.dataset.id));
-      curId = Number(b.dataset.id); arrange(true);
+      step(b.dataset.pos === 'left' ? -1 : 1);
     }
   });
-  document.addEventListener('DOMContentLoaded', paintSwitch);
+  document.addEventListener('DOMContentLoaded', function () { paintSwitch(); if (!bare) swipes(); });
 
   api.on = on; api.sync = sync; api.now = now; api.next = next; api.always = always; api.finish = finish; api.setLook = setLook;
   return api;

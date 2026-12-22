@@ -22,9 +22,22 @@ test("order: last played first, never-played last in list order, input untouched
 test("place: one, two, three and five games", () => {
   const at = (cur, n) => Array.from({ length: n }, (_, i) => L.place(i, cur, n));
   assert.deepEqual(at(0, 1), ["front"]);
-  assert.deepEqual(at(1, 2), ["right", "front"]);
+  assert.deepEqual(at(1, 2), ["left", "front"]);
   assert.deepEqual(at(0, 3), ["front", "right", "left"]);
   assert.deepEqual(at(4, 5), ["right", "behind", "behind", "left", "front"]);
+});
+test("carousel: it loops without a jump, and a swipe lands where the thumb meant", () => {
+  const x = (i, pos, n) => L.spot(L.away(i, pos, n));
+  assert.deepEqual([L.spot(0), L.spot(1).x, L.spot(-1).x], [{ x: 0, scale: 1, dim: 0, show: 1 }, 66, -66]);
+  for (const n of [3, 4, 5]) for (let i = 0; i < n; i++) for (let p = -n; p < n; p += 0.01) {
+    const a = x(i, p, n), b = x(i, p + 0.01, n);
+    assert.ok(Math.abs(a.x - b.x) < 3 && Math.abs(a.show - b.show) < 0.05, `case ${i} of ${n} jumps at ${p}`);
+  }
+  assert.equal(L.land(0, 0.2, 0, 3), 0);
+  assert.equal(L.land(0, 0.6, 0, 3), 1);
+  assert.equal(L.land(0, 0.2, -0.8, 3), 1);
+  assert.equal(L.land(0, -0.2, 0.8, 3), -1);
+  assert.equal(L.land(0, -0.2, 0.8, 2), 0);   // two games: the end is the end
 });
 test("progress: says only what is known", () => {
   assert.deepEqual(L.progress({ actualHours: 5 }, 20), { part: 0.25, big: "5 hours", rest: "of about 20" });

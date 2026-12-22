@@ -1410,6 +1410,43 @@ await test("ledge: a side case comes forward, the front one opens the sheet", as
   await ctx.close();
 });
 
+await test("ledge: the cases follow a finger, a flick turns one, it loops, and a swipe is never a tap", async () => {
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: ledgeGames });
+  await page.waitForSelector("#now .lg-case");
+  const box = await page.locator("#now .lg-stage").boundingBox(), y = box.y + box.height / 2, cdp = await ctx.newCDPSession(page);
+  const touch = (type, x, yy = y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x == null ? [] : [{ x, y: yy }] });
+  const title = () => page.locator("#now .lg-title").innerText(), front = () => page.locator('#now .lg-case[data-id="1"]').evaluate(e => new DOMMatrix(getComputedStyle(e).transform).m41);
+  const swipe = async (from, to) => { await touch("touchStart", from); for (let i = 1; i <= 8; i++) { await touch("touchMove", from + (to - from) * i / 8); await page.waitForTimeout(12); } await touch("touchEnd"); await page.waitForTimeout(450); };
+  await touch("touchStart", 240); for (const x of [225, 215, 205, 200]) await touch("touchMove", x);
+  await page.waitForTimeout(150);
+  const held = await front(); ok(held < -10 && held > -60, `the case isn't under the finger (${held})`);
+  await touch("touchEnd"); await page.waitForTimeout(450);
+  ok(await title() === "First" && Math.abs(await front()) < 1, "a small slow drag didn't settle back");
+  await swipe(260, 160); ok(await title() === "Second", "swiping left didn't bring the next one");
+  await swipe(260, 160); ok(await title() === "Third");
+  await swipe(260, 160); ok(await title() === "First", "it doesn't loop");
+  await swipe(140, 240); ok(await title() === "Third", "swiping right didn't go back");
+  ok(await page.locator("#now .lg-dots i.on").count() === 1 && !(await page.locator("#sheet").evaluate(d => d.open)), "a swipe opened the sheet");
+  await page.locator('#now .lg-case[data-pos="front"]').focus(); await page.keyboard.press("ArrowRight"); await page.waitForTimeout(450);
+  ok(await title() === "First", "the arrow keys don't turn it");
+  await page.locator('#now .lg-case[data-pos="front"]').tap();
+  ok(await page.locator("#sheet").evaluate(d => d.open), "a tap after swiping doesn't open the game");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("ledge: the page still scrolls up and down from the carousel", async () => {
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: ledgeGames });
+  await page.waitForSelector("#now .lg-case");
+  const box = await page.locator("#now .lg-stage").boundingBox(), cdp = await ctx.newCDPSession(page);
+  const y = box.y + box.height / 2, touch = (type, dy) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: dy == null ? [] : [{ x: 195 - dy / 20, y: y - dy }] });
+  await touch("touchStart", 0); for (let dy = 15; dy <= 180; dy += 15) { await touch("touchMove", dy); await page.waitForTimeout(16); } await touch("touchEnd"); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => scrollY) > 80, "the carousel eats vertical scrolling");
+  ok(await page.locator("#now .lg-title").innerText() === "First", "scrolling turned it");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+});
+
 await test("ledge: the finish moment writes nothing until the shelf button, then one edit", async () => {
   const { page, writes, errors, ctx } = await open("index.html#/now", 390, { look: "ledge" });
   await page.waitForSelector("#now [data-fin]");
