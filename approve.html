@@ -3,8 +3,8 @@
 <!--
   One change to the tracker, waiting for Jonny. The Home Hub's push opens this page when he told Claude
   about a game (log_game / add_game); approve.js says what the link holds and why it is safe to open.
-  Approve asks for Face ID every time, even on a device that is already unlocked, then saves through the
-  Worker like every other edit. "Don't save", closing the page or ignoring the push all save nothing:
+  Approve asks for Face ID every time, even on a device that is already unlocked, then checks again that the
+  link is still good and the game still reads as shown, and saves through the Worker like every other edit. "Don't save", closing the page or ignoring the push all save nothing:
   the change exists only in the link, which stops working after a day.
 -->
 <head>
@@ -12,7 +12,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>Save this?</title>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -34,7 +34,7 @@ dd{line-height:1.45;overflow-wrap:anywhere;}
 .btn{font:700 1rem 'Syne',sans-serif;min-height:50px;border-radius:12px;border:1px solid var(--border2);background:transparent;color:var(--text);cursor:pointer;}
 .btn.go{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
 #msg{line-height:1.5;}
-[hidden]{display:none!important;}
+[hidden],.fh-pill{display:none!important;}   /* the tracker's "View only" pill would only confuse here: Approve asks for Face ID itself */
 </style>
 </head>
 <body>
@@ -69,45 +69,74 @@ function line(label, was, now){
   return row;
 }
 
-async function save(ask, plan){
+// The list as it is on main now. The copy next to this page can be minutes behind, so it is only the
+// fallback for when GitHub can't be reached or has had too many requests from this network.
+async function loadGames(){
+  const sources = [
+    ['https://api.github.com/repos/conflagarationman/game-tracker/contents/games.json?ref=main', { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw+json' } }],
+    [`games.json?_=${Date.now()}`, {}]];
+  for (const [url, options] of sources){
+    try {
+      const res = await fetch(url, options), games = res.ok ? await res.json() : null;
+      if (Array.isArray(games)) return games;
+    } catch (e) {}
+  }
+  return null;
+}
+
+// Everything that can rule a request out, checked when it opens and again just before it saves: -> { plan } or { stop: [title, why] }.
+async function check(ask){
+  const games = await loadGames();
+  const late = GTApprove.expired(ask, Date.now()), before = answered()[ask.n];
+  if (late) return { stop: ['Nothing to approve', late] };
+  if (before) return { stop: before === 'saved' ? ['Already saved', 'You approved this one before.'] : ['Not saved', 'You said no to this one. Ask Claude again if you changed your mind.'] };
+  if (!games) return { stop: ["Couldn't load your games", 'Nothing was saved. Reload this page to try again.'] };
+  const plan = GTApprove.plan(ask, games);
+  return plan.error ? { stop: ['Nothing to approve', plan.error] } : { plan };
+}
+
+let turn = 0;      // which request the page is showing; anything still running for an earlier one stops when it moves on
+
+async function save(ask, mine){
   $('yes').disabled = $('no').disabled = true;
   $('msg').textContent = '';
   const again = (text) => { $('msg').textContent = text; $('yes').disabled = $('no').disabled = false; };
-  if (!await FamilyAuth.unlock()) return again('Nothing was saved. Face ID has to say yes first.');
+  const yes = await FamilyAuth.unlock();
+  if (mine !== turn) return;
+  if (!yes) return again('Nothing was saved. Face ID has to say yes first.');
   $('msg').textContent = 'Saving…';
+  const { stop, plan } = await check(ask);
+  if (mine !== turn) return;
+  if (stop) return end(...stop);
   let res;
   try { res = await fetch(WORKER.url + plan.path, { method: 'POST', headers: WORKER.headers(), body: JSON.stringify(plan.body) }); }
-  catch (e) { return again("The connection dropped, so this may or may not have saved. Look in the tracker before you try again."); }
-  if (!res.ok){
-    if (res.status === 401) FamilyAuth.locked();
-    const why = (await res.json().catch(() => ({}))).error || `error ${res.status}`;
+  catch (e) { return mine === turn && again("The connection dropped, so this may or may not have saved. Look in the tracker before you try again."); }
+  if (res.ok) answer(ask.n, 'saved');
+  if (res.status === 401) FamilyAuth.locked();
+  const why = res.ok ? '' : (await res.json().catch(() => ({}))).error || `error ${res.status}`;
+  if (mine !== turn) return;
+  if (why){
     return again(res.status >= 500 ? `This may not have saved (${why}). Look in the tracker before you try again.` : `Nothing was saved: ${why}`);
   }
-  answer(ask.n, 'saved');
   end('Saved', `${plan.title} is ${plan.adding ? "in your tracker" : "updated"}. The tracker shows it within a few minutes.`);
 }
 
 async function start(){
+  const mine = ++turn;
+  end('Loading…');
   $('yes').onclick = $('no').onclick = null;
   $('yes').disabled = $('no').disabled = false;
   const { ask, error } = GTApprove.parse(location.hash, Date.now());
   if (error) return end('Nothing to approve', error);
-  const before = answered()[ask.n];
-  if (before) return end(before === 'saved' ? 'Already saved' : 'Not saved', before === 'saved' ? 'You approved this one before.' : 'You said no to this one. Ask Claude again if you changed your mind.');
-  let games;
-  try {
-    const res = await fetch(`games.json?_=${Date.now()}`);
-    if (!res.ok) throw new Error(res.status);
-    games = await res.json();
-  } catch (e) { return end("Couldn't load your games", 'Nothing was saved. Reload this page to try again.'); }
-  const plan = GTApprove.plan(ask, games);
-  if (plan.error) return end('Nothing to approve', plan.error);
-  $('kick').textContent = `Claude wants to ${plan.adding ? 'add this' : 'change this'} (${plan.sub})`;
+  const { stop, plan } = await check(ask);
+  if (mine !== turn) return;
+  if (stop) return end(...stop);
+  $('kick').textContent = `${plan.adding ? 'A request to add a game' : `A request to change this game (${plan.sub})`}. Approve it only if you asked for it.`;
   $('title').textContent = plan.title;
   $('rows').replaceChildren(...plan.rows.map(r => line(...r)));
   $('msg').textContent = '';
   $('rows').hidden = $('yes').hidden = $('no').hidden = false;
-  $('yes').onclick = () => save(ask, plan);
+  $('yes').onclick = () => save(ask, mine);
   $('no').onclick = () => { answer(ask.n, 'no'); end('Not saved', 'Nothing changed in your tracker.'); };
 }
 addEventListener('hashchange', start);      // a second push tapped while this page is still open
