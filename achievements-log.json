@@ -1465,5 +1465,6 @@
   {"src":"steam","id":566,"key":"steam:4992070:master_sorter","ts":1797906908,"name":"Master Sorter","game":"Sort Them Ducks","pct":58},
   {"src":"steam","id":566,"key":"steam:4992070:MrDuckEnding","ts":1797907013,"name":"Ohhhh, Maaaan","game":"Sort Them Ducks","pct":18.9},
   {"src":"steam","id":566,"key":"steam:4992070:CopyBigDuck","ts":1797907122,"name":"Send Help","game":"Sort Them Ducks","pct":17},
-  {"src":"steam","id":566,"key":"steam:4992070:NormalEnding","ts":1797907196,"name":"Nice Choice","game":"Sort Them Ducks","pct":44.6}
+  {"src":"steam","id":566,"key":"steam:4992070:NormalEnding","ts":1797907196,"name":"Nice Choice","game":"Sort Them Ducks","pct":44.6},
+  {"src":"ra","id":null,"key":"ra:11791","ts":1797913577,"name":"Thrust Into a New World...","game":"Pokémon Mystery Dungeon: Red Rescue Team","pct":99,"hc":false}
 ]}

@@ -47,6 +47,9 @@ The read surface: reads games.json and friends and renders them. Things the code
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%8E%AE</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Roboto+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="ledge.css">
+<script src="ledge.js"></script>
+<script>if(typeof Ledge==='undefined'){window.Ledge={on:()=>false,sync(){}};document.documentElement.setAttribute('data-look','classic');}</script><!-- didn't load: the old look, whole -->
 <script src="season.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -1187,7 +1190,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
   <div id="yl-panel" style="display:none;margin-top:0.75rem;"></div>
 </section>
 </div>
-<footer class="page-foot"><div class="updated" id="updated-stamp">loading…</div></footer>
+<footer class="page-foot"><button type="button" id="look-switch"></button><div class="updated" id="updated-stamp">loading…</div></footer>
 
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-kicker"></dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -2055,10 +2058,11 @@ function render(){
     <div class="stat"><div class="stat-n">${mastTotal}</div><div class="stat-l">Mastered</div></div>
     <div class="stat"><div class="stat-n">${avg}</div><div class="stat-l">Avg${rated.length?` · ${rated.length} rated`:' rating'}</div></div>
   `;
-  document.getElementById('now').innerHTML=playing.length?playing.map(nowC).join(''):emptyCard('⚔️','No adventure underway.','Start one from Up next, or add a game.',true);
-  document.getElementById('queue').innerHTML=queue.length?queue.map((g,i)=>qTile(g,i+1)).join(''):emptyCard('🗺️','The road ahead is clear.','Queue a game and it shows up here, numbered in order.',false);
+  const ledge=Ledge.on();   // the 2026-12 look; the old cards stay as the other branch (ledge.js says how to switch)
+  if(!ledge||!Ledge.now(playing)) document.getElementById('now').innerHTML=playing.length?playing.map(nowC).join(''):emptyCard('⚔️','No adventure underway.','Start one from Up next, or add a game.',true);
+  document.getElementById('queue').innerHTML=queue.length?ledge?Ledge.next(queue):queue.map((g,i)=>qTile(g,i+1)).join(''):emptyCard('🗺️','The road ahead is clear.','Queue a game and it shows up here, numbered in order.',false);
   renderComing();
-  document.getElementById('ongoing').innerHTML=ongoing.length?ongoing.map(ongC).join(''):emptyCard('🌙','No long-running games.','Live-service and evergreen games you dip into live here.',false);
+  document.getElementById('ongoing').innerHTML=ongoing.length?ledge?Ledge.always(ongoing):ongoing.map(ongC).join(''):emptyCard('🌙','No long-running games.','Live-service and evergreen games you dip into live here.',false);
   SOON_LIST=soon; renderSomeday();
   renderPlayCheck();
   renderGotm();
@@ -2241,7 +2245,7 @@ function gameFacts(g){
 let FIN = { cy:null, cm:null, r:0 };
 function finishFields(g, { defaultNow }){
   const nowY = NOW.getFullYear();
-  FIN = { cy: g.cy || (defaultNow ? nowY : null), cm: g.cm != null ? g.cm : (defaultNow ? NOW.getMonth() : null), r: g.r || 0 };
+  FIN = { cy: g.cy || (defaultNow ? nowY : null), cm: g.cm != null ? g.cm : (defaultNow ? NOW.getMonth() : null), r: g.r || 0, had: !!g.r };
   const lo = Math.max(g.y || nowY - 8, nowY - 8);
   const years = []; for (let y = nowY; y >= lo; y--) years.push(y);
   return `<div><div class="sh-q">Finished in</div><div class="sh-chips" id="fin-y">${years.map(y =>
@@ -2259,7 +2263,7 @@ function finSet(k, v){
 function finPatch(){
   const p = {};
   if (FIN.cy) { p.cy = FIN.cy; p.cm = FIN.cm; }
-  if (FIN.r) p.r = FIN.r;
+  if (FIN.r || FIN.had) p.r = FIN.r;   // 0 when a saved rating was cleared
   return p;
 }
 
@@ -2523,6 +2527,7 @@ document.addEventListener('familyauth', e => { if (!e.detail && editMode) setEdi
 function setEditMode(on){
   editMode = on;
   document.body.classList.toggle('edit-mode', on);
+  Ledge.sync(); if (LOADED) render();   // editing always uses the old cards
   const btn = document.getElementById('edit-toggle');
   btn.innerHTML = `<span class="wide-only">Edit mode: ${on ? 'On' : 'Off'}</span><span class="narrow-only">${on ? 'Editing' : 'Edit'}</span>`;
   btn.setAttribute('aria-pressed', String(on));
