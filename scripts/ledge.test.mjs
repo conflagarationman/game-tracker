@@ -57,6 +57,9 @@ test("release speed follows recent samples at either refresh rate and expires on
     assert.ok(Math.abs(L.velocity(trail, 100) + 0.5) < 1e-8);
     assert.equal(L.velocity(trail, 200), 0);
   }
+  const jump = [{ timeStamp: 0, clientX: 200 }, { timeStamp: 95, clientX: 140 }];   // the phone stuttered: one late sample
+  assert.ok(Math.abs(L.velocity(jump, 100) + 0.6) < 1e-8);
+  assert.equal(L.velocity(jump, 200), 0);
   assert.equal(L.velocity([{ timeStamp: 0, clientX: 20 }, { timeStamp: 0, clientX: 10 }], 0), 0);
 });
 test("the glide starts at the finger's speed and settles inside half a second", () => {
