@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-21T15:02:47+00:00",
+ "generated": "2026-12-22T13:12:35+00:00",
  "inbox": [
   "page:rerac-for-android-dual-screen-mod",
   "page:paint-splash",
@@ -51,15 +51,7 @@
   "post:1yfl2tq",
   "post:1yfm53q",
   "post:1yf7ye0",
-  "post:1yffcc1",
-  "page:might-and-magic-7-duo",
-  "page:openff3-enhanced",
-  "page:re3-recomp",
-  "page:twicebaked",
-  "post:1yejpb3",
-  "post:1yenj3w",
-  "post:1ydd4ql",
-  "post:1ydkeye"
+  "post:1yffcc1"
  ],
  "items": {
   "page:ayn-thor-wow-launcher": {
@@ -566,20 +558,6 @@
    "title": "MHP3rd Companion",
    "url": "https://andreyvelsk.github.io/GAFT/project/mhp3rd-companion/"
   },
-  "page:might-and-magic-7-duo": {
-   "cat": "game",
-   "date": "2026-12-07",
-   "detail": "A dual-screen port of Might and Magic 7 for the AYN Thor and Retroid Duo handhelds.",
-   "first_seen": "2026-12-07",
-   "game": "Might and Magic 7 Duo",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:might and magic 7 duo",
-   "source": "GAFT",
-   "title": "Might and Magic 7 Duo",
-   "url": "https://andreyvelsk.github.io/GAFT/project/might-and-magic-7-duo/"
-  },
   "page:minecraft": {
    "cat": "game",
    "date": "2026-11-23",
@@ -607,20 +585,6 @@
    "source": "GAFT",
    "title": "OpenMW-DS",
    "url": "https://andreyvelsk.github.io/GAFT/project/morrowind/"
-  },
-  "page:openff3-enhanced": {
-   "cat": "game",
-   "date": "2026-12-07",
-   "detail": "An enhanced recompilation of Final Fantasy III (3D remake) with dual-screen support for the AYN Thor.",
-   "first_seen": "2026-12-07",
-   "game": "OpenFF3 Enhanced",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:openff3 enhanced",
-   "source": "GAFT",
-   "title": "OpenFF3 Enhanced",
-   "url": "https://andreyvelsk.github.io/GAFT/project/openff3-enhanced/"
   },
   "page:padport": {
    "cat": "emulator",
@@ -761,20 +725,6 @@
    "source": "GAFT",
    "title": "RACiT (Ratchet & Clank: A Crack in Time)",
    "url": "https://andreyvelsk.github.io/GAFT/project/racit/"
-  },
-  "page:re3-recomp": {
-   "cat": "game",
-   "date": "2026-12-07",
-   "detail": "A native Android recompilation of the PC Resident Evil 3 (GOG) with a live dual-screen tracker for the AYN Thor.",
-   "first_seen": "2026-12-07",
-   "game": "re3-recomp",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:re3 recomp",
-   "source": "GAFT",
-   "title": "re3-recomp",
-   "url": "https://andreyvelsk.github.io/GAFT/project/re3-recomp/"
   },
   "page:rerac-for-android-dual-screen-mod": {
    "cat": "emulator",
@@ -1042,20 +992,6 @@
    "title": "Torchlight Rekindled",
    "url": "https://andreyvelsk.github.io/GAFT/project/torchlight-rekindled/"
   },
-  "page:twicebaked": {
-   "cat": "game",
-   "date": "2026-12-07",
-   "detail": "Run your Steam copy of Brotato natively on Android handhelds with Workshop mods and a live second-screen stats panel.",
-   "first_seen": "2026-12-07",
-   "game": "TwiceBaked",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:twicebaked",
-   "source": "GAFT",
-   "title": "TwiceBaked",
-   "url": "https://andreyvelsk.github.io/GAFT/project/twicebaked/"
-  },
   "page:voimathor": {
    "cat": "tool",
    "date": "2026-12-18",
@@ -1209,62 +1145,6 @@
    "source": "GAFT queue",
    "title": "I recompiled TOTK for native Android on my AYN Thor- I think I like it more than in Eden",
    "url": "https://www.reddit.com/r/AynThor/comments/1y3tqqm/i_recompiled_totk_for_native_android_on_my_ayn/"
-  },
-  "post:1ydd4ql": {
-   "cat": "",
-   "date": "2026-12-05",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "EmblemDS 1.0 (formerly ExaltDS): native Android ports of Fire Emblem Awakening, Fates and Shadows of Valentia",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:emblemds 1 0 formerly exaltds native android ports of fire emblem awakening fates and shadows of valentia",
-   "source": "GAFT queue",
-   "title": "EmblemDS 1.0 (formerly ExaltDS): native Android ports of Fire Emblem Awakening, Fates and Shadows of Valentia",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ydd4ql/emblemds_10_formerly_exaltds_native_android_ports/"
-  },
-  "post:1ydkeye": {
-   "cat": "",
-   "date": "2026-12-05",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "AtmaRecomp - Final Fantasy 6 2015 Steam Native Port for Android",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:atmarecomp final fantasy 6 2015 steam native port for android",
-   "source": "GAFT queue",
-   "title": "AtmaRecomp - Final Fantasy 6 2015 Steam Native Port for Android",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ydkeye/atmarecomp_final_fantasy_6_2015_steam_native_port/"
-  },
-  "post:1yejpb3": {
-   "cat": "",
-   "date": "2026-12-06",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "I made a native Android port of Resident Evil 3 with a dual-screen tracker",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:i made a native android port of resident evil 3 with a dual screen tracker",
-   "source": "GAFT queue",
-   "title": "I made a native Android port of Resident Evil 3 with a dual-screen tracker",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yejpb3/i_made_a_native_android_port_of_resident_evil_3/"
-  },
-  "post:1yenj3w": {
-   "cat": "",
-   "date": "2026-12-06",
-   "detail": "",
-   "first_seen": "2026-12-07",
-   "game": "OpenFF3 Enhanced: Android Release Trailer (A Final Fantasy III 3D Recompilation)",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:openff3 enhanced android release trailer a final fantasy iii 3d recompilation",
-   "source": "GAFT queue",
-   "title": "OpenFF3 Enhanced: Android Release Trailer (A Final Fantasy III 3D Recompilation)",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yenj3w/openff3_enhanced_android_release_trailer_a_final/"
   },
   "post:1yf7ye0": {
    "cat": "",
