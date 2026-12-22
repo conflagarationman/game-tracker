@@ -707,11 +707,7 @@ export async function syncLocked(games, prevDoc, { steamAch = {}, appidOf = {}, 
   const fetchers = {
     steam: async (g) => {
       const res = await steamGet("ISteamUserStats", "GetGlobalAchievementPercentagesForApp", 2, { gameid: appidOf[g.id] });
-      const pcts = new Map((res.achievementpercentages?.achievements || []).map(a => [a.name, a.percent]));
-      const left = steamLocked(steamAch[g.id], pcts);
-      // An empty answer would save rows nothing can rank and hide the game for a week: keep the old list.
-      if (left.length && left.every(x => x.pct == null)) throw new Error("Steam sent no rarity");
-      return left;
+      return steamLocked(steamAch[g.id], new Map((res.achievementpercentages?.achievements || []).map(a => [a.name, a.percent])));
     },
     ra: async (g) => raLocked(await raGet("API_GetGameInfoAndUserProgress.php", { u: process.env.RA_USER, g: raIdOf.get(raTitle.get(g.id)) })),
     psn: async (g) => { const { defs, mine } = await psnTrophyDetails(psnToken, psnTitle.get(g.id)); return psnLocked(defs, mine); },

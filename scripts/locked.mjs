@@ -64,6 +64,8 @@ export async function buildLocked(games, prevDoc, { srcOf, fetchers, today, log 
       if (asked++ && wait) await new Promise(r => setTimeout(r, wait));
       try {
         const left = await fetchers[src](g);
+        // Rows with no rarity can't be ranked and would hide the game for a week: keep the old list.
+        if (left?.length && left.every(x => x.pct == null)) throw new Error(`${src} sent no rarity`);
         if (left && left.length) { out[g.id] = { src, ref, at: today, n: [...g.achCount], left }; continue; }
       } catch (e) { failed++; log.push(`Locked list failed for "${g.t}": ${e.message}`); }
     }

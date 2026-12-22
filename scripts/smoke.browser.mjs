@@ -1477,6 +1477,24 @@ await test("one sitting: a hidden achievement only a guide describes stays folde
   await ctx.close();
 });
 
+await test("one sitting: without the unlock log it suggests nothing, and a hand tick drops the suggestion", async () => {
+  let up = false;
+  const { page, errors, ctx } = await open("index.html#/hunts", 390, { routes: async p => { await huntRoutes(p); await p.route("**/ach-locked.json*", r => r.fulfill({ json: SIT_LOCKED }));
+    await p.route("**/achievements-log.json*", r => up ? r.fulfill({ json: SIT_LOG }) : r.fulfill({ status: 503, body: "" })); } });
+  const box = page.locator("#sitting");
+  await box.getByText("load your unlocks").waitFor();
+  ok(await box.locator(".st-pick").count() === 0, "it guessed without the log");
+  up = true;
+  await page.click("#tb-now"); await page.click("#tb-hunts");
+  await box.locator(".st-pick").waitFor();
+  ok(await box.locator("h3").innerText() === "Jackpot!", "first pick: " + await box.locator("h3").innerText());
+  await page.locator('[data-hunt="9101"] .hn-card').filter({ hasText: "Jackpot!" }).locator(".hn-tick").click();
+  await page.click("#tb-now"); await page.click("#tb-hunts");
+  await page.waitForFunction(() => document.querySelector("#sitting h3") && document.querySelector("#sitting h3").textContent !== "Jackpot!", null, { timeout: 5000 });
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
 await test("one sitting: before the first sync it says so, and the guides below still work", async () => {
   const { page, errors, ctx } = await open("index.html#/hunts", 390, { routes: async p => { await huntRoutes(p); await p.route("**/ach-locked.json*", r => r.fulfill({ status: 404, body: "" })); } });
   await page.waitForSelector("#sitting .empty"); await page.waitForSelector("#hunts .hn-card");

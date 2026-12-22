@@ -19,7 +19,7 @@
 // all. Never word it as how long this achievement takes.
 //
 // Never offered: anything the unlock log already has, achievements nobody has (0%, usually broken),
-// ones with no rarity, "get all the others" capstones, and guide cards marked `long` in hunts.json
+// ones he ticked by hand in a guide, ones with no rarity, "get all the others" capstones, and guide cards marked `long` in hunts.json
 // (a whole run, or many hours). `casual` and dropped games never reach ach-locked.json.
 // Data: ach-locked.json (scripts/locked.mjs, daily sync). Device choices live in `gt_sitting`.
 //
@@ -63,7 +63,7 @@
   const cost = (left) => left.reduce((s, x) => s - Math.log(Math.max(x.pct == null ? FLOOR : x.pct, FLOOR) / 100), 0);
 
   // Every offer, best first: [{ g, a, left, odds, fits, card }]. `left` is how many the game still needs.
-  function rank(games, locked, unlocks, { mins = 45, plats = null, skip = {}, hunts = [], today = '' } = {}) {
+  function rank(games, locked, unlocks, { mins = 45, plats = null, skip = {}, hunts = [], ticks = {}, today = '' } = {}) {
     const bands = pace(unlocks), rows = [];
     for (const g of games) {
       const entry = locked && locked.games && locked.games[g.id];
@@ -71,13 +71,13 @@
       if (plats && !plats.includes(g.p)) continue;
       if (skip[g.id] && skip[g.id] > today) continue;
       // The saved list can be days behind the game: never started or finished since means nothing to offer.
-      if (Array.isArray(g.achCount) && (g.achCount[0] < 1 || g.achCount[0] >= g.achCount[1])) continue;
+      if (!Array.isArray(g.achCount) || g.achCount[0] < 1 || g.achCount[0] >= g.achCount[1]) continue;
       const got = H.unlockedBy(g.id, unlocks);
       const left = entry.left.filter(x => !got[H.norm(x.n)]);
-      const need = Array.isArray(g.achCount) ? g.achCount[1] - g.achCount[0] : left.length;   // a platinum counts too
+      const need = g.achCount[1] - g.achCount[0];   // a platinum counts too
       const hunt = hunts.find(h => h.id === g.id);
       const cards = new Map((hunt ? hunt.parts : []).flatMap(p => p.a).map(a => [H.norm(a.n), a]));
-      const offers = left.filter(x => x.pct > 0 && !CAPSTONE.test(x.d || '')).map(a => {
+      const offers = left.filter(x => x.pct > 0 && !CAPSTONE.test(x.d || '') && !ticks[H.keyOf(g, x.n)]).map(a => {
         const o = odds(bands, a.pct, mins);
         return { g, a, left: need, odds: o, fits: !!o && o.share >= FITS, card: cards.get(H.norm(a.n)) || null };
       }).filter(x => !(x.card && x.card.long));
@@ -138,12 +138,14 @@
     if (!locked || !locked.games) {
       el.innerHTML = `${head}<div class="empty">Nothing to pick from yet. The next daily sync saves what’s still locked in your games.</div>`; return;
     }
+    // Without the unlock log it could suggest something he already has.
+    if (!Hunts.ready()) { el.innerHTML = `${head}<div class="empty">Couldn’t load your unlocks. Open this tab again to retry.</div>`; return; }
     const today = ymd(new Date()), D = GTPick.DEVICES;
     const mine = G.filter(g => locked.games[g.id]);
     const devs = Object.keys(D).filter(k => k === 'any' || mine.some(g => D[k].plats.includes(g.p)));
     if (!devs.includes(mem.device)) mem.device = 'any';
     const skips = Object.keys(mem.skip).filter(id => mem.skip[id] > today);
-    const list = rank(G, locked, Hunts.unlocks(), { mins: mem.mins, plats: D[mem.device].plats, skip: mem.skip, hunts: Hunts.guides(), today });
+    const list = rank(G, locked, Hunts.unlocks(), { mins: mem.mins, plats: D[mem.device].plats, skip: mem.skip, hunts: Hunts.guides(), ticks: Hunts.ticks(), today });
     shown = list.length ? list[at % list.length] : null;
     const chip = (k, v, label) => `<button type="button" class="chip" data-st="${k}" data-v="${v}" aria-pressed="${String(mem[k]) === String(v)}">${label}</button>`;
     el.innerHTML = `${head}<div class="st-box"><div class="chips" role="group" aria-label="How long have you got">${Object.keys(TIMES).map(v => chip('mins', v, TIMES[v])).join('')}</div>

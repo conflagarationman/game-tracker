@@ -242,5 +242,5 @@
     save();
   });
 
-  root.Hunts = { render, open: openHunt, load, unlocks: () => unlocks, guides: () => (doc && doc.hunts) || [] };
+  root.Hunts = { render, open: openHunt, load, ready: () => !!doc, ticks: () => mem.ticks, unlocks: () => unlocks, guides: () => (doc && doc.hunts) || [] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

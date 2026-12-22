@@ -75,6 +75,10 @@ test("a hidden achievement nothing describes comes after everything he could go 
 test("a game finished or reset since the list was saved is never offered", () => {
   const L = lock({ 1: [["a", 60]], 2: [["b", 60]], 3: [["c", 60]] });
   assert.deepEqual(names(S.rank([g(1, { achCount: [9, 9] }), g(2, { achCount: [0, 9] }), g(3, { achCount: [8, 9] })], L, log, {})), ["c"]);
+  assert.deepEqual(names(S.rank([g(1, { achCount: null })], L, log, {})), []);
+});
+test("one he ticked by hand in a guide isn't offered again", () => {
+  assert.deepEqual(names(S.rank([g(1)], lock({ 1: [["Jackpot!", 60], ["b", 60]] }), log, { ticks: { "1:jackpot": 1 } })), ["b"]);
 });
 test("no data is an empty list, not an error", () => {
   assert.deepEqual(S.rank([g(1)], null, [], {}), []);
