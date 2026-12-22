@@ -39,6 +39,7 @@ Bot-written files are overwritten wholesale on each run. Anything a human needs 
 | `deku-check.json` | bot (`deku-watch.mjs`, in the daily sync): whether Jonny's public Deku Deals collection and wishlist still answer as JSON. The list id is the `DEKU_DEALS_ID` repo variable, never in this repo; a broken link becomes a `last-synced.json` warning |
 | `rupees.json` | nobody: a leftover of the removed shop |
 | **The Shelf** (not a file) | **Worker only**, in KV (`worker/shelf.mjs`), behind Face ID even for reads. What Jonny owns: physical and non-Steam digital copies, consoles, accessories. **Never put ownership in this repo** (public); `shelf.js` renders it only for an unlocked device, in its own Shelf tab (`#/shelf`): physical games as spines on a bookcase at real case sizes in mm with the real platform logos from `icons/platforms` (CREDITS.md there; cases on tall shelves, cartridges on short ones, a bookend per platform; tap a spine for a card with the cover, from the copy's optional IGDB cover id `cv`), then the full list. Replaced VideoGameTrackarr in 2026-12. Steam ownership comes from `library.json`, not the Shelf |
+| `hunts.json` | you, or a session PR: the achievement guides behind the Hunts tab (shape and rules in `hunts.js`). Cards join to `achievements-log.json` by the **exact achievement name**; `scripts/hunts.test.mjs` checks the file. A guide is public like everything here |
 | `retro-canon.json`, `worker-config.js` | you (hand-curated retro must-plays; the Worker URL) |
 | `worker/` | you, **deployed by hand with wrangler**. The pages must never call something the deployed Worker lacks, so a page change that needs a Worker change waits for the deploy |
 
@@ -56,7 +57,7 @@ cards. Roll back one device with the button at the foot of the page, everyone wi
 `ledge.js`. Both draw into the same `#now`/`#queue`/`#ongoing`; edit mode always uses the classic cards.
 The older smoke tests run on classic on purpose, so the way back stays tested.
 
-**index.html is four tabs** (Now, Library, Pick, Stats), chosen by the `#/name` hash or the last
+**index.html is seven tabs** (Now, Library, Shelf, Listen!, Pick, Hunts, Stats), chosen by the `#/name` hash or the last
 tab used (`gt_tab`). Tabs only hide sections, so every section id stays where usage.js and the
 smoke test expect it. The Library tab is a cover grid of every game (filters in `gt_lib`), and
 tapping any game outside edit mode opens its sheet (with `igdb.json` details when present).
