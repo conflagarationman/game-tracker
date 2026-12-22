@@ -32,7 +32,7 @@
   // { normalized name: unlock row } for one game. The first unlock wins (a PS4 and a PS5 list can
   // both hold the same trophy).
   function unlockedBy(id, unlocks) {
-    const m = {};
+    const m = Object.create(null);   // no inherited names: an achievement can be called "Constructor"
     for (const u of unlocks || []) {
       if (u.id !== id) continue;
       const k = norm(u.name);
@@ -73,6 +73,13 @@
     return [...list].sort((x, y) => (x.pr.left === 0) - (y.pr.left === 0) || x.pr.left - y.pr.left);
   }
 
+  // The guides to show, each with its game. `casual` games keep their achievements to themselves here
+  // as everywhere else, so they have no guide either.
+  const shown = (hunts, gameOf) => (hunts || []).map(h => ({ h, g: gameOf(h.id) })).filter(x => x.g && !x.g.casual);
+
+  // Unlock dates are Eastern like every other date in the tracker, so a trip doesn't move them a day.
+  const day = (ts) => new Date(ts * 1000).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' });
+
   // What's wrong with a hunts.json, as a list of plain sentences (the tests run it on the real file).
   function problems(doc, games) {
     const out = [], ids = new Set((games || []).map(g => g.id)), seen = new Set();
@@ -98,7 +105,7 @@
     return out;
   }
 
-  const api = { norm, keyOf, unlockedBy, progress, order, problems };
+  const api = { norm, keyOf, unlockedBy, progress, order, shown, day, problems };
   root.GTHunts = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 
@@ -108,21 +115,22 @@
   let mem = { ticks: {}, subs: {}, n: {}, open: null };
   try { mem = Object.assign(mem, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(mem)); } catch (e) {} };
-  let doc = null, unlocks = [], loading = null, failed = false;
+  const KEEP = 5 * 60000;   // coming back to the tab later than this asks for the log again
+  let doc = null, unlocks = [], loading = null, failed = false, at = 0;
 
   function load() {
     if (loading) return loading;
+    if (doc && Date.now() - at < KEEP) return Promise.resolve();
     const get = (f) => fresh(f).then(r => { if (!r.ok) throw new Error(`${f} ${r.status}`); return r.json(); });
     loading = Promise.all([get('hunts.json'), get('achievements-log.json')])
-      .then(([h, l]) => { doc = h; unlocks = l.unlocks || []; failed = false; })
-      .catch(() => { failed = true; loading = null; });   // the next visit to the tab tries again
+      .then(([h, l]) => { doc = h; unlocks = l.unlocks || []; at = Date.now(); failed = false; })
+      .catch(() => { failed = !doc; })   // keep what's already on screen; the next visit tries again
+      .finally(() => { loading = null; });
     return loading;
   }
 
   const sec = () => document.getElementById('hunts');
-  const list = () => order(((doc && doc.hunts) || []).map(h => ({ h, g: byId(h.id) })).filter(x => x.g)
-    .map(x => ({ ...x, pr: progress(x.h, x.g, unlocks, mem.ticks) })));
-  const day = (ts) => new Date(ts * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const list = () => order(shown(doc && doc.hunts, byId).map(x => ({ ...x, pr: progress(x.h, x.g, unlocks, mem.ticks) })));
   const line = (s) => `<li${/^Unconfirmed:/.test(s) ? ' class="unc"' : ''}>${esc(s)}</li>`;
 
   function cardHtml(c) {

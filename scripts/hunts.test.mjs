@@ -48,6 +48,20 @@ test("the goal leaves extra parts out", () => {
 test("the same trophy on two lists keeps the first date", () => {
   assert.equal(H.unlockedBy(7, [u("Jackpot!", { ts: 200 }), u("Jackpot!", { ts: 50 })]).jackpot.ts, 50);
 });
+test("an achievement called Constructor isn't unlocked until it is", () => {
+  const h = { ...hunt, parts: [{ t: "One", d: "", a: [card("Constructor"), card("toString")] }] };
+  assert.deepEqual(H.progress(h, null, []).parts[0].cards.map(c => c.state), ["open", "open"]);
+  assert.equal(H.progress(h, null, [u("Constructor")]).parts[0].cards[0].state, "done");
+});
+test("a casual game's guide stays out, and so does one whose game is gone", () => {
+  const games = { 1: { id: 1 }, 2: { id: 2, casual: true } };
+  assert.deepEqual(H.shown([{ id: 1 }, { id: 2 }, { id: 3 }], id => games[id]).map(x => x.h.id), [1]);
+  assert.deepEqual(H.shown(null, () => null), []);
+});
+test("unlock dates are Eastern on any device: 11:30 PM Dec 21 isn't Dec 22", () => {
+  assert.equal(H.day(Date.parse("2026-12-22T04:30:00Z") / 1000), "Dec 21");
+  assert.equal(H.day(Date.parse("2026-12-22T05:30:00Z") / 1000), "Dec 22");
+});
 test("closest to done first, finished guides last", () => {
   const x = (left) => ({ pr: { left } });
   assert.deepEqual(H.order([x(0), x(9), x(2)]).map(y => y.pr.left), [2, 9, 0]);
