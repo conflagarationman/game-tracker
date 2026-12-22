@@ -46,8 +46,8 @@ The read surface: reads games.json and friends and renders them. Things the code
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%8E%AE</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Roboto+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="ledge.css">
-<script src="ledge.js"></script>
+<link rel="stylesheet" href="ledge.css?v=2">
+<script src="ledge.js?v=2"></script>
 <script>if(typeof Ledge==='undefined'){window.Ledge={on:()=>false,sync(){}};document.documentElement.setAttribute('data-look','classic');}</script><!-- didn't load: the old look, whole -->
 <script src="season.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -65,7 +65,7 @@ body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-he
 .header{--hb:color-mix(in srgb, var(--bg) 78%, transparent);--hl:color-mix(in srgb, var(--border) 60%, transparent);
   transition:background-color .2s,box-shadow .2s;}
 /* At the top of the page the title sits straight on the glow, no bar at all. The glass only
-   appears once it is stuck and cards are sliding under it (.stuck is set by a scroll check). */
+   appears once it is stuck and cards are sliding under it (.stuck is set by an observer). */
 .header.stuck{background:var(--hb);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
   box-shadow:0 0 0 100vmax var(--hb),0 1px 0 100vmax var(--hl);clip-path:inset(0 -100vmax -1px);}
 h1{font-size:2rem;font-weight:800;letter-spacing:-0.04em;color:var(--accent);}
@@ -636,6 +636,20 @@ html body .fh-pill.on::before{content:"\1F513";}
   /* family-auth.js's corner pill and the undo toast would sit under the bar; lift them above it. */
   .toast{bottom:calc(4.8rem + env(safe-area-inset-bottom));}
 }
+/* Keep moving content out of backdrop filters on phones. The lights pulse by opacity. */
+@media (pointer:coarse){
+  html[data-look="ledge"] .header.stuck{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;
+    box-shadow:0 1px var(--border);clip-path:none;}
+  html[data-look="ledge"] .header{margin-inline:-1rem;padding-inline:1rem calc(52px + 1rem);transition:none;}
+  html[data-look="ledge"][data-season="christmas"] .season-top::before,
+  html[data-look="ledge"][data-season="christmas"] .season-top::after{animation-name:lg-lights;filter:none;}
+  html[data-look="ledge"][data-season="christmas"] .season-fx i,
+  html[data-look="ledge"][data-season="christmas"] .season-fx i:nth-child(even)::before{filter:none;}
+}
+@keyframes lg-lights{50%{opacity:.55}}
+@media (max-width:760px){
+  html[data-look="ledge"] .tabbar{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;}
+}
 /* Now playing on a phone: one swipeable row instead of three full-width cards stacked down two screens. */
 @media (max-width:600px){
   .hero-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0.75rem;margin:0 -1rem;padding:0 1rem 0.4rem;scrollbar-width:none;overscroll-behavior-x:contain;}
@@ -1019,10 +1033,16 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 <body>
 <div class="header"><h1 class="brand"><span class="brand-top">Ocarina of</span> <span class="brand-main">Time Management</span></h1><a id="add-link" class="add-link" href="add.html" style="display:none;">+ Add<span class="wide-only"> game</span></a><button id="edit-toggle" class="edit-toggle" style="display:none;" aria-pressed="false" onclick="toggleEditMode()">Edit mode: Off</button></div>
 <script>
-// Frosted header only while stuck: it is stuck once the page has scrolled past its resting spot.
-(function(){const h=document.querySelector('.header');let top=null;
-  const f=()=>{if(top==null)top=h.offsetTop;h.classList.toggle('stuck',window.scrollY>top+1);};
-  addEventListener('scroll',f,{passive:true});addEventListener('resize',()=>{top=null;f();});f();})();
+// Watch the header's resting spot, which stays put even when the sticky header moves.
+(function(){
+  const h=document.querySelector('.header'), mark=document.createElement('span');
+  mark.style.cssText='position:absolute;width:1px;height:1px;pointer-events:none';
+  h.before(mark);
+  new IntersectionObserver(entries=>{
+    const edge=entries[entries.length-1].boundingClientRect.bottom;
+    h.classList.toggle('stuck',edge<0);
+  }).observe(mark);
+})();
 </script>
 <div class="move-bar" id="move-bar" style="display:none;" role="status">
   <span class="move-bar-title" id="move-bar-title"></span>
@@ -2158,7 +2178,7 @@ const sheet = document.getElementById('sheet');
 let SHEET = null;   // { mode, queue, i, g, onDone }
 
 function closeSheet(){ if (sheet.open) sheet.close(); }
-sheet.addEventListener('close', () => { document.body.appendChild(toast); const s = SHEET; SHEET = null; if (s) render(); });
+sheet.addEventListener('close', () => { document.body.appendChild(toast); const s = SHEET; SHEET = null; if (s && s.mode !== 'game') render(); });
 sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });   // backdrop
 
 function sheetArt(g){
@@ -2811,7 +2831,7 @@ function renderLibrary(){
     `<button type="button" class="lib-chip" aria-pressed="${LIB.view===k}" onclick="libSet('view','${k}')">${label}<small>${c}</small></button>`).join('');
   document.getElementById('lib-tracked').hidden = owned;
   document.getElementById('own-lib').hidden = !owned;
-  if (owned) { renderOwned(); Shelf.render(); return; }
+  if (owned) return renderOwned();
   const search = document.getElementById('lib-search');
   if (search.value !== LIB.q) search.value = LIB.q;
   document.getElementById('lib-sort').value = LIB.sort;
@@ -2825,7 +2845,6 @@ function renderLibrary(){
   const list = libSorted(base.filter(g => (LIB.st === 'all' || g.s === LIB.st) && (LIB.p === 'all' || g.p === LIB.p)));
   document.getElementById('lib-count').textContent = `${list.length} game${list.length===1?'':'s'}` + (list.length < G.length ? ` of ${G.length}` : '');
   grid.innerHTML = list.length ? list.slice(0, LIB.shown).map(libTile).join('') : `<div class="empty">No games match.</div>`;
-  Shelf.render();
   document.getElementById('lib-more').innerHTML = list.length > LIB.shown
     ? `<button type="button" class="sh-btn lib-more" onclick="LIB.shown+=${LIB_PAGE};renderLibrary()">Show ${Math.min(LIB_PAGE, list.length - LIB.shown)} more</button>` : '';
 }
