@@ -86,7 +86,7 @@ var Ledge = (function () {
   // ─── Which look ───────────────────────────────────────
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   // A stylesheet that didn't arrive (scripts wait for it, so this is known here) means the old look.
-  function styled() { return getComputedStyle(document.documentElement).getPropertyValue('--look-css').trim() === '1'; }
+  function styled() { return getComputedStyle(document.documentElement).getPropertyValue('--look-css').trim() === '2'; }
   var bare = !styled(), look = bare ? 'classic' : pickLook(location.search, stored(), EVERYONE);
   function editing() { try { return editMode; } catch (e) { return false; } }
   function on() { return look === 'ledge' && !editing(); }
@@ -154,7 +154,7 @@ var Ledge = (function () {
       c.opacity = s.show.toFixed(3);
       els.dims[i].style.opacity = s.dim.toFixed(3);
     }
-    var offset = away(cur, p, n), o = els.infos[cur].style;
+    var offset = away(cur, n < 3 ? Math.max(0, Math.min(n - 1, p)) : p, n), o = els.infos[cur].style;
     o.opacity = Math.max(0, 1 - 2 * Math.abs(offset)).toFixed(3);
     o.transform = 'translate3d(' + (offset * 40).toFixed(2) + 'px,0,0)';
     if (cur === shown) return;
@@ -235,8 +235,8 @@ var Ledge = (function () {
       vel = -velocity(d.trail, e.timeStamp) * d.gain / d.w;
       glide(land(d.from, pos, vel, list.length));
     };
-    now.addEventListener('pointerup', done);
-    now.addEventListener('pointercancel', done);
+    addEventListener('pointerup', done);   // on the window: a mouse can let go outside the ledge
+    addEventListener('pointercancel', done);
     now.addEventListener('lostpointercapture', function (e) { if (drag && e.target === drag.stage) done(e); });
     now.addEventListener('dragstart', function (e) { if (inStage(e)) e.preventDefault(); });
     now.addEventListener('click', function (e) { if (swiped && e.detail && e.target.closest('.lg-stage')) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);

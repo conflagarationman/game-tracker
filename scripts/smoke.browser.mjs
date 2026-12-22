@@ -1522,14 +1522,14 @@ await test("ledge: Finished earlier keeps the rating just picked, and clearing o
 });
 
 await test("ledge.css not loading means the old Now tab", async () => {
-  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: p => p.route("**/ledge.css", r => r.abort()) });
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: p => p.route("**/ledge.css*", r => r.abort()) });
   await page.waitForSelector("#now .hero-card");
   ok(!errors.length, errors.join(" | "));
   await ctx.close();
 });
 
 await test("ledge.js not loading leaves the whole old Now tab", async () => {
-  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: async p => { await ledgeGames(p); await p.route("**/ledge.js", r => r.abort()); } });
+  const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: async p => { await ledgeGames(p); await p.route("**/ledge.js*", r => r.abort()); } });
   await page.waitForSelector("#now .hero-card");
   ok(await page.locator(".lg-case").count() === 0 && !(await page.locator("#look-switch").isVisible()), "something of the ledge is left");
   ok(!errors.length, errors.join(" | "));

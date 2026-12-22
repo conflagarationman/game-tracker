@@ -1,6 +1,6 @@
 /* The ledge look of the Now tab (ledge.js). Every rule is scoped to html[data-look="ledge"] or an lg-
    class, so the old Now tab is untouched and one switch away. Motion is transform and opacity only. */
-html{--look-css:1;}   /* tells the script this file arrived */
+html{--look-css:2;}   /* tells the script this file arrived */
 #look-switch:empty{display:none!important;}
 #look-switch{font:inherit;font-size:0.8rem;min-height:44px;padding:0 0.9rem;border-radius:99px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;}
 html[data-look="ledge"]{--cw:min(47vw,200px);}
