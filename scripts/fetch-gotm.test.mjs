@@ -175,13 +175,16 @@ await test("a successful fetch clears a previously recorded error", () => {
 });
 
 await test("an outage is stamped once, survives more failures, and clears on success", () => {
-  const first = mergeResult({ picks: [], error: null }, null, "2026-12", new Error("500"));
-  assert.ok(Date.parse(first.failingSince));
-  const later = mergeResult({ ...first, failingSince: "2026-12-21T00:00:00.000Z" }, null, "2026-12", new Error("500"));
-  assert.equal(later.failingSince, "2026-12-21T00:00:00.000Z");
+  const down = Object.assign(new Error("500"), { outage: true }), t = "2026-12-21T00:00:00.000Z";
+  assert.ok(Date.parse(mergeResult({ picks: [], error: null }, null, "2026-12", down).failingSince));
+  const later = mergeResult({ picks: [], error: "500", failingSince: t }, null, "2026-12", down);
+  assert.equal(later.failingSince, t);
   assert.equal(mergeResult(later, { current: null, picks: [] }, "2026-12", null).failingSince, null);
-  assert.notEqual(mergeResult({ picks: [], error: null, failingSince: "2026-01-01T00:00:00.000Z" }, null, "2026-12", new Error("500")).failingSince,
-    "2026-01-01T00:00:00.000Z", "an old outage that ended must not count toward a new one");
+  assert.notEqual(mergeResult({ picks: [], error: null, failingSince: t }, null, "2026-12", down).failingSince, t, "an ended outage must not count");
+  assert.equal(mergeResult({ picks: [], error: "500", fetchedAt: t }, null, "2026-12", down).failingSince, t, "a record from before this field");
+  const ours = mergeResult(later, null, "2026-12", new Error("could not parse"));
+  assert.equal(ours.failingSince, null, "our own failure is not an outage");
+  assert.notEqual(mergeResult(ours, null, "2026-12", down).failingSince, ours.fetchedAt === t ? null : t);
 });
 
 await test("only a short outage at the source keeps the run green", () => {
@@ -192,12 +195,6 @@ await test("only a short outage at the source keeps the run green", () => {
   assert.equal(shouldFailRun(down, "2026-12-21T00:00:00Z", now), true, "three days is long enough to say so");
   assert.equal(shouldFailRun(down, undefined, now), true, "no start date: say so rather than stay quiet for good");
   assert.equal(shouldFailRun(new Error("could not parse a pick"), "2026-12-24T00:00:00Z", now), true);
-});
-
-await test("a source that answers with errors is marked as an outage; an empty answer is not", async () => {
-  const broken = async () => new Response(JSON.stringify({ data: null, error: "Technical difficulties" }), { status: 500 });
-  await assert.rejects(fetchLatestGotmPost(broken, { retryDelayMs: 0 }), e => e.outage === true);
-  await assert.rejects(fetchLatestGotmPost(arcticStub({})), e => !e.outage);
 });
 
 // Arctic Shift stub: answers each title search from `byTitle`, recording what was asked.
@@ -213,6 +210,20 @@ const arcticStub = (byTitle, calls = []) => async (url) => {
   if (r instanceof Response) return r;
   return new Response(JSON.stringify({ data: r || [] }), { status: 200 });
 };
+
+await test("an outage means every search failed in a way that passes, and nothing came back", async () => {
+  const fails = (status) => () => new Response("{}", { status });
+  const run = (byTitle, dflt) => fetchLatestGotmPost(async (url) => {
+    const u = new URL(String(url)), key = u.searchParams.get("title") ?? `author:${u.searchParams.get("author")}`;
+    return (byTitle[key] || dflt)();
+  }, { retryDelayMs: 0 });
+  await assert.rejects(run({}, fails(500)), e => e.outage === true);
+  await assert.rejects(run({}, () => { throw new TypeError("fetch failed"); }), e => e.outage === true);
+  await assert.rejects(run({}, fails(404)), e => e.outage === false, "a dead address is ours to fix");
+  const odd = () => new Response(JSON.stringify({ data: [{ id: "x", title: "A format this can't read" }] }), { status: 200 });
+  await assert.rejects(run({ "GotM": odd }, fails(500)), e => e.outage === false, "posts came back, unreadable");
+  await assert.rejects(fetchLatestGotmPost(arcticStub({})), e => !e.outage);
+});
 
 await test("fetchLatestGotmPost needs no credentials and skips posts that aren't a pick", async () => {
   const calls = [];

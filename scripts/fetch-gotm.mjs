@@ -208,7 +208,8 @@ async function searchPosts(params, label, fetchImpl, { retryDelayMs = 5000 } = {
   url.searchParams.set("sort", "desc");
   url.searchParams.set("limit", "25");
   for (let attempt = 1; ; attempt++) {
-    const res = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT } });
+    const res = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT } })
+      .catch(e => { throw Object.assign(new Error(`arctic shift search ${label}: ${e.message}`), { transient: true }); });
     if (res.ok) {
       const data = await res.json();
       if (data?.error) throw new Error(`arctic shift search ${label}: ${data.error}`);
@@ -220,7 +221,8 @@ async function searchPosts(params, label, fetchImpl, { retryDelayMs = 5000 } = {
     }
     const body = errorBody(await res.text().catch(() => ""));
     const tries = attempt > 1 ? ` (after ${attempt} attempts)` : "";
-    throw new Error(`arctic shift search ${label} -> ${res.status}${tries}${body ? `: ${body}` : ""}`);
+    throw Object.assign(new Error(`arctic shift search ${label} -> ${res.status}${tries}${body ? `: ${body}` : ""}`),
+      { transient: RETRY_STATUSES.has(res.status) });
   }
 }
 
@@ -244,7 +246,7 @@ export async function fetchLatestGotmPost(fetchImpl = fetch, opts = {}) {
   const hostPosts = [];
   for (const author of GOTM_HOSTS) {
     try { hostPosts.push(...await searchPosts({ author, after }, `author=${author}`, fetchImpl, opts)); }
-    catch (e) { errors.push(e.message); }
+    catch (e) { errors.push(e); }
   }
   const fromHost = newestPick(hostPosts);
   if (fromHost) return fromHost;
@@ -254,12 +256,14 @@ export async function fetchLatestGotmPost(fetchImpl = fetch, opts = {}) {
   const titlePosts = [];
   for (const q of TITLE_QUERIES) {
     try { titlePosts.push(...await searchPosts({ title: q }, `"${q}"`, fetchImpl, opts)); }
-    catch (e) { errors.push(e.message); }
+    catch (e) { errors.push(e); }
   }
   const fromTitle = newestPick(titlePosts);
   if (fromTitle) return fromTitle;
 
-  if (errors.length) throw Object.assign(new Error(errors.join("; ")), { outage: true });
+  // Only an outage when nothing at all came back and every failure is the kind that passes on its own.
+  const outage = errors.length > 0 && errors.every(e => e.transient) && !hostPosts.length && !titlePosts.length;
+  if (errors.length) throw Object.assign(new Error(errors.map(e => e.message).join("; ")), { outage });
   throw new Error(`no post matching a Game of the Month title (${hostPosts.length} host posts, ${titlePosts.length} title-search posts)`);
 }
 
@@ -291,7 +295,9 @@ export function mergeResult(previousFile, next, nowYm, error) {
   const base = previousFile && Array.isArray(previousFile.picks) ? previousFile : { picks: [], current: null, sourceUrl: null };
   if (error) {
     const at = new Date().toISOString();
-    return { ...base, fetchedAt: at, error: String(error.message || error), failingSince: (base.error && base.failingSince) || at };
+    // Counts one unbroken outage. A record from before this field existed starts at its last failed try.
+    const since = !base.error ? at : base.failingSince === undefined ? base.fetchedAt || at : base.failingSince || at;
+    return { ...base, fetchedAt: at, error: String(error.message || error), failingSince: error.outage ? since : null };
   }
   return {
     fetchedAt: new Date().toISOString(),
