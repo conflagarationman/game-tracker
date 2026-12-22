@@ -47,6 +47,7 @@ async function test(name, path, fn, { width = 390 } = {}) {
         if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: OPEN });
         if (url.pathname === "/auth/login/options") return json({ challenge: "c", rpId: "family-holocron.pages.dev" });
         if (url.pathname === "/auth/login/verify") return json({ session: "test", sites: ["games"] });
+        if (url.pathname === "/auth/me") return json({ sites: ["games"] });
         const body = JSON.parse(req.postData());
         s.writes.push([url.pathname, body]);
         s.games = s.games.map(g => g.id === body.id ? { ...g, ...body } : g);
