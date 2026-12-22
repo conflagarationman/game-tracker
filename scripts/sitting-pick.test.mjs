@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createRequire } from "node:module";
-import { sittingPick, format, PER_GAME } from "./sitting-pick.mjs";
+import { sittingPick, format, easternDay, PER_GAME } from "./sitting-pick.mjs";
 const S = createRequire(import.meta.url)("../sitting.js");
 
 let pass = 0, fail = 0;
@@ -32,6 +32,16 @@ test("hidden and missable are marked, and too little history is null, not zero",
   const s = out.offers.find(o => o.n === "s");
   assert.deepEqual([s.h, s.miss], [1, 1]);
   assert.deepEqual(out.times["45"][0].slice(1), [0, null, null]);
+});
+test("the date is Eastern: an 8 PM run isn't dated tomorrow", () => {
+  assert.equal(easternDay(new Date("2026-12-23T01:00:00Z")), "2026-12-22");
+  assert.equal(easternDay(new Date("2026-12-23T05:00:00Z")), "2026-12-23");
+});
+test("page code the sync runs waits for a person, like pick.js", () => {
+  const yml = fs.readFileSync(new URL("../.github/workflows/auto-merge-code.yml", import.meta.url), "utf8");
+  const held = new RegExp(yml.match(/held=\$\(grep -E '([^']+)'/)[1]);
+  for (const f of ["sitting.js", "hunts.js", "pick.js", "scripts/locked.mjs"]) assert.ok(held.test(f), f);
+  assert.ok(!held.test("theme.css"));
 });
 test("the file is valid JSON and an empty list is fine", () => {
   assert.deepEqual(JSON.parse(format(out)), out);

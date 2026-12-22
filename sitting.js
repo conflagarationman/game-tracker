@@ -70,9 +70,11 @@
       if (!entry || g.casual || g.s === 'dropped') continue;
       if (plats && !plats.includes(g.p)) continue;
       if (skip[g.id] && skip[g.id] > today) continue;
+      // The saved list can be days behind the game: never started or finished since means nothing to offer.
+      if (Array.isArray(g.achCount) && (g.achCount[0] < 1 || g.achCount[0] >= g.achCount[1])) continue;
       const got = H.unlockedBy(g.id, unlocks);
       const left = entry.left.filter(x => !got[H.norm(x.n)]);
-      const need = Array.isArray(g.achCount) ? Math.max(g.achCount[1] - g.achCount[0], 1) : left.length;   // a platinum counts too
+      const need = Array.isArray(g.achCount) ? g.achCount[1] - g.achCount[0] : left.length;   // a platinum counts too
       const hunt = hunts.find(h => h.id === g.id);
       const cards = new Map((hunt ? hunt.parts : []).flatMap(p => p.a).map(a => [H.norm(a.n), a]));
       const offers = left.filter(x => x.pct > 0 && !CAPSTONE.test(x.d || '')).map(a => {
@@ -103,18 +105,21 @@
   // ─── The card ───────────────────────────────────────────
   if (typeof document === 'undefined') return;
   const STORE = 'gt_sitting', SKIP_DAYS = 90;
-  let mem = { mins: 45, device: 'any', skip: {} }, at = 0, locked = null, loading = null;
+  let mem = { mins: 45, device: 'any', skip: {} }, at = 0, locked = null, loading = null, got = 0;
   try { mem = Object.assign(mem, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
   if (!TIMES[mem.mins]) mem.mins = 45;
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(mem)); } catch (e) {} };
   const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const load = () => loading || (loading = Promise.all([Hunts.load(),
-    fresh('ach-locked.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { locked = d; })]));
+  // Like Hunts.load: a visit more than a few minutes later asks again, and a failed answer keeps the last list.
+  const load = () => loading || (loading = Promise.all([Hunts.load(), locked && Date.now() - got < 5 * 60000 ? null
+    : fresh('ach-locked.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { if (d) { locked = d; got = Date.now(); } })])
+    .finally(() => { loading = null; }));
 
   function offerHtml(o, n) {
     const { g, a, card } = o;
-    const what = a.d ? (a.h ? `<details class="st-hid"><summary>Hidden achievement: show what it asks</summary><p>${esc(a.d)}</p></details>` : `<p class="st-d">${esc(a.d)}</p>`)
-      : card ? `<p class="st-d">${esc(card.r)}</p>` : '<p class="st-d dim">Hidden: the game doesn’t say how to get it.</p>';
+    const spoiler = (s) => `<details class="st-hid"><summary>Hidden achievement: show what it asks</summary><p>${esc(s)}</p></details>`;
+    const what = a.d ? (a.h ? spoiler(a.d) : `<p class="st-d">${esc(a.d)}</p>`)
+      : card ? (a.h ? spoiler(card.r) : `<p class="st-d">${esc(card.r)}</p>`) : '<p class="st-d dim">Hidden: the game doesn’t say how to get it.</p>';
     const guess = o.odds ? `<b>${o.fits ? 'Could fit' : 'A long shot'}.</b> ${o.odds.hit} of your ${o.odds.of} past unlocks about this rare came within ${TIMES[mem.mins]} of the one before. That’s a guess from your pace, not a real length.`
       : '<b>No guess on time.</b> You don’t have enough unlocks this rare to go by.';
     return `<div class="st-pick"><div class="st-game">${thumbEl(g)}<div><div class="st-gt">${esc(g.t)}</div><div class="st-meta">${pb(g.p)} ${o.left} from 100%</div></div></div>

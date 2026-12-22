@@ -701,11 +701,17 @@ export async function syncLocked(games, prevDoc, { steamAch = {}, appidOf = {}, 
   const raIdOf = new Map(raGames.map(g => [g.Title, g.GameID]));
   const raTitle = resolveRaTitles(games, [...raIdOf.keys()]);
   const psnTitle = new Map(psnMatched.map(({ game, title }) => [game.id, title]));
-  const srcOf = (g) => steamAch[g.id] ? "steam" : raTitle.has(g.id) ? "ra" : psnToken && psnTitle.has(g.id) ? "psn" : null;
+  const srcOf = (g) => steamAch[g.id] ? { src: "steam", ref: appidOf[g.id] }
+    : raTitle.has(g.id) ? { src: "ra", ref: raIdOf.get(raTitle.get(g.id)) }
+      : psnToken && psnTitle.has(g.id) ? { src: "psn", ref: psnTitle.get(g.id).npCommunicationId } : null;
   const fetchers = {
     steam: async (g) => {
       const res = await steamGet("ISteamUserStats", "GetGlobalAchievementPercentagesForApp", 2, { gameid: appidOf[g.id] });
-      return steamLocked(steamAch[g.id], new Map((res.achievementpercentages?.achievements || []).map(a => [a.name, a.percent])));
+      const pcts = new Map((res.achievementpercentages?.achievements || []).map(a => [a.name, a.percent]));
+      const left = steamLocked(steamAch[g.id], pcts);
+      // An empty answer would save rows nothing can rank and hide the game for a week: keep the old list.
+      if (left.length && left.every(x => x.pct == null)) throw new Error("Steam sent no rarity");
+      return left;
     },
     ra: async (g) => raLocked(await raGet("API_GetGameInfoAndUserProgress.php", { u: process.env.RA_USER, g: raIdOf.get(raTitle.get(g.id)) })),
     psn: async (g) => { const { defs, mine } = await psnTrophyDetails(psnToken, psnTitle.get(g.id)); return psnLocked(defs, mine); },

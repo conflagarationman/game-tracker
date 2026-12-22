@@ -72,6 +72,10 @@ test("a hidden achievement nothing describes comes after everything he could go 
   // Hidden with a description (PlayStation, RetroAchievements) can be shown on request, so it keeps its place.
   assert.equal(S.rank([g(1), g(2)], lock({ 1: [["Told", 60, { h: 1 }]], 2: [["x", 7]] }), log, { mins: 45 })[0].a.n, "Told");
 });
+test("a game finished or reset since the list was saved is never offered", () => {
+  const L = lock({ 1: [["a", 60]], 2: [["b", 60]], 3: [["c", 60]] });
+  assert.deepEqual(names(S.rank([g(1, { achCount: [9, 9] }), g(2, { achCount: [0, 9] }), g(3, { achCount: [8, 9] })], L, log, {})), ["c"]);
+});
 test("no data is an empty list, not an error", () => {
   assert.deepEqual(S.rank([g(1)], null, [], {}), []);
   assert.equal(S.rank([g(1)], lock({ 1: [["a", 60]] }), [], {})[0].odds, null);

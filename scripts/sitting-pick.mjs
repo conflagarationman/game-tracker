@@ -43,6 +43,9 @@ export function sittingPick(S, games, locked, unlocks, hunts, today) {
   return { generated: today, offers, times };
 }
 
+// The day in Jonny's time, like the tracker's other dates: an evening run is still today, not tomorrow.
+export const easternDay = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+
 // One offer per line, so a day's diff is readable.
 export const format = (x) => `{\n"generated": ${JSON.stringify(x.generated)},\n"offers": [\n${x.offers.map(o => JSON.stringify(o)).join(",\n")}\n],\n"times": ${JSON.stringify(x.times)}\n}\n`;
 
@@ -50,7 +53,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const S = createRequire(import.meta.url)("../sitting.js");
   const json = async (f) => JSON.parse(await fs.readFile(f, "utf8"));
   const out = sittingPick(S, await json("games.json"), await json("ach-locked.json"), (await json("achievements-log.json")).unlocks || [],
-    (await json("hunts.json")).hunts || [], new Date().toISOString().slice(0, 10));
+    (await json("hunts.json")).hunts || [], easternDay());
   await fs.writeFile(FILE, format(out));
   console.log(`One Sitting: ${out.offers.length} suggestions saved for the hub`);
 }

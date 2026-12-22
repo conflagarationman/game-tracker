@@ -1464,6 +1464,19 @@ for (const width of [390, 1280]) {
     await ctx.close();
   });
 }
+await test("one sitting: a hidden achievement only a guide describes stays folded until it's asked for", async () => {
+  const locked = { games: { 9101: { src: "steam", at: "2026-12-22", n: [5, 9], left: [{ n: "Egg Hunt", pct: 60, h: 1 }] } } };
+  const { page, errors, ctx } = await open("index.html#/hunts", 390, { routes: async p => { await huntRoutes(p);
+    await p.route("**/achievements-log.json*", r => r.fulfill({ json: SIT_LOG })); await p.route("**/ach-locked.json*", r => r.fulfill({ json: locked })); } });
+  const box = page.locator("#sitting");
+  await box.locator(".st-pick").waitFor();
+  ok(await box.getByText("Find two eggs").isHidden(), "the guide gave a hidden achievement away");
+  await box.getByText("show what it asks").click();
+  ok(await box.getByText("Find two eggs").isVisible(), "it can't be opened");
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
 await test("one sitting: before the first sync it says so, and the guides below still work", async () => {
   const { page, errors, ctx } = await open("index.html#/hunts", 390, { routes: async p => { await huntRoutes(p); await p.route("**/ach-locked.json*", r => r.fulfill({ status: 404, body: "" })); } });
   await page.waitForSelector("#sitting .empty"); await page.waitForSelector("#hunts .hn-card");

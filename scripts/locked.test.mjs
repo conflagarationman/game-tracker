@@ -33,23 +33,33 @@ await test("PSN: the platinum is left out, hidden trophies are marked", () => {
     { trophyId: 2, trophyType: "bronze", trophyName: "B" }], [{ trophyId: 1, earned: false, trophyEarnedRate: "4.2" }, { trophyId: 2, earned: true }]),
   [{ n: "G", d: "d", pct: 4.2, h: 1 }]);
 });
-await test("asked again when the count moves or after a week, not before", () => {
-  const prev = { at: "2026-12-20", n: [1, 3], left: [] };
-  assert.equal(needsFetch(prev, g(1), "2026-12-26"), false);
-  assert.equal(needsFetch(prev, g(1), "2026-12-27"), true);
-  assert.equal(needsFetch(prev, g(1, { achCount: [2, 3] }), "2026-12-21"), true);
-  assert.equal(needsFetch(undefined, g(1), "2026-12-21"), true);
+await test("a real share under 0.05% never rounds to nobody", () => {
+  const pct = (percent) => steamLocked([{ apiname: "A", achieved: 0, name: "a", description: "d" }], new Map([["A", percent]]))[0].pct;
+  assert.deepEqual(["0.04", 0.001, 0.05, 0].map(pct), [0.04, 0.01, 0.1, 0]);
+});
+await test("asked again when the count moves, after a week, or when the row is another game's; not before", () => {
+  const prev = { src: "steam", ref: 77, at: "2026-12-20", n: [1, 3], left: [] };
+  assert.equal(needsFetch(prev, g(1), "2026-12-26", "steam", 77), false);
+  assert.equal(needsFetch(prev, g(1), "2026-12-26", "steam", "77"), false, "an id is the same as text or number");
+  assert.equal(needsFetch(prev, g(1), "2026-12-27", "steam", 77), true);
+  assert.equal(needsFetch(prev, g(1, { achCount: [2, 3] }), "2026-12-21", "steam", 77), true);
+  assert.equal(needsFetch(prev, g(1), "2026-12-21", "steam", 78), true);
+  assert.equal(needsFetch(prev, g(1), "2026-12-21", "psn", 77), true);
+  assert.equal(needsFetch(undefined, g(1), "2026-12-21", "steam", 77), true);
 });
 await test("a failure or an unknown source keeps the old row; a finished game leaves", async () => {
-  const old = (id) => ({ src: "steam", at: "2026-01-01", n: [1, 3], left: [{ n: `old${id}`, pct: 1 }] });
+  const old = (id) => ({ src: "steam", ref: id, at: "2026-01-01", n: [1, 3], left: [{ n: `old${id}`, pct: 1 }] });
   const log = [];
   const doc = await buildLocked([g(1), g(2), g(3, { achCount: [3, 3] }), g(4)], { games: { 1: old(1), 2: old(2), 3: old(3) } }, {
-    today: "2026-12-22", log, srcOf: x => x.id === 2 ? null : "steam",
+    today: "2026-12-22", log, srcOf: x => x.id === 2 ? null : { src: "steam", ref: x.id },
     fetchers: { steam: async x => { if (x.id === 1) throw new Error("503"); return [{ n: "new", pct: 9 }]; } } });
   assert.deepEqual(Object.keys(doc.games), ["1", "2", "4"]);
   assert.equal(doc.games[1].left[0].n, "old1");
-  assert.deepEqual(doc.games[4], { src: "steam", at: "2026-12-22", n: [1, 3], left: [{ n: "new", pct: 9 }] });
+  assert.deepEqual(doc.games[4], { src: "steam", ref: 4, at: "2026-12-22", n: [1, 3], left: [{ n: "new", pct: 9 }] });
   assert.match(log.join(" "), /503/);
+  // The same failure on a row that belonged to another game drops it instead.
+  const moved = await buildLocked([g(1)], { games: { 1: { ...old(1), ref: 99 } } }, { today: "2026-12-22", srcOf: () => ({ src: "steam", ref: 1 }), fetchers: { steam: async () => { throw new Error("503"); } } });
+  assert.deepEqual(moved.games, {});
 });
 await test("the file round-trips, one achievement per line, empty included", async () => {
   const doc = { games: { 12: { src: "ra", at: "2026-12-22", n: [1, 3], left: [{ n: 'Say "hi"', pct: 2 }, { n: "b", pct: null }] }, 3: { src: "steam", at: "2026-12-22", n: [1, 2], left: [{ n: "c", pct: 1 }] } } };
@@ -76,6 +86,14 @@ await test("the sync asks the right source per game, once, and skips games it ca
   asked.length = 0;
   await syncLocked(games, doc, src, [], "2026-12-23", 0);
   assert.equal(asked.length, 0, "a day later with no change should cost nothing");
+  assert.deepEqual(Object.values(doc.games).map(x => x.ref), [77, 88, "NP1"]);
+});
+await test("an empty rarity answer from Steam keeps the last good list", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({ achievementpercentages: { achievements: [] } }), { status: 200 });
+  const good = { games: { 1: { src: "steam", ref: 77, at: "2026-12-01", n: [1, 3], left: [{ n: "Steam left", d: "d", pct: 20.5 }] } } }, log = [];
+  const doc = await syncLocked([g(1)], good, { steamAch: { 1: [{ apiname: "B", name: "Steam left", description: "d", achieved: 0 }] }, appidOf: { 1: 77 } }, log, "2026-12-22", 0);
+  assert.deepEqual(doc, good);
+  assert.match(log.join(" "), /no rarity/);
 });
 
 console.log(`\n${pass}/${pass + fail} passing`);
