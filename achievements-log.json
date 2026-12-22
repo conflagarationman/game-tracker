@@ -1460,5 +1460,10 @@
   {"src":"steam","id":566,"key":"steam:4992070:Bomb","ts":1797882251,"name":"Boooooooooom!!!","game":"Sort Them Ducks","pct":70.8},
   {"src":"steam","id":566,"key":"steam:4992070:efficiency_expert","ts":1797883081,"name":"Efficiency Expert","game":"Sort Them Ducks","pct":60.2},
   {"src":"steam","id":566,"key":"steam:4992070:maxed_out","ts":1797883330,"name":"Maxed Out","game":"Sort Them Ducks","pct":57.7},
-  {"src":"steam","id":566,"key":"steam:4992070:category_complete","ts":1797886269,"name":"Category Complete","game":"Sort Them Ducks","pct":69.4}
+  {"src":"steam","id":566,"key":"steam:4992070:category_complete","ts":1797886269,"name":"Category Complete","game":"Sort Them Ducks","pct":69.4},
+  {"src":"steam","id":566,"key":"steam:4992070:EggCollector","ts":1797904911,"name":"Egg-cellent Timing","game":"Sort Them Ducks","pct":43.5},
+  {"src":"steam","id":566,"key":"steam:4992070:master_sorter","ts":1797906908,"name":"Master Sorter","game":"Sort Them Ducks","pct":58},
+  {"src":"steam","id":566,"key":"steam:4992070:MrDuckEnding","ts":1797907013,"name":"Ohhhh, Maaaan","game":"Sort Them Ducks","pct":18.9},
+  {"src":"steam","id":566,"key":"steam:4992070:CopyBigDuck","ts":1797907122,"name":"Send Help","game":"Sort Them Ducks","pct":17},
+  {"src":"steam","id":566,"key":"steam:4992070:NormalEnding","ts":1797907196,"name":"Nice Choice","game":"Sort Them Ducks","pct":44.6}
 ]}
