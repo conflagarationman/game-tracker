@@ -113,6 +113,7 @@ jobs:
           git add games.json last-synced.json gotm.json play-check.json asf-idle.json owl-pick.json library.json library-meta.json library-hltb.json ledger.json achievements-log.json
           git add deku-check.json 2>/dev/null || true
           git add deku.json 2>/dev/null || true
+          git add ach-locked.json 2>/dev/null || true
           git add wrapped-2*.json 2>/dev/null || true
           git diff --staged --quiet || git commit -m "Sync Steam & RetroAchievements data"
           # actions/checkout sets the local branch to track its own origin ref, so a bare

@@ -176,7 +176,8 @@ export function applyPsnTrophies(games, trophyTitles, log = []) {
   return { changed, matched };
 }
 
-export async function syncPsnTrophies(games, token, existingRows, log, warnings) {
+// `sink.matched`, when passed, receives the matched { game, title } pairs (for ach-locked.json).
+export async function syncPsnTrophies(games, token, existingRows, log, warnings, sink = {}) {
   const rows = [];
   const warn = message => {
     log.push(`PSN trophies failed: ${message}`);
@@ -185,6 +186,7 @@ export async function syncPsnTrophies(games, token, existingRows, log, warnings)
   try {
     const titles = await psnTrophyTitles(token);
     const { changed, matched } = applyPsnTrophies(games, titles, log);
+    sink.matched = matched;
     log.push(`PSN trophies: ${matched.length} matched, ${changed} updates`);
     // Per list: how many unlocks are logged and the newest one's time. A list is fetched again
     // only when it has more earned trophies than logged rows AND changed after the newest row,

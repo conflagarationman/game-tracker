@@ -28,6 +28,7 @@ Bot-written files are overwritten wholesale on each run. Anything a human needs 
 | `asf-idle.json` | bot: ASF card farming per year and per game; kept as-is when the hub doesn't answer |
 | `ledger.json` | bot (daily); backfilled once from git on 2026-10-17: every game's `actualHours`, one line per UTC day |
 | `achievements-log.json` | bot: one row per unlock, merged never rebuilt |
+| `ach-locked.json` | bot (`scripts/locked.mjs`, in the daily sync): what's still locked, with rarity, in started games. One Sitting (`sitting.js`) reads it; a game is refreshed when its count changes or its row is a week old |
 | `wrapped-<year>.json` | bot (`freeze-wrapped.mjs`): a finished year's inputs, written once on Jan 1, never overwritten |
 | `igdb.json` | bot (`backfill-igdb.mjs`, in the backfill workflow): IGDB details per game, keyed by tracker **id** (genres, series, release date, platforms, summary, cover id, rating, time to beat) plus `unmatched` with the reason. The Shelf uses the IGDB id to match a copy to a tracked game. A person settles a wrong or missing match with the optional `igdb` key in `games.json` (an IGDB id, or `false` for not on IGDB) |
 | `library.json` | bot: every owned Steam game and RA game with progress. **Published in full on purpose (Jonny's call).** Only rewritten when Steam answers |
