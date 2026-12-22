@@ -85,3 +85,6 @@ jobs:
 
       - name: Pages smoke test (index, add, wrapped at phone and desktop widths)
         run: node scripts/smoke.browser.mjs
+
+      - name: Approval page (approve.html)
+        run: node scripts/approve.browser.mjs
