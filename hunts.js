@@ -94,20 +94,30 @@
   // only has one route.
   const goalOf = (hunt, game) => !hunt.beat ? 'full' : !(hunt.parts || []).length ? 'beat' : game && game.mastery ? 'full' : 'beat';
 
+  // The steps of the beat-it route in a row, and whether step j being done means step i is too.
+  // Something he can skip proves nothing and is proven by nothing; chapters in any order don't vouch for each other.
+  const stepsOf = (hunt) => hunt.beat.parts.flatMap((p, pi) => p.a.map(a => ({ a, pi, any: !!p.any, opt: !!a.opt, key: `${hunt.id}:beat:${norm(a.n)}` })));
+  const proves = (flat, j, i) => j === i || (j > i && !flat[i].opt && !flat[j].opt && (flat[j].pi === flat[i].pi || !(flat[j].any && flat[i].any)));
+  // Tapping a ticked step clears it, and with it the later ticks that vouched for it: the keys to drop.
+  function untick(hunt, key) {
+    const flat = hunt.beat ? stepsOf(hunt) : [], i = flat.findIndex(x => x.key === key);
+    return i < 0 ? [key] : flat.filter((x, j) => proves(flat, j, i)).map(x => x.key);
+  }
+
   // The beat-it route: every step with its state, plus the cards to grab on the way.
   function beatProgress(hunt, game, unlocks, ticks = {}) {
     if (!hunt.beat) return null;
     const got = unlockedBy(hunt.id, unlocks), over = !!game && game.s === 'done';
-    const flat = hunt.beat.parts.flatMap((p, pi) => p.a.map(a => ({ a, pi, any: !!p.any, opt: !!a.opt, key: `${hunt.id}:beat:${norm(a.n)}` })));
-    // Is step i done because of a later one? `proof` says which steps count as done by themselves.
-    const after = (i, proof) => flat[i].opt ? proof(flat[i]) : flat.some((x, j) => j >= i && proof(x) && (x.pi === flat[i].pi || !(x.any && flat[i].any)));
+    const flat = stepsOf(hunt);
+    // Is step i done, by itself or because of a later one? `proof` says which steps count by themselves.
+    const after = (i, proof) => flat.some((x, j) => proof(x) && proves(flat, j, i));
     const synced = (x) => !!(x.a.ach && got[norm(x.a.ach)]);
     let i = -1, next = null, mine = 0;
     const parts = hunt.beat.parts.map(p => {
       const cards = p.a.map(a => {
         i++;
         const u = a.ach ? got[norm(a.ach)] : null, key = flat[i].key;
-        const state = over || after(i, synced) ? 'done' : after(i, x => synced(x) || ticks[x.key]) ? 'mine' : 'open';
+        const state = (over && !a.opt) || after(i, synced) ? 'done' : after(i, x => synced(x) || ticks[x.key]) ? 'mine' : 'open';
         if (state === 'mine' && !a.opt) mine++;
         if (state === 'open' && !next && !a.opt) next = a;
         return { a, key, state, ts: u ? u.ts : null, pct: null };
@@ -158,7 +168,9 @@
       const beat = h.beat ? h.beat.parts : [];
       if (h.beat && (!Array.isArray(beat) || !beat.length)) { out.push(`${at}: the beat-it route has no parts`); continue; }
       const names = new Set(), steps = new Set(), cardNames = new Set((h.parts || []).flatMap(p => p.a || []).map(a => norm(a.n)));
-      for (const n of (h.beat && h.beat.grab) || []) if (!cardNames.has(norm(n))) out.push(`${at}: "${n}" is to grab on the way but has no card`);
+      const grab = h.beat && h.beat.grab;
+      if (grab != null && !Array.isArray(grab)) out.push(`${at}: "grab" isn't a list`);
+      for (const n of Array.isArray(grab) ? grab : []) if (!cardNames.has(norm(n))) out.push(`${at}: "${n}" is to grab on the way but has no card`);
       for (const [p, isStep] of [...beat.map(p => [p, true]), ...(h.parts || []).map(p => [p, false])]) {
         if (!p.t || !(p.a || []).length) out.push(`${at}: a part has no title or no cards`);
         for (const a of p.a || []) {
@@ -179,7 +191,7 @@
     return out;
   }
 
-  const api = { norm, keyOf, unlockedBy, progress, goalOf, beatProgress, order, shown, day, problems, KINDS };
+  const api = { norm, keyOf, unlockedBy, progress, goalOf, beatProgress, untick, order, shown, day, problems, KINDS };
   root.GTHunts = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 
@@ -190,17 +202,18 @@
   try { mem = Object.assign(mem, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(mem)); } catch (e) {} };
   const KEEP = 5 * 60000;   // coming back to the tab later than this asks for the log again
-  let doc = null, unlocks = [], locked = null, loading = null, failed = false, at = 0;
+  let doc = null, unlocks = [], locked = null, gotRare = false, loading = null, failed = false, at = 0;
 
   function load() {
     if (loading) return loading;
-    if (doc && Date.now() - at < KEEP) return Promise.resolve();
+    const recent = doc && Date.now() - at < KEEP;
+    if (recent && gotRare) return Promise.resolve();
     const get = (f) => fresh(f).then(r => { if (!r.ok) throw new Error(`${f} ${r.status}`); return r.json(); });
     // On its own, so One Sitting still has the locked list when one of the other two fails.
-    const rare = get('ach-locked.json').then(k => { locked = k; }).catch(() => {});
-    loading = Promise.all([get('hunts.json'), get('achievements-log.json')])
+    const rare = get('ach-locked.json').then(k => { locked = k; gotRare = true; }).catch(() => { gotRare = false; });
+    loading = (recent ? rare : Promise.all([get('hunts.json'), get('achievements-log.json')])
       .then(([h, l]) => { doc = h; unlocks = l.unlocks || []; at = Date.now(); failed = false; })
-      .catch(() => { failed = !doc; })   // keep what's already on screen; the next visit tries again
+      .catch(() => { failed = !doc; }))   // keep what's already on screen; the next visit tries again
       .then(() => rare)
       .finally(() => { loading = null; });
     return loading;
@@ -246,7 +259,7 @@
     return `<div class="hn-ct" data-n="${esc(k)}" data-of="${c.of}"><b>${esc(c.n)}</b><span class="hn-step"><button type="button" data-d="-1" aria-label="One fewer: ${esc(c.n)}">−</button>
       <output>${v} / ${c.of}</output><button type="button" data-d="1" aria-label="One more: ${esc(c.n)}">+</button></span><small>${esc(c.s)}</small></div>`;
   }
-  const countLine = ({ pr, v, g }) => v === 'beat' ? (g.s === 'done' ? '<b>Beaten</b>' : `<b>Beat it</b> · ${pr.earned} of ${pr.total} steps${pr.mine ? ` · +${pr.mine} ticked by you` : ''}`) : `<b>${pr.earned} of ${pr.total}</b>${pr.goal ? ` · ${esc(pr.goal.name)} ${pr.goal.earned} of ${pr.goal.total}` : ''}${pr.left ? ` · ${pr.left} left` : ' · 100%'}${pr.mine ? ` · +${pr.mine} ticked by you` : ''}`;
+  const countLine = ({ pr, v, g }) => v === 'beat' ? (g.s === 'done' ? '<b>Beaten</b>' : `<b>Beat it</b> · ${pr.earned} of ${pr.total} steps${pr.mine ? ` · ${pr.mine} ticked by you` : ''}`) : `<b>${pr.earned} of ${pr.total}</b>${pr.goal ? ` · ${esc(pr.goal.name)} ${pr.goal.earned} of ${pr.goal.total}` : ''}${pr.left ? ` · ${pr.left} left` : ' · 100%'}${pr.mine ? ` · +${pr.mine} ticked by you` : ''}`;
 
   function huntHtml(x, open) {
     const { h, g, pr } = x, id = `hn-${h.id}`;
@@ -354,9 +367,10 @@
     const tick = e.target.closest('.hn-tick');
     if (tick) {
       const card = tick.closest('.hn-card'), k = card.dataset.key;
-      if (mem.ticks[k]) delete mem.ticks[k]; else mem.ticks[k] = 1;
+      const hn = card.closest('.hn'), mine = () => list().find(y => y.h.id === Number(hn.dataset.hunt));
+      if (tick.getAttribute('aria-checked') === 'true') for (const d of untick(mine().h, k)) delete mem.ticks[d]; else mem.ticks[k] = 1;
       save();
-      const hn = card.closest('.hn'), x = list().find(y => y.h.id === Number(hn.dataset.hunt));
+      const x = mine();
       // On the beat-it route a step ticks the ones before it too, so every card on screen is checked.
       const now = new Map([...x.pr.parts.flatMap(p => p.cards), ...(x.pr.grab || [])].map(c => [c.key, c.state]));
       for (const el2 of hn.querySelectorAll('.hn-card')) {

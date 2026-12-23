@@ -109,6 +109,24 @@ test("a game he's playing comes before one he finished", () => {
   const x = (left, s) => ({ g: { s }, pr: { left } });
   assert.deepEqual(H.order([x(2, "done"), x(9, "playing"), x(0, "playing")]).map(y => y.pr.left), [9, 2, 0]);
 });
+test("a step he can skip proves nothing, and finishing the game doesn't tick it", () => {
+  const h = { id: 7, beat: { parts: [{ t: "One", d: "", a: [card("Start"), { ...card("Lesson"), opt: true, ach: "Learned" }, card("End")] }] } };
+  const states = (g, log, ticks) => H.beatProgress(h, g, log, ticks).parts[0].cards.map(c => c.state).join(" ");
+  assert.equal(states({}, [u("Learned")]), "open done open");
+  assert.equal(states({}, [], { "7:beat:lesson": 1 }), "open mine open");
+  assert.equal(states({ s: "done" }, []), "done open done");
+});
+test("taking back a step takes back the later ticks that vouched for it, and only those", () => {
+  const h = { id: 7, beat: { parts: [{ t: "One", d: "", a: [card("A"), card("B")] }, { t: "Two", d: "", any: true, a: [card("C")] }, { t: "Three", d: "", any: true, a: [card("D"), { ...card("E"), opt: true }] }, { t: "Four", d: "", a: [card("F")] }] } };
+  const k = (...ns) => ns.map(n => `7:beat:${n}`);
+  assert.deepEqual(H.untick(h, "7:beat:b"), k("b", "c", "d", "f"));
+  assert.deepEqual(H.untick(h, "7:beat:c"), k("c", "f"));
+  assert.deepEqual(H.untick(h, "7:beat:e"), k("e"));
+  assert.deepEqual(H.untick(h, "7:jackpot"), ["7:jackpot"]);
+});
+test("problems() wants the easy grabs as a list", () => {
+  for (const grab of ["", "Jackpot!", {}]) assert.match(H.problems({ hunts: [{ ...two, beat: { ...two.beat, grab } }] }, [{ id: 7 }]).join(), /"grab" isn't a list/);
+});
 test("problems() accepts a two-route guide, and a beat-only one", () => {
   assert.deepEqual(H.problems({ hunts: [two] }, [{ id: 7 }]), []);
   const { parts, ...rest } = two;

@@ -1566,13 +1566,13 @@ const ROUTE_DOC = { hunts: [{ id: 9103, made: "2026-12-22", sources: [{ n: "Guid
   beat: { grab: ["Quick One"], parts: [{ t: "Early", d: "First.", a: [C("Step one"), C("Step two", { ach: "Boss Down" }), C("Step three")] }, { t: "Late", d: "Then.", a: [C("Step four")] }] },
   parts: [{ t: "Missable", d: "Now.", a: [C("Quick One"), C("Find Them", { list: ["On the hill"], of: 3, src: [0], with: ["Quick One"] })] }, { t: "Boss", d: "Later.", a: [C("Boss Down")] }] }] };
 await test("two routes: beat it first, the switch, the rating, what's next, and the goal saved with Face ID", async () => {
-  const edits = [];
+  const edits = []; let broken = false;
   const { page, errors, ctx } = await open("index.html#/hunts", 390, { routes: async p => {
     await p.route("**/games.json*", r => r.fulfill({ json: ROUTE_GAMES }));
     await p.route("**/hunts.json*", r => r.fulfill({ json: ROUTE_DOC }));
     await p.route("**/achievements-log.json*", r => r.fulfill({ json: { unlocks: [{ src: "steam", id: 9103, key: "b", ts: 1797907013, name: "Boss Down", game: "Route Test", pct: 60 }] } }));
     await p.route("**/ach-locked.json*", r => r.fulfill({ json: { games: { 9103: { src: "steam", at: "2026-12-22", n: [1, 5], left: [{ n: "Quick One", d: "q", pct: 74 }, { n: "Find Them", d: "f", pct: 21.7 }] } } } }));
-    await p.route("**/games/edit", r => { edits.push(r.request().postDataJSON()); return r.fulfill({ json: {} }); });
+    await p.route("**/games/edit", r => { edits.push(r.request().postDataJSON()); return r.fulfill(broken ? { status: 500, json: { error: "no" } } : { json: {} }); });
   } });
   const hn = page.locator('[data-hunt="9103"]'), count = () => hn.locator(".hn-count").innerText();
   await hn.locator(".hn-card").first().waitFor();
@@ -1590,6 +1590,11 @@ await test("two routes: beat it first, the switch, the rating, what's next, and 
   await hn.locator('.hn-card').filter({ hasText: "Do Step three" }).locator(".hn-tick").click();
   ok(await hn.getByText("Do Step four").isVisible(), "finishing a chapter didn't open the next one");
   ok(await hn.locator(".hn-bar i").evaluate(i => i.style.width) === "75%", "the bar didn't move");
+  const step = (n) => hn.locator(".hn-card").filter({ hasText: "Do Step " + n }), on = (n) => step(n).locator(".hn-tick").getAttribute("aria-checked");
+  await step("four").locator(".hn-tick").click(); await step("three").locator(".hn-tick").click();
+  ok(await on("three") === "false" && await on("four") === "false", "taking back a step left a later one ticked");
+  await step("three").locator(".hn-tick").click();
+  ok(await on("three") === "true" && await on("four") === "false" && /3 of 4 steps · 1 ticked by you/.test(await count()), "ticking it again: " + await count());
   ok((await hn.locator(".hn-next").count()) === 0 || await hn.locator(".hn-next").isHidden(), "one step left still says what's next");
   ok(await noSideScroll(page), "sideways scroll");
   ok(await page.locator("#hunts button:visible, #hunts summary:visible").evaluateAll(bs => bs.every(b => b.getBoundingClientRect().height >= 40)), "something is under 40px tall");
@@ -1601,12 +1606,23 @@ await test("two routes: beat it first, the switch, the rating, what's next, and 
   ok(/1 of 3 found so far/.test(await find.innerText()), "a short checklist doesn't say so");
   ok(await find.locator(".hn-from a").getAttribute("href") === "https://a.example/guide", "no source link");
   ok(edits.length === 0, "looking at a route saved something");
+  ok(await page.locator('#sitting [data-st="next"]').count() === 0, "One Sitting has more than the easy grab");
+  const make = hn.getByRole("button", { name: "Make 100% my goal" });
+  await page.evaluate(() => { FamilyAuth.canWrite = () => false; FamilyAuth.unlock = async () => { window.asked = 1; return false; }; });
+  await make.click(); await page.waitForFunction(() => window.asked);
+  ok(edits.length === 0 && await make.isVisible(), "a cancelled Face ID saved the goal");
   await page.evaluate(() => { FamilyAuth.canWrite = () => true; });
-  await hn.getByRole("button", { name: "Make 100% my goal" }).click();
+  broken = true; const refused = page.waitForResponse("**/games/edit");
+  await make.click(); await refused; await page.waitForTimeout(300);
+  ok(await make.isVisible(), "a failed save still changed the goal");
+  broken = false; edits.length = 0;
+  await make.click();
   await hn.getByText("100% is your goal.").waitFor();
   ok(JSON.stringify(edits) === JSON.stringify([{ id: 9103, mastery: "in-progress" }]), "saved: " + JSON.stringify(edits));
-  await page.waitForFunction(() => /Quick One|Find Them/.test(document.querySelector("#sitting").textContent));
-  ok(errors.length === 0, errors.join(" | "));
+  await page.locator('#sitting [data-st="next"]').click();   // the grind is on offer now too
+  await page.waitForFunction(() => /Find Them/.test(document.querySelector("#sitting").textContent));
+  ok(errors.some(e => /Couldn't save/.test(e)), "the failed save said nothing");
+  ok(errors.filter(e => !/500|Couldn't save/.test(e)).length === 0, errors.join(" | "));
   await ctx.close();
 });
 

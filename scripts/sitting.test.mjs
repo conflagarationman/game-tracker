@@ -58,6 +58,8 @@ test("just beating it offers only the easy grabs; going for 100% offers the lot"
   const L = lock({ 1: [["Cheap", 60], ["Grind", 61]], 2: [["Other", 60]] });
   assert.deepEqual(names(S.rank([g(1), g(2)], L, log, { hunts })).sort(), ["Cheap", "Other"]);
   assert.deepEqual(names(S.rank([g(1, { mastery: "in-progress" }), g(2)], L, log, { hunts })).sort(), ["Cheap", "Grind", "Other"]);
+  const { parts, ...only } = hunts[0];   // no 100% route in the guide: nothing to hold back
+  assert.deepEqual(names(S.rank([g(1)], L, log, { hunts: [only] })).sort(), ["Cheap", "Grind"]);
 });
 test("a normal achievement that mentions trophies isn't taken for a capstone", () => {
   assert.deepEqual(names(S.rank([g(1)], lock({ 1: [["t", 60, { d: "Display 3 trophies in the hall" }]] }), log, {})), ["t"]);

@@ -79,7 +79,7 @@
       const hunt = hunts.find(h => h.id === g.id);
       const cards = new Map(((hunt && hunt.parts) || []).flatMap(p => p.a).map(a => [H.norm(a.n), a]));
       // Just beating it? Then only what the guide says to grab on the way (hunts.js, goalOf).
-      const only = hunt && H.goalOf(hunt, g) === 'beat' ? new Set((hunt.beat.grab || []).map(H.norm)) : null;
+      const only = hunt && (hunt.parts || []).length && H.goalOf(hunt, g) === 'beat' ? new Set((hunt.beat.grab || []).map(H.norm)) : null;
       const offers = left.filter(x => (!only || only.has(H.norm(x.n))) && x.pct > 0 && !CAPSTONE.test(x.d || '') && !ticks[H.keyOf(g, x.n)]).map(a => {
         const o = odds(bands, a.pct, mins);
         return { g, a, left: need, odds: o, fits: !!o && o.share >= FITS, card: cards.get(H.norm(a.n)) || null };
