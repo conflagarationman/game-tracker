@@ -2291,7 +2291,7 @@ await test("live tab: every warning fits the Thor's bottom screen with room to s
     await page.waitForSelector("#warn .warn");
     ok(await page.evaluate(() => [...document.querySelectorAll(".tabs button")].every(b => b.scrollWidth <= b.clientWidth && b.scrollHeight <= b.clientHeight + 3)), `a tab's name doesn't fit at ${at}`);
     const worst = await page.evaluate(() => { let most = 0; const el = document.querySelector("#warn"), was = GTSmrpg.warn;
-      for (const x of GTSmrpg.MISS) for (const level of ["soon", "now"]) { GTSmrpg.warn = () => [{ a: "x" + level, t: x.t || x.a, level, before: level === "now" ? x.last : x.next || x.last, how: x.how + (x.not ? ` One playthrough gives you this or ${x.not}, not both.` : ""), maybe: true }, { a: "y", t: "y", level, before: "y", how: "y" }]; paintWarn(); most = Math.max(most, el.querySelector(".warn").getBoundingClientRect().bottom); }
+      for (const x of GTSmrpg.MISS) for (const level of ["soon", "now"]) { GTSmrpg.warn = () => [{ a: "x" + level, t: x.t || x.a, level, before: level === "now" ? x.last : x.next || x.last, how: x.how + (x.not ? ` One save gets this or ${x.not}, not both.` : ""), maybe: true }, { a: "y", t: "y", level, before: "y", how: "y" }]; paintWarn(); most = Math.max(most, el.querySelector(".warn").getBoundingClientRect().bottom); }
       GTSmrpg.warn = was; return { most, h: innerHeight, wide: document.documentElement.scrollWidth > innerWidth }; });
     ok(worst.most <= worst.h * 0.92 && !worst.wide, `a warning fills the screen at ${at} (${Math.round(worst.most)} of ${worst.h})`);
     if (dsf !== 2) await shot(page, `warn-${w}x${h}-${dsf}`);

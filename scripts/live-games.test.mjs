@@ -20,7 +20,7 @@ export function memory(over = {}) {
   [96, 96, 102].forEach((id, i) => { m[0x1F882 + i] = id; }); m[0x1F864] = 93; m[0x1F8A0] = o.key;
   w16(0x1F8AF, o.coins); m[0x1F8B1] = o.fp; m[0x1F8B2] = o.fpMax; w16(0x1F8B3, o.frog); m[0x1F8C0] = o.best;
   if (o.joined) { m.fill(0xFF, 0x820, 0x82A); o.joined.forEach((id, k) => w16(0x820 + 2 * k, id * 20)); m[0x830] = o.joined.length; }   // the game's own list of who has joined
-  m[0x1D04] = o.music; m[0x3021] = o.battle; m[0xE010] = o.jumps >> 1; m[0xE011] = o.jumps & 1;
+  m[0x1D04] = o.music; m[0x3021] = o.battle; m[0xE013] = o.jumps;
   for (let k = 0; k < 12; k++) m[0xFA00 + k * 128] = 0x80;
   const slot = (k, id, hp, max, st = 0, flag = 0) => { const a = 0xFA00 + k * 128; m[a] = flag; m[a + 1] = id; w16(a + 0x11, hp); w16(a + 0x13, max); m[a + 0x40] = st; m[a + 0x4C] = m[a + 0x4D] = 0; };
   o.party.forEach((id, k) => slot(k + 1, id, o.slotHp ?? 90, o.max, k ? 0 : 4));
@@ -123,14 +123,12 @@ await test("enemies that haven't joined the fight yet aren't given away; beaten 
   const s = look({ battle: 1, foes: [[165, 557, 800], [146, 180, 180, 0xC0], [146, 0, 180, 0xC0]] });
   assert.deepEqual(plain(s.foes), [{ n: "Yaridovich", hp: 557, max: 800, down: false, weak: [], blocks: [] }, { n: "Drill Bit", hp: 0, max: 180, down: true, weak: [], blocks: [] }]);
 });
-await test("the jump count is only believed while it climbs, and goes when the fight ends", () => {
+await test("the Super Jump count shows once it moves, starts over with each try, and goes when the fight ends", () => {   // $7EE013, followed through 100 of them in a row
   let s = null; const step = (o) => { s = look({ battle: 1, ...o }, s); return s.jumps; };
-  assert.equal(step({ jumps: 97 }), null, "leftover junk");
-  assert.equal(step({ jumps: 0 }), null);
-  assert.deepEqual([1, 2, 4, 5].map(j => step({ jumps: j })), [null, null, 4, 5]);
-  assert.equal(step({ jumps: 5 }), 5);
-  assert.equal(step({ jumps: 200 }), 5, "a leap is another move using the same memory");
-  assert.equal(step({ battle: 0 }), null);
+  assert.deepEqual([97, 97, 0, 1, 2, 4, 5, 5].map(j => step({ jumps: j })), [null, null, null, null, 2, 4, 5, 5], "left over from the last fight, then a new try");
+  assert.match(S.view(s, { esc: String }), /<b>5<\/b><span>Super Jumps this try, best 42/);
+  assert.equal(step({ jumps: 3 }), 3, "the next try, seen late"); assert.equal(step({ jumps: 60 }), null, "a state was loaded");
+  assert.equal(step({ battle: 0 }), null); assert.equal(step({ jumps: 60 }), null, "the next fight");
 });
 await test("goals: what's still locked first, by how close; earned ones are marked", () => {
   const s = look(), all = [{ n: "Hidden Treasure Hunter" }, { n: "Where's My Super Suit" }, { n: "Flower Power Wizard" }, { n: "Frog Coin Collector" }];
@@ -260,9 +258,10 @@ await test("missables: done or dodged ones stop warning, and lost ones are named
   assert.match(S.MISS.find(x => x.a === CS).how, /reload that save/);
 });
 await test("a last chance speaks up in the one fight that decides it", () => {
-  const field = look({ boxes: 0, chests: [], flags: [[0x7081, 3], [0x7053, 6], [0x7058, 1], [0x7093, 6]] }), inside = (id) => plain(S.warn(look({ battle: 1, foes: [[id, 800, 800]] }, field), null).filter(w => w.fight).map(w => [w.a, w.before]));
+  const field = look({ boxes: 0, chests: [], flags: [[0x7081, 3], [0x7053, 6], [0x7058, 1], [0x7093, 6]] }), inside = (id, down) => plain(S.warn(look({ battle: 1, foes: [[id, down ? 0 : 800, 800, down ? 0xC0 : 0]] }, field), null).filter(w => w.fight).map(w => [w.a, w.before]));
   assert.ok(!S.warn(field, null).some(w => w.fight));
-  assert.deepEqual([inside(6), inside(249), inside(233)], [[], [[UF, "In this fight"]], [[GE, "In this fight"]]]);
+  assert.deepEqual([inside(6), inside(249), inside(233)], [[], [[UF, "In this fight"]], [[GE, "In this fight"]]]); assert.deepEqual(inside(233, true), [], "he's beaten");
+  assert.ok(!/in your party first/.test(S.warn(look({ battle: 1, foes: [[233, 1800, 1800]] }, field), null).find(w => w.a === GE).how), "too late to swap by then");
 });
 await test("the map leads with the party, then what's still to get", () => {
   const html = S.view(look(), { esc: String }), at = ["lv-team", "lv-goals", "lv-party rest", "lv-stats"].map(c => html.indexOf(c)); assert.deepEqual(at, [...at].sort((a, b) => a - b)); assert.ok(at[0] >= 0);
