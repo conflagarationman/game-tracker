@@ -134,6 +134,9 @@
   const NO_END = { 'Right Is Always Right': 'the Bright Card', 'Nothing Can Stop Us Now!': 'the Lazy Shell weapon, Frying Pan, Star Gun, Sonic Cymbal and Drill Claw' };
   const WHO = ['Mario', 'Toadstool', 'Bowser', 'Geno', 'Mallow'];   // the order the game stores them in
   const STATUS = ['Mute', 'Sleep', 'Poison', 'Fear', 'Berserk', 'Mushroom', 'Scarecrow', 'Invincible'];
+  const ELEMENTS = ['Ice', 'Thunder', 'Fire', 'Jump'];
+  // Total experience for levels 2 to 30, the same for everyone.
+  const EXP = [16, 48, 84, 130, 200, 290, 402, 538, 700, 890, 1110, 1360, 1640, 1950, 2290, 2660, 3060, 3490, 3950, 4440, 4960, 5510, 6088, 6692, 7320, 7968, 8634, 9315, 9999];
   const TITLE_MUSIC = [0x1D, 0x36];     // file select and title screen: what's in memory isn't a game yet
 
   const BASKET = 160;                   // the Waste Basket sits in the item list like an item, but it's a button
@@ -202,11 +205,13 @@
 
     const battle = m.u8(BATTLE) === 1;
     // The three battle places ($7EFA80, FB00, FB80; enemies from FC00), filled at the first fight and kept after it: who is in the active party.
-    const slot = (k) => { const a = SLOTS + k * SLOT, s = m.u8(a); return s == null || s & 0x80 && s !== 0xC0 ? null : { id: m.u8(a + 1), down: s === 0xC0, hp: m.u16(a + 0x11), max: m.u16(a + 0x13), st: STATUS.filter((_, b) => m.bit(a + 0x40, b)) }; };
+    // An enemy's elements sit at +0x4C (what it blocks) and +0x4D (what does double), seen in real damage.
+    const elements = (a) => ELEMENTS.filter((_, b) => m.bit(a, 4 + b));
+    const slot = (k) => { const a = SLOTS + k * SLOT, s = m.u8(a); return s == null || s & 0x80 && s !== 0xC0 ? null : { id: m.u8(a + 1), down: s === 0xC0, hp: m.u16(a + 0x11), max: m.u16(a + 0x13), st: STATUS.filter((_, b) => m.bit(a + 0x40, b)), weak: elements(a + 0x4D), blocks: elements(a + 0x4C) }; };
     const active = [1, 2, 3].map(slot).filter(s => s && s.id < 5 && s.max > 0 && s.max <= 999 && s.hp <= s.max);
     for (const s of active) { const p = party[s.id]; p.in = true; if (battle) Object.assign(p, { hp: s.hp, max: s.max, down: s.down, st: s.st }); }
     // Down with HP left means it hasn't joined the fight yet (Yaridovich's Drill Bits): not listed.
-    const foes = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).map(s => ({ n: FOES[s.id] || 'Unknown', hp: s.hp, max: s.max, down: s.down || s.hp === 0 })) : [];
+    const foes = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).map(s => ({ n: FOES[s.id] || 'Unknown', hp: s.hp, max: s.max, down: s.down || s.hp === 0, weak: s.weak, blocks: s.blocks })) : [];
 
     // The running Super Jump count shares its memory with other moves, so it's only believed while
     // it climbs a jump or two at a time. It stays up until the battle ends.
@@ -284,11 +289,13 @@
         <dl class="lv-own">${[['Max HP', p.cap], ['Attack', p.own[0]], ['Defense', p.own[1]], ['Mg.Attack', p.own[2]], ['Mg.Defense', p.own[3]]].map(([n, v]) => stat(n, v)).join('')}</dl>
         ${then.length ? `<p class="lv-then">Then ${then.map(x => `<span>${esc(s.party[x.i].n)} Lv ${x.lv} <b>${picks(x.i, x.lv).find(y => y.best).n}</b></span>`).join('')}</p>` : ''}</div>`;
     }
+    const tags = (xs) => xs.map(x => `<b class="${x.toLowerCase()}">${x}</b>`).join(' ');
+    const elems = (f) => [f.weak.length ? `weak to ${tags(f.weak)}` : 'no weakness', f.blocks.length ? `blocks ${f.blocks.join(', ')}` : ''].filter(Boolean).join(' · ');
     if (s.battle) return `${s.jumps ? `<div class="lv-jumps"><b>${s.jumps}</b><span>Super Jumps this try${s.best ? `, best ${s.best}` : ''}</span></div>` : ''}
       ${team}
-      ${foes ? `<div class="lv-foes">${s.foes.map(f => `<div class="lv-p foe${f.down ? ' down' : ''}"><p><b>${esc(f.n)}</b><em>${f.hp}/${f.max}</em></p>${bar(f.hp, f.max, 'foe')}</div>`).join('')}</div>` : ''}
-      <button type="button" class="ib lv-wide" data-live="foes" aria-pressed="${foes}">${foes ? 'Hide enemy HP' : 'Show enemy HP'}</button>
-      ${foes ? '' : '<p class="lv-note">Off to start with: the game hides it, and RetroAchievements has no written rule either way.</p>'}${foes ? '' : `<div class="lv-cast">${show.map(p => `<i class="c${p.i}"></i>`).join('')}</div>`}`;
+      ${foes ? `<div class="lv-foes">${s.foes.map(f => `<div class="lv-p foe${f.down ? ' down' : ''}"><p><b>${esc(f.n)}</b>${f.down ? '' : `<span class="lv-weak">${elems(f)}</span>`}<em>${f.hp}/${f.max}</em></p>${bar(f.hp, f.max, 'foe')}</div>`).join('')}</div>` : ''}
+      <button type="button" class="ib lv-wide" data-live="foes" aria-pressed="${foes}">${foes ? 'Hide' : 'Show'} enemy HP and weaknesses</button>
+      ${foes ? '' : '<p class="lv-note">Off to start with: the game hides them, and RetroAchievements has no written rule either way.</p>'}${foes ? '' : `<div class="lv-cast">${show.map(p => `<i class="c${p.i}"></i>`).join('')}</div>`}`;
     const G = goals(s, left), open = G.filter(g => !g.earned);
     // The achievement's own picture, linked from RetroAchievements like every badge on the page.
     const art = (g) => { const a = (left || []).find(x => x.n === g.a); return a && a.b ? `<img class="bdg" src="https://media.retroachievements.org/Badge/${esc(a.b)}.png" alt="" width="40" height="40" decoding="async" onerror="this.remove()">` : ''; };
@@ -303,9 +310,9 @@
       + (later.length ? `<p class="lv-note"><b>Missable later:</b> ${later.map(x => esc(x.a)).join(', ')}. You’ll get a warning first.</p>` : '')
       + (left ? Object.keys(NO_END).filter(wants) : []).map(a => `<p class="lv-note"><b>${esc(a)}</b> has no deadline. Just never sell or throw away ${esc(NO_END[a])}: you only get one of each.</p>`).join('');
     const list = (name, xs, extra = '') => xs.length ? `<h3 class="lv-area">${name}${extra}</h3><p class="lv-items">${xs.map(x => `<span>${esc(x.n)}${x.x > 1 ? ` <b>×${x.x}</b>` : ''}</span>`).join('')}</p>` : '';
-    // Each member's own numbers, the upper ones on the game's Status page, and the pick to take at the next level.
-    const stats = `<table class="lv-stats"><caption>Stats <small>without gear</small></caption><thead><tr><th></th>${['Atk', 'Def', 'Mg.Atk', 'Mg.Def', 'Speed', 'Next bonus'].map(n => `<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${
-      [...show, ...rest].map(p => `<tr><th scope="row"><i class="px px${p.i}"></i>${esc(p.n)}</th>${p.own.map(v => `<td>${v}</td>`).join('')}<td>${p.lv < 30 ? `<i class="u${turn(p.lv + 1)}">${['POW', 'HP', 'S'][turn(p.lv + 1)]}</i>` : 'Max'}</td></tr>`).join('')}</tbody></table>`;
+    // Each member's own numbers, the upper ones on the game's Status page, and what's next: the experience still to go and the pick to take.
+    const stats = `<table class="lv-stats"><caption>Stats <small>without gear</small></caption><thead><tr><th></th>${['Atk', 'Def', 'Mg.Atk', 'Mg.Def', 'Speed', 'Next level'].map(n => `<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${
+      [...show, ...rest].map(p => `<tr><th scope="row"><i class="px px${p.i}"></i>${esc(p.n)}</th>${p.own.map(v => `<td>${v}</td>`).join('')}<td>${p.lv < 30 ? `<span>${Math.max(0, EXP[p.lv - 1] - p.exp)} XP</span> <i class="u${turn(p.lv + 1)}">${['POW', 'HP', 'S'][turn(p.lv + 1)]}</i>` : 'Max'}</td></tr>`).join('')}</tbody></table>`;
     return `${open.length ? `<div class="lv-goals">${open.map(goal).join('')}</div>` : ''}${tips.length ? `<p class="lv-note">${tips.map(esc).join('<br>')}</p>` : ''}${missed}
       ${team}${rest.length ? `<div class="lv-party rest">${rest.map(who).join('')}</div>` : ''}${stats}
       ${list('Items', s.bag, `<small>${s.room} free</small>`)}${list('Spare gear', s.spare)}${list('Key items', s.keys)}`;

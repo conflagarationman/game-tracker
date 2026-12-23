@@ -2086,7 +2086,7 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   ok(await noSideScroll(page), "sideways scroll"); await shot(page, "live-field");
   b.game = { battle: 1, slotHp: 30, foes: [[255, 4000, 4096]], jumps: 0 };
   await page.waitForSelector('[data-live="foes"]');
-  ok(!/Culex/.test(await page.innerText("#live")), "enemy HP shown without asking");
+  ok(!/Culex|weak to/.test(await page.innerText("#live")), "enemies given away without asking");
   for (const j of [2, 4, 6, 8]) { b.game = { ...b.game, jumps: j }; await page.waitForTimeout(700); }
   assert.match(await page.innerText(".lv-jumps"), /^8/);
   await page.click('[data-live="foes"]'); await page.waitForSelector("text=Culex"); await shot(page, "live-battle");
@@ -2236,7 +2236,7 @@ await test("second screen: a level-up shows the boosted pick, and the page comes
     ok(await page.evaluate(() => document.querySelector(".lv-picks").getBoundingClientRect().bottom <= innerHeight), `the picks are cut off at ${width}x${height}`); }
   b.game = { ...won, battle: 0, levels: [3, 9, 9, 6, 3] };
   await page.waitForSelector(".lv-stats"); ok(!await page.$(".lv-up"), "the level-up stayed on");
-  for (const width of [360, 538, 1280]) { await page.setViewportSize({ width, height: 700 }); ok(await noSideScroll(page) && await page.evaluate(() => [...document.querySelectorAll(".lv-stats td")].every(x => x.offsetHeight < 32)), `the stats don't fit at ${width}`); } assert.deepEqual(errors, []);
+  for (const width of [360, 538, 1280]) { await page.setViewportSize({ width, height: 700 }); ok(await noSideScroll(page) && await page.evaluate(() => [...document.querySelectorAll(".lv-stats td:not(:last-child)")].every(x => { const r = document.createRange(); r.selectNodeContents(x); return r.getClientRects().length === 1; }) && [...document.querySelectorAll(".lv-stats tr")].every(x => x.offsetHeight < 44)), `the stats don't fit at ${width}`); } assert.deepEqual(errors, []);
   await ctx.close();
 });
 

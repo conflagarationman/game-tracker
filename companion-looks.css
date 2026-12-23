@@ -80,6 +80,13 @@
 [data-look="smrpg"] .who p:first-of-type{white-space:nowrap;}
 [data-look="smrpg"] .who span.lv-st{flex:1 1 0;min-width:0;white-space:normal;}
 [data-look="smrpg"] .lv-foes{gap:4px;margin:6px 0 8px;}
+/* What an enemy is weak to, in its element's colour, always with the word beside it. */
+[data-look="smrpg"] .foe p{flex-wrap:wrap;}
+[data-look="smrpg"] .lv-weak{font-size:.86rem;color:var(--muted);}
+[data-look="smrpg"] .lv-weak b{padding:0 6px;border-radius:6px;color:#fff;background:#b3201a;}
+[data-look="smrpg"] .lv-weak .ice{color:#07263d;background:#a8e4ff;}
+[data-look="smrpg"] .lv-weak .thunder{color:#2a1a02;background:#ffd84a;}
+[data-look="smrpg"] .lv-weak .jump{background:#1a7a2a;}
 
 [data-look="smrpg"] .lv-purse{margin-bottom:8px;}
 [data-look="smrpg"] .lv-purse span{display:inline-flex;align-items:center;gap:5px;}
@@ -144,6 +151,8 @@
 [data-look="smrpg"] .lv-stats tbody th{text-align:left;white-space:nowrap;}
 [data-look="smrpg"] .lv-stats th .px{vertical-align:-3px;margin-right:7px;}
 [data-look="smrpg"] .lv-stats td{font-family:var(--num);font-size:.78rem;overflow-wrap:normal;white-space:nowrap;}
+[data-look="smrpg"] .lv-stats td:last-child{text-align:right;}
+[data-look="smrpg"] .lv-stats td span{display:inline-block;margin-right:6px;font:600 .88rem/1.1 'Nunito',sans-serif;color:var(--muted);}
 [data-look="smrpg"] .lv-stats .px1{background-position-x:-24px;}
 [data-look="smrpg"] .lv-stats .px2{background-position-x:-48px;}
 [data-look="smrpg"] .lv-stats .px3{background-position-x:-72px;}
@@ -224,6 +233,6 @@
 [data-look="smrpg"] .filter button{background:#211f2b;color:var(--muted);font-weight:800;}
 [data-look="smrpg"] .filter button[aria-pressed="true"]{background:var(--tile);color:#fff;border-color:#f4f5ff;}
 [data-look="smrpg"] .toast{border:2px solid #f4f5ff;}
-@media (max-width:430px){[data-look="smrpg"] .lv-stats :is(th,td){padding:2px 1px;}[data-look="smrpg"] .lv-stats td{font-size:.66rem;}[data-look="smrpg"] .lv-stats thead th{font-size:.68rem;}[data-look="smrpg"] .lv-stats tbody th{font-size:.84rem;}[data-look="smrpg"] .lv-stats th .px{margin-right:4px;}[data-look="smrpg"] .who p:first-of-type{flex-wrap:wrap;}[data-look="smrpg"] .who span.lv-st{order:1;flex-basis:100%;}}
+@media (max-width:430px){[data-look="smrpg"] .lv-stats :is(th,td){padding:2px 1px;}[data-look="smrpg"] .lv-stats td{font-size:.66rem;}[data-look="smrpg"] .lv-stats thead th{font-size:.68rem;}[data-look="smrpg"] .lv-stats tbody th{font-size:.84rem;}[data-look="smrpg"] .lv-stats th .px{margin-right:4px;}[data-look="smrpg"] .lv-stats td span{display:block;margin:0 0 1px;font-size:.74rem;}[data-look="smrpg"] .who p:first-of-type{flex-wrap:wrap;}[data-look="smrpg"] .who span.lv-st{order:1;flex-basis:100%;}}
 @media (max-width:500px){[data-look="smrpg"] .rest .who p>span{display:none;}[data-look="smrpg"] .rest .who p>b{font-size:.92rem;}[data-look="smrpg"] .rest .who em{font-size:.55rem;}[data-look="smrpg"] .lv-g .bdg{display:none;}[data-look="smrpg"] .lv-g :is(p,.bar){grid-column:1/-1;}[data-look="smrpg"] .lv-g em{font-size:.55rem;}[data-look="smrpg"] .lv-g em b{font-size:.82rem;}}
 @media (max-height:300px){[data-look="smrpg"] .tabs{margin-top:0;}[data-look="smrpg"] main{padding-top:12px;}}
