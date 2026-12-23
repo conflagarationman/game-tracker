@@ -111,6 +111,7 @@ await test("half an answer in a fight changes nothing: without the battle flag i
   const field = look({ flags: [[0x7081, 3], [0x7066, 7]] }), o = { battle: 1, foes: [[6, 5, 16]] }, s = look(o, field), r = S.ranges(s), a = answer(memory(o), r); a["3021"] = null;
   let t = s; const half = () => { t = S.decode(L.reader(r, a), t); return t; };
   assert.deepEqual(plain({ ...half(), half: undefined }), plain(s)); for (let i = 0; i < 4; i++) assert.ok(half()); assert.equal(half(), null, "old numbers can't stay up for good"); assert.equal(half(), null);
+  for (const k of ["1f800", "1d04"]) { const b = answer(memory(o), r); b[k] = null; assert.equal(S.decode(L.reader(r, b), s).coins, 512, "one lost answer blanked the page"); }
 });
 await test("save flags out of reach: the rest still shows", () => {
   const r = S.ranges(null), a = answer(memory(), r); a["23040"] = null;

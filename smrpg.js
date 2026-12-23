@@ -209,13 +209,13 @@
 
   // Null unless a save is really being played: before that this memory is junk or the title demo.
   function decode(m, prev) {
+    // Half an answer: without these the rest can't be read right. The last good look stands for a few more.
+    if ([CHAR, MUSIC, BATTLE].some(a => m.u8(a) == null)) return prev && (prev.half || 0) < 5 ? { ...prev, half: (prev.half || 0) + 1 } : null;
     const lv = m.u8(CHAR), fp = m.u8(FP), fpMax = m.u8(FP_MAX), music = m.u8(MUSIC);
     if (lv == null || lv < 1 || lv > 30 || music == null || TITLE_MUSIC.includes(music) || fp > fpMax || fpMax > 99) return null;
     const party = WHO.map((n, i) => { const a = CHAR + i * STEP; return { n, i, lv: m.u8(a), hp: m.u16(a + 1), max: m.u16(a + 3), exp: m.u16(a + 10), own: [6, 7, 8, 9, 5].map(o => m.u8(a + o)), cap: m.u16(a + 3), gear: [12, 13, 14].map(o => item(m.u8(a + o))) }; });
     if (party[0].hp > party[0].max || party[0].max < 1 || party[0].max > 999) return null;
 
-    // Half an answer: not knowing whether it's a fight, the rest can't be read right. The last good one stands for a few looks.
-    if (m.u8(BATTLE) == null) return prev && (prev.half || 0) < 5 ? { ...prev, half: (prev.half || 0) + 1 } : null;
     const battle = m.u8(BATTLE) === 1, begun = m.u8(VAR(0x70C8));
     if (!battle && begun != null && begun > BOXES.length) return null;   // a new cartridge's saved variables, before the story sets them up
     // The three battle places ($7EFA80, FB00, FB80; enemies from FC00), filled at the first fight and kept after it: who is in the active party.
