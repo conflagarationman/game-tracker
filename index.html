@@ -11,30 +11,30 @@ The read surface: reads games.json and friends and renders them. Things the code
   kept in localStorage (`gt_saved_edits`, with the values it replaced) and laid over games.json on
   load for up to 10 minutes, until the file shows it; a field changed elsewhere in between wins.
 - "What should I play?" is pick.js (see its header). "Start" sets s:"playing".
-- Panel search (Someday, Archive): every word must appear in the title, genre or platform (key or
-  label), case-insensitive, diacritics folded (gameMatches). Someday triage and "Fill in finished
-  games" always work on the full list, not the filtered one.
+- Someday and finished games are the Library's status chips (the two fold-out panels under the grid were
+  cut 2026-12: no taps in two months). "Sort Someday" and "Fill in finished games" show above the grid
+  under their own chip and always work on the full list, not the filtered one. Edit mode moves a game to Someday from the Now tab.
 - Play check rows (from play-check.json) act: Playing, Finished (date + rating sheet), or an x that
   hides the row until that game's lastPlayed changes. "Add as playing" deep-links to
   add.html?t=...&s=playing&p=...
 - Someday triage, one game at a time, oldest first: Up Next, Keep (hidden from triage for 90 days),
   Already played, Remove (waits 6 seconds with an Undo before the delete is sent). "Fill in finished
-  games" (Archive panel) walks the done/dropped records missing a year or rating.
+  games" walks the done/dropped records missing a year or rating.
 - The "Up next ETA" stat is Up Next + Now Playing hours left divided by the hours finished per month
   over the last 12 months; the whole-backlog figure is in its tooltip.
 - Dormant = 30 days since lastPlayed, which only means something for games whose play is tracked:
   Steam, RetroAchievements, PS5 (PlayStation's play-time list) and the Switch (Home Assistant's
   nightly log, 2026-12). PS5 hours are lifetime (actualHours); Switch hours are `trackedH`, logged
   since the log began, shown as "logged". The Zelda layer (Heart Containers, Great Fairy and gold frames, the title Triforce) was cut
-  in the 2026-11 face lift at Jonny's call; only the Koroks (korok.js) stay. hearts.js and rupees.js
-  are no longer loaded here; rupees.json is still published because the Home Hub reads it.
+  in the 2026-11 face lift at Jonny's call; only the Koroks (korok.js) stay. rupees.json
+  is still published because the Home Hub reads it.
 - Seven tabs (face lift, 2026-11; Shelf, Listen! and Hunts added 2026-12): Now (Now playing, Up next, Ongoing), Library (a cover
-  grid of every game with search, status/platform chips and sort, plus the Someday and Archive panels),
+  grid of every game with search, status/platform chips and sort),
   Shelf (shelf.js: the private bookcase of what you own), Pick (picker, GOTM), Hunts (sitting.js:
   One Sitting, one achievement for the time you have; hunts.js: guides that tick themselves off) and Stats (stats row, Year
   log). The tab is in the URL hash (#/now #/library #/shelf #/board #/pick #/hunts #/stats) and
-  `gt_tab`; library filters are `gt_lib`. Every section id is unchanged (usage.js and the smoke test
-  count on them); a tab only hides its sections. Tapping a game outside edit mode opens the game sheet
+  `gt_tab`; library filters are `gt_lib`. usage.js and the smoke test count on
+  the section ids; a tab only hides its sections. Tapping a game outside edit mode opens the game sheet
   (details, igdb.json when present, Start / Finish, and Edit when this device can write).
 - Reduced motion: moving effects live behind @media (prefers-reduced-motion:no-preference) (card
   hover lift, skeleton shimmer) and the smoke test fails on anything that
@@ -104,7 +104,7 @@ h1.brand .brand-top{font-family:'DM Mono',monospace;font-size:0.75rem;font-weigh
    gesture. The link is a plain wrapper — all card visuals stay on the card inside it, so
    hover and drop-target styling are untouched. */
 .card-link{display:block;text-decoration:none;color:inherit;-webkit-user-drag:none;}
-/* In the Up Next / Someday grid the link is the grid item, so it carries the row's height to its card. */
+/* In a queue grid the link is the grid item, so it carries the row's height to its card. */
 .queue-grid > .card-link{display:flex;}
 .queue-grid > .card-link > .card{flex:1;}
 .card-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px;}
@@ -115,7 +115,7 @@ h1.brand .brand-top{font-family:'DM Mono',monospace;font-size:0.75rem;font-weigh
    coarse pointers (touch) get the tap-to-move flow below instead, which needs no gesture
    capture at all, so scrolling stays completely normal on phones in Edit mode. */
 @media (hover:hover) and (pointer:fine){
-  body.edit-mode #now .hero-card,body.edit-mode #queue .card,body.edit-mode #soon .card,body.edit-mode #ongoing .card{
+  body.edit-mode #now .hero-card,body.edit-mode #queue .card,body.edit-mode #ongoing .card{
     touch-action:none;cursor:grab;
   }
 }
@@ -130,9 +130,13 @@ h1.brand .brand-top{font-family:'DM Mono',monospace;font-size:0.75rem;font-weigh
 .edit-hint{display:none;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--accent);border:1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
   background:color-mix(in srgb, var(--accent) 7%, transparent);border-radius:8px;padding:0.55rem 0.75rem;margin-bottom:1rem;line-height:1.5;}
 body.edit-mode .edit-hint{display:block;}
+/* Someday lives in the Library; while editing, the Now tab grows a place to drop a game into it. */
+#soon-sec{display:none;}
+body.edit-mode #soon-sec{display:block;}
+.soon-drop{border:1px dashed var(--border2);border-radius:10px;padding:1.1rem 1rem;font-size:0.85rem;color:var(--muted);}
 .edit-hint .hint-mouse{display:none;}
 @media (hover:hover) and (pointer:fine){ .edit-hint .hint-touch{display:none;} .edit-hint .hint-mouse{display:inline;} }
-body.edit-mode #now .hero-card,body.edit-mode #queue .card,body.edit-mode #soon .card,body.edit-mode #ongoing .card{outline:1px dashed color-mix(in srgb, var(--accent) 55%, transparent);outline-offset:3px;}
+body.edit-mode #now .hero-card,body.edit-mode #queue .card,body.edit-mode #ongoing .card{outline:1px dashed color-mix(in srgb, var(--accent) 55%, transparent);outline-offset:3px;}
 /* The page couldn't load: hide the empty sections so the error banner is the whole story. */
 body.load-failed section,body.load-failed .stats-row,body.load-failed .meters,body.load-failed .news{display:none;}
 /* ...and the Koroks that live among those sections, which otherwise float alone in the blank page.
@@ -310,7 +314,7 @@ section:first-of-type .slabel{margin-top:0;}
 .row2{display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;}
 .row3{padding-top:2px;}
 .row-note{min-width:0;display:flex;}
-/* Up Next and Someday: every card the same height so the grid never goes ragged. grid-auto-rows:1fr
+/* Up Next: every card the same height so the grid never goes ragged. grid-auto-rows:1fr
    makes every row as tall as the tallest card, so a two-line title grows all of them together
    instead of being cut off. The note stays a single truncated line here (full text in its title)
    and the achievement bar sits at the bottom. */
@@ -534,6 +538,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,0.7);}
 .sh-add-btn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;}
 /* One line of what's new (new lows, this month's radar, the next Steam sale), above the tabs */
 .news{display:flex;flex-wrap:wrap;gap:0.35rem 0.9rem;font-family:'DM Mono',monospace;font-size:0.8rem;color:var(--muted);margin:0.1rem 0 0.6rem;}
+body:not([data-tab="now"],[data-tab="pick"]) .news,body:not([data-tab="now"]) #look-switch{display:none;}
 .news a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--border);}
 .news a:hover,.news a:focus-visible{color:var(--accent);}
 .news b{color:var(--accent);font-weight:600;}
@@ -873,7 +878,6 @@ a.bd-t:hover{text-decoration:underline;}
 .lt-meta{display:flex;gap:0.3rem;flex-wrap:wrap;align-items:center;margin-top:auto;font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted);}
 .lt-st{white-space:nowrap;}
 .lib-more{display:block;margin:0 auto 1.5rem;}
-.lib-tools{display:flex;flex-direction:column;gap:0.25rem;}
 /* ─── The bookcase (shelf.js): physical games as spines on wooden shelves ─── */
 .shelf-sub{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--dim);margin:1.2rem 0 0;font-weight:500;}
 .shelf-sub small{text-transform:none;letter-spacing:0;opacity:0.75;margin-left:0.4rem;}
@@ -1194,6 +1198,10 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
   <h2 class="slabel" id="ongoing-heading">Ongoing</h2>
   <div class="ong-list" id="ongoing"></div>
 </section>
+<section id="soon-sec" aria-labelledby="soon-heading">
+  <h2 class="slabel" id="soon-heading">Someday</h2>
+  <div class="soon-drop" id="soon"></div>
+</section>
 </div>
 <div class="tab" id="tab-library" role="tabpanel" aria-labelledby="tb-library" hidden>
 <section class="lib-sec" id="library" aria-labelledby="library-heading">
@@ -1210,32 +1218,13 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
     <div class="lib-chips" id="lib-plat" role="group" aria-label="Platform"></div>
     <div class="lib-count" id="lib-count" aria-live="polite"></div>
   </div>
+  <div class="panel-actions" id="lib-actions" hidden></div>
   <div class="lib-grid" id="lib-grid"></div>
   <div id="lib-more"></div>
   </div>
 </section>
-<div class="lib-tools">
-<section aria-label="Soon">
-  <div class="cr" id="so-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="so-panel" onclick="tog('so')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tog('so');}"><span id="so-arr" aria-hidden="true">▶</span><span id="so-lbl">Someday (0)</span></div>
-  <div id="so-panel" style="display:none;margin-top:0.75rem;">
-    <div class="panel-actions" id="so-actions"></div>
-    <input type="search" id="so-search" class="search-box" placeholder="Search Someday by title, genre or platform…" aria-label="Search Someday by title, genre or platform" autocomplete="off" oninput="renderSomeday()">
-    <div class="queue-grid" id="soon"></div>
-  </div>
-</section>
-
-<section aria-label="Archive">
-  <div class="cr" id="ar-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="ar-panel" onclick="tog('ar')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tog('ar');}"><span id="ar-arr" aria-hidden="true">▶</span><span id="ar-lbl">Archive (0)</span></div>
-  <div id="ar-panel" style="display:none;margin-top:0.75rem;">
-    <div class="panel-actions" id="ar-actions"></div>
-    <input type="search" id="ar-search" class="search-box" placeholder="Search archive by title, genre or platform…" aria-label="Search archive by title, genre or platform" autocomplete="off" oninput="renderPanels()">
-    <div id="ar-list"></div>
-  </div>
-</section>
-</div>
 </div>
 <div class="tab" id="tab-shelf" role="tabpanel" aria-labelledby="tb-shelf" hidden>
-<div class="stats-cta"><a href="game-night.html">🎮 Family Game Night</a></div>
 <section class="lib-sec shelf-sec" id="shelf" aria-labelledby="shelf-heading"></section>
 </div>
 <div class="tab" id="tab-board" role="tabpanel" aria-labelledby="tb-board" hidden>
@@ -1260,7 +1249,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 </div>
 <div class="tab" id="tab-stats" role="tabpanel" aria-labelledby="tb-stats" hidden>
 <div class="stats-row" id="stats"></div>
-<div class="stats-cta"><a href="wrapped.html?cards=1">✨ Year in review</a><a href="owl.html">🦉 Ask the owl</a></div>
+<div class="stats-cta"><a href="wrapped.html?cards=1">✨ Year in review</a></div>
 <section class="ins-sec" id="insights" aria-labelledby="ins-heading"></section>
 
 <section aria-label="Year log">
@@ -1298,7 +1287,7 @@ let NOW = new Date();
 let LOADED = false; // set once games.json has arrived
 let IGDB = {}; // igdb.json games by tracker id (bot file; {} until it exists)
 let PLAY = null; // play-check.json; null when absent, and every consumer tolerates that
-let open={ar:false,yl:false,so:false,gm:false};
+let open={yl:false,gm:false};
 // Whether the Worker is configured. Cards only become links to their edit form when it is,
 // for the same reason the "+ Add game" link is hidden otherwise: add.html can't do anything
 // but show its setup notice, so the link would be a dead end.
@@ -1333,12 +1322,31 @@ function emptyCard(icon, line, sub, add){
   return `<div class="empty-card"><span class="ec-ic" aria-hidden="true">${icon}</span><div class="ec-txt"><b>${line}</b><span>${sub}</span></div>${add&&CAN_EDIT?'<a class="ec-act" href="add.html">+ Add a game</a>':''}</div>`;
 }
 
+// Tiles and thumbnails show a cover about 170px wide, and SteamGridDB's originals are 600x900 PNGs of
+// up to 1 MB: the first 60 Library tiles weighed 17.8 MB. Its own small copy is about a tenth of that.
+// A few covers have no small copy, so a failed one asks for the original before giving up.
+function smallCover(url) {
+  const m = /^(https:\/\/cdn2\.steamgriddb\.com)\/grid\/([0-9a-f]+)\.\w+$/.exec(url || '');
+  return m ? `${m[1]}/thumb/${m[2]}.jpg` : url;
+}
+const NO_ART = "this.style.display='none';this.nextElementSibling.style.display='flex';this.parentNode.classList.add('no-cover')";
+function coverErr(img) {
+  const full = img.dataset.full;
+  if (!full) return false;
+  delete img.dataset.full; img.src = full;
+  return true;
+}
+function coverSrc(url) {
+  const small = smallCover(url);
+  return `src="${small}"${small !== url ? ` data-full="${url}"` : ''}`;
+}
+
 function thumbEl(g) {
   const url = getCover(g);
   const color = PC[g.p] || '#555';
   const emoji = GTGlyph.svg(g.p);
   if (url) {
-    return `<img class="thumb" src="${url}" alt="${esc(g.t)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    return `<img class="thumb" ${coverSrc(url)} alt="${esc(g.t)}" loading="lazy" onerror="if(!coverErr(this)){this.style.display='none';this.nextElementSibling.style.display='flex'}">
             <div class="thumb-placeholder" style="background:${color}18;color:${color};display:none">${emoji}</div>`;
   }
   return `<div class="thumb-placeholder" style="background:${color}18;color:${color}">${emoji}</div>`;
@@ -1348,14 +1356,14 @@ function thumbEl(g) {
 // Games without real cover art (most non-Steam platforms right now — see the covers.json
 // gap) get a colored gradient + big platform emoji instead of a broken image or an empty
 // box, so a missing cover still reads as "styled," not "broken."
-function heroArt(g) {
+function heroArt(g, { small = false } = {}) {
   const cov = coverOf(g), url = cov && cov.url;
   const color = PC[g.p] || '#555';
   const emoji = GTGlyph.svg(g.p);
   const fallback = `<div class="hero-bg-fallback" style="background:linear-gradient(160deg, ${color}40, ${color}10);color:${color}${url ? ';display:none' : ''}">${emoji}</div>`;
   if (url) {
     const blur = cov.portrait ? `<div class="hero-blur" style="background-image:url('${url}')" aria-hidden="true"></div>` : '';
-    return `${blur}<img class="hero-bg-img${cov.portrait ? ' portrait' : ''}" src="${url}" alt="${esc(g.t)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';this.parentNode.classList.add('no-cover')">${fallback}`;
+    return `${blur}<img class="hero-bg-img${cov.portrait ? ' portrait' : ''}" ${small ? coverSrc(url) : `src="${url}"`} alt="${esc(g.t)}" loading="lazy" onerror="if(!coverErr(this)){${NO_ART}}">${fallback}`;
   }
   return fallback;
 }
@@ -1563,7 +1571,7 @@ function nowC(g){
   </div>`);
 }
 
-// Up Next / Someday cards show only the essentials: platform, hours, when it was queued (and a
+// Up Next cards show only the essentials: platform, hours, when it was queued (and a
 // release countdown while the game isn't out), plus the note on one line. Year, genre, club tag,
 // mastery, difficulty, "casual" and "replay" moved into the card's tooltip rather than going
 // away. Cards are a fixed height (see .queue-grid .card), so the grid stays even whatever a game has.
@@ -1579,27 +1587,13 @@ function qDetail(g){
   const r=RETURN_TEXT[g.replay===true?'replay':g.replay]; if(r) bits.push(r);
   return bits.join(' · ');
 }
-function qC(g,n,showNum=true){
-  const num=showNum?`<span class="qnum">${n}</span>`:'';
-  const detail=qDetail(g);
-  return cardLink(g, `<div class="card" data-id="${g.id}"${detail?` title="${esc(detail)}"`:''}>
-    ${thumbEl(g)}
-    <div class="card-content">
-      <div class="row1">${num}<span class="gtitle" title="${esc(g.t)}">${esc(g.t)}</span></div>
-      <div class="row2">${pb(g.p)}${hltbEl(g)}${releaseEl(g)}${queuedEl(g)}</div>
-      ${g.note?`<div class="row-note"><span class="note-pill" title="${esc(g.note)}">📌 ${esc(g.note)}</span></div>`:''}
-      ${achBar(g)?`<div class="row3">${achBar(g)}</div>`:''}
-    </div>
-  </div>`);
-}
-
 // Up Next as thumbnails (2026-12): cover, number and title only; everything else is one tap away
-// in the game sheet, and the dropped detail stays in the tooltip. Someday still uses qC above.
+// in the game sheet, and the dropped detail stays in the tooltip.
 function qTile(g,n){
   const detail=qDetail(g);
   const tip=[g.t, PL[g.p]||g.p, g.h?`${g.h} est`:'', detail, g.note?`📌 ${g.note}`:''].filter(Boolean).join(' · ');
   return cardLink(g, `<div class="card qtile" data-id="${g.id}" title="${esc(tip)}">
-    <div class="qt-art${getCover(g)?'':' no-cover'}">${heroArt(g)}<span class="qnum">${n}</span></div>
+    <div class="qt-art${getCover(g)?'':' no-cover'}">${heroArt(g, { small: true })}<span class="qnum">${n}</span></div>
     <div class="gtitle">${esc(g.t)}</div>
   </div>`);
 }
@@ -1615,7 +1609,7 @@ function comingTile(g){
   const when=d===0?'Out today 🎉':d===1?'Tomorrow':d<=60?`in ${d} days`:fmtDate(g.release)+(g.release.slice(0,4)!==String(NOW.getFullYear())?' '+g.release.slice(0,4):'');
   const tip=[g.t, PL[g.p]||g.p, `releases ${g.release}`, g.note?`📌 ${g.note}`:''].filter(Boolean).join(' · ');
   return cardLink(g, `<div class="card qtile cs-tile${d<=7?' cs-near':''}" data-id="${g.id}" title="${esc(tip)}">
-    <div class="qt-art${getCover(g)?'':' no-cover'}">${heroArt(g)}<span class="cs-when">${when}</span></div>
+    <div class="qt-art${getCover(g)?'':' no-cover'}">${heroArt(g, { small: true })}<span class="cs-when">${when}</span></div>
     <div class="gtitle">${esc(g.t)}</div>
   </div>`);
 }
@@ -1714,19 +1708,14 @@ function ystats(list){
 }
 
 // ─── Panels ────────────────────────────────────────────
-// Keyed off the id prefix (ar/yl/so) rather than the previous two-way isAr ternary, which
-// couldn't express a third panel. All three already follow the same <k>-arr/-panel/-toggle
-// naming, so this is a straight generalisation.
+// The Year log folds; the id prefix names its parts (yl-arr, yl-panel, yl-toggle).
 function paintPanel(k){
   document.getElementById(`${k}-arr`).textContent=open[k]?'▼':'▶';
   document.getElementById(`${k}-panel`).style.display=open[k]?'block':'none';
   document.getElementById(`${k}-toggle`).setAttribute('aria-expanded', open[k]?'true':'false');
 }
 
-// Which panels are open survives a reload. Someday now defaults closed (42 cards otherwise sit
-// between Up Next and everything below it), and having that choice reset on every refresh
-// would be its own annoyance — same localStorage-with-try/catch approach as the edit-mode
-// toggle below.
+// Which panels are open survives a reload.
 function savePanelState(){
   try { localStorage.setItem('gt_panels', JSON.stringify(open)); } catch(e){}
 }
@@ -1738,40 +1727,9 @@ function tog(k){
   renderPanels();
 }
 
-// Panel search: case-insensitive, diacritics folded ("pokemon" finds "Pokémon"), and a game matches
-// when every word of the query appears in its title, genre or platform (the platform's key and its
-// label, so "deck" and "switch 2" both work).
+// Search text: case-insensitive, diacritics folded ("pokemon" finds "Pokémon").
 function foldText(x){ return String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
-function gameMatches(g,q){
-  const words=foldText(q).split(/\s+/).filter(Boolean);
-  if(!words.length) return true;
-  const hay=foldText(`${g.t} ${g.g||''} ${g.p||''} ${PL[g.p]||''}`);
-  return words.every(w=>hay.includes(w));
-}
-function renderSomeday(){
-  const list=SOON_LIST, q=(document.getElementById('so-search').value||'').trim();
-  const shown=q?list.filter(g=>gameMatches(g,q)):list;
-  document.getElementById('soon').innerHTML=shown.length
-    ? shown.map(g=>qC(g,0,false)).join('')
-    : `<div class="empty">${list.length?'No Someday games match that search.':'Nothing here yet.'}</div>`;
-  const so=document.getElementById('so-lbl');
-  so.textContent=q&&list.length?`Someday (${shown.length} of ${list.length})`:`Someday (${list.length})`;
-}
-
 function renderPanels(){
-  const arch=G.filter(g=>g.s==='done'||g.s==='dropped').sort((a,b)=>(b.cy||0)-(a.cy||0)||((b.cm??-1)-(a.cm??-1)));
-  document.getElementById('ar-lbl').textContent=`Archive (${arch.length})`;
-  if(open.ar){
-    const q=(document.getElementById('ar-search').value||'').trim();
-    const filtered=q?arch.filter(g=>gameMatches(g,q)):arch;
-    if(q && filtered.length===0){
-      document.getElementById('ar-list').innerHTML='<div class="empty">No archived games match that search.</div>';
-    } else {
-      const bym={};
-      filtered.forEach(g=>{const k=`${g.cy||'?'}__${g.cm??'?'}`;if(!bym[k])bym[k]={year:g.cy,month:g.cm,games:[]};bym[k].games.push(g);});
-      document.getElementById('ar-list').innerHTML=Object.values(bym).sort((a,b)=>(b.year||0)-(a.year||0)||((b.month??-1)-(a.month??-1))).map(grp=>`<div class="mg"><div class="mh">${grp.month!=null?M[grp.month]+' '+grp.year:String(grp.year||'Unknown')}</div><div class="game-list">${grp.games.map(aC).join('')}</div></div>`).join('');
-    }
-  }
   if(open.yl){
     const fin=G.filter(g=>(g.s==='done'||g.s==='dropped')&&g.cy);
     const by={};fin.forEach(g=>{(by[g.cy]=by[g.cy]||[]).push(g);});
@@ -2003,7 +1961,6 @@ function renderRadar(){
   sec.innerHTML = `<h2 class="slabel" id="radar-heading">Release radar <span class="rd-month">${esc(month)}</span></h2>` +
     rows.map(([k, title, sub]) => `<h3 class="rd-h">${title} <small>${sub}</small></h3><ol class="rd-row">${RADAR[k].map(x => radarCard(x, tracked.get(GTPick.normTitle(x.name)))).join('')}</ol>`).join('');
 }
-let SOON_LIST = [];
 
 // gotm.json's monthsLeft/retired/isCurrent are a snapshot from whenever the bot last ran, and
 // that run can be weeks old (the fetch is paused while the Reddit secrets are unset). Derive
@@ -2142,7 +2099,7 @@ function render(){
   document.getElementById('queue').innerHTML=queue.length?ledge?Ledge.next(queue):queue.map((g,i)=>qTile(g,i+1)).join(''):emptyCard('🗺️','The road ahead is clear.','Queue a game and it shows up here, numbered in order.',false);
   renderComing();
   document.getElementById('ongoing').innerHTML=ongoing.length?ledge?Ledge.always(ongoing):ongoing.map(ongC).join(''):emptyCard('🌙','No long-running games.','Live-service and evergreen games you dip into live here.',false);
-  SOON_LIST=soon; renderSomeday();
+  document.getElementById('soon').textContent=`Move a game here to save it for later. ${soon.length} waiting in the Library.`;
   renderPlayCheck();
   renderGotm();
   renderSteam();
@@ -2150,7 +2107,6 @@ function render(){
   renderDeals();
   renderNews();
   renderTonight();
-  renderPanelActions();
   renderPanels();
   renderLibrary();
 }
@@ -2522,15 +2478,14 @@ function undoRemove(){
 }
 window.addEventListener('pagehide', () => { if (PENDING_REMOVE){ sendRemove(PENDING_REMOVE, true); PENDING_REMOVE = null; } });
 
-// The entry points: top of the Someday and Archive panels, only when the Worker can write.
-function renderPanelActions(){
-  const so = document.getElementById('so-actions'), ar = document.getElementById('ar-actions');
-  if (!CAN_EDIT){ so.style.display = ar.style.display = 'none'; return; }
-  const nSo = triageSomeday().length, nFix = triageFix().length;
-  so.innerHTML = nSo ? `<button type="button" class="mini-btn" onclick="openTriage('someday')">Triage one at a time (${nSo})</button>` : '';
-  ar.innerHTML = nFix ? `<button type="button" class="mini-btn" onclick="openTriage('fix')">Fill in ${nFix} finished game${nFix===1?'':'s'}</button>` : '';
-  so.style.display = nSo ? '' : 'none';
-  ar.style.display = nFix ? '' : 'none';
+// The entry points: a button above the grid when the Library shows the games it's about (Someday, or Done
+// and Dropped), only when the Worker can write.
+function renderLibActions(){
+  const box = document.getElementById('lib-actions'), at = (...st) => st.includes(LIB.st);
+  const nSo = CAN_EDIT && at('soon') ? triageSomeday().length : 0, nFix = CAN_EDIT && at('done', 'dropped') ? triageFix().length : 0;
+  box.innerHTML = (nSo ? `<button type="button" class="mini-btn" onclick="openTriage('someday')">Sort Someday (${nSo})</button>` : '')
+    + (nFix ? `<button type="button" class="mini-btn" onclick="openTriage('fix')">Fill in ${nFix} finished game${nFix===1?'':'s'}</button>` : '');
+  box.hidden = !nSo && !nFix;
 }
 
 // ─── Edit mode + drag-and-drop ──────────────────────────
@@ -2805,6 +2760,7 @@ function showTab(name, { push = true } = {}){
     document.getElementById('tab-' + t).hidden = t !== name;
     document.getElementById('tb-' + t).setAttribute('aria-selected', String(t === name));
   }
+  document.body.dataset.tab = name;   // what's-new shows on Now and Pick, the look switch on Now (CSS)
   try { localStorage.setItem('gt_tab', name); } catch(e){}
   if (push && location.hash !== '#/' + name) history.replaceState(null, '', '#/' + name);
   if (name === 'library') renderLibrary();
@@ -2874,7 +2830,7 @@ function ownTracked(){
   return m;
 }
 function ownTile(x, g){
-  const art = g && getCover(g) ? heroArt(g) : x.src === 'steam'
+  const art = g && getCover(g) ? heroArt(g, { small: true }) : x.src === 'steam'
     ? `<img src="https://cdn.cloudflare.steamstatic.com/steam/apps/${x.appid}/header.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()"><div class="hero-bg-fallback" aria-hidden="true">🎮</div>`
     : `<div class="hero-bg-fallback" aria-hidden="true">🕹️</div>`;
   const sub = x.src === 'steam'
@@ -2941,7 +2897,7 @@ function libSorted(list){
 function libTile(g){
   const st = g.s === 'done' && g.r ? `✓ ${g.r}/10` : (ST_LABEL[g.s] || g.s);
   return `<button type="button" class="lib-tile" data-id="${g.id}" aria-label="${esc(g.t)}, ${esc(PL[g.p]||g.p)}, ${esc(ST_LABEL[g.s]||g.s)}">
-    <div class="lt-art${getCover(g)?'':' no-cover'}">${heroArt(g)}</div>
+    <div class="lt-art${getCover(g)?'':' no-cover'}">${heroArt(g, { small: true })}</div>
     <div class="lt-body"><div class="lt-title">${esc(g.t)}</div><div class="lt-meta">${pb(g.p)}<span class="lt-st">${st}</span></div>${(() => { const dk = g.s === 'done' || g.s === 'dropped' ? null : dekuFor(g.t); return dk && dk.r ? `<div class="lt-deal">${dekuLine(dk, { short: true })}</div>` : ''; })()}</div>
   </button>`;
 }
@@ -2965,6 +2921,7 @@ function renderLibrary(){
   document.getElementById('lib-plat').innerHTML = [['all','All platforms'], ...plats.map(p => [p, PL[p]])].map(([k, label]) =>
     `<button type="button" class="lib-chip" aria-pressed="${LIB.p===k}" onclick="libSet('p','${k}')">${label}</button>`).join('');
   const list = libSorted(base.filter(g => (LIB.st === 'all' || g.s === LIB.st) && (LIB.p === 'all' || g.p === LIB.p)));
+  renderLibActions();
   document.getElementById('lib-count').textContent = `${list.length} game${list.length===1?'':'s'}` + (list.length < G.length ? ` of ${G.length}` : '');
   grid.innerHTML = list.length ? list.slice(0, LIB.shown).map(libTile).join('') : `<div class="empty">No games match.</div>`;
   document.getElementById('lib-more').innerHTML = list.length > LIB.shown
@@ -3037,7 +2994,7 @@ document.addEventListener('familyauth', (e) => { if (!e.detail) sheet.querySelec
 // Outside edit mode a tap on any game opens its sheet instead of jumping to add.html.
 document.addEventListener('click', (e) => {
   if (editMode || clickGuard.suppress) return;
-  const el = e.target.closest('.lib-tile, #now .hero-card, #queue .card, #coming .card, #ongoing .card, #soon .card, #ar-list .card, #yl-panel .card');
+  const el = e.target.closest('.lib-tile, #now .hero-card, #queue .card, #coming .card, #ongoing .card, #yl-panel .card');
   if (!el || !el.dataset.id) return;
   e.preventDefault();
   openGame(Number(el.dataset.id));
@@ -3048,9 +3005,9 @@ document.addEventListener('click', (e) => {
 // reopen once data arrives.
 try {
   const stored=JSON.parse(localStorage.getItem('gt_panels')||'null');
-  if(stored) for(const k of ['ar','yl','so','gm']) if(typeof stored[k]==='boolean') open[k]=stored[k];
+  if(stored) for(const k of ['yl','gm']) if(typeof stored[k]==='boolean') open[k]=stored[k];
 } catch(e){}
-['ar','yl','so'].forEach(paintPanel);
+paintPanel('yl');
 
 // Placeholder cards while the two fetches resolve. Without these the entire page — stats,
 // every section — is blank on arrival, which reads as "no games" rather than "still loading".
@@ -3072,22 +3029,29 @@ showSkeletons();
 // against the origin, and Pages sits behind a CDN that can still answer from its own copy.
 const fresh = (file) => fetch(`${file}?_=${Date.now()}`);
 
+// Prices, sales, the radar and what you own (about 100 KB): asked for once the games are on screen, since
+// only Pick, the what's-new line and the price tags use them.
+async function loadShopping(){
+  const get=(f)=>fresh(f).then(r=>r.ok?r.json():null).catch(()=>null);
+  const [radar,deku,steam,arcade]=await Promise.all(['radar.json','deku.json','steam-sales.json','apple-arcade.json'].map(get));
+  ARCADE=new Set(((arcade&&arcade.items)||[]).map(i=>GTPick.normTitle(i.n)));
+  STEAM=steam&&Array.isArray(steam.events)?steam:null;
+  RADAR=radar&&radar.month?radar:null;
+  DEKU=deku&&Array.isArray(deku.items)?deku:null;
+  DEKU_BY=new Map(DEKU?DEKU.items.map(d=>[GTPick.normTitle(d.n),d]):[]);
+  const reprice=()=>{ renderSteam(); renderDeals(); renderNews(); };
+  renderRadar(); reprice(); renderLibrary();
+  loadOwned().then(list=>{ OWN_SET=new Set(list.filter(x=>x.src==='steam').map(x=>GTPick.normTitle(x.t))); reprice(); });
+  if (typeof Shelf!=='undefined' && Shelf.load && typeof FamilyAuth!=='undefined' && FamilyAuth.canWrite()) Shelf.load(reprice);
+}
+
 Promise.all([
   fresh('games.json').then(r=>r.json()),
   fresh('covers.json').then(r=>r.ok?r.json():{}).catch(()=>({})),
   fresh('gotm.json').then(r=>r.ok?r.json():null).catch(()=>null),
   fresh('play-check.json').then(r=>r.ok?r.json():null).catch(()=>null),
   fresh('igdb.json').then(r=>r.ok?r.json():null).catch(()=>null),
-  fresh('radar.json').then(r=>r.ok?r.json():null).catch(()=>null),
-  fresh('deku.json').then(r=>r.ok?r.json():null).catch(()=>null),
-  fresh('steam-sales.json').then(r=>r.ok?r.json():null).catch(()=>null),
-  fresh('apple-arcade.json').then(r=>r.ok?r.json():null).catch(()=>null),
-]).then(([games,covers,gotm,play,igdb,radar,deku,steam,arcade])=>{
-  ARCADE=new Set(((arcade&&arcade.items)||[]).map(i=>GTPick.normTitle(i.n)));
-  STEAM=steam&&Array.isArray(steam.events)?steam:null;
-  RADAR=radar&&radar.month?radar:null;
-  DEKU=deku&&Array.isArray(deku.items)?deku:null;
-  DEKU_BY=new Map(DEKU?DEKU.items.map(d=>[GTPick.normTitle(d.n),d]):[]);
+]).then(([games,covers,gotm,play,igdb])=>{
   G=games;
   applySaved(G);
   PLAY=play;
@@ -3099,9 +3063,7 @@ Promise.all([
   render();
   if (!document.getElementById('tab-stats').hidden) loadInsights();
   if (!document.getElementById('tab-hunts').hidden) { Sitting.render(); Hunts.render(); }
-  const reprice=()=>{ renderSteam(); renderDeals(); renderNews(); };
-  loadOwned().then(list=>{ OWN_SET=new Set(list.filter(x=>x.src==='steam').map(x=>GTPick.normTitle(x.t))); reprice(); });
-  if (typeof Shelf!=='undefined' && Shelf.load && typeof FamilyAuth!=='undefined' && FamilyAuth.canWrite()) Shelf.load(reprice);
+  loadShopping().catch(err=>console.error('Prices and radar', err));
 }).catch(err=>{
   console.error('Failed to load game data', err);
   // Page-level, not tucked into #now: previously the stats row and every other section were

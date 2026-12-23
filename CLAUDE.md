@@ -7,7 +7,7 @@ framework: plain HTML/CSS/JS on GitHub Pages, Node scripts run by GitHub Actions
 This file holds only what you can't get from reading the code and what would cause damage if
 missed. Feature lore (how the owl talks, picker rules, story mode, localStorage keys) lives in the
 header comment of the file that implements it: `pick.js`, `owl.html`, `index.html`, `wrapped.html`,
-`wrapped-stats.js`, `hearts.js`, `rupees.js`, `sw.js`, `theme.css`, `usage.js`, `scripts/*.mjs`.
+`wrapped-stats.js`, `sw.js`, `theme.css`, `usage.js`, `scripts/*.mjs`.
 
 **This is a public repo.** Nothing secret belongs in this file, the tracked JSON, or any comment.
 Credentials live in GitHub Actions secrets and Cloudflare Worker secrets; see `worker/README.md`
@@ -48,13 +48,12 @@ Bot-written files are overwritten wholesale on each run. Anything a human needs 
 | `retro-canon.json`, `worker-config.js` | you (hand-curated retro must-plays; the Worker URL) |
 | `worker/` | you, **deployed by hand with wrangler**. The pages must never call something the deployed Worker lacks, so a page change that needs a Worker change waits for the deploy |
 
-`scripts/*.mjs` are run by Actions, not by the pages. `pick.js`, `hearts.js`, `rupees.js`,
+`scripts/*.mjs` are run by Actions, not by the pages. `pick.js`,
 `wrapped-stats.js` and `usage.js` are DOM-free plain scripts that Node tests load directly.
 
 **Zelda layer: cut (2026-11 face lift, Jonny's call).** Heart Containers, the Great Fairy scene and
 gold frames, the wallet pill and the title Triforce are gone; only the Koroks (korok.js, plus Hestu) stay.
-`hearts.js` and `rupees.js` are no longer loaded by index.html (kept, with their unit tests, until
-Jonny okays deleting them). `rupees.json` stays: the Home Hub still reads its `fairyUntil`.
+`rupees.json` stays: the Home Hub still reads its `fairyUntil`.
 
 **The Now tab has two looks, both kept** (`ledge.js` + `ledge.css`, 2026-12, Jonny: easy to roll back).
 "ledge" (default) stands the games in play on the Shelf's wood with a finish moment; "classic" is the old
@@ -196,6 +195,8 @@ silent over-counting as the failure mode. Don't relitigate this with a `continuo
 - **Play check** (`buildPlayCheck`) compares status with real recent play; it does not re-flag idle
   Now Playing games (the page's "dormant" pill does that). ASF-idled appids and
   `PLAY_CHECK_IGNORE` apps are excluded.
+- **Small covers**: tiles and thumbnails use SteamGridDB's `thumb/` copy (`smallCover()` in index.html, about a
+  tenth of the size) and fall back to the original; `covers.json` always keeps the original's URL.
 - **Cover art**: Steam/Steam Deck games ask the Steam store first, then SteamGridDB; uncertain
   matches are declined on purpose (the pages fall back to a platform glyph); misses are listed on
   the run summary, and the fix is an `SGDB_TITLE_ALIASES` entry. `backfill-hltb.mjs` fills a blank
