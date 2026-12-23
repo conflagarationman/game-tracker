@@ -111,7 +111,7 @@
     return new Map(((h && h.parts) || []).flatMap(p => p.a).map(a => [H.norm(a.n), a]));
   }
   // His route through the game's guide (hunts.js, goalOf): { beat, next: the step or card to do now or
-  // null, key: its tick on the Hunts tab, n: [done, total], way: norm names worth grabbing on the way to
+  // null, key: its tick in the guide, n: [done, total], way: norm names worth grabbing on the way to
   // the credits, or null when he's going for everything }. Null without a guide.
   function routeFor(view, hunts, unlocks, list, ticks) {
     const h = guideFor(view, hunts);

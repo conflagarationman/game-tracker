@@ -1,4 +1,4 @@
-// Hunts (the Hunts tab): Jonny's achievement guides, ticking themselves off from the synced
+// Hunts (the guides view, opened from a game): Jonny's achievement guides, ticking themselves off from the synced
 // unlocks (Jonny, 2026-12-22: "1-3 sound great" to "your achievement guides live in the tracker and
 // tick themselves off").
 //
@@ -213,6 +213,18 @@
   const KEEP = 5 * 60000;   // coming back to the tab later than this asks for the log again
   let doc = null, unlocks = [], locked = null, gotRare = false, loading = null, failed = false, at = 0;
 
+  // The guides file by itself, for the Guide buttons on other views. The browser keeps its copy and only
+  // downloads it again when it changed.
+  let book = null, bookAt = 0, books = [];
+  function getBook() {
+    if (book && Date.now() - bookAt < KEEP) return book;
+    bookAt = Date.now();
+    return book = fetch('hunts.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`hunts.json ${r.status}`); return r.json(); })
+      .then(d => { books = d.hunts || []; return d; }).catch(e => { book = null; throw e; });
+  }
+  const index = () => getBook().catch(() => {});
+  const has = (id) => shown(books, byId).some(x => x.h.id === id);
+
   function load() {
     if (loading) return loading;
     const recent = doc && Date.now() - at < KEEP;
@@ -221,7 +233,7 @@
     // On its own, so One Sitting still has the locked list when one of the other two fails.
     // It's an extra, so a slow one is only waited on for a few seconds.
     const rare = Promise.race([get('ach-locked.json'), new Promise((_, no) => setTimeout(no, 6000))]).then(k => { locked = k; gotRare = true; }).catch(() => { gotRare = false; });
-    loading = (recent ? rare : Promise.all([get('hunts.json'), get('achievements-log.json')])
+    loading = (recent ? rare : Promise.all([getBook(), get('achievements-log.json')])
       .then(([h, l]) => { doc = h; unlocks = l.unlocks || []; at = Date.now(); failed = false; })
       .catch(() => { failed = !doc; }))   // keep what's already on screen; the next visit tries again
       .then(() => rare)
@@ -231,10 +243,12 @@
 
   const sec = () => document.getElementById('hunts');
   // Each guide with its goal, the route on screen (`v`) and that route's progress (`pr`).
+  // The guide opened from its game goes on top, so it sits right under the way back.
+  let first = 0;
   const list = () => order(shown(doc && doc.hunts, byId).map(x => {
     const goal = goalOf(x.h, x.g), both = !!x.h.beat && !!(x.h.parts || []).length, v = both ? mem.view[x.h.id] || goal : goal;
     return { ...x, goal, both, v, pr: v === 'beat' ? beatProgress(x.h, x.g, unlocks, mem.ticks) : progress(x.h, x.g, unlocks, mem.ticks) };
-  }));
+  })).sort((a, b) => (b.h.id === first) - (a.h.id === first));
   const rarity = (h) => new Map((((locked && locked.games && locked.games[h.id]) || {}).left || []).map(x => [norm(x.n), x.pct]));
   const link = (s) => typeof s === 'string' ? esc(s) : `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.n)}</a>`;
   const line = (s) => `<li${/^Unconfirmed:/.test(s) ? ' class="unc"' : ''}>${esc(s)}</li>`;
@@ -311,29 +325,30 @@
 
   function paint() {
     const el = sec(); if (!el) return;
-    if (failed) { el.innerHTML = '<h2 class="slabel" id="hunts-heading">Hunts</h2><div class="empty">Couldn’t load the guides. Open this tab again to retry.</div>'; return; }
+    if (failed) { el.innerHTML = '<h2 class="slabel" id="hunts-heading">Guides</h2><div class="empty">Couldn’t load the guides. Go back and open one again to retry.</div>'; return; }
     const xs = list();
     // One guide open at a time: the last one you opened, or the closest to done on a first visit.
     const openId = mem.open == null ? (xs[0] && xs[0].pr.left ? xs[0].h.id : 0) : mem.open;
-    el.innerHTML = `<h2 class="slabel" id="hunts-heading">Hunts</h2>
+    el.innerHTML = `<h2 class="slabel" id="hunts-heading">Guides</h2>
       <p class="hn-lead">Cards tick themselves when the daily sync sees the unlock. Got one today? Tap its circle to tick it early on this device.</p>
       ${xs.length ? xs.map(x => huntHtml(x, x.h.id === openId)).join('') : '<div class="empty">No guides yet.</div>'}`;
   }
   function render() {
     const el = sec(); if (!el || !LOADED) return;
-    if (!doc && !failed) el.innerHTML = '<h2 class="slabel" id="hunts-heading">Hunts</h2><div class="skel" style="height:92px"></div>';
+    if (!doc && !failed) el.innerHTML = '<h2 class="slabel" id="hunts-heading">Guides</h2><div class="skel" style="height:92px"></div>';
     load().then(paint);
   }
-  // From One Sitting: open a guide at one card (or at its top when the card is already done).
+  // Open a guide from its game, or from One Sitting at one card (at its top when the card is already done).
   function openHunt(id, name) {
-    mem.open = Number(id); save();
+    mem.open = first = Number(id); save();
+    if (root.showTab) { root.showTab('hunts'); root.scrollTo(0, 0); }
     load().then(() => {
-      const find = () => { paint(); const hn = document.querySelector(`[data-hunt="${Number(id)}"]`); return [hn, hn && [...hn.querySelectorAll('.hn-card')].find(c => c.dataset.key === keyOf({ id }, name))]; };
+      const find = () => { paint(); const hn = document.querySelector(`[data-hunt="${Number(id)}"]`); return [hn, hn && name && [...hn.querySelectorAll('.hn-card')].find(c => c.dataset.key === keyOf({ id }, name))]; };
       let [hn, card] = find(); if (!hn) return;
       // The card can be on the route that isn't showing.
-      if (!card) { mem.view[Number(id)] = 'full'; save(); [hn, card] = find(); }
+      if (name && !card) { mem.view[Number(id)] = 'full'; save(); [hn, card] = find(); }
       if (card) unfold(card);
-      (card || hn).scrollIntoView({ block: 'start' });
+      if (card) card.scrollIntoView({ block: 'start' });
       const to = card ? card.querySelector('summary') : hn.querySelector('.hn-head');
       to.focus({ preventScroll: true });
     });
@@ -406,5 +421,5 @@
     save();
   });
 
-  root.Hunts = { render, open: openHunt, load, ready: () => !!doc, ticks: () => mem.ticks, unlocks: () => unlocks, locked: () => locked, tick, guides: () => (doc && doc.hunts) || [] };
+  root.Hunts = { render, open: openHunt, load, index, has, ready: () => !!doc, ticks: () => mem.ticks, unlocks: () => unlocks, locked: () => locked, tick, guides: () => (doc && doc.hunts) || [] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

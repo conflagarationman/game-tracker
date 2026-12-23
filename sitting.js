@@ -1,4 +1,4 @@
-// One Sitting (top of the Hunts tab): "I have 45 minutes" -> one achievement to chase, from the
+// One Sitting (Pick > Play): "I have 45 minutes" -> one achievement to chase, from the
 // games Jonny has started and not finished to 100% (Jonny, 2026-12-22).
 //
 // How it picks, in order (all enforced by scripts/sitting.test.mjs):
@@ -136,7 +136,7 @@
   let shown = null;
   function paint() {
     const el = document.getElementById('sitting'); if (!el) return;
-    const head = '<h2 class="slabel" id="sitting-heading">One sitting</h2>';
+    const head = '<h2 class="slabel" id="sitting-heading">One sitting: an achievement to chase</h2>';
     if (!locked || !locked.games) {
       el.innerHTML = `${head}<div class="empty">Nothing to pick from yet. The next daily sync saves what’s still locked in your games.</div>`; return;
     }
@@ -156,7 +156,8 @@
       ${skips.length ? `<button type="button" class="st-back" data-st="unskip">${skips.length} game${skips.length === 1 ? '' : 's'} set aside · bring back</button>` : ''}</div>`;
   }
   function render() {
-    if (!document.getElementById('sitting') || !LOADED) return;
+    const el = document.getElementById('sitting'); if (!el || !LOADED) return;
+    if (!el.firstChild) el.innerHTML = '<h2 class="slabel" id="sitting-heading">One sitting: an achievement to chase</h2><div class="skel" style="height:420px"></div>';
     load().then(paint);
   }
   document.addEventListener('click', (e) => {
