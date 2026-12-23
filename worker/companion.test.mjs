@@ -103,9 +103,14 @@ await test('a Steam game: rarity joined, the blank one marked hidden, no playtim
   assert.deepEqual(game.left, [{ n: 'B', pct: 12.3, h: 1 }]); assert.equal(game.mins, null);
 });
 await test('a Steam game with no achievements is an empty list, not a failure', async () => {
-  const env = await setup({ answers: { ...RA, ...STEAM, GetPlayerAchievements: () => Response.json({ playerstats: { success: false } }, { status: 400 }) } });
+  let error = 'Requested app has no stats';
+  const env = await setup({ answers: { ...RA, ...STEAM, GetPlayerAchievements: () => Response.json({ playerstats: { success: false, error } }, { status: 400 }) } });
   const r = await (await call(env, '/companion/live?src=steam&ref=5')).json();
   assert.deepEqual([r.game.n, r.failed], [[0, 0], []]);
+  error = 'Profile is not public'; clearLiveCache();
+  const log = console.log; console.log = () => {};
+  const bad = await (await call(env, '/companion/live?src=steam&ref=5')).json(); console.log = log;
+  assert.deepEqual([bad.game, bad.failed], [null, ['steam']]);
 });
 await test('no keys set: says so and calls nobody', async () => {
   const env = await setup({ keys: {} });

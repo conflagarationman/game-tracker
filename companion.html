@@ -9,9 +9,11 @@
     reach, it still shows the daily sync's list and says how old it is.
   - Hidden achievements stay folded. Guide cards from hunts.json open in place, nudge first.
   - companion.html#id=13 opens one tracked game (the game sheet's "Second screen" button).
-  - Laid out for about 470x320: the Thor's bottom screen minus the browser's bars. Full screen gets those back.
+  - Laid out for the Thor's bottom screen: 3.92 inches, 1240x1080 pixels, which is 413 to 620 layout
+    pixels wide depending on Android's scaling there (unpublished, so the smoke test covers the range,
+    both ways round, with and without browser bars). companion.html#size shows what a device really gives.
   - The pick and the open tab live in localStorage `gt_companion`; unsent notes, one per game, in
-    `gt_companion_drafts` (shown only while unlocked). A half-typed note holds the page on its game.
+    this tab's sessionStorage `gt_companion_drafts` (shown only while unlocked). A half-typed note holds the page on its game.
  
   Logic is in companion.js.
 -->
@@ -74,6 +76,7 @@ textarea::placeholder{color:var(--dim);}
 .toast{position:fixed;left:12px;right:12px;bottom:12px;z-index:3;background:var(--playing-bg);color:var(--playing);border-radius:12px;padding:12px 14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;}
 .toast.on{opacity:1;}
 .toast.bad{background:var(--dropped-bg);color:var(--dropped);}
+@media (max-height:300px){.filter{margin-bottom:2px;}.filter button{height:34px;}.a{padding:7px 0;}.meters{margin-top:5px;}.tabs{margin-top:2px;}.tabs button{height:34px;}main{padding-top:6px;}.status{margin-bottom:4px;}}
 @media (min-width:820px){.head,main{padding-left:max(24px,calc(50vw - 420px));padding-right:max(24px,calc(50vw - 420px));}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none;}}
 </style>
@@ -123,8 +126,8 @@ let view = null, running = false, list = null, live = null, now = null, off = []
 let drafts = {}, seen = 0;           // unsent notes by game key; when live last answered
 let doc = null, only = false, shown = PAGE, timer = 0, busy = false, turn = 0;
 try { mem = { ...mem, ...JSON.parse(localStorage.getItem('gt_companion') || '{}') }; } catch (e) {}
-try { drafts = JSON.parse(localStorage.getItem('gt_companion_drafts') || '{}') || {}; } catch (e) {}
-const keepDrafts = () => { try { localStorage.setItem('gt_companion_drafts', JSON.stringify(drafts)); } catch (e) {} };
+try { drafts = JSON.parse(sessionStorage.getItem('gt_companion_drafts') || '{}') || {}; } catch (e) {}
+const keepDrafts = () => { try { sessionStorage.setItem('gt_companion_drafts', JSON.stringify(drafts)); } catch (e) {} };
 const keep = () => { try { localStorage.setItem('gt_companion', JSON.stringify(mem)); } catch (e) {} };
 const canUse = () => FamilyAuth.canWrite();
 
@@ -204,6 +207,7 @@ function paintStatus() {
   }
   else if (!canUse()) s = 'Unlock to follow what you’re playing and keep notes.';
   else if (trouble) s = 'Can’t reach live updates, still trying.';
+  if (location.hash === '#size') s = `This screen: ${screen.width}×${screen.height} at ${devicePixelRatio}x. This page: ${innerWidth}×${innerHeight}.`;
   $('status').innerHTML = s; $('status').hidden = !s;
   $('ask').innerHTML = view && !view.g && canUse() ? `<div class="ask"><span>This game isn’t in your tracker.</span><button type="button" class="ib go" id="add">Add to Now Playing</button></div>` : '';
 }
@@ -243,7 +247,7 @@ function paintNotes() {
   const draft = ok && view ? drafts[view.key] || '' : '';
   if ($('note').value !== draft) $('note').value = draft;
   $('note-list').innerHTML = !canUse() ? '<p class="empty">Your notes are private. Unlock to read and write them.</p>'
-    : !doc ? '<p class="empty">Loading your notes…</p>'
+    : !doc ? notesBad ? '<p class="empty">Couldn’t load your notes. Trying again shortly. <button type="button" class="ib" onclick="loadNotes()">Try now</button></p>' : '<p class="empty">Loading your notes…</p>'
     : notes.length ? notes.map(n => `<div class="n${n.done ? ' done' : ''}"><button type="button" class="ib" data-note="done" data-id="${esc(n.id)}" aria-label="${n.done ? 'Reopen note' : 'Mark as sorted'}">${n.done ? '↺' : '✓'}</button>
         <p>${esc(n.x)}<small>${esc(new Date(n.at).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' }))}</small></p>
         ${n.done ? `<button type="button" class="ib" data-note="forget" data-id="${esc(n.id)}" aria-label="Delete note">✕</button>` : ''}</div>`).join('')
@@ -255,26 +259,40 @@ function paint() { paintHead(); paintStatus(); paintList(); paintNotes(); }
 async function ask() {
   const q = view && (view.src === 'ra' || view.src === 'steam') ? `?src=${view.src}&ref=${encodeURIComponent(view.ref)}` : '';
   const r = await worker('/companion/live' + q);
-  now = r.now || null; off = r.off || [];
-  trouble = !!(view && (r.failed || []).includes(view.src));
+  if (!canUse()) return;   // locked while it was on its way
+  // A source that didn't answer hasn't said he stopped: keep what it said last.
+  const failed = r.failed || [], fresh = r.now || {};
+  now = { ra: failed.includes('ra') ? now && now.ra : fresh.ra, steam: failed.includes('steam') ? now && now.steam : fresh.steam };
+  off = r.off || [];
+  trouble = !!(view && failed.includes(view.src));
   // A failed answer keeps the last good list rather than dropping back to this morning's.
   if (r.game && view && r.game.src === view.src && String(r.game.ref) === String(view.ref)) { live = r.game; seen = Date.now(); }
 }
 async function check() {
   clearTimeout(timer);
-  if (!D || busy || document.hidden || !canUse()) return;
+  if (!D || document.hidden || !canUse()) return;
+  loadNotes();
+  if (busy) return;
   busy = true;
   const mine = turn;
   try {
     await ask();
     if (choose() && view && (view.src === 'ra' || view.src === 'steam')) await ask();   // a new game: fetch its list now
-    if (!doc) await loadNotes();
   } catch (e) { trouble = true; console.warn('Live check failed', e.message); }
   busy = false; checked = true;
   choose(); relist(); paint();
   timer = setTimeout(check, mine !== turn ? 0 : trouble ? SLOW : EVERY);   // picked another game meanwhile: go again
 }
-async function loadNotes() { doc = await worker('/companion'); }
+// Notes load on their own, so a source being down never hides them.
+let notesBusy = false, notesBad = false;
+async function loadNotes() {
+  if (doc || notesBusy || !canUse()) return;
+  notesBusy = true;
+  try { const d = await worker('/companion'); if (canUse() && !doc) doc = d; notesBad = false; }
+  catch (e) { notesBad = true; console.warn('Notes failed', e.message); }
+  notesBusy = false;
+  if (D) { paintHead(); paintNotes(); }
+}
 
 // ─── Taps ─────────────────────────────────────────────────
 $('game').addEventListener('change', (e) => {
@@ -331,6 +349,7 @@ let lock = null;
 async function stayAwake() { try { if (navigator.wakeLock && !document.hidden && (!lock || lock.released)) lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
 $('full').hidden = !document.documentElement.requestFullscreen;
 $('full').addEventListener('click', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); stayAwake(); });
+addEventListener('resize', () => { if (D) paintStatus(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); check(); } });
 document.addEventListener('familyauth', () => { if (!canUse()) { doc = null; live = null; now = null; } if (D) { choose(); relist(); paint(); check(); } });
 

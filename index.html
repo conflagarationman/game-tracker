@@ -2985,9 +2985,10 @@ async function stuckNotes(g){
     const res = await fetch(WORKER.url + '/companion', { headers: WORKER.headers() });
     if (!res.ok) return;
     const all = Object.entries((await res.json()).games || {}), title = GTPick.normTitle(g.t);
+    const src = ['ayn','retro'].includes(g.p) ? 'ra:' : ['steam','steamdeck'].includes(g.p) ? 'steam:' : 'id:' + g.id;
     if (!FamilyAuth.canWrite()) return;   // locked while it was loading
     // Notes made before the game was in the tracker sit under its RetroAchievements or Steam id.
-    const open = all.filter(([k, v]) => k === `id:${g.id}` || (!k.startsWith('id:') && GTPick.normTitle(v.t) === title)).flatMap(([, v]) => v.notes).filter(n => !n.done);
+    const open = all.filter(([k, v]) => k === `id:${g.id}` || (k.startsWith(src) && GTPick.normTitle(v.t) === title)).flatMap(([, v]) => v.notes).filter(n => !n.done);
     const facts = sheet.querySelector('.gs-facts');
     if (!open.length || !facts || !SHEET || SHEET.mode !== 'game' || SHEET.g !== g) return;
     facts.insertAdjacentHTML('beforeend', `<dt class="gs-stuck">Stuck on</dt><dd class="gs-stuck">${open.map(n => esc(n.x)).join('<br>')}</dd>`);

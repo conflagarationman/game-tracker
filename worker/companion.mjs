@@ -142,9 +142,12 @@ async function raGame(env, ref) {
     mins: secs > 0 ? Math.round(secs / 60) : null };
 }
 async function steamGame(env, ref) {
-  // Steam answers 400 for a game with no achievements: nothing to list, not a failure.
+  // Steam answers 400 "Requested app has no stats" for a game with no achievements: nothing to list,
+  // not a failure. Any other refusal is one, or it would wipe a good list.
   const mine = await steamGet(env, 'ISteamUserStats/GetPlayerAchievements/v1', { steamid: env.STEAM_ID, appid: ref, l: 'english' }, { allow: [400] });
-  const all = mine?.playerstats?.achievements || [];
+  const said = mine?.playerstats || {};
+  if (said.success === false && !/no stats/i.test(said.error || '')) throw httpError('Steam refused the achievement list', 502);
+  const all = said.achievements || [];
   const pcts = new Map();
   if (all.length) {
     const d = await steamGet(env, 'ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2', { gameid: ref });

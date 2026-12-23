@@ -69,9 +69,9 @@ const tab = (page, name) => page.evaluate(n => showTab(n), name);
 // it attempted, and the uncaught errors it hit.
 // Both looks of the Now tab are kept (ledge.js). The older tests drive the old cards, which is also what
 // proves the way back still works; the ledge has its own tests at the end and passes look: "ledge".
-async function open(path, width, { clock = false, reducedMotion = "no-preference", init = null, routes = null, look = "classic", saved = false } = {}) {
+async function open(path, width, { clock = false, reducedMotion = "no-preference", init = null, routes = null, look = "classic", saved = false, height = 900, dsf = 1 } = {}) {
   if (look === "ledge" && !saved) path = path.replace("#", "?look=ledge#");   // the link beats EVERYONE, so a rollback still passes here
-  const ctx = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width < 500, isMobile: width < 500, reducedMotion });
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dsf, hasTouch: width < 500, isMobile: width < 500, reducedMotion });
   const page = await ctx.newPage();
   const writes = [], errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -1834,13 +1834,14 @@ const freshState = () => ({ asked: [], writes: [], down: false, doc: { v: 1, upd
   ra: { ref: 2816, title: "Pokémon Mystery Dungeon: Red Rescue Team", console: "Game Boy Advance", at: new Date().toISOString(), where: "Rescue Team Base [Charmander] [Squirtle]" },
   left: [{ n: "Rare <b>One</b>", d: "Do a very hard thing", pct: 0.4 }, { n: "First Rescue", d: "Complete your first rescue job", pct: 71.2 },
     { n: "Gone for good", d: "Recruit it before the ending", pct: 22, miss: 1 }, { n: "Secret", d: "The story spoiler", pct: 40, h: 1 }] });
+const liveNow = (page) => page.waitForFunction(() => document.querySelector("#ach-text").textContent === "4 left of 127");
 const shot = (page, name) => process.env.SHOTS ? page.screenshot({ path: join(process.env.SHOTS, name + ".png") }) : null;
 
 await test("second screen: follows the running game, easiest first, notes, unlocks and adding it", async () => {
   const state = freshState();
   const { page, errors, ctx } = await open("companion.html", 470, { init: unlockedInit, routes: companionWorker(state) });
   await page.setViewportSize(THOR);
-  await page.waitForSelector("#todo .a");
+  await liveNow(page);
   assert.match(await page.innerText("#game option:checked"), /Playing now: Pokémon Mystery Dungeon/);
   assert.equal(await page.innerText("#ach-text"), "4 left of 127");
   assert.match(await page.innerText("#len-text"), /^2\.2h/);
@@ -1875,10 +1876,33 @@ await test("second screen: follows the running game, easiest first, notes, unloc
   await ctx.close();
 });
 
+// The panel is 1240x1080 pixels (3.92"). Android's scaling on it isn't published, so: every likely one,
+// both ways round, full screen and with about 110 layout pixels of browser and system bars.
+await test("second screen: fits the Thor's 1240x1080 bottom screen at any scaling, either way round", async () => {
+  const games = [{ id: 7, t: "Pokémon Mystery Dungeon: Red Rescue Team", p: "ayn", s: "playing", h: "20h" }];
+  for (const dsf of [2, 2.5, 2.625, 3]) for (const [w, h] of [[1240, 1080], [1080, 1240]]) for (const bars of [0, 110]) {
+    const state = freshState(), width = Math.floor(w / dsf), height = Math.floor(h / dsf) - bars, at = `${w}x${h} at ${dsf}x, bars ${bars}`;
+    const { page, errors, ctx } = await open("companion.html", width, { height, dsf, init: unlockedInit, routes: async (page) => {
+      await companionWorker(state)(page); await page.route("**/games.json*", r => r.fulfill({ json: games })); } });
+    await liveNow(page);
+    ok(await noSideScroll(page), `sideways scroll at ${at}`);
+    const fit = await page.evaluate(() => { const b = (s) => document.querySelector(s).getBoundingClientRect(); return { row: b("#todo .a").bottom, head: b(".head").bottom, h: innerHeight,
+      small: [...document.querySelectorAll("button, select, .head a")].filter(x => x.offsetParent && x.offsetHeight < 34).map(x => x.textContent.trim()) }; });
+    ok(fit.row <= fit.h, `the first achievement is cut off at ${at} (${Math.round(fit.row)} of ${fit.h})`);
+    ok(fit.head <= fit.h * 0.5, `the header takes over half the screen at ${at}`);
+    assert.deepEqual(fit.small, [], `tiny buttons at ${at}`);
+    if (dsf === 2.625) await shot(page, `thor-${w}x${h}-${bars}`);
+    await page.click("#t-notes"); await page.waitForSelector("#note-form:visible");
+    ok(await page.evaluate(() => document.querySelector("#note-save").getBoundingClientRect().bottom <= innerHeight), `Save is off screen at ${at}`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
 await test("second screen: a failed save keeps the note, a dead Worker keeps the list", async () => {
   const state = freshState();
   const { page, errors, ctx } = await open("companion.html", 390, { init: unlockedInit, routes: companionWorker(state) });
-  await page.waitForSelector("#todo .a");
+  await liveNow(page);
   state.down = true;
   await page.click("#t-notes"); await page.fill("#note", "Keep me"); await page.click("#note-save");
   await page.waitForSelector("#toast.bad");
