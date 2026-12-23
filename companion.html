@@ -433,7 +433,7 @@ function paintLive() {
     const open = [...el.querySelectorAll('details[open]')].map(d => d.className);
     el.innerHTML = html; el._html = html; el.querySelectorAll('details').forEach(d => { if (open.includes(d.className)) d.open = true; });
   }
-  const at = step ? step.n : ''; if (liveOn() && !rt.state.battle && at !== wasAt) { wasAt = at; paintNext(); paintList(); }   // the story moved on: so does the guide on the other tab
+  const at = step ? step.n : ''; if (!(liveOn() && rt.state.battle) && at !== wasAt) { wasAt = at; paintNext(); paintList(); }   // the story moved on, or can't be read any more: so does the guide on the other tab
   const was = fighting; fighting = !!(liveOn() && rt.state.battle);
   if (fighting && !was && !boxesOpen && tab() === 'live') window.scrollTo(0, 0);   // a fight starts at the party, wherever he had read to; the box list keeps its place
 }

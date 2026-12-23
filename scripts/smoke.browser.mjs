@@ -2259,6 +2259,8 @@ await test("second screen: where to go next follows the game's own story, on bot
   assert.match(await page.locator("#next").textContent(), /Kero Sewers/, "the guide on the other tab stayed behind");
   assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("gt_hunts") || "{}").ticks || {}).length), 0, "what the game says was saved as his own ticks");
   b.game = { ...b.game, flags: won }; await page.waitForFunction(() => /Beat the boss in the castle/.test(document.querySelector("#live .lv-way").innerText));   // an earlier save
+  await page.evaluate(() => { rt.state = null; paintLive(); }); assert.match(await page.locator("#next").textContent(), /Opening castle/, "a step only the game knew about stayed up without it");
+  await page.waitForFunction(() => /Free the castle/.test(document.querySelector("#next").textContent));
   b.game = { battle: 1, slotHp: 30, foes: [[68, 150, 150, 0, 0x20], [68, 40, 150, 0, 0x20], [68, 0, 150, 0xC0, 0x20], [68, 150, 150, 0, 0x20], [114, 756, 1000], [99, 5, 90]] };
   await page.waitForSelector('[data-live="foes"]'); await page.click('[data-live="foes"]'); await page.waitForSelector(".lv-pack");
   for (const [width, height] of [[360, 640], [413, 472], [538, 412], [538, 468], [1280, 800]]) { await page.setViewportSize({ width, height }); ok(await noSideScroll(page) && await page.evaluate(() => [...document.querySelectorAll(".lv-pack em")].every(e => e.scrollWidth <= e.clientWidth + 1)), `enemies don't fit at ${width}`); }

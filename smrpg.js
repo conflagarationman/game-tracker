@@ -135,7 +135,7 @@
       next: 'Before the top of Bowser’s Keep', last: 'Before you fight Boomer: Exor comes straight after', how: 'Put Geno in your party first, there’s no chance to swap. Beat one of Exor’s eyes, he can’t be hurt until then. A well-timed Geno Whirl does 9,999.',
       there: 'Beat one of Exor’s eyes, he can’t be hurt until then. Then a well-timed Geno Whirl does 9,999.' },
   ];
-  const NO_END = { 'Right Is Always Right': ['Bright Card'], 'Nothing Can Stop Us Now!': ['Lazy Shell weapon', 'Frying Pan', 'Star Gun', 'Sonic Cymbal', 'Drill Claw'] };
+  const NO_END = { 'Right Is Always Right': [[174], 'the Bright Card'], 'Nothing Can Stop Us Now!': [[33, 34, 31, 32, 30], 'the Lazy Shell weapon, Frying Pan, Star Gun, Sonic Cymbal and Drill Claw'] };   // [items, in words]: by number, the Lazy Shell armor has the same name
   // The story steps of this game's guide (hunts.json, by name) and the mark the game leaves as each one is done. Every
   // one was seen to flip in the recorded playthrough, right where the step ends, and to stay. The bosses' are
   // SMRPG_apworld's too, all but Gunyolk's (the factory); 0x7065 to 0x7068 are the points on the world map. A step without
@@ -148,8 +148,9 @@
     'Land\'s End and Monstro Town': flag(0x7067, 7), 'Bean Valley': flag(0x708C, 3), 'Nimbus Land': flag(0x705F, 4), 'Barrel Volcano': flag(0x707E, 0), 'The five-colored team': flag(0x707D, 7),
     'Bowser\'s Keep doors': flag(0x7093, 6), 'The giant sword': flag(0x7093, 7), 'The weapon world': flag(0x7096, 0), 'The factory': flag(0x7091, 4),
   };
-  // What puts things right in a fight, and what it's for.
-  const HEAL = { HP: ['Mushroom', 'Mid Mushroom', 'Max Mushroom', 'Elixir', 'Megalixir', 'Kerokero Cola'], FP: ['Honey Syrup', 'Maple Syrup', 'Royal Syrup'], Revive: ['Pick Me Up'], Cure: ['Able Juice', 'Freshen Up'] };
+  // What puts things right in a fight, by what the game says it's for: [label, class, items].
+  const HEAL = [['HP', 'hp', ['Mushroom', 'Mid Mushroom', 'Max Mushroom', 'Yoshi Candy', 'Froggie Drink', 'Muku Cookie', 'Elixir', 'Megalixir']], ['FP', 'fp', ['Honey Syrup', 'Maple Syrup', 'Royal Syrup']],
+    ['HP + FP', 'hp', ['Kerokero Cola']], ['Revive', 'revive', ['Pick Me Up']], ['Cure', 'cure', ['Able Juice', 'Freshen Up']]];
   const WHO = ['Mario', 'Toadstool', 'Bowser', 'Geno', 'Mallow'];   // the order the game stores them in
   const STATUS = ['Mute', 'Sleep', 'Poison', 'Fear', 'Berserk', 'Mushroom', 'Scarecrow', 'Invincible'];
   const ELEMENTS = ['Ice', 'Thunder', 'Fire', 'Jump'];
@@ -258,7 +259,8 @@
     const { up, owed } = levelUps(party, battle, active, known, foes, prev);
     const best = m.u8(JUMP_BEST), keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
     return { ...tale(m, prev, battle, [...keys, ...items]), battle, party, bench, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
-      best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys };
+      best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
+      held: [...m.list(GEAR, 30), ...m.list(BAG, 29), ...m.list(KEYS, 15), ...WHO.flatMap((_, i) => [12, 13, 14].map(o => m.u8(CHAR + i * STEP + o)))] };
   }
 
   // What the saved variables say: the story so far and the boxes. A fight borrows that memory for its own
@@ -343,11 +345,11 @@
       const foe = ({ f, all }) => { const over = all.every(x => x.down), many = all.length > 1;
         return `<div class="lv-p foe${over ? ' down' : ''}"><p><b>${esc(f.n)}</b>${many ? `<b class="lv-x">×${all.length}</b>` : ''}${over ? '' : `<span class="lv-weak">${elems(f)}</span>`}<em>${many ? `${f.max}<small>each</small>` : `${f.hp}/${f.max}`}</em></p>${
           many ? `<div class="lv-pack">${all.map(x => `<span${x.down ? ' class="out"' : ''}>${bar(x.hp, x.max, 'foe')}<em>${x.hp}</em></span>`).join('')}</div>` : bar(f.hp, f.max, 'foe')}</div>`; };
-      const heal = Object.entries(HEAL).map(([k, names]) => [k, s.bag.filter(x => names.includes(x.n))]).filter(([, xs]) => xs.length);
+      const heal = HEAL.map(([k, c, names]) => [k, c, s.bag.filter(x => names.includes(x.n))]).filter(([, , xs]) => xs.length);
       return `${s.jumps ? `<div class="lv-jumps"><b>${s.jumps}</b><span>Super Jumps this try${s.best ? `, best ${s.best}` : ''}</span></div>` : ''}
       ${team}
       ${foes ? `<div class="lv-foes${packs.length < 4 ? ' few' : ''}">${packs.map(foe).join('')}</div>` : ''}
-      <p class="lv-heal">${heal.length ? heal.map(([k, xs]) => `<span><b class="${k.toLowerCase()}">${k}</b>${xs.map(x => `<span>${esc(x.n)}${x.x > 1 ? ` <b>×${x.x}</b>` : ''}</span>`).join('')}</span>`).join('') : 'No healing items in the bag.'}</p>
+      <p class="lv-heal">${heal.length ? heal.map(([k, c, xs]) => `<span><b class="${c}">${k}</b>${xs.map(x => `<span>${esc(x.n)}${x.x > 1 ? ` <b>×${x.x}</b>` : ''}</span>`).join('')}</span>`).join('') : 'No healing items in the bag.'}</p>
       ${s.foes.length ? `<button type="button" class="ib lv-wide lv-tog" data-live="foes" aria-pressed="${foes}">${foes ? 'Hide' : 'Show'} enemy HP and weaknesses</button>${foes ? '' : '<p class="lv-note">Off to start with: the game hides them, and RetroAchievements has no written rule either way.</p>'}` : ''}
       ${foes && s.foes.length ? '' : `<div class="lv-cast">${show.map(p => `<i class="c${p.i}"></i>`).join('')}</div>`}`;
     }
@@ -361,7 +363,7 @@
     if (wants('Always Tip the Bellhops') && s.tip === false) tips.push('Bellhop tip: not earned yet in this save.');
     const M = missables(s, left), gone = M.filter(x => x.level === 'gone'), later = M.filter(x => x.level === 'later');
     // The two that end only by selling something: said out loud while he has it, with the rest of the small print until then.
-    const own = new Set([...s.bag, ...s.spare, ...s.keys].map(x => x.n).concat(s.party.flatMap(p => p.gear))), hold = (left ? Object.keys(NO_END).filter(wants) : []).map(a => ({ a, on: NO_END[a].some(n => own.has(n.replace(' weapon', ''))), t: `<p class="lv-note"><b>${esc(a)}</b> has no deadline. Just never sell or throw away the ${esc(NO_END[a].join(', ').replace(/, ([^,]*)$/, ' and $1'))}: you only get one of each.</p>` }));
+    const hold = (left ? Object.keys(NO_END).filter(wants) : []).map(a => ({ a, on: NO_END[a][0].some(id => s.held.includes(id)), t: `<p class="lv-note"><b>${esc(a)}</b> has no deadline. Just never sell or throw away ${esc(NO_END[a][1])}: you only get one of each.</p>` }));
     const small = (gone.length ? `<p class="lv-note"><b>Too late in this save:</b> ${gone.map(x => esc(x.a) + (x.maybe ? ' (probably)' : '')).join(', ')}. ${gone.length > 1 ? 'They need' : 'It needs'} a new game, or an earlier save.</p>` : '')
       + (later.length ? `<p class="lv-note"><b>Missable later:</b> ${later.map(x => esc(x.a)).join(', ')}. You’ll get a warning first.</p>` : '') + hold.filter(x => !x.on).map(x => x.t).join('');
     const missed = (!s.miss ? '<p class="lv-note">Can’t read how far the story is, so there are no missable warnings right now.</p>' : '') + hold.filter(x => x.on).map(x => x.t).join('')

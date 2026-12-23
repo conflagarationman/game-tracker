@@ -141,6 +141,7 @@ await test("a fight: enemies that are the same share a row, and what's left to h
   assert.match(v({ foes: [[68, 0, 150, 0xC0], [68, 0, 150, 0xC0]] }), /foe down"/);
   const heal = (o) => words(v({ foes: [[6, 5, 16]], ...o }).split('<p class="lv-heal">')[1].split("</p>")[0]);
   assert.equal(heal({ bag: [98, 98, 101, 102, 103, 113, 96] }), "HP Max Mushroom ×2 Mushroom FP Royal Syrup Revive Pick Me Up Cure Able Juice", "bombs don't heal");
+  assert.equal(heal({ bag: [118, 119, 120, 108] }), "HP Yoshi Candy Froggie Drink Muku Cookie HP + FP Kerokero Cola");
   assert.equal(heal({ bag: [] }), "No healing items in the bag.");   // Croco takes them all in Moleville
   assert.ok(!/Coins/.test(v({ foes: [[6, 5, 16]] })) && /Coins/.test(S.view(look(), { esc: String })));
 });
@@ -153,6 +154,12 @@ await test("the story moves the guide on by itself: every step it names is the g
   const v = (o, x) => S.view(look(o), { esc: String, next: "Beat the boss in the castle", ...x });
   assert.match(v(), /<dt>Next<\/dt><dd>Beat the boss in the castle<\/dd>/); assert.ok(!/lv-way/.test(S.view(look(), { esc: String })), "an empty panel");
   assert.ok(!/<dt>Next/.test(v({ battle: 1, foes: [[6, 5, 16]] })));
+});
+await test("what must never be sold is said out loud once he has it, and folded away until then", () => {
+  const left = ["Right Is Always Right", "Nothing Can Stop Us Now!"].map(n => ({ n })), s = look(), loud = (held) => S.view({ ...s, held }, { esc: String, left }).split("<details")[0];
+  for (const id of [31, 93, 96]) assert.ok(s.held.includes(id), `equipped, spare and in the bag all count: ${id}`); assert.ok(look({ key: 174 }).held.includes(174), "key items too");
+  assert.ok(!/no deadline/.test(loud([]))); assert.ok(/Bright Card/.test(loud([174])) && !/Frying Pan/.test(loud([174])));
+  assert.match(loud([33]), /Lazy Shell weapon/); assert.ok(!/Lazy Shell/.test(loud([70])), "the armor has the same name");
 });
 await test("the next box is the first one still shut that he can still get", () => {
   const box = (o, left) => (S.view(look(o), { esc: String, left }).match(/<dt>Box<\/dt><dd>(.*?)<\/dd>/) || [])[1];
