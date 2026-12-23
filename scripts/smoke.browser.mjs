@@ -211,10 +211,7 @@ for (const width of [390, 1280]) {
       for (const id of ids) ok(await page.locator("#" + id).isVisible(), `#${id} not visible on the ${t} tab`);
       ok(await noSideScroll(page), `the ${t} tab scrolls sideways`);
     }
-    // Open every panel too: their contents only render once expanded.
-    await tab(page, "library");
-    for (const k of ["so", "ar"]) await page.click(`#${k}-toggle`);
-    ok(await noSideScroll(page), "library scrolls sideways with its panels open");
+    // Open the panel too: its contents only render once expanded.
     await tab(page, "stats");
     await page.click("#yl-toggle");
     ok(await noSideScroll(page), "stats scrolls sideways with the Year log open");
@@ -288,8 +285,8 @@ await test("someday triage: keep, up next, and remove-with-undo", async () => {
   const { page, writes, errors, ctx } = await open("index.html", 390, { clock: true });
   await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
   await tab(page, "library");
-  await page.click("#so-toggle");
-  await page.click('#so-actions .mini-btn');
+  await page.locator("#lib-status .lib-chip", { hasText: "Someday" }).click();
+  await page.click('#lib-actions .mini-btn:has-text("Sort Someday")');
   ok(await page.locator("#sheet").isVisible(), "triage sheet did not open");
   const kicker = () => page.locator("#sheet-kicker").textContent();
   ok(/1 of \d+/.test(await kicker()), "no progress counter: " + await kicker());
@@ -317,72 +314,117 @@ await test("someday triage: keep, up next, and remove-with-undo", async () => {
   await ctx.close();
 });
 
-// Someday and Archive each get a search box: title, genre and platform, case-insensitive,
-// diacritics folded, and the Archive's year groups vanish when nothing in them matches.
+// Someday and finished games live in the Library's status chips: one search over title, genre and platform,
+// case-insensitive, diacritics folded, with the sorting tools beside the games they're about.
 for (const width of [390, 1280]) {
-  await test(`panel search at ${width}px: Someday and Archive filter by title, genre and platform`, async () => {
+  await test(`library at ${width}px: Someday and finished games filter, search and offer their tools`, async () => {
     const games = JSON.parse(await readFile(join(ROOT, "games.json"), "utf8"));
-    const someday = games.filter(g => g.s === "soon"), arch = games.filter(g => g.s === "done" || g.s === "dropped");
-    const { page, errors, ctx } = await open("index.html", width);
-    await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
-    await tab(page, "library");
-    // Someday
-    ok(!(await page.locator("#so-search").isVisible()), "Someday search shows before the panel opens");
-    await page.click("#so-toggle");
-    ok(await page.locator("#so-search").isVisible(), "Someday search isn't visible in the open panel");
-    const n0 = await page.locator("#soon .card").count();
-    ok(n0 === someday.length, `Someday shows ${n0} cards, data has ${someday.length}`);
+    const someday = games.filter(g => g.s === "soon"), done = games.filter(g => g.s === "done");
+    const { page, errors, ctx } = await open("index.html#/library", width);
+    await page.waitForSelector("#lib-grid .lib-tile");
+    const chip = label => page.locator("#lib-status .lib-chip", { hasText: label }).click();
+    const count = async () => Number((await page.locator("#lib-count").innerText()).match(/\d+/)[0]);
+    const tools = () => page.locator("#lib-actions .mini-btn").allInnerTexts().then(t => t.join("|").toLowerCase());
+    ok(await page.locator("#so-toggle, #ar-toggle, #so-panel, #ar-panel").count() === 0, "a cut panel is back");
+    ok(await page.locator("#lib-actions").isHidden(), "the default view should be just the games");
+    await chip("Someday");
+    ok(await count() === someday.length, `Someday counts ${await count()}, data has ${someday.length}`);
+    ok(/sort someday/.test(await tools()) && !/fill in/.test(await tools()), "Someday should offer only its own tool");
     const pick = someday.find(g => g.g && /[a-z]/i.test(g.g)) || someday[0];
     const word = pick.t.split(/\s+/).find(w => w.length > 3) || pick.t;
-    await page.fill("#so-search", word.toUpperCase());
-    const byTitle = await page.locator("#soon .card").count();
-    ok(byTitle >= 1 && byTitle <= n0, "title search found nothing");
-    ok(await page.locator("#soon").innerText().then(t => t.toLowerCase().includes(word.toLowerCase())), "result doesn't contain the searched word");
-    await page.fill("#so-search", pick.g);
-    const byGenre = await page.locator("#soon .card").count();
-    ok(byGenre >= 1 && byGenre === someday.filter(g => (g.g || "").toLowerCase().includes(pick.g.toLowerCase())).length, `genre search count ${byGenre}`);
-    await page.fill("#so-search", "qzxjv no such game");
-    ok(await page.locator("#soon .empty").isVisible() && await page.locator("#soon .card").count() === 0, "no-match state missing");
-    await page.fill("#so-search", "");
-    ok(await page.locator("#soon .card").count() === n0, "clearing the search didn't restore Someday");
-    ok(/Someday \(\d+\)/i.test(await page.locator("#so-lbl").innerText()), "label should show the plain count with no search");
-    // Triage still works from the full list while a filter is typed
-    await page.fill("#so-search", "qzxjv");
-    if (width === 390) {
-      await page.click("#so-actions .mini-btn");
-      ok(await page.locator("#sheet").isVisible(), "triage sheet didn't open with a filter active");
-      await page.keyboard.press("Escape");
+    await page.fill("#lib-search", word.toUpperCase());
+    ok(await count() >= 1 && (await page.locator("#lib-grid").innerText()).toLowerCase().includes(word.toLowerCase()), "title search");
+    await page.fill("#lib-search", pick.g);
+    ok(await count() >= someday.filter(g => (g.g || "").toLowerCase().includes(pick.g.toLowerCase())).length, "genre search");
+    await page.fill("#lib-search", pick.p);
+    ok(await count() >= 1, "platform search");
+    await page.fill("#lib-search", "qzxjv no such game");
+    ok(await page.locator("#lib-grid .empty").isVisible(), "no-match state missing");
+    ok(/sort someday/.test(await tools()), "a search hid the Someday tool, which works on the full list");
+    await page.fill("#lib-search", "");
+    await chip("Done");
+    ok(await count() === done.length, "Done count");
+    ok(!/sort someday/.test(await tools()) && /fill in/.test(await tools()), "Done should offer only Fill in");
+    const accent = done.find(g => /[\u00c0-\u024f]/.test(g.t));
+    if (accent) {
+      await page.fill("#lib-search", accent.t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
+      ok((await page.locator("#lib-grid").innerText()).includes(accent.t), `diacritics weren't folded for ${accent.t}`);
+      await page.fill("#lib-search", "");
     }
-    await page.fill("#so-search", "");
-    // Archive
-    await page.click("#ar-toggle");
-    ok(await page.locator("#ar-search").isVisible(), "Archive search isn't visible in the open panel");
-    const groups0 = await page.locator("#ar-list .mg").count();
-    const titled = arch.find(g => g.t) ;
-    await page.fill("#ar-search", titled.t.slice(0, 5).toUpperCase());
-    const g1 = await page.locator("#ar-list .mg").count();
-    ok(g1 >= 1 && g1 <= groups0, "archive title search");
-    const withAccent = arch.find(g => /[\u00c0-\u024f]/.test(g.t));
-    if (withAccent) {
-      const plain = withAccent.t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      await page.fill("#ar-search", plain.toLowerCase());
-      ok((await page.locator("#ar-list").innerText()).includes(withAccent.t), `diacritics weren't folded for ${withAccent.t}`);
-    }
-    const plat = arch[0].p;
-    await page.fill("#ar-search", plat);
-    const hits = await page.locator("#ar-list .mg").count();
-    ok(hits >= 1, "archive platform search found nothing");
-    // every visible group has a game: empty groups are hidden
-    ok(await page.locator("#ar-list .mg").evaluateAll(els => els.every(e => e.querySelectorAll(".mg-g, .ag, .gi, [class*=row], .card, div").length > 1)), "an empty group is showing");
-    await page.fill("#ar-search", "qzxjv no such game");
-    ok(await page.locator("#ar-list .mg").count() === 0 && await page.locator("#ar-list .empty").isVisible(), "archive no-match state");
-    await page.fill("#ar-search", "");
-    ok(await page.locator("#ar-list .mg").count() === groups0, "clearing the archive search didn't restore the groups");
+    await chip("Playing");
+    ok(await page.locator("#lib-actions").isHidden(), "an empty tool row shows");
     ok(await noSideScroll(page), "page scrolls sideways");
     ok(errors.length === 0, errors.join(" | "));
     await ctx.close();
   });
 }
+
+await test("covers: tiles ask for SteamGridDB's small copy, and one without a small copy falls back to the original, then to the glyph", async () => {
+  const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  const asked = [];
+  const { page, errors, ctx } = await open("index.html#/library", 390, { routes: async p => {
+    await p.route("**/covers.json*", async r => { const g = JSON.parse(await readFile(join(ROOT, "games.json"), "utf8")).slice(0, 3); r.fulfill({ json: Object.fromEntries(g.map((x, i) => [x.t.toLowerCase(), `https://cdn2.steamgriddb.com/grid/${"abc"[i].repeat(32)}.png`])) }); });
+    await p.route("https://cdn2.steamgriddb.com/**", r => { const u = r.request().url(); asked.push(u.slice(28));
+      return /thumb\/a|grid\/b/.test(u) ? r.fulfill({ body: PNG, contentType: "image/png" }) : r.fulfill({ status: 404, body: "" }); });
+  } });
+  await page.waitForSelector("#lib-grid .lib-tile");
+  await page.waitForFunction(() => { const i = [...document.querySelectorAll("#lib-grid .lt-art img.hero-bg-img")].slice(0, 3); return i[0].naturalWidth && i[1].naturalWidth && i[2].style.display === "none"; }, null, { timeout: 5000 });
+  const first = asked.filter(u => /\/a{32}/.test(u));
+  ok(first.length >= 1 && first.every(u => u.startsWith("/thumb/")), "the original was fetched for a tile: " + first);
+  ok(asked.some(u => u.startsWith("/grid/b")), "no fallback to the original");
+  ok(await page.locator("#lib-grid .lt-art").nth(2).evaluate(e => e.classList.contains("no-cover")), "a dead cover didn't fall back to the glyph");
+  await page.locator("#lib-grid .lib-tile").first().click();
+  ok(/\/grid\/a/.test(await page.locator("#sheet .sh-art img").first().getAttribute("src")), "the game sheet should keep the full-size cover");
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("first paint: the games show while prices are still loading, then prices join what's on screen", async () => {
+  const soon = JSON.parse(await readFile(join(ROOT, "games.json"), "utf8")).find(g => g.s === "queue");
+  let go; const gate = new Promise(r => { go = r; });
+  const { page, errors, ctx } = await open("index.html#/library", 390, { routes: p => p.route("**/deku.json*", async r => { await gate; r.fulfill({ json: { updatedAt: new Date().toISOString(), count: 1, items: [{ s: "x", n: soon.t, p: 5, r: 20, o: 75, l: "ever" }] } }); }) });
+  await page.locator("#lib-status .lib-chip", { hasText: "Up next" }).click();
+  const tile = page.locator(`#lib-grid .lib-tile[data-id="${soon.id}"]`);
+  await tile.evaluate(e => { e.dataset.same = "1"; });
+  ok(await tile.locator(".lt-deal").count() === 0 && await page.locator("#deals-sec").isHidden(), "prices before their data");
+  await tile.click();
+  ok(!/\$5\.00/.test(await page.locator("#sheet").innerText()), "a price in the sheet before its data");
+  go();
+  await page.waitForSelector(`#lib-grid .lib-tile[data-id="${soon.id}"] .lt-deal`, { state: "attached" });
+  ok(await tile.getAttribute("data-same") === "1", "the grid was redrawn under the reader");
+  ok(/\$5\.00/.test(await page.locator("#sheet").innerText()), "the open sheet never got its price");
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("edit mode: the Now tab has a Someday spot, and a tapped game moves there", async () => {
+  const { page, writes, errors, ctx } = await open("index.html", 390);
+  await page.waitForSelector("#queue .card");
+  ok(await page.locator("#soon-sec").isHidden(), "the Someday spot shows outside edit mode");
+  await page.evaluate(() => setEditMode(true));
+  ok(await page.locator("#soon").isVisible() && /\d+ waiting/.test(await page.locator("#soon").innerText()), "no Someday spot in edit mode");
+  const id = Number(await page.locator("#queue .card").first().getAttribute("data-id"));
+  await page.locator("#queue .card").first().tap();
+  ok(await page.locator("#soon").evaluate(e => e.classList.contains("move-target")), "Someday isn't offered as a target");
+  await page.locator("#soon").tap();
+  for (let i = 0; i < 20 && !writes.length; i++) await page.waitForTimeout(50);
+  ok(writes.length === 1 && writes[0].body.id === id && writes[0].body.s === "soon", "wrong write: " + JSON.stringify(writes));
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("what's new shows on Now and Pick only, the look switch on Now only, and each side page is linked once", async () => {
+  const { page, errors, ctx } = await open("index.html", 390);
+  await page.waitForSelector("#thor-pill", { state: "attached" });
+  for (const t of ["now", "library", "shelf", "board", "pick", "hunts", "stats"]) {
+    await tab(page, t);
+    ok(await page.locator("#news").isVisible() === (t === "now" || t === "pick"), `what's new on ${t}`);
+    ok(await page.locator("#look-switch").isVisible() === (t === "now"), `look switch on ${t}`);
+  }
+  for (const h of ["game-night.html", "owl.html", "thor.html"]) ok(await page.locator(`a[href="${h}"]`).count() === 1, `${h} is linked more than once`);
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
 
 // ── Visual cleanup of index.html ────────────────────────────────────────────────────────────────
 const READ = async (f) => JSON.parse(await readFile(join(ROOT, f), "utf8"));
@@ -493,7 +535,7 @@ await test("index.html layout: seven tabs in order, each holding its sections in
   const { page, errors, ctx } = await open("index.html", 390);
   await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
   ok((await page.locator("#tabbar [role=tab]").evaluateAll(els => els.map(e => e.dataset.tab))).join() === "now,library,shelf,board,pick,hunts,stats", "tab order");
-  const groups = { now: ["now", "queue", "ongoing"], library: ["library", "so-toggle", "ar-toggle"], pick: ["steam-sec", "deals-sec", "radar-sec", "gotm-sec", "tonight-sec"], stats: ["stats", "yl-toggle"] };
+  const groups = { now: ["now", "queue", "ongoing"], library: ["library", "lib-grid"], pick: ["steam-sec", "deals-sec", "radar-sec", "gotm-sec", "tonight-sec"], stats: ["stats", "yl-toggle"] };
   for (const [t, order] of Object.entries(groups)) {
     await tab(page, t);
     const tops = [];
@@ -543,7 +585,7 @@ for (const width of [390, 1280]) {
   await test(`index.html at ${width}px: nothing a person reads is under 12px`, async () => {
     const { page, ctx } = await open("index.html", width);
     await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
-    await page.evaluate(() => { for (const k of ["so", "ar", "yl"]) if (!open[k]) tog(k); });
+    await page.evaluate(() => { if (!open.yl) tog("yl"); });
     // Every tab at once for this check: un-hide them all, as if each were the one showing.
     await page.evaluate(() => { document.querySelectorAll(".tab").forEach(t => { t.hidden = false; }); renderLibrary(); });
     const small = await page.evaluate(() => [...document.querySelectorAll("body *")]
@@ -716,8 +758,8 @@ await test("fill-in finished games: picking a year and rating sends cy/cm/r", as
   const { page, writes, errors, ctx } = await open("index.html", 390);
   await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
   await tab(page, "library");
-  await page.click("#ar-toggle");
-  const btn = page.locator('#ar-actions .mini-btn');
+  await page.locator("#lib-status .lib-chip", { hasText: "Done" }).click();
+  const btn = page.locator('#lib-actions .mini-btn', { hasText: "Fill in" });
   ok(await btn.count() === 1, "no Fill in button (are there still finished games missing data?)");
   await btn.click();
   // A game released this year offers just one year chip (e.g. Digseum, 2026), so only pick the
@@ -1065,16 +1107,13 @@ for (const width of [390, 1280]) {
   });
 }
 
-await test("archive: dropped games are listed with the finished ones, and the count includes them", async () => {
-  const { page, errors, ctx } = await open("index.html", 1280);
-  await page.waitForSelector("#stats .stat-n", { state: "attached" });
-  const [n, t] = await page.evaluate(() => { const d = G.filter(g => g.s === "dropped"); return [G.filter(g => g.s === "done" || g.s === "dropped").length, d[0] && d[0].t]; });
+await test("library: dropped games have their own chip, and it counts them all", async () => {
+  const { page, errors, ctx } = await open("index.html#/library", 1280);
+  await page.waitForSelector("#lib-grid .lib-tile");
+  const [n, t] = await page.evaluate(() => { const d = G.filter(g => g.s === "dropped"); return [d.length, d[0] && d[0].t]; });
   ok(t, "fixture has no dropped games");
-  await tab(page, "library");
-  ok((await page.locator("#ar-lbl").innerText()).includes(`(${n})`), "archive count should include dropped games");
-  await page.click("#ar-toggle");
-  ok((await page.locator("#ar-list").innerText()).includes(t), `dropped game ${t} missing from the Archive`);
-  ok(await page.locator("#gy-toggle, #gy-panel, .gy-stone").count() === 0, "graveyard leftovers in the page");
+  await page.locator("#lib-status .lib-chip", { hasText: "Dropped" }).click();
+  ok((await page.locator("#lib-count").innerText()).startsWith(n + " game") && (await page.locator("#lib-grid").innerText()).includes(t), "dropped games missing");
   ok(errors.length === 0, errors.join(" | "));
   await ctx.close();
 });

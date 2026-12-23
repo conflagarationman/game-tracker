@@ -12,7 +12,7 @@ const ctx = vm.createContext({
   document: { getElementById: id => ({ "deals-sec": deals, "radar-sec": radar })[id] },
 });
 vm.runInContext(read("pick.js"), ctx);
-vm.runInContext(html.slice(html.indexOf("let STEAM ="), html.indexOf("let SOON_LIST =")), ctx);
+vm.runInContext(html.slice(html.indexOf("let STEAM ="), html.indexOf("// gotm.json's monthsLeft/retired")), ctx);
 
 const sale = (n, o) => ({ n, o, s: n, r: 10, p: 1 });
 ctx.items = [sale("Cafe", 80), sale("Other", 20), sale("Third", 90), sale("Owned", 99)];
