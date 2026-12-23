@@ -199,7 +199,10 @@ await test("missables: done or dodged ones stop warning, and lost ones are named
   assert.match(view(left, [PP]), /Too late in this save:<\/b> Polishing Pecks\./);
   assert.ok(!/Too late/.test(view(story([[0x7068, 1], [0x705E, 7], [0x7092, 5], [0x7093, 1], [0x7090, 1]]), [PP])), "Feather in hand first: not lost");
   assert.match(view(story([]), [TT]), /Missable later:<\/b> Tickle Torture/);
-  assert.match(view(story([]), ["Right Is Always Right"]), /shows no deadline for it/);
+  assert.match(view(story([]), ["Right Is Always Right"]), /has no deadline\. Just never sell or throw away the Bright Card/);
+  const both = view(story([]), ["Right Is Always Right", "Nothing Can Stop Us Now!"]); assert.match(both, /the Bright Card/); assert.match(both, /Lazy Shell weapon, Frying Pan, Star Gun, Sonic Cymbal and Drill Claw/);
+  assert.ok(!/never sell/.test(view(story([]), [TT])), "only while he still needs them");
+  assert.match(S.MISS.find(x => x.a === CS).how, /reload that save/);
 });
 await test("the Feather, Exor's shield and the Pipe Vault boxes say what the game really does", () => {
   const how = (a) => S.MISS.find(x => x.a === a).how;
