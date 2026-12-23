@@ -9,9 +9,10 @@ var TrackerUsage = (function () {
   var SECTIONS = {
     index: ['stats', 'tonight-sec', 'gotm-sec', 'now', 'play-check', 'ongoing', 'queue', 'yl-toggle',
       // 2026-12-05: which tab gets opened, and the newer sections (Jonny: count before judging Insights)
-      'tb-now', 'tb-library', 'tb-shelf', 'tb-board', 'tb-pick', 'tb-stats',
+      'tb-now', 'tb-library', 'tb-pick', 'tb-stats',
       'insights', 'deals-sec', 'radar-sec', 'steam-sec', 'news',
-      'sitting', 'hunts'],   // 2026-12-23
+      // 2026-12-23: four tabs, with views inside Library and Pick
+      'vw-library', 'vw-shelf', 'vw-owned', 'vw-pick', 'vw-deals', 'vw-board', 'sitting', 'hunts'],
     owl: ['opts', 'choices', 'struck', 'yt'],
     wrapped: ['years', 'poster-sec'],
     add: ['form-area', 'ro-sec']

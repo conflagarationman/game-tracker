@@ -416,7 +416,7 @@ await test("edit mode: the Now tab has a Someday spot, and a tapped game moves t
 await test("what's new shows on Now and Pick only, the look switch on Now only, and each side page is linked once", async () => {
   const { page, errors, ctx } = await open("index.html", 390);
   await page.waitForSelector("#thor-pill", { state: "attached" });
-  for (const t of ["now", "library", "shelf", "board", "pick", "hunts", "stats"]) {
+  for (const t of ["now", "library", "shelf", "owned", "pick", "deals", "board", "hunts", "stats"]) {
     await tab(page, t);
     ok(await page.locator("#news").isVisible() === (t === "now" || t === "pick"), `what's new on ${t}`);
     ok(await page.locator("#look-switch").isVisible() === (t === "now"), `look switch on ${t}`);
@@ -444,8 +444,7 @@ await test("board tab: locked card without Face ID, never a card; the Thor pill 
 
 await test("library: Everything I own lists library.json, matches tracked games by title, offers + Track for the rest", async () => {
   const { page, errors, ctx } = await open("index.html#/library", 390);
-  await page.waitForSelector("#lib-view .lib-chip");
-  await page.locator("#lib-view .lib-chip").nth(1).click();
+  await page.locator("#vw-owned").click();
   await page.waitForSelector("#own-lib .own-tile");
   ok(await page.locator("#lib-tracked").isHidden(), "the tracked grid still shows in Owned");
   const lib = JSON.parse(await readFile(new URL("../library.json", import.meta.url), "utf8"));
@@ -456,21 +455,21 @@ await test("library: Everything I own lists library.json, matches tracked games 
   ok(/^add\.html\?t=.+&p=(steam|retro)&s=soon$/.test(href), "+ Track link: " + href);
   await page.locator("#own-search").type("ab");
   ok(await page.evaluate(() => document.activeElement.id) === "own-search", "typing in the Owned search lost focus");
-  await page.locator("#lib-view .lib-chip").first().click();
+  await page.locator("#vw-library").click();
   ok(await page.locator("#lib-grid .lib-tile").count() > 0, "Tracked didn't come back");
   ok(!errors.length, errors.join(" | "));
   await ctx.close();
 });
 
-await test("release radar: hidden without radar.json; with it, two rows on Pick, tracked/owned marked, + Someday for the rest", async () => {
-  const none = await open("index.html#/pick", 390, { routes: p => p.route("**/radar.json*", r => r.fulfill({ status: 404, body: "" })) });
+await test("release radar: hidden without radar.json; with it, two rows in Deals, tracked/owned marked, + Someday for the rest", async () => {
+  const none = await open("index.html#/deals", 390, { routes: p => p.route("**/radar.json*", r => r.fulfill({ status: 404, body: "" })) });
   await none.page.waitForSelector("#stats .stat-n", { state: "attached" });
   ok(await none.page.locator("#radar-sec").isHidden(), "radar shows with no radar.json");
   await none.ctx.close();
   const games = JSON.parse(await readFile(new URL("../games.json", import.meta.url), "utf8"));
   const x = (id, name, extra = {}) => ({ id, name, url: "https://www.igdb.com/games/x" + id, released: "2026-11-20", platforms: ["PC", "Switch 2"], add: "steam", genre: "RPG", cover: null, rating: 88, ratings: 9, hypes: 3, summary: null, tracked: null, owned: false, ...extra });
   const radar = { updatedAt: "2026-12-02T15:23:00Z", month: "2026-12", hot: [x(1, games[0].t), x(2, "Radar Test Owned", { owned: true }), x(3, "Radar Test New", { add: "switch2" })], gems: [x(4, "Radar Test Gem")] };
-  const { page, errors, ctx } = await open("index.html#/pick", 390, { routes: p => p.route("**/radar.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(radar) })) });
+  const { page, errors, ctx } = await open("index.html#/deals", 390, { routes: p => p.route("**/radar.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(radar) })) });
   await page.waitForSelector("#radar-sec .rd-card");
   ok((await page.locator("#radar-sec .rd-row").count()) === 2, "radar should have a hot row and a gems row");
   const cards = page.locator("#radar-sec .rd-card");
@@ -478,14 +477,14 @@ await test("release radar: hidden without radar.json; with it, two rows on Pick,
   ok((await cards.nth(1).innerText()).includes("Owned"), "an owned game isn't marked owned");
   ok(await cards.nth(2).locator(".rd-add").getAttribute("href") === "add.html?t=Radar%20Test%20New&p=switch2&s=soon", "+ Someday link");
   ok((await page.locator("#radar-heading").innerText()).includes("December 2026"), "month label");
-  ok(await noSideScroll(page), "the radar makes the Pick tab scroll sideways");
+  ok(await noSideScroll(page), "the radar makes Deals scroll sideways");
   await page.locator("#radar-sec").screenshot({ path: "/tmp/radar-phone.png" }).catch(() => {});
   ok(!errors.length, errors.join(" | "));
   await ctx.close();
 });
 
-await test("deku deals: hidden without deku.json; with it, a deals row on Pick (lows first, shortlist first), a price on tracked games", async () => {
-  const none = await open("index.html#/pick", 390, { routes: p => p.route("**/deku.json*", r => r.fulfill({ status: 404, body: "" })) });
+await test("deku deals: hidden without deku.json; with it, a deals row in Deals (lows first, shortlist first), a price on tracked games", async () => {
+  const none = await open("index.html#/deals", 390, { routes: p => p.route("**/deku.json*", r => r.fulfill({ status: 404, body: "" })) });
   await none.page.waitForSelector("#stats .stat-n", { state: "attached" });
   ok(await none.page.locator("#deals-sec").isHidden(), "deals row shows with no deku.json");
   await none.ctx.close();
@@ -497,7 +496,7 @@ await test("deku deals: hidden without deku.json; with it, a deals row on Pick (
     { n: "Deku Plain Sale", s: "deku-plain", p: 5, r: 10, o: 50 },
     { n: "Deku Full Price", s: "deku-full", p: 19.99 },
     { n: "Deku Owned On Steam", s: "deku-owned", p: 2, r: 20, o: 90, l: "ever" } ] };
-  const { page, errors, ctx } = await open("index.html#/pick", 390, { routes: async p => {
+  const { page, errors, ctx } = await open("index.html#/deals", 390, { routes: async p => {
     await p.route("**/deku.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(deku) }));
     await p.route("**/library.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ steam: [{ appid: 9, name: "Deku Owned On Steam" }], ra: [] }) })); } });
   await page.waitForSelector("#deals-sec .dk-card");
@@ -520,7 +519,7 @@ await test("deku deals: hidden without deku.json; with it, a deals row on Pick (
     { n: "Deku New Older", s: "deku-new-older", p: 3, r: 30, o: 90, l: "ever", f: "2026-12-02" },
     { n: "Deku New Today", s: "deku-new-today", p: 6, r: 12, o: 50, l: "ever", f: "2026-12-05" },
     { n: "Deku Stale Low", s: "deku-stale", p: 1, r: 10, o: 90, l: "ever", f: "2026-11-01" } ] };
-  const n2 = await open("index.html#/pick", 390, { routes: p => p.route("**/deku.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fresh) })) });
+  const n2 = await open("index.html#/deals", 390, { routes: p => p.route("**/deku.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fresh) })) });
   await n2.page.waitForSelector("#deals-sec .dk-card");
   ok(await n2.page.locator('#deals-sec .lib-chip[data-view="new"]').getAttribute("aria-pressed") === "true", "New lows should be the default view when there are some");
   const fn = await n2.page.locator("#deals-sec .dk-card .rd-name").allInnerTexts();
@@ -531,11 +530,11 @@ await test("deku deals: hidden without deku.json; with it, a deals row on Pick (
   await n2.ctx.close();
 });
 
-await test("index.html layout: seven tabs in order, each holding its sections in order; section ids intact", async () => {
+await test("index.html layout: four tabs in order, each holding its sections in order; section ids intact", async () => {
   const { page, errors, ctx } = await open("index.html", 390);
   await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
-  ok((await page.locator("#tabbar [role=tab]").evaluateAll(els => els.map(e => e.dataset.tab))).join() === "now,library,shelf,board,pick,hunts,stats", "tab order");
-  const groups = { now: ["now", "queue", "ongoing"], library: ["library", "lib-grid"], pick: ["steam-sec", "deals-sec", "radar-sec", "gotm-sec", "tonight-sec"], stats: ["stats", "yl-toggle"] };
+  ok((await page.locator("#tabbar [role=tab]").evaluateAll(els => els.map(e => e.dataset.tab))).join() === "now,library,pick,stats", "tab order");
+  const groups = { now: ["now", "queue", "ongoing"], library: ["library", "lib-grid"], pick: ["tonight-sec", "sitting", "gotm-sec"], deals: ["steam-sec", "deals-sec", "radar-sec"], stats: ["stats", "yl-toggle"] };
   for (const [t, order] of Object.entries(groups)) {
     await tab(page, t);
     const tops = [];
@@ -1128,10 +1127,6 @@ for (const width of [390, 1280]) {
     ok(await page.evaluate(() => location.hash) === "#/library", "hash didn't follow the tab");
     ok(await page.evaluate(() => scrollY) === 0, "switching tabs left the page scrolled");
     await page.focus("#tb-library"); await page.keyboard.press("ArrowRight");
-    ok(await page.locator("#tab-shelf").isVisible(), "ArrowRight didn't move to Shelf");
-    await page.keyboard.press("ArrowRight");
-    ok(await page.locator("#tab-board").isVisible(), "ArrowRight didn't move on to the board");
-    await page.keyboard.press("ArrowRight");
     ok(await page.locator("#tab-pick").isVisible(), "ArrowRight didn't move on to Pick");
     await page.goto(BASE + "/index.html");
     await page.waitForSelector("#stats .stat-n", { state: "attached" });
@@ -1332,7 +1327,7 @@ await test("shelf: wide screens stage the pulled game, Pull one draws a never-pl
   await ctx.close();
 });
 
-await test("what's new + Steam sale: one line above the tabs, a sale strip on Pick naming the Steam shortlist", async () => {
+await test("what's new + Steam sale: one line above the tabs, a sale strip in Deals naming the Steam shortlist", async () => {
   const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
   let owned = [];
   const route = (steam, extra) => ({ routes: async p => {
@@ -1347,7 +1342,7 @@ await test("what's new + Steam sale: one line above the tabs, a sale strip on Pi
   const far = await open("index.html", 390, route({ events: [{ name: "Steam Winter Sale 2026", kind: "sale", start: day(12), end: day(30) }] }));
   await far.page.waitForSelector("#news:not([hidden])");
   assert.match(await far.page.locator("#news").innerText(), /Steam Winter Sale in 12 days/);
-  await tab(far.page, "pick");
+  await tab(far.page, "deals");
   assert.ok(await far.page.locator("#steam-sec").isHidden(), "no strip 12 days out");
   assert.deepEqual(far.errors, []);
   await far.ctx.close();
@@ -1356,8 +1351,9 @@ await test("what's new + Steam sale: one line above the tabs, a sale strip on Pi
   const on = await open("index.html", 390, route({ events: [{ name: "Steam Winter Sale 2026", kind: "sale", start: day(-2), end: day(10) }] }));
   await on.page.waitForSelector("#news:not([hidden])");
   assert.match(await on.page.locator("#news").innerText(), /on now/);
-  await tab(on.page, "pick");
+  await on.page.locator("#news a").first().click();
   await on.page.waitForSelector("#steam-sec:not([hidden])");
+  assert.equal(await on.page.evaluate(() => VIEW), "deals");
   await on.page.waitForFunction(() => OWN_SET.size > 0);
   const want = await on.page.evaluate((own) => G.filter(g => (g.s === "queue" || g.s === "soon") && ["steam", "steamdeck", "pc"].includes(g.p) && !own.includes(g.t)).length, owned);
   const listed = await on.page.locator("#steam-sec .steam-list a").allInnerTexts();
@@ -1418,10 +1414,10 @@ const huntRoutes = async p => {
 for (const width of [390, 1280]) {
   await test(`hunts at ${width}px: synced unlocks tick cards, spoilers stay folded, a hand tick is counted apart and survives a reload`, async () => {
     const asked = [];
-    const { page, errors, ctx } = await open("index.html#/now", width, { routes: async p => { await huntRoutes(p); p.on("request", r => { if (/hunts\.json|achievements-log/.test(r.url())) asked.push(r.url()); }); } });
+    const { page, errors, ctx } = await open("index.html#/now", width, { routes: async p => { await huntRoutes(p); p.on("request", r => { if (/achievements-log/.test(r.url())) asked.push(r.url()); }); } });
     await page.waitForSelector("#now .hero-card");
-    ok(asked.length === 0, "the guides were fetched before the tab opened");
-    await page.click("#tb-hunts");
+    ok(asked.length === 0, "the unlock log was fetched before a guide opened");
+    await tab(page, "hunts");
     await page.waitForSelector("#hunts .hn-card");
     ok((await page.locator("#hunts .hn-title").allInnerTexts()).join() === "Mountain Test,Duck Test", "the game in play isn't first");
     await page.locator('[data-hunt="9101"] .hn-head').click();
@@ -1473,7 +1469,7 @@ const SIT_LOCKED = { games: {
   9102: { src: "psn", at: "2026-12-22", n: [1, 40], left: Array.from({ length: 38 }, (_, i) => ({ n: "Trophy " + i, d: "Secret way " + i, pct: 55, h: 1 })) } } };
 for (const width of [390, 1280]) {
   await test(`one sitting at ${width}px: time changes the pick, the time is called a guess, another one, set aside and bring back`, async () => {
-    const { page, errors, ctx } = await open("index.html#/hunts", width, { routes: async p => { await huntRoutes(p);
+    const { page, errors, ctx } = await open("index.html#/pick", width, { routes: async p => { await huntRoutes(p);
       await p.route("**/achievements-log.json*", r => r.fulfill({ json: SIT_LOG })); await p.route("**/ach-locked.json*", r => r.fulfill({ json: SIT_LOCKED })); } });
     const box = page.locator("#sitting"), title = () => box.locator(".st-pick h3").innerText();
     await box.locator(".st-pick").waitFor();
@@ -1498,6 +1494,7 @@ for (const width of [390, 1280]) {
     ok(!/set aside/.test(await box.innerText()), "bring back did nothing");
     await box.getByRole("button", { name: "Open the guide" }).click();
     ok(await page.locator('[data-hunt="9101"] .hn-card').first().isVisible(), "the guide didn't open");
+    await page.click("#view-back"); await box.locator(".st-pick").waitFor();
     ok(await box.locator("button").evaluateAll(bs => bs.every(b => b.getBoundingClientRect().height >= 40)), "a button is under 40px tall");
     ok(await noSideScroll(page), "sideways scroll");
     ok(errors.length === 0, errors.join(" | "));
@@ -1506,7 +1503,7 @@ for (const width of [390, 1280]) {
 }
 await test("one sitting: a hidden achievement only a guide describes stays folded until it's asked for", async () => {
   const locked = { games: { 9101: { src: "steam", at: "2026-12-22", n: [5, 9], left: [{ n: "Egg Hunt", pct: 60, h: 1 }] } } };
-  const { page, errors, ctx } = await open("index.html#/hunts", 390, { routes: async p => { await huntRoutes(p);
+  const { page, errors, ctx } = await open("index.html#/pick", 390, { routes: async p => { await huntRoutes(p);
     await p.route("**/achievements-log.json*", r => r.fulfill({ json: SIT_LOG })); await p.route("**/ach-locked.json*", r => r.fulfill({ json: locked })); } });
   const box = page.locator("#sitting");
   await box.locator(".st-pick").waitFor();
@@ -1519,32 +1516,34 @@ await test("one sitting: a hidden achievement only a guide describes stays folde
 
 await test("one sitting: without the unlock log it suggests nothing, and a hand tick drops the suggestion", async () => {
   let up = false;
-  const { page, errors, ctx } = await open("index.html#/hunts", 390, { routes: async p => { await huntRoutes(p); await p.route("**/ach-locked.json*", r => r.fulfill({ json: SIT_LOCKED }));
+  const { page, errors, ctx } = await open("index.html#/pick", 390, { routes: async p => { await huntRoutes(p); await p.route("**/ach-locked.json*", r => r.fulfill({ json: SIT_LOCKED }));
     await p.route("**/achievements-log.json*", r => up ? r.fulfill({ json: SIT_LOG }) : r.fulfill({ status: 503, body: "" })); } });
   const box = page.locator("#sitting");
   await box.getByText("load your unlocks").waitFor();
   ok(await box.locator(".st-pick").count() === 0, "it guessed without the log");
   up = true;
-  await page.click("#tb-now"); await page.click("#tb-hunts");
+  await page.click("#tb-now"); await page.click("#tb-pick");
   await box.locator(".st-pick").waitFor();
   ok(await box.locator("h3").innerText() === "Jackpot!", "first pick: " + await box.locator("h3").innerText());
+  await tab(page, "hunts");
   await page.locator('[data-hunt="9101"] .hn-head').click();
   await page.locator('[data-hunt="9101"] .hn-card').filter({ hasText: "Jackpot!" }).locator(".hn-tick").click();
-  await page.click("#tb-now"); await page.click("#tb-hunts");
+  await page.click("#tb-pick");
   await page.waitForFunction(() => document.querySelector("#sitting h3") && document.querySelector("#sitting h3").textContent !== "Jackpot!", null, { timeout: 5000 });
   ok(errors.length === 0, errors.join(" | "));
   await ctx.close();
 });
 
-await test("one sitting: before the first sync it says so, and the guides below still work", async () => {
-  const { page, errors, ctx } = await open("index.html#/hunts", 390, { routes: async p => { await huntRoutes(p); await p.route("**/ach-locked.json*", r => r.fulfill({ status: 404, body: "" })); } });
-  await page.waitForSelector("#sitting .empty"); await page.waitForSelector("#hunts .hn-card");
+await test("one sitting: before the first sync it says so, and the guides still work", async () => {
+  const { page, errors, ctx } = await open("index.html#/pick", 390, { routes: async p => { await huntRoutes(p); await p.route("**/ach-locked.json*", r => r.fulfill({ status: 404, body: "" })); } });
+  await page.waitForSelector("#sitting .empty");
   ok(/next daily sync/.test(await page.locator("#sitting").innerText()), "no explanation");
+  await tab(page, "hunts"); await page.waitForSelector("#hunts .hn-card");
   ok(errors.length === 0, errors.join(" | "));
   await ctx.close();
 });
 
-await test("hunts: coming back to the tab later picks up a new sync, and a failed refresh keeps the page", async () => {
+await test("hunts: coming back later picks up a new sync, and a failed refresh keeps the page", async () => {
   let log = HUNT_LOG, asked = 0;
   const { page, errors, ctx } = await open("index.html#/hunts", 390, { routes: async p => {
     await huntRoutes(p);
@@ -1553,7 +1552,7 @@ await test("hunts: coming back to the tab later picks up a new sync, and a faile
   const duck = page.locator('[data-hunt="9101"]');
   await page.waitForSelector("#hunts .hn-card");
   await duck.locator(".hn-head").click();
-  const revisit = async () => { await page.click("#tb-now"); await page.click("#tb-hunts"); };
+  const revisit = async () => { await page.click("#tb-now"); await tab(page, "hunts"); };
   await revisit();
   ok(asked === 1, "a quick return asked for the log again");
   const later = () => page.evaluate(() => { const now = Date.now.bind(Date); Date.now = () => now() + 6 * 60000; });
@@ -1595,6 +1594,85 @@ await test("hunts: the real guides render on a small phone; a missing log says s
   await none.ctx.close();
 });
 
+// ── Views inside Library and Pick, and a guide opened from its game ──────────────────────────────
+for (const width of [390, 1280]) {
+  await test(`views at ${width}px: Library and Pick switch at the top, remember a switch made by hand, and every old link still lands`, async () => {
+    const { page, errors, ctx } = await open("index.html", width);
+    await page.waitForSelector("#stats .stat-n", { state: "attached" });
+    const at = () => page.evaluate(() => [VIEW, location.hash, [...document.querySelectorAll(".tab:not([hidden])")].map(e => e.id).join(), document.querySelector('#tabbar [aria-selected="true"]').dataset.tab, [...document.querySelectorAll('.views:not([hidden]) [aria-pressed="true"]')].map(e => e.id).join()].join(" "));
+    ok(await page.locator(".views:visible").count() === 0, "Now has a view switch");
+    await page.click("#tb-library");
+    ok(await at() === "library #/library tab-library library vw-library", await at());
+    await page.click("#vw-shelf");
+    ok(await at() === "shelf #/shelf tab-shelf library vw-shelf", await at());
+    await page.click("#tb-pick"); await page.click("#tb-library");
+    ok(await at() === "shelf #/shelf tab-shelf library vw-shelf", "Library forgot the Shelf: " + await at());
+    await page.click("#tb-library");
+    ok(await at() === "library #/library tab-library library vw-library", "a second tap didn't go to the first view: " + await at());
+    await page.click("#tb-now"); await page.evaluate(() => { location.hash = "#/board"; });
+    await page.waitForFunction(() => VIEW === "board");
+    ok(await at() === "board #/board tab-board pick vw-board", await at());
+    await page.click("#tb-now"); await page.click("#tb-pick");
+    ok(await at() === "pick #/pick tab-pick pick vw-pick", "a link changed where Pick opens: " + await at());
+    for (const [v, panel, t] of [["shelf", "shelf", "library"], ["owned", "library", "library"], ["deals", "deals", "pick"], ["board", "board", "pick"], ["hunts", "hunts", "now"], ["stats", "stats", "stats"]]) {
+      await page.goto("about:blank"); await page.goto(`${BASE}/index.html#/${v}`);
+      await page.waitForSelector("#stats .stat-n", { state: "attached" });
+      ok((await at()).startsWith(`${v} #/${v} tab-${panel} ${t}`), `#/${v} landed on ${await at()}`);
+      ok(await noSideScroll(page), `${v} scrolls sideways`);
+    }
+    await page.evaluate(() => { localStorage.setItem("gt_tab", "constructor"); localStorage.setItem("gt_views", '{"pick":"shelf"}'); });
+    await page.goto(BASE + "/index.html"); await page.waitForSelector("#stats .stat-n", { state: "attached" });
+    ok((await at()).startsWith("now"), "a bad saved view broke the page: " + await at());
+    await page.click("#tb-pick");
+    ok((await at()).startsWith("pick"), "Pick opened a view that isn't its own: " + await at());
+    ok(await page.locator(".views button").evaluateAll(bs => bs.filter(b => b.offsetParent).every(b => b.offsetHeight >= 44)), "a view button is under 44px tall");
+    ok(errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+}
+
+await test("deals: says so when there is nothing to show", async () => {
+  const { page, errors, ctx } = await open("index.html#/deals", 390, { routes: p => p.route(/(radar|deku|steam-sales)\.json/, r => r.fulfill({ status: 404, body: "" })) });
+  await page.waitForFunction(() => /No sales/.test(document.getElementById("deals-empty").textContent));
+  ok(await page.locator("#deals-empty").isVisible(), "an empty Deals view says nothing");
+  ok(errors.filter(e => !/404/.test(e)).length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
+await test("guides: a Guide button only on games that have one, from the ledge and the game sheet, with a way back to the same spot", async () => {
+  const games = [...HUNT_GAMES.map(g => g.id === 9102 ? { ...g, lastPlayed: "2026-12-20" } : g), { id: 9104, t: "No Guide", p: "steam", s: "playing", casual: false }, ...Array.from({ length: 30 }, (_, i) => ({ id: 9200 + i, t: "Filler " + i, p: "steam", s: "soon", casual: false }))];
+  const { page, errors, ctx } = await open("index.html", 390, { look: "ledge", routes: async p => { await huntRoutes(p); await p.route("**/games.json*", r => r.fulfill({ json: games })); } });
+  const guide = page.locator('#now [data-guide="9102"]');
+  await guide.waitFor();
+  ok(await page.locator('#now [data-guide="9104"]').evaluate(e => e.hidden), "a game without a guide offers one");
+  const acts = await page.locator(".lg-one.on .lg-acts button:visible").evaluateAll(bs => bs.map(b => [b.scrollWidth <= b.clientWidth, b.getBoundingClientRect().top]));
+  ok(acts.every(([fits, top]) => fits && top === acts[0][1]), "the ledge buttons are clipped or wrap: " + JSON.stringify(acts));
+  await guide.click();
+  await page.waitForSelector('[data-hunt="9102"] .hn-card');
+  ok(await page.locator("#hunts .hn-title").first().innerText() === "Mountain Test" && await page.locator("#view-back").innerText() === "‹ Back to Now", "wrong guide or way back");
+  ok(await page.evaluate(() => { const r = document.getElementById("view-back").getBoundingClientRect(); return r.top >= 0 && r.bottom < innerHeight; }), "the way back isn't on screen");
+  await page.goBack(); await page.waitForFunction(() => VIEW === "now");
+  // From a game's sheet, partway down the Library; the closed one of the two guides comes first.
+  await page.click("#tb-library"); await page.locator('.lib-tile[data-id="9101"]').waitFor();
+  await page.evaluate(() => scrollTo(0, 500)); const y = await page.evaluate(() => scrollY);
+  ok(y > 200, "the fixture is too short to scroll");
+  await page.evaluate(() => openGame(9104));
+  ok(await page.locator("#sheet [data-guide]").isHidden(), "the sheet offers a guide that isn't there");
+  await page.evaluate(() => { closeSheet(); openGame(9101); });
+  await page.locator("#sheet [data-guide]").click();
+  await page.waitForSelector('[data-hunt="9101"] .hn-card');
+  ok(await page.locator("#sheet").evaluate(e => !e.open), "the sheet stayed open over the guide");
+  ok(await page.locator("#hunts .hn-title").first().innerText() === "Duck Test", "the guide you asked for isn't on top");
+  await page.click("#view-back"); await page.waitForFunction(() => VIEW === "library");
+  await page.waitForFunction(y => Math.abs(scrollY - y) < 2, y, { timeout: 3000 });
+  // A new visit straight to the guides has nowhere to go back to but Now.
+  await page.goto("about:blank"); await page.goto(BASE + "/index.html#/hunts"); await page.waitForSelector("#hunts .hn-card");
+  await page.click("#view-back");
+  ok(await page.evaluate(() => VIEW) === "now", "back from a direct link");
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
 // Two routes: the switch, the rating, what's next, the easy grabs, and saving the goal.
 const ROUTE_GAMES = [{ id: 9103, t: "Route Test", p: "steam", s: "playing", achCount: [1, 5], achPct: 20, casual: false, mastery: null }];
 const C = (n, over = {}) => ({ n, r: "Do " + n, nudge: "Nudge " + n, hint: "Hint " + n, full: ["Full " + n], ...over });
@@ -1625,7 +1703,9 @@ await test("two routes: beat it first, the switch, the rating, what's next, and 
   ok(/74% have it/.test(await hn.locator(".hn-card").filter({ hasText: "Do Quick One" }).innerText()), "no rarity on an easy grab");
   ok(await hn.getByText("Do Step four").isHidden() && await hn.getByRole("heading", { name: "Late" }).isHidden(), "a later chapter gives itself away");
   ok(await hn.getByText("Do Find Them").count() === 0, "the grind shows on the beat-it route");
-  ok(!/Find Them/.test(await page.locator("#sitting").innerText()), "One Sitting offers the grind");
+  const sitting = async () => { await tab(page, "pick"); await page.locator("#sitting .st-box").waitFor(); return page.locator("#sitting").innerText(); };
+  ok(!/Find Them/.test(await sitting()), "One Sitting offers the grind");
+  await tab(page, "hunts"); await hn.locator(".hn-card").first().waitFor();
   await hn.locator('.hn-card').filter({ hasText: "Do Step three" }).locator(".hn-tick").click();
   ok(await hn.getByText("Do Step four").isVisible(), "finishing a chapter didn't open the next one");
   ok(await hn.locator(".hn-bar i").evaluate(i => i.style.width) === "75%", "the bar didn't move");
@@ -1659,8 +1739,9 @@ await test("two routes: beat it first, the switch, the rating, what's next, and 
   await make.click();
   await hn.getByText("100% is your goal.").waitFor();
   ok(JSON.stringify(edits) === JSON.stringify([{ id: 9103, mastery: "in-progress" }]), "saved: " + JSON.stringify(edits));
-  await page.locator('#sitting [data-st="next"]').click();   // the grind is on offer now too
+  await sitting(); await page.locator('#sitting [data-st="next"]').click();   // the grind is on offer now too
   await page.waitForFunction(() => /Find Them/.test(document.querySelector("#sitting").textContent));
+  await tab(page, "hunts"); await hn.locator(".hn-card").first().waitFor();
   await hn.locator('[data-route="beat"]').click(); edits.length = 0;
   await hn.getByRole("button", { name: "Make Beat it my goal" }).click();
   await hn.getByText("Beat it is your goal.").waitFor();
@@ -1680,7 +1761,7 @@ await test("apple arcade: a deal on Arcade is tagged, the game sheet says so, ad
     await p.route("**/apple-arcade.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(arcade) }));
     await p.route("**/deku.json*", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(deku) }));
   };
-  const { page, errors, ctx } = await open("index.html#/pick", 390, { routes });
+  const { page, errors, ctx } = await open("index.html#/deals", 390, { routes });
   await page.waitForSelector("#deals-sec .dk-card");
   const cards = await page.locator("#deals-sec .dk-card").evaluateAll(cs => cs.map(c => [c.querySelector(".rd-name").textContent, !!c.querySelector(".arc-tag")]));
   ok(JSON.stringify(cards.sort()) === JSON.stringify([["Arcade Test Game", true], ["Plain Test Game", false]]), "Arcade tag on the wrong deals: " + JSON.stringify(cards));

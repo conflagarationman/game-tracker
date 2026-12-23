@@ -273,7 +273,7 @@ var Ledge = (function () {
       + '<div class="lg-track"' + (p.part == null ? ' data-empty' : '') + '><i style="transform:scaleX(' + (p.part || 0).toFixed(3) + ')"></i></div>'
       + '<div class="lg-facts"><span><b>' + p.big + '</b> ' + p.rest + '</span><span>' + side + '</span></div>'
       + '<div class="lg-acts">' + (CAN_EDIT ? '<button type="button" class="lg-btn pri" data-fin="' + g.id + '">I finished it</button>' : '')
-      + '<button type="button" class="lg-btn" data-open="' + g.id + '">Details</button></div></div>';
+      + '<button type="button" class="lg-btn" data-open="' + g.id + '">Details</button><button type="button" class="lg-btn" data-guide="' + g.id + '" hidden>Guide</button></div></div>';
   }
 
   // ─── Up next and Always on ────────────────────────────

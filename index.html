@@ -28,14 +28,18 @@ The read surface: reads games.json and friends and renders them. Things the code
   since the log began, shown as "logged". The Zelda layer (Heart Containers, Great Fairy and gold frames, the title Triforce) was cut
   in the 2026-11 face lift at Jonny's call; only the Koroks (korok.js) stay. rupees.json
   is still published because the Home Hub reads it.
-- Seven tabs (face lift, 2026-11; Shelf, Listen! and Hunts added 2026-12): Now (Now playing, Up next, Ongoing), Library (a cover
-  grid of every game with search, status/platform chips and sort),
-  Shelf (shelf.js: the private bookcase of what you own), Pick (picker, GOTM), Hunts (sitting.js:
-  One Sitting, one achievement for the time you have; hunts.js: guides that tick themselves off) and Stats (stats row, Year
-  log). The tab is in the URL hash (#/now #/library #/shelf #/board #/pick #/hunts #/stats) and
-  `gt_tab`; library filters are `gt_lib`. usage.js and the smoke test count on
-  the section ids; a tab only hides its sections. Tapping a game outside edit mode opens the game sheet
-  (details, igdb.json when present, Start / Finish, and Edit when this device can write).
+- Four tabs (2026-12-23, down from seven: counts showed the taps spread over the four he uses):
+  Now (Now playing, Up next, Ongoing), Library, Pick and Stats (stats row, Year log).
+  Library and Pick hold three views each, switched at the top of the tab:
+  Library = Tracked (a cover grid of every game with search, chips and sort), Shelf (shelf.js: the
+  private bookcase of what you own), Everything I own. Pick = Play (picker, sitting.js: One Sitting,
+  GOTM), Deals (Steam sale, Deku lows, release radar), Tinker (board.js: the private board).
+  A guide (hunts.js, ticks itself off) opens from its game and has a way back.
+  Every view has its own URL hash (#/now #/library #/shelf #/owned #/pick #/deals #/board #/hunts
+  #/stats), so links to the old tabs still land. `gt_tab` is the last view, `gt_views` the view each
+  tab was left on; library filters are `gt_lib`. usage.js and the smoke test count on
+  the section ids; a view only hides its sections. Tapping a game outside edit mode opens the game sheet
+  (details, igdb.json when present, Guide, Start / Finish, and Edit when this device can write).
 - Reduced motion: moving effects live behind @media (prefers-reduced-motion:no-preference) (card
   hover lift, skeleton shimmer) and the smoke test fails on anything that
   keeps animating under "reduce". Keep new motion inside that pattern.
@@ -650,8 +654,19 @@ html body .fh-pill.on::before{content:"\1F513";}
   /* family-auth.js's corner pill and the undo toast would sit under the bar; lift them above it. */
   .toast{bottom:calc(4.8rem + env(safe-area-inset-bottom));}
 }
-/* Seven tabs: a little tighter on the smallest phones so none is pushed off the bar. */
-@media (max-width:380px){.tabbar{padding-left:0.15rem;padding-right:0.15rem;gap:0;}.tabbar button{letter-spacing:0;padding-left:0.1rem;padding-right:0.1rem;}}
+/* The views inside Library and Pick: underlined words, so they read as part of the page and not as a second tab bar. */
+.views{display:flex;gap:0.25rem;margin:0 0 1rem;border-bottom:1px solid var(--border);}
+.views[hidden]{display:none;}
+.views button{flex:1 1 auto;min-height:44px;padding:0 0.5rem;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;color:var(--muted);font:600 0.95rem 'Syne',sans-serif;white-space:nowrap;cursor:pointer;}
+.views button[aria-pressed="true"]{color:var(--text);border-bottom-color:var(--accent);}
+.views button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:6px;}
+@media (min-width:761px){.views{width:max-content;gap:1rem;}}
+.view-back{min-height:44px;margin:0 0 0.5rem;padding:0 0.9rem 0 0;border:0;background:none;color:var(--accent);font:600 0.95rem 'Syne',sans-serif;cursor:pointer;}
+.view-back:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px;}
+.view-link{display:inline-block;line-height:44px;margin:0;}
+/* The switch above already says Library. */
+#library-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+[data-guide][hidden],.view-link[hidden]{display:none;}
 /* One Sitting (sitting.js) */
 #sitting{margin-bottom:1.6rem;}
 .st-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0.75rem;}
@@ -789,7 +804,6 @@ html body .fh-pill.on::before{content:"\1F513";}
 .lib-chip small{font-size:0.75rem;opacity:0.7;margin-left:0.3rem;}
 .lib-count{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);}
 /* Library > Everything I own: Steam's own header art, tracked games marked, the rest one tap from add.html */
-.lib-view{margin-bottom:0.75rem;}
 /* Deku Deals prices: the deals row, and price lines on sheets, tiles and radar cards */
 .deals-sec{margin-top:1.5rem;}
 .deals-sec .lib-chips{margin-bottom:0.4rem;}
@@ -808,7 +822,7 @@ html body .fh-pill.on::before{content:"\1F513";}
 .lt-deal{margin-top:0.3rem;display:flex;flex-wrap:wrap;gap:0.2rem;align-items:center;}
 .dk-link{margin-left:0.4rem;font-size:0.8rem;}
 
-/* Release radar (Pick tab): two sideways rows of IGDB covers */
+/* Release radar (Pick > Deals): two sideways rows of IGDB covers */
 .radar-sec{margin-top:1.5rem;}
 .rd-month{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);text-transform:none;letter-spacing:0;margin-left:0.4rem;}
 .rd-h{font-size:0.95rem;margin:0.9rem 0 0.5rem;font-weight:600;}
@@ -1073,7 +1087,7 @@ a.bd-t:hover{text-decoration:underline;}
 .bc-cover.none{display:flex;align-items:center;justify-content:center;padding:1rem;text-align:center;background:var(--b);color:var(--ink);font-weight:700;}
 @media (prefers-reduced-motion: reduce){.spine{transition:none}.spine:hover,.spine.out,.spine.hit{transform:none}}
 /* The Shelf (shelf.js): private, so it only ever renders for a device unlocked with Face ID. */
-.shelf-sec{border-top:1px solid var(--border);padding-top:1rem;margin-bottom:1.5rem;display:flex;flex-direction:column;gap:0.6rem;}
+.shelf-sec{margin-bottom:1.5rem;display:flex;flex-direction:column;gap:0.6rem;}
 .shelf-lock{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--dim);text-transform:none;letter-spacing:0;margin-left:0.4rem;}
 .own-check .search-box{margin:0;width:100%;}
 .own-list{list-style:none;margin:0.5rem 0 0;padding:0;display:flex;flex-direction:column;gap:0.3rem;}
@@ -1174,12 +1188,19 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections">
   <button type="button" role="tab" id="tb-now" data-tab="now" aria-controls="tab-now" aria-selected="true"><span class="tb-ic" aria-hidden="true">🎮</span>Now</button>
   <button type="button" role="tab" id="tb-library" data-tab="library" aria-controls="tab-library" aria-selected="false"><span class="tb-ic" aria-hidden="true">📚</span>Library</button>
-  <button type="button" role="tab" id="tb-shelf" data-tab="shelf" aria-controls="tab-shelf" aria-selected="false"><span class="tb-ic" aria-hidden="true">🗄️</span>Shelf</button>
-  <button type="button" role="tab" id="tb-board" data-tab="board" aria-controls="tab-board" aria-selected="false"><span class="tb-ic" aria-hidden="true">🧚</span>Listen!</button>
   <button type="button" role="tab" id="tb-pick" data-tab="pick" aria-controls="tab-pick" aria-selected="false"><span class="tb-ic" aria-hidden="true">🦉</span>Pick</button>
-  <button type="button" role="tab" id="tb-hunts" data-tab="hunts" aria-controls="tab-hunts" aria-selected="false"><span class="tb-ic" aria-hidden="true">🏹</span>Hunts</button>
   <button type="button" role="tab" id="tb-stats" data-tab="stats" aria-controls="tab-stats" aria-selected="false"><span class="tb-ic" aria-hidden="true">📊</span>Stats</button>
 </nav>
+<div class="views" id="views-library" role="group" aria-label="Library views" hidden>
+  <button type="button" id="vw-library" data-view="library">Tracked</button>
+  <button type="button" id="vw-shelf" data-view="shelf">Shelf</button>
+  <button type="button" id="vw-owned" data-view="owned">Everything I own</button>
+</div>
+<div class="views" id="views-pick" role="group" aria-label="Pick views" hidden>
+  <button type="button" id="vw-pick" data-view="pick">Play</button>
+  <button type="button" id="vw-deals" data-view="deals">Deals</button>
+  <button type="button" id="vw-board" data-view="board">Tinker</button>
+</div>
 <div class="tab" id="tab-now" role="tabpanel" aria-labelledby="tb-now">
 <section aria-labelledby="now-playing-heading">
   <h2 class="slabel" id="now-playing-heading">Now playing</h2>
@@ -1206,7 +1227,6 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 <div class="tab" id="tab-library" role="tabpanel" aria-labelledby="tb-library" hidden>
 <section class="lib-sec" id="library" aria-labelledby="library-heading">
   <h2 class="slabel" id="library-heading">Library</h2>
-  <div class="lib-chips lib-view" id="lib-view" role="group" aria-label="Which games"></div>
   <div id="own-lib" hidden></div>
   <div id="lib-tracked">
   <div class="lib-head">
@@ -1224,27 +1244,32 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
   </div>
 </section>
 </div>
-<div class="tab" id="tab-shelf" role="tabpanel" aria-labelledby="tb-shelf" hidden>
+<div class="tab" id="tab-shelf" role="tabpanel" aria-labelledby="tb-library" hidden>
 <section class="lib-sec shelf-sec" id="shelf" aria-labelledby="shelf-heading"></section>
 </div>
-<div class="tab" id="tab-board" role="tabpanel" aria-labelledby="tb-board" hidden>
+<div class="tab" id="tab-board" role="tabpanel" aria-labelledby="tb-pick" hidden>
+<a class="tn-owl tn-thor view-link" id="thorLink" href="thor.html" title="Thor Watch: what's new for the AYN Thor" hidden>⚡ Thor Watch</a>
 <section class="lib-sec board-sec" id="board" aria-labelledby="board-heading"></section>
 </div>
 
 <div class="tab" id="tab-pick" role="tabpanel" aria-labelledby="tb-pick" hidden>
-<section class="steam-sec" id="steam-sec" hidden aria-labelledby="steam-heading"></section>
-<section class="deals-sec" id="deals-sec" hidden aria-labelledby="deals-heading"></section>
-<section class="radar-sec" id="radar-sec" hidden aria-labelledby="radar-heading"></section>
-<section class="gotm-sec" id="gotm-sec" style="display:none;" aria-labelledby="gotm-heading"></section>
 <section class="tonight" id="tonight-sec" style="display:none;" aria-labelledby="tonight-heading">
-  <div class="tn-head"><h2 id="tonight-heading">What should I play?</h2><span class="tn-links"><a class="tn-owl" href="game-night.html">🎮 Family Game Night</a><a class="tn-owl" href="owl.html" title="The owl: one pick at a time, by mood">🦉 Ask the owl</a><a class="tn-owl tn-thor" id="thorLink" href="thor.html" title="Thor Watch: what's new for the AYN Thor" hidden>⚡ Thor Watch</a></span></div>
+  <div class="tn-head"><h2 id="tonight-heading">What should I play?</h2><span class="tn-links"><a class="tn-owl" href="game-night.html">🎮 Family Game Night</a><a class="tn-owl" href="owl.html" title="The owl: one pick at a time, by mood">🦉 Ask the owl</a></span></div>
   <div class="chips" id="tn-time" role="group" aria-label="How long have you got"></div>
   <div class="chips" id="tn-device" role="group" aria-label="Which device"></div>
   <div class="tn-list" id="tn-list" aria-live="polite"></div>
 </section>
-</div>
-<div class="tab" id="tab-hunts" role="tabpanel" aria-labelledby="tb-hunts" hidden>
 <section class="lib-sec" id="sitting" aria-labelledby="sitting-heading"></section>
+<section class="gotm-sec" id="gotm-sec" style="display:none;" aria-labelledby="gotm-heading"></section>
+</div>
+<div class="tab" id="tab-deals" role="tabpanel" aria-labelledby="tb-pick" hidden>
+<section class="steam-sec" id="steam-sec" hidden aria-labelledby="steam-heading"></section>
+<section class="deals-sec" id="deals-sec" hidden aria-labelledby="deals-heading"></section>
+<section class="radar-sec" id="radar-sec" hidden aria-labelledby="radar-heading"></section>
+<div class="empty" id="deals-empty">Loading prices and new releases…</div>
+</div>
+<div class="tab" id="tab-hunts" role="tabpanel" aria-labelledby="tb-now" hidden>
+<button type="button" class="view-back" id="view-back">‹ Back</button>
 <section class="lib-sec hunts-sec" id="hunts" aria-labelledby="hunts-heading"></section>
 </div>
 <div class="tab" id="tab-stats" role="tabpanel" aria-labelledby="tb-stats" hidden>
@@ -1884,7 +1909,7 @@ function renderInsights(){
 
 // ─── Steam sales ───────────────────────────────────────
 // The current or next seasonal sale (same rule as scripts/steam-sales.mjs nextSale): {name, start,
-// end, on, days}. During one, the Pick tab opens with a sale strip naming your Steam shortlist, and
+// end, on, days}. During one, Pick > Deals opens with a sale strip naming your Steam shortlist, and
 // Steam games on the radar get a "Steam sale" tag.
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function steamSale(today = localDay()){
@@ -1912,29 +1937,29 @@ function renderSteam(){
 
 // ─── What's new (one line above the tabs) ──────────────
 // The executive summary: new lowest prices this week, this month's radar while it's fresh, and the
-// next Steam sale. Each part links to its row on the Pick tab; nothing new, no line.
+// next Steam sale. Each part links to its row in Pick > Deals; nothing new, no line.
 const RADAR_FRESH_DAYS = 7;
 let THOR_N = null;   // Thor Watch finds waiting; null until thor.json loads (no file: no Thor part)
-function goPick(id){ location.hash = '#/pick'; setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }
+function goDeals(id){ location.hash = '#/deals'; setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }
 function renderNews(){
   const el = document.getElementById('news');
   if (!el) return;
   const parts = [];
   const s = steamSale();
-  if (s && (s.on || s.days <= 30)) parts.push(`<a href="#/pick" onclick="event.preventDefault();goPick('${s.on || s.days <= STEAM_SOON_DAYS ? 'steam-sec' : 'deals-sec'}')">🎄 Steam ${esc(saleName(s))} ${s.on ? `<b>on now</b>, until ${esc(fmtDate(s.end))}` : s.days === 0 ? '<b>starts today</b>' : `in <b>${s.days} day${s.days === 1 ? '' : 's'}</b>`}</a>`);
+  if (s && (s.on || s.days <= 30)) parts.push(`<a href="#/deals" onclick="event.preventDefault();goDeals('${s.on || s.days <= STEAM_SOON_DAYS ? 'steam-sec' : 'deals-sec'}')">🎄 Steam ${esc(saleName(s))} ${s.on ? `<b>on now</b>, until ${esc(fmtDate(s.end))}` : s.days === 0 ? '<b>starts today</b>' : `in <b>${s.days} day${s.days === 1 ? '' : 's'}</b>`}</a>`);
   const fresh = DEKU ? DEKU.items.filter(d => d.r && isNewLow(d) && !isOwned(d.n)).length : 0;
-  if (fresh) parts.push(`<a href="#/pick" onclick="event.preventDefault();DEALS.view='new';renderDeals();goPick('deals-sec')">✨ <b>${fresh}</b> new low${fresh === 1 ? '' : 's'}</a>`);
+  if (fresh) parts.push(`<a href="#/deals" onclick="event.preventDefault();DEALS.view='new';renderDeals();goDeals('deals-sec')">✨ <b>${fresh}</b> new low${fresh === 1 ? '' : 's'}</a>`);
   if (RADAR && Date.now() - Date.parse(RADAR.updatedAt) < RADAR_FRESH_DAYS * 86400000) {
     const n = RADAR.hot.filter(x => !x.tracked).length + RADAR.gems.filter(x => !x.tracked).length;
-    if (n) parts.push(`<a href="#/pick" onclick="event.preventDefault();goPick('radar-sec')">🔥 <b>${n}</b> on this month's radar</a>`);
+    if (n) parts.push(`<a href="#/deals" onclick="event.preventDefault();goDeals('radar-sec')">🔥 <b>${n}</b> on this month's radar</a>`);
   }
-  if (THOR_N !== null) parts.push(`<a id="thor-pill" class="news-thor" href="#/board" title="Thor Watch finds wait on the board (Hey! Listen!)" aria-label="${THOR_N ? `Thor Watch: ${THOR_N} waiting` : 'Thor Watch'}">⚡ Thor <b>${THOR_N || ''}</b></a>`);
+  if (THOR_N !== null) parts.push(`<a id="thor-pill" class="news-thor" href="#/board" title="Thor Watch finds wait in Pick > Tinker" aria-label="${THOR_N ? `Thor Watch: ${THOR_N} waiting` : 'Thor Watch'}">⚡ Thor <b>${THOR_N || ''}</b></a>`);
   el.hidden = !parts.length;
   el.innerHTML = parts.join('');
 }
 
 // ─── Release radar ─────────────────────────────────────
-// Two rows on the Pick tab: this month's hot releases and quiet, well-rated ones, on PC, Switch,
+// Two rows in Pick > Deals: this month's hot releases and quiet, well-rated ones, on PC, Switch,
 // Switch 2 and PS5. "Tracked" is worked out here from games.json, so a game added a minute ago is
 // already marked; "Owned" (Steam) comes from the monthly file.
 const RADAR_ROWS = [['hot', '🔥 Hot new releases', 'Out in the last 30 days, most anticipated first'],
@@ -2109,6 +2134,7 @@ function render(){
   renderTonight();
   renderPanels();
   renderLibrary();
+  markGuides();
 }
 
 // "1153h of backlog" says nothing you can act on. How long Up Next takes at the rate you
@@ -2750,56 +2776,95 @@ if (WORKER.url && WORKER.key){
 }
 
 
-// ─── Tabs ──────────────────────────────────────────────
-// A tab only hides its sections; every id stays put. The hash wins (a shared link opens its tab),
-// then the last tab used on this device, then Now.
-const TABS = ['now', 'library', 'shelf', 'board', 'pick', 'hunts', 'stats'];
+// ─── Tabs and views ────────────────────────────────────
+// Four tabs, nine views: Library and Pick hold three each, and a guide is a view of Now. A view only hides its
+// sections; every id stays put. The hash wins (a shared link opens its view), then the last view used on this device.
+const TABS = ['now', 'library', 'pick', 'stats'];
+const VIEWS = { now:'now', hunts:'now', library:'library', shelf:'library', owned:'library', pick:'pick', deals:'pick', board:'pick', stats:'stats' };
+const VIEW_NAME = { now:'Now', library:'Library', shelf:'Shelf', owned:'Everything I own', pick:'Pick', deals:'Deals', board:'Tinker', stats:'Stats' };
+let VIEW = null, FROM = { view: 'now', y: 0, pushed: false };   // FROM: where a guide was opened, for its way back
+let KEPT = {};   // the view each tab was switched to by hand; a link into a view doesn't change it
+const keep = (tab, view) => { KEPT[tab] = view; try { localStorage.setItem('gt_views', JSON.stringify(KEPT)); } catch(e){} };
+try { KEPT = JSON.parse(localStorage.getItem('gt_views') || '{}') || {}; } catch(e){}
+const isView = (name) => Object.hasOwn(VIEWS, name);
+const keptView = (tab) => VIEWS[KEPT[tab]] === tab ? KEPT[tab] : tab;
 function showTab(name, { push = true } = {}){
-  if (!TABS.includes(name)) name = 'now';
-  for (const t of TABS){
-    document.getElementById('tab-' + t).hidden = t !== name;
-    document.getElementById('tb-' + t).setAttribute('aria-selected', String(t === name));
+  if (!isView(name)) name = 'now';
+  const guide = name === 'hunts' && VIEW !== 'hunts';
+  if (guide) {
+    FROM = { view: VIEW || 'now', y: window.scrollY, pushed: VIEW !== null };
+    document.getElementById('view-back').textContent = '‹ Back to ' + VIEW_NAME[FROM.view];
   }
-  document.body.dataset.tab = name;   // what's-new shows on Now and Pick, the look switch on Now (CSS)
+  const tab = VIEWS[name], panel = name === 'owned' ? 'library' : name;
+  VIEW = name;
+  document.querySelectorAll('.tab').forEach(p => { p.hidden = p.id !== 'tab-' + panel; });
+  for (const t of TABS) document.getElementById('tb-' + t).setAttribute('aria-selected', String(t === tab));
+  for (const t of ['library', 'pick']) document.getElementById('views-' + t).hidden = t !== tab;
+  document.querySelectorAll('.views [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === name)));
+  document.body.dataset.tab = name;   // what's-new shows on Now and Pick > Play, the look switch on Now (CSS)
   try { localStorage.setItem('gt_tab', name); } catch(e){}
-  if (push && location.hash !== '#/' + name) history.replaceState(null, '', '#/' + name);
-  if (name === 'library') renderLibrary();
+  // Opening a guide is a step in, so the phone's own Back leaves it too.
+  if (push && location.hash !== '#/' + name) history[guide ? 'pushState' : 'replaceState'](null, '', '#/' + name);
+  if (panel === 'library') renderLibrary();
   if (name === 'shelf') Shelf.render();
   if (name === 'board') Board.render();
-  if (name === 'hunts') { Sitting.render(); Hunts.render(); }
+  if (name === 'pick') Sitting.render();
+  if (name === 'hunts') Hunts.render();
   if (name === 'stats') loadInsights();
 }
 document.getElementById('tabbar').addEventListener('click', (e) => {
   const b = e.target.closest('[data-tab]'); if (!b) return;
-  showTab(b.dataset.tab); window.scrollTo(0, 0);
+  const t = b.dataset.tab, here = VIEWS[VIEW] === t;
+  if (here) keep(t, t);   // a second tap goes back to the tab's first view
+  showTab(here ? t : keptView(t)); window.scrollTo(0, 0);
 });
 document.getElementById('tabbar').addEventListener('keydown', (e) => {
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-  const cur = TABS.findIndex(t => document.getElementById('tb-' + t).getAttribute('aria-selected') === 'true');
-  const next = TABS[(cur + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
-  showTab(next); document.getElementById('tb-' + next).focus();
+  const next = TABS[(TABS.indexOf(VIEWS[VIEW]) + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+  showTab(keptView(next)); document.getElementById('tb-' + next).focus();
 });
+document.querySelectorAll('.views').forEach(v => v.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-view]'); if (!b) return;
+  keep(VIEWS[b.dataset.view], b.dataset.view);
+  showTab(b.dataset.view); window.scrollTo(0, 0);
+}));
 // The hash is "#/library", not "#library": #now and #stats are element ids already, and a bare
 // "#now" would also make the browser scroll to that element.
 const hashTab = () => location.hash.replace(/^#\/?/, '');
-window.addEventListener('hashchange', () => { if (TABS.includes(hashTab())) showTab(hashTab(), { push: false }); });
+window.addEventListener('hashchange', () => {
+  const to = hashTab() || (VIEW === 'hunts' ? FROM.view : '');   // no hash: back to a page opened without one
+  if (!isView(to) || to === VIEW) return;
+  const left = VIEW === 'hunts' && to === FROM.view;
+  showTab(to, { push: false });
+  if (left) window.scrollTo(0, FROM.y);
+});
+document.getElementById('view-back').addEventListener('click', () => {
+  if (FROM.pushed) return history.back();
+  showTab(FROM.view); window.scrollTo(0, 0);
+});
 (function(){
   let start = hashTab();
-  const fromHash = TABS.includes(start);
+  const fromHash = isView(start);
   if (!fromHash) { try { start = localStorage.getItem('gt_tab') || 'now'; } catch(e){ start = 'now'; } }
   showTab(start, { push: fromHash });
 })();
+// Guide buttons (the ledge, the game sheet) stay hidden until the guide list says that game has one.
+function markGuides(){ document.querySelectorAll('[data-guide]').forEach(b => { b.hidden = !Hunts.has(Number(b.dataset.guide)); }); }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-guide]'); if (!b) return;
+  closeSheet(); Hunts.open(Number(b.dataset.guide));
+});
 
 // ─── Library ───────────────────────────────────────────
 // Every tracked game as a cover tile. Filters live in gt_lib so the view is how you left it.
 const ST_LABEL = { playing:'▶ Playing', queue:'Up next', soon:'Someday', ongoing:'Ongoing', done:'✓ Done', dropped:'Dropped' };
 const LIB_STATUSES = [['all','All'],['playing','Playing'],['queue','Up next'],['soon','Someday'],['ongoing','Ongoing'],['done','Done'],['dropped','Dropped']];
 const LIB_PAGE = 60;
-let LIB = { view:'tracked', q:'', st:'all', p:'all', sort:'order', shown:LIB_PAGE };
+let LIB = { q:'', st:'all', p:'all', sort:'order', shown:LIB_PAGE };
 try { Object.assign(LIB, JSON.parse(localStorage.getItem('gt_lib') || '{}'), { shown: LIB_PAGE }); } catch(e){}
 function libSet(k, v){
   LIB[k] = v; LIB.shown = LIB_PAGE;
-  try { const { view, q, st, p, sort } = LIB; localStorage.setItem('gt_lib', JSON.stringify({ view, q, st, p, sort })); } catch(e){}
+  try { const { q, st, p, sort } = LIB; localStorage.setItem('gt_lib', JSON.stringify({ q, st, p, sort })); } catch(e){}
   renderLibrary();
 }
 
@@ -2913,9 +2978,7 @@ function libTile(g){
 function renderLibrary(){
   const grid = document.getElementById('lib-grid');
   if (!grid || !LOADED || document.getElementById('tab-library').hidden) return;
-  const owned = LIB.view === 'owned';
-  document.getElementById('lib-view').innerHTML = [['tracked', 'Tracked', G.length], ['owned', 'Everything I own', OWNED ? OWNED.length : '']].map(([k, label, c]) =>
-    `<button type="button" class="lib-chip" aria-pressed="${LIB.view===k}" onclick="libSet('view','${k}')">${label}<small>${c}</small></button>`).join('');
+  const owned = VIEW === 'owned';
   document.getElementById('lib-tracked').hidden = owned;
   document.getElementById('own-lib').hidden = !owned;
   if (owned) return renderOwned();
@@ -2971,6 +3034,7 @@ function openGame(id){
   const acts = [];
   if (CAN_EDIT && (g.s === 'queue' || g.s === 'soon')) acts.push(`<button type="button" class="sh-btn up" onclick="closeSheet();startGame(${g.id})">▶ Start playing</button>`);
   if (CAN_EDIT && g.s === 'playing') acts.push(`<button type="button" class="sh-btn up" onclick="openFinish(${g.id})">✓ Mark finished</button>`);
+  acts.push(`<button type="button" class="sh-btn" data-guide="${g.id}" hidden>🏹 Guide</button>`);
   if (CAN_EDIT) acts.push(`<a class="sh-btn" href="add.html?id=${g.id}">✎ Edit</a>`);
   if (g.s === 'playing' || g.s === 'ongoing') acts.push(`<a class="sh-btn" href="companion.html#id=${g.id}">Second screen</a>`);
   acts.push(`<button type="button" class="sh-btn" data-autofocus onclick="closeSheet()">Close</button>`);
@@ -2980,6 +3044,7 @@ function openGame(id){
     <dl class="gs-facts">${facts.join('')}</dl>
     ${d && d.url ? `<div class="gs-src">Details from <a href="${esc(d.url)}" target="_blank" rel="noopener">IGDB</a></div>` : ''}
     <div class="sh-actions">${acts.join('')}</div></div>`);
+  markGuides();
   stuckNotes(g);
 }
 // Open notes from the second screen (companion.html), on a device unlocked with Face ID. They're
@@ -3050,6 +3115,9 @@ async function loadShopping(){
   DEKU_BY=new Map(DEKU?DEKU.items.map(d=>[GTPick.normTitle(d.n),d]):[]);
   const reprice=()=>{ renderSteam(); renderDeals(); renderNews(); };
   renderRadar(); reprice(); addPrices();
+  const none=document.getElementById('deals-empty');
+  none.textContent='No sales or new releases to show right now.';
+  none.hidden=['steam-sec','deals-sec','radar-sec'].some(id=>!document.getElementById(id).hidden);
   loadOwned().then(list=>{ OWN_SET=new Set(list.filter(x=>x.src==='steam').map(x=>GTPick.normTitle(x.t))); reprice(); });
   if (typeof Shelf!=='undefined' && Shelf.load && typeof FamilyAuth!=='undefined' && FamilyAuth.canWrite()) Shelf.load(reprice);
 }
@@ -3071,7 +3139,9 @@ Promise.all([
   LOADED=true;
   render();
   if (!document.getElementById('tab-stats').hidden) loadInsights();
-  if (!document.getElementById('tab-hunts').hidden) { Sitting.render(); Hunts.render(); }
+  if (VIEW === 'hunts') Hunts.render();
+  if (VIEW === 'pick') Sitting.render();
+  Hunts.index().then(markGuides);
   loadShopping().catch(err=>console.error('Prices and radar', err));
 }).catch(err=>{
   console.error('Failed to load game data', err);
