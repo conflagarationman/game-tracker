@@ -338,8 +338,8 @@ const answer = (c) => `<details data-k="h"><summary>Hint</summary><p>${esc(c.hin
 const flag = (c) => c.flag ? `<p class="miss">⚠ ${esc(c.flag)}</p>` : '';
 const guide = (c) => `<details data-k="g"><summary>Nudge from your guide</summary>${flag(c)}<p>${esc(c.nudge)}</p>${answer(c)}</details>`;
 // Story steps the running game says are done count as ticked, for as long as this save is the one being played.
-const told = () => { const m = modOf(); return liveOn() && m.done && m.id ? Object.fromEntries(m.done(rt.state).map(n => [`${m.id}:beat:${GTHunts.norm(n)}`, 1])) : {}; };
-const route = () => view && list ? C.routeFor(view, D.hunts, D.unlocks, list, { ...Hunts.ticks(), ...told() }) : null;
+const told = () => { const m = modOf(); return liveOn() && m.done && m.id && rt.state.story ? Object.fromEntries(m.done(rt.state).map(n => [`${m.id}:beat:${GTHunts.norm(n)}`, 1])) : null; };
+const route = (t = told()) => view && list ? C.routeFor(view, D.hunts, D.unlocks, list, { ...Hunts.ticks(), ...t }, t) : null;
 // Folds he opened stay open when a live check repaints them.
 const foldOf = (d) => d.closest('.a').dataset.n + '|' + d.dataset.k;
 function repaint(el, html) {

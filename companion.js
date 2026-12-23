@@ -113,7 +113,7 @@
   // His route through the game's guide (hunts.js, goalOf): { beat, next: the step or card to do now or
   // null, key: its tick on the Hunts tab, n: [done, total], way: norm names worth grabbing on the way to
   // the credits, or null when he's going for everything }. Null without a guide.
-  function routeFor(view, hunts, unlocks, list, ticks) {
+  function routeFor(view, hunts, unlocks, list, ticks, told = null) {
     const h = guideFor(view, hunts);
     if (!h || view.g.casual) return null;
     const beat = H.goalOf(h, view.g) === 'beat', names = [...((h.parts || []).flatMap(p => p.a).map(a => a.n)), ...(h.beat ? h.beat.parts : []).flatMap(p => p.a).map(a => a.ach).filter(Boolean)];
@@ -124,7 +124,8 @@
     const log = [...(unlocks || []), ...(left ? names.filter(n => !left.has(H.norm(n))).map(name => ({ id: h.id, name, ts: 0 })) : [])];
     const pr = beat ? H.beatProgress(h, view.g, log, ticks) : H.progress(h, view.g, log, ticks);
     const cards = pr.parts.flatMap(p => p.cards), at = cards.find(c => c.a === pr.next);
-    const story = !h.beat ? null : beat ? pr : H.beatProgress(h, view.g, log, ticks);   // the way through the story, whichever goal he's on
+    // Where the save being played is in the story, by what the game itself says (`told`): his ticks and unlocks may be from another run.
+    const story = h.beat && told ? H.beatProgress(h, null, [], told) : null;
     return { beat, story: story && story.next, next: pr.next, key: at ? at.key : null, n: [pr.earned, pr.total], way: beat && (h.beat.grab || []).length ? new Set(h.beat.grab.map(H.norm)) : null };
   }
 

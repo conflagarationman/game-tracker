@@ -2259,6 +2259,9 @@ await test("second screen: where to go next follows the game's own story, on bot
   assert.match(await page.locator("#next").textContent(), /Kero Sewers/, "the guide on the other tab stayed behind");
   assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("gt_hunts") || "{}").ticks || {}).length), 0, "what the game says was saved as his own ticks");
   b.game = { ...b.game, flags: won }; await page.waitForFunction(() => /Beat the boss in the castle/.test(document.querySelector("#live .lv-way").innerText));   // an earlier save
+  // Ticks from another run, and a game already marked done, don't move this save along.
+  await page.evaluate(() => { const g = view.g; Hunts.tick("56:beat:final boss", true); view.g = { ...g, s: "done" }; paintLive(); }); assert.match(await page.innerText(".lv-way"), /Beat the boss in the castle/);
+  await page.evaluate(() => { Hunts.tick("56:beat:final boss", false); view.g = { ...view.g, s: "playing" }; paint(); });
   await page.evaluate(() => { rt.state = null; paintLive(); }); assert.match(await page.locator("#next").textContent(), /Opening castle/, "a step only the game knew about stayed up without it");
   await page.waitForFunction(() => /Free the castle/.test(document.querySelector("#next").textContent));
   b.game = { battle: 1, slotHp: 30, foes: [[68, 150, 150, 0, 0x20], [68, 40, 150, 0, 0x20], [68, 0, 150, 0xC0, 0x20], [68, 150, 150, 0, 0x20], [114, 756, 1000], [99, 5, 90]] };
