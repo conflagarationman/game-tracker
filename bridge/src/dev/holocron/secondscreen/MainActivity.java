@@ -16,7 +16,7 @@ import android.widget.TextView;
 
 /** One switch, whether the game is being read, and a way to the page. */
 public class MainActivity extends Activity {
-    static final String SITE = "https://family-holocron.pages.dev", PAGE = SITE + "/companion.html";
+    static final String SITE = "https://family-holocron.pages.dev", PAGE = SITE + "/game-tracker/companion.html";
     private final Handler tick = new Handler(Looper.getMainLooper());
     private TextView status;
     private Button toggle;
