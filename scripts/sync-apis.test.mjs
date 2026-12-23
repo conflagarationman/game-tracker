@@ -414,6 +414,9 @@ await test("resolveRaTitles ignores non-RA platforms, and RA_TITLE_MAP still cov
   const m = resolveRaTitles(games, ["Chrono Trigger", "999: Nine Hours, Nine Persons, Nine Doors"]);
   assert.equal(m.has(25), false, "a Switch copy must not take a handheld run's achievements");
   assert.equal(m.get(26), "999: Nine Hours, Nine Persons, Nine Doors");
+  const rpg = "Super Mario RPG: Legend of the Seven Stars";
+  const n = resolveRaTitles([baseGame({ id: 56, t: "Super Mario RPG", p: "retro" })], [rpg + " [Subset - Lv3 Run]", rpg]);
+  assert.equal(n.get(56), rpg, "the full set, never its bonus subset");
 });
 
 await test("syncRA names a Now Playing retro game it can't match, and stays quiet about finished ones", async () => {
