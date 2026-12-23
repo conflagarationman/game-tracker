@@ -69,9 +69,9 @@ const tab = (page, name) => page.evaluate(n => showTab(n), name);
 // it attempted, and the uncaught errors it hit.
 // Both looks of the Now tab are kept (ledge.js). The older tests drive the old cards, which is also what
 // proves the way back still works; the ledge has its own tests at the end and passes look: "ledge".
-async function open(path, width, { clock = false, reducedMotion = "no-preference", init = null, routes = null, look = "classic", saved = false, height = 900, dsf = 1 } = {}) {
+async function open(path, width, { clock = false, reducedMotion = "no-preference", init = null, routes = null, look = "classic", saved = false, height = 900, dsf = 1, touch = width < 500 } = {}) {
   if (look === "ledge" && !saved) path = path.replace("#", "?look=ledge#");   // the link beats EVERYONE, so a rollback still passes here
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dsf, hasTouch: width < 500, isMobile: width < 500, reducedMotion });
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dsf, hasTouch: touch, isMobile: touch, reducedMotion });
   const page = await ctx.newPage();
   const writes = [], errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -1798,11 +1798,13 @@ await test("ledge: expanding Always on keeps the carousel, and Library leaves Sh
 
 await test("header: one row up to 760px wide, and it scrolls away on a short screen (AYN Thor)", async () => {
   for (const [width, height, pinned] of [[540, 440, false], [700, 900, true], [390, 664, true]]) {
-    const { page, errors, ctx } = await open("index.html#/hunts", width, { look: "ledge", height });
+    const { page, errors, ctx } = await open("index.html#/hunts", width, { look: "ledge", height, touch: true });
     await page.waitForSelector("#tab-hunts:not([hidden])");
     ok(await noSideScroll(page), `${width}px: sideways scroll`);
     const h = await page.locator(".header").evaluate(el => el.offsetHeight);
     ok(h <= 72, `${width}px: the header is ${h}px tall`);
+    const add = (await page.locator("#add-link").innerText()).trim();
+    ok(/^\+ add$/i.test(add), `${width}px: the add button says "${add}"`);
     await page.evaluate(() => { document.body.style.minHeight = "3000px"; scrollTo(0, 600); });
     const top = await page.locator(".header").evaluate(el => el.getBoundingClientRect().top);
     ok(pinned ? top === 0 : top < -h, `${width}x${height}: header top is ${top}`);
