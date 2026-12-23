@@ -268,7 +268,7 @@ const tab = () => mem.tab === 'live' && !modOf() ? 'todo' : mem.tab;
 // What a game's module should count and warn about: null when the list isn't known, nothing when it's just for fun.
 const wanted = () => view.g && view.g.casual ? [] : list && list.from ? list.left : null;
 function paintHead() {
-  const typed = typing(), p = typed ? null : C.playingNow(seenNow(), D), games = C.choices(D.games), sel = $('game');
+  const typed = typing(), p = typed ? null : C.playingNow(seenNow(), D), games = C.menu(D.games), sel = $('game');
   const auto = p ? `${p.live ? 'Playing now' : 'Last played'}: ${p.view.title}` : view && !mem.pin ? view.title : 'Whatever I’m playing';
   const extra = view && mem.pin && !games.some(g => `id:${g.id}` === view.key) ? [{ key: view.key, t: view.title }] : [];
   const html = `<option value="">${esc(auto)}</option>` + [...extra, ...games.map(g => ({ key: `id:${g.id}`, t: g.t }))].map(o => `<option value="${esc(o.key)}">${esc(o.t)}</option>`).join('');
