@@ -664,10 +664,10 @@ html body .fh-pill.on::before{content:"\1F513";}
 .view-back{min-height:44px;margin:0 0 0.5rem;padding:0 0.9rem 0 0;border:0;background:none;color:var(--accent);font:600 0.95rem 'Syne',sans-serif;cursor:pointer;}
 .view-back:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px;}
 #tab-board{position:relative;}
-.view-link{position:absolute;right:0;top:-1rem;line-height:44px;}   /* beside the board's heading */
+#thorLink{position:absolute;right:0;top:-0.85rem;margin:0;padding:0;line-height:44px;}   /* beside the board's heading, clear of the switch above */
 /* The switch above already says Library. */
 #library-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
-[data-guide][hidden],.view-link[hidden]{display:none;}
+[data-guide][hidden]{display:none;}
 /* One Sitting (sitting.js) */
 #sitting{margin-bottom:1.6rem;}
 .st-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0.75rem;}
@@ -1249,7 +1249,7 @@ a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-deco
 <section class="lib-sec shelf-sec" id="shelf" aria-labelledby="shelf-heading"></section>
 </div>
 <div class="tab" id="tab-board" role="tabpanel" aria-labelledby="tb-pick" hidden>
-<a class="tn-owl tn-thor view-link" id="thorLink" href="thor.html" title="Thor Watch: what's new for the AYN Thor" hidden>⚡ Thor Watch</a>
+<a class="tn-owl tn-thor" id="thorLink" href="thor.html" title="Thor Watch: what's new for the AYN Thor" hidden>⚡ Thor Watch</a>
 <section class="lib-sec board-sec" id="board" aria-labelledby="board-heading"></section>
 </div>
 
@@ -2853,10 +2853,11 @@ document.getElementById('view-back').addEventListener('click', () => {
   showTab(start, { push: fromHash });
 })();
 // Guide buttons (the ledge, the game sheet) stay hidden until the guide list says that game has one.
-// Checked for, because a phone can hold an older hunts.js for a few minutes after a release.
-function markGuides(){ if (Hunts.has) document.querySelectorAll('[data-guide]').forEach(b => { b.hidden = !Hunts.has(Number(b.dataset.guide)); }); }
+// Checked for, so a missing or older hunts.js costs the buttons and not the page.
+function guidesReady(){ return typeof Hunts !== 'undefined' && !!Hunts.has; }
+function markGuides(){ if (guidesReady()) document.querySelectorAll('[data-guide]').forEach(b => { b.hidden = !Hunts.has(Number(b.dataset.guide)); }); }
 // Asked again on each visit to Now or a game, so one failed load doesn't hide the buttons for good (hunts.js keeps a good answer).
-function loadGuides(){ markGuides(); if (LOADED && Hunts.index) Hunts.index().then(markGuides); }
+function loadGuides(){ markGuides(); if (LOADED && guidesReady()) Hunts.index().then(markGuides); }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-guide]'); if (!b) return;
   closeSheet(); Hunts.open(Number(b.dataset.guide));

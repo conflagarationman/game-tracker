@@ -434,6 +434,8 @@ await test("board tab: locked card without Face ID, never a card; the Thor pill 
   await page.waitForSelector("#board .empty-card");
   ok(await page.locator("#tab-board").isVisible(), "#/board didn't open the board tab");
   ok(await page.locator("#board .bd-card").count() === 0, "board cards showed while locked");
+  await page.waitForSelector("#thorLink:not([hidden])");
+  ok(await page.evaluate(() => { const a = document.getElementById("thorLink").getBoundingClientRect(), v = document.getElementById("views-pick").getBoundingClientRect(); return a.top >= v.bottom && a.height >= 40; }), "the Thor Watch link covers the view switch");
   ok((await page.locator("#board").innerText()).includes("private"), "the locked board doesn't say it's private");
   ok(await page.locator("#thor-pill").getAttribute("href") === "#/board", "the Thor pill doesn't lead to the board");
   ok(await page.evaluate(() => Board.guessTitle("https://github.com/HarbourMasters/Shipwright/releases/tag/9.0.5")) === "Shipwright 9.0.5", "GitHub release title guess");
@@ -1643,11 +1645,12 @@ await test("deals: says so when there is nothing to show", async () => {
     await p.route("**/deku.json*", r => r.fulfill({ json: { updatedAt: "2026-12-05T13:00:00Z", count: 1, onSale: 1, lowest: 1, items: [{ n: "Deku Owned", s: "deku-owned", p: 2, r: 20, o: 90, l: "ever" }] } }));
     await p.route("**/library.json*", r => r.fulfill({ json: { steam: [{ appid: 9, name: "Deku Owned" }], ra: [] } })); } });
   await own.page.waitForFunction(() => OWN_SET.size > 0);
-  ok(await own.page.locator("#deals-sec").isVisible() || await own.page.locator("#deals-empty").isVisible(), "Deals went blank when every sale is owned");
+  await own.page.waitForFunction(() => document.getElementById("deals-sec").hidden || document.querySelector("#deals-sec .dk-card") === null);
+  ok(await own.page.locator("#deals-sec").isVisible() !== await own.page.locator("#deals-empty").isVisible(), "Deals went blank when every sale is owned");
   await own.ctx.close();
 });
 
-await test("guides: a failed list comes back on the next look, an older hunts.js doesn't break the page, and Back works from an unknown link", async () => {
+await test("guides: a failed list comes back on the next look, an older or missing hunts.js doesn't break the page, and Back works from an unknown link", async () => {
   let up = false;
   const { page, errors, ctx } = await open("index.html#/nonsense", 390, { look: "ledge", routes: async p => { await huntRoutes(p);
     await p.route("**/hunts.json*", r => up ? r.fulfill({ json: HUNT_DOC }) : r.fulfill({ status: 503, body: "" })); } });
@@ -1662,12 +1665,14 @@ await test("guides: a failed list comes back on the next look, an older hunts.js
   await page.goBack(); await page.waitForFunction(() => VIEW === "now");
   ok(errors.length === 0, errors.join(" | "));
   await ctx.close();
-  const old = await open("index.html", 390, { look: "ledge", routes: async p => { await huntRoutes(p);
-    await p.route("**/hunts.js", async r => r.fulfill({ contentType: "text/javascript", body: (await readFile(join(ROOT, "hunts.js"), "utf8")).replace("load, index, has,", "load,") })); } });
-  await old.page.waitForSelector("#now .lg-case"); await old.page.waitForTimeout(200);
-  ok(await old.page.locator("#load-error").isHidden() && await old.page.locator('#now [data-guide="9102"]').isHidden(), "an older hunts.js took the page down");
-  ok(old.errors.length === 0, old.errors.join(" | "));
-  await old.ctx.close();
+  const older = (await readFile(join(ROOT, "hunts.js"), "utf8")).replace("load, index, has,", "load,");
+  for (const reply of [{ contentType: "text/javascript", body: older }, { status: 404, body: "" }]) {
+    const old = await open("index.html", 390, { look: "ledge", routes: async p => { await huntRoutes(p); await p.route("**/hunts.js", r => r.fulfill(reply)); } });
+    await old.page.waitForSelector("#now .lg-case"); await old.page.waitForTimeout(200);
+    ok(await old.page.locator("#load-error").isHidden() && await old.page.locator('#now [data-guide="9102"]').isHidden(), "an older hunts.js took the page down");
+    ok(old.errors.length === 0, old.errors.join(" | "));
+    await old.ctx.close();
+  }
 });
 
 await test("guides: a Guide button only on games that have one, from the ledge and the game sheet, with a way back to the same spot", async () => {
