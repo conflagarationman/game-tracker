@@ -2894,11 +2894,20 @@ function libSorted(list){
   }[LIB.sort];
   return by ? [...list].sort(by) : list;
 }
+function libDeal(g){
+  const dk = g.s === 'done' || g.s === 'dropped' ? null : dekuFor(g.t);
+  return dk && dk.r ? `<div class="lt-deal">${dekuLine(dk, { short: true })}</div>` : '';
+}
+// Prices land after the games: add them to the tiles and the sheet already on screen, so nothing under a finger is redrawn.
+function addPrices(){
+  for (const t of document.querySelectorAll('#lib-grid .lib-tile')) if (!t.querySelector('.lt-deal')) t.querySelector('.lt-body').insertAdjacentHTML('beforeend', libDeal(byId(Number(t.dataset.id))));
+  if (sheet.open && SHEET && SHEET.mode === 'game' && (dekuFor(SHEET.g.t) || onArcade(SHEET.g.t))) openGame(SHEET.g.id);
+}
 function libTile(g){
   const st = g.s === 'done' && g.r ? `✓ ${g.r}/10` : (ST_LABEL[g.s] || g.s);
   return `<button type="button" class="lib-tile" data-id="${g.id}" aria-label="${esc(g.t)}, ${esc(PL[g.p]||g.p)}, ${esc(ST_LABEL[g.s]||g.s)}">
     <div class="lt-art${getCover(g)?'':' no-cover'}">${heroArt(g, { small: true })}</div>
-    <div class="lt-body"><div class="lt-title">${esc(g.t)}</div><div class="lt-meta">${pb(g.p)}<span class="lt-st">${st}</span></div>${(() => { const dk = g.s === 'done' || g.s === 'dropped' ? null : dekuFor(g.t); return dk && dk.r ? `<div class="lt-deal">${dekuLine(dk, { short: true })}</div>` : ''; })()}</div>
+    <div class="lt-body"><div class="lt-title">${esc(g.t)}</div><div class="lt-meta">${pb(g.p)}<span class="lt-st">${st}</span></div>${libDeal(g)}</div>
   </button>`;
 }
 function renderLibrary(){
@@ -3040,7 +3049,7 @@ async function loadShopping(){
   DEKU=deku&&Array.isArray(deku.items)?deku:null;
   DEKU_BY=new Map(DEKU?DEKU.items.map(d=>[GTPick.normTitle(d.n),d]):[]);
   const reprice=()=>{ renderSteam(); renderDeals(); renderNews(); };
-  renderRadar(); reprice(); renderLibrary();
+  renderRadar(); reprice(); addPrices();
   loadOwned().then(list=>{ OWN_SET=new Set(list.filter(x=>x.src==='steam').map(x=>GTPick.normTitle(x.t))); reprice(); });
   if (typeof Shelf!=='undefined' && Shelf.load && typeof FamilyAuth!=='undefined' && FamilyAuth.canWrite()) Shelf.load(reprice);
 }

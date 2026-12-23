@@ -334,6 +334,10 @@ for (const width of [390, 1280]) {
     const word = pick.t.split(/\s+/).find(w => w.length > 3) || pick.t;
     await page.fill("#lib-search", word.toUpperCase());
     ok(await count() >= 1 && (await page.locator("#lib-grid").innerText()).toLowerCase().includes(word.toLowerCase()), "title search");
+    await page.fill("#lib-search", pick.g);
+    ok(await count() >= someday.filter(g => (g.g || "").toLowerCase().includes(pick.g.toLowerCase())).length, "genre search");
+    await page.fill("#lib-search", pick.p);
+    ok(await count() >= 1, "platform search");
     await page.fill("#lib-search", "qzxjv no such game");
     ok(await page.locator("#lib-grid .empty").isVisible(), "no-match state missing");
     ok(/sort someday/.test(await tools()), "a search hid the Someday tool, which works on the full list");
@@ -375,13 +379,20 @@ await test("covers: tiles ask for SteamGridDB's small copy, and one without a sm
   await ctx.close();
 });
 
-await test("first paint: the games show while prices are still loading, and the prices arrive after", async () => {
+await test("first paint: the games show while prices are still loading, then prices join what's on screen", async () => {
+  const soon = JSON.parse(await readFile(join(ROOT, "games.json"), "utf8")).find(g => g.s === "queue");
   let go; const gate = new Promise(r => { go = r; });
-  const { page, errors, ctx } = await open("index.html#/pick", 390, { routes: p => p.route("**/deku.json*", async r => { await gate; r.fulfill({ json: { updatedAt: new Date().toISOString(), count: 1, items: [{ s: "x", n: "Price Test Game", p: 5, r: 20, o: 75, l: "ever" }] } }); }) });
-  await page.waitForSelector("#queue .card", { state: "attached" });
-  ok(await page.locator("#deals-sec").isHidden(), "deals before their data");
+  const { page, errors, ctx } = await open("index.html#/library", 390, { routes: p => p.route("**/deku.json*", async r => { await gate; r.fulfill({ json: { updatedAt: new Date().toISOString(), count: 1, items: [{ s: "x", n: soon.t, p: 5, r: 20, o: 75, l: "ever" }] } }); }) });
+  await page.locator("#lib-status .lib-chip", { hasText: "Up next" }).click();
+  const tile = page.locator(`#lib-grid .lib-tile[data-id="${soon.id}"]`);
+  await tile.evaluate(e => { e.dataset.same = "1"; });
+  ok(await tile.locator(".lt-deal").count() === 0 && await page.locator("#deals-sec").isHidden(), "prices before their data");
+  await tile.click();
+  ok(!/\$5\.00/.test(await page.locator("#sheet").innerText()), "a price in the sheet before its data");
   go();
-  await page.waitForSelector("#deals-sec .dk-card");
+  await page.waitForSelector(`#lib-grid .lib-tile[data-id="${soon.id}"] .lt-deal`, { state: "attached" });
+  ok(await tile.getAttribute("data-same") === "1", "the grid was redrawn under the reader");
+  ok(/\$5\.00/.test(await page.locator("#sheet").innerText()), "the open sheet never got its price");
   ok(errors.length === 0, errors.join(" | "));
   await ctx.close();
 });
@@ -1102,7 +1113,7 @@ await test("library: dropped games have their own chip, and it counts them all",
   const [n, t] = await page.evaluate(() => { const d = G.filter(g => g.s === "dropped"); return [d.length, d[0] && d[0].t]; });
   ok(t, "fixture has no dropped games");
   await page.locator("#lib-status .lib-chip", { hasText: "Dropped" }).click();
-  ok(await page.locator("#lib-grid .lib-tile").count() === n && (await page.locator("#lib-grid").innerText()).includes(t), "dropped games missing");
+  ok((await page.locator("#lib-count").innerText()).startsWith(n + " game") && (await page.locator("#lib-grid").innerText()).includes(t), "dropped games missing");
   ok(errors.length === 0, errors.join(" | "));
   await ctx.close();
 });
