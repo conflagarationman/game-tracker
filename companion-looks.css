@@ -90,9 +90,12 @@
 [data-look="smrpg"] .lv-area small{font-family:'Nunito',sans-serif;text-shadow:none;}
 [data-look="smrpg"] .lv-items span{border-color:#5d5874;background:#211f2b;}
 
-/* With his art pack on this device: faces f0-f4, whole figures b0-b4 (party order), and the glove. */
-[data-look="smrpg"][data-art] .lv-cast{display:flex;justify-content:center;gap:36px;height:72px;margin-top:4px;}
-[data-look="smrpg"] .lv-cast i{display:none;width:48px;height:72px;image-rendering:pixelated;}
+/* With his art pack on this device: faces f0-f4, whole figures b0-b4 (party order), the glove, the stone
+   background and the red frame. */
+[data-look="smrpg"][data-art~="bg"] :is(body,.head){background-image:linear-gradient(rgba(24,22,30,.5),rgba(24,22,30,.5)),var(--art-bg);background-size:auto,var(--art-bg-s);image-rendering:pixelated;}
+[data-look="smrpg"][data-art~="frame"] :is(.lv-g,.next,.ask){border-image:var(--art-frame) 8/8px stretch;}
+[data-look="smrpg"][data-art] .lv-cast{display:flex;justify-content:center;gap:28px;height:78px;margin-top:4px;}
+[data-look="smrpg"] .lv-cast i{display:none;width:66px;height:78px;image-rendering:pixelated;}
 [data-look="smrpg"][data-art~="f0"] .who .px0{background:#1a1a1a var(--art-f0) center/43px 43px no-repeat;}
 [data-look="smrpg"][data-art~="b0"] .lv-cast .c0{display:block;background:var(--art-b0) center bottom/var(--art-b0-s) no-repeat;}
 [data-look="smrpg"][data-art~="f1"] .who .px1{background:#1a1a1a var(--art-f1) center/43px 43px no-repeat;}
