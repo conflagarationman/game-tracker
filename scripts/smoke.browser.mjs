@@ -2173,6 +2173,9 @@ await test("live tab: warns before something is missable, on every tab, and agai
   assert.match(await page.innerText("#heard"), /Coming up: Hidden box 1 of 39/);
   await page.waitForTimeout(1300); ok(!await page.locator("#warn .warn").count(), "it came straight back");
   await page.click("#heard button"); await card("Before you go into"); await page.click("#warn [data-heard]"); await none();
+  // A fight scrambles the story's memory for a while. What he closed stays closed, during it and after.
+  b.game = { ...b.game, battle: 1, foes: [[6, 5, 16]] }; await page.waitForFunction(() => fighting); await page.waitForTimeout(1200); ok(!await page.locator("#warn .warn").count(), "a fight brought a closed warning back");
+  b.game = { ...b.game, battle: 0 }; await page.waitForFunction(() => !fighting); await page.waitForTimeout(1200); ok(!await page.locator("#warn .warn").count() && await page.locator("#heard button").count(), "a fight made it forget Got it");
   // One step closer: it speaks up again by itself, even after a reload and a Got it.
   await page.reload(); await page.waitForSelector("#heard button"); ok(!await page.locator("#warn .warn").count(), "a reload forgot Got it");
   b.game = { ...b.game, flags: [[0x7081, 1]] }; await card("Before you follow Toad to the throne room");
@@ -2185,7 +2188,8 @@ await test("live tab: warns before something is missable, on every tab, and agai
   // Two at once, and a battle: only a last chance interrupts a fight.
   b.game = { flags: [throne, [0x7066, 7]], boxes: 0, chests: [] }; await card("Before you go into Booster Tower");
   b.game = { ...b.game, battle: 1, foes: [[6, 5, 16]] }; await none();
-  b.game = { flags: [throne, [0x7053, 6]], boxes: 0, chests: [], battle: 1, foes: [[6, 5, 16]] }; await card("Before the curtain room");
+  b.game = { flags: [throne, [0x7053, 6]], boxes: 0, chests: [] }; await card("Before the curtain room");
+  b.game = { ...b.game, battle: 1, foes: [[6, 5, 16]] }; await page.waitForFunction(() => fighting); await card("Before the curtain room");
   assert.ok(!/not both/.test(await page.innerText("#warn")), "offers a trade he doesn't need");
   // Just for fun: no goals, no warnings.
   await page.evaluate(() => { view.g = { ...view.g, casual: true }; relist(); paint(); }); await none();

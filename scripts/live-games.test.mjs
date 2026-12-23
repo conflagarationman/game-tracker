@@ -29,6 +29,7 @@ export function memory(over = {}) {
   m[0x230C8] = o.boxes; m[0x23092] = o.prize30; m[0x230EC] = o.thump;
   for (const [v, b] of o.flags) m[0x23000 + v - 0x7000] |= 1 << b;
   if (o.chests) { m.fill(0xFF, 0x23D80, 0x23D98); for (const n of o.chests) m[0x23D80 + (n >> 3)] &= ~(1 << (n & 7)); }
+  if (o.battle) for (let a = 0x23040; a < 0x23100; a++) if (a !== 0x230C8) m[a] ^= 0xA5;   // a real fight uses the story's memory for its own sums
   return m;
 }
 export const answer = (m, ranges) => Object.fromEntries(ranges.map(([a, n]) => [a.toString(16), [...m.slice(a, a + n)].map(b => b.toString(16).padStart(2, "0")).join("")]));
@@ -64,6 +65,17 @@ await test("a new game's empty bag: the Waste Basket is a button, not an item", 
   const s = look({ bag: [160] });
   assert.deepEqual(plain([s.bag, s.room]), [[], 29]);
   assert.deepEqual(plain(look({ bag: [172, 160] }).bag), [{ n: "Fireworks", x: 1 }]);
+});
+await test("a fight borrows the story's memory: warnings, boxes and what's too late stay as they were before it", () => {
+  const field = look({ flags: [[0x7081, 3], [0x7066, 7]], boxes: 2, chests: [10, 11] }), said = (s) => plain([s.miss, s.opened, s.boxes, s.off, s.thump, s.tip, s.jump30, S.warn(s, null).map(w => w.a + w.level)]);
+  const fight = look({ flags: [[0x7081, 3], [0x7066, 7]], boxes: 2, chests: [10, 11], battle: 1, foes: [[6, 5, 16]] }, field), later = look({ battle: 1, foes: [[6, 0, 16, 0xC0]] }, fight);
+  assert.ok(field.miss.includes("gone") && field.opened.length === 2); assert.deepEqual(said(fight), said(field)); assert.deepEqual(said(later), said(field));
+  assert.deepEqual(said(look({ flags: [[0x7081, 3], [0x7066, 7]], boxes: 2, chests: [10, 11] }, later)), said(field));
+  const cold = look({ battle: 1, foes: [[6, 5, 16]] }); assert.equal(cold.miss, null, "opened in a fight: nothing is known yet"); assert.deepEqual(plain(S.warn(cold, null)), []); S.view(cold, { esc: String, boxes: true });
+});
+await test("the game's unnamed helpers aren't enemies, and a new cartridge isn't a save yet", () => {
+  assert.deepEqual(plain(look({ battle: 1, foes: [[160, 10, 10], [244, 320, 320], [175, 5, 5]] }).foes.map(f => f.n)), ["Bowser", "Magidragon"]);
+  assert.equal(look({ boxes: 255 }), null);
 });
 await test("a new save after the title demo's fight: Mario alone, not the demo's party", () => {   // seen on the Thor's double
   const names = (o) => plain(look(o).party.filter(p => p.in).map(p => p.n));
@@ -153,6 +165,18 @@ await test("a level-up follows the game from member to member", () => {
   s = mid; assert.equal(next({ levels: before }), null); s = mid; assert.equal(next({}), null);
   // A saved state loaded in the middle of another fight isn't a level-up.
   assert.equal(up(look({ battle: 1, party: [4, 2, 0], foes: [[6, 5, 16]], levels: after }, look({ battle: 1, party: [4, 2, 0], foes: [[6, 5, 16]], levels: before }))), null);
+});
+await test("levels won with a star get their cards when the game shows them", () => {
+  const up = (s) => s.up && s.up.todo.map(x => `${x.i}:${x.lv}${x.done ? "!" : x.grown ? "*" : ""}`).join(" "), own = [22, 12, 17, 12, 25], was = [2, 9, 8, 6, 3], now = [3, 9, 8, 6, 5];
+  let s = look({ party: [0, 4], levels: was }); const next = (over) => { s = look({ party: [0, 4], levels: now, ...over }, s); return up(s); };
+  assert.equal(next({}), null); assert.equal(next({}), null);
+  const mid = s; assert.equal(next({ battle: 1, foes: [[6, 5, 16]] }), null, "a real fight before the star's screens");
+  s = mid; assert.equal(next({ battle: 1 }), "0:3 4:4 4:5"); assert.ok(!/data-live="foes"/.test(S.view({ ...s, up: null }, { esc: String })), "offers enemies when there are none");
+  assert.equal(next({ battle: 1, own: { 0: own } }), "0:3* 4:4 4:5"); assert.equal(next({ battle: 1, own: { 0: [24, 13, 17, 12, 25] } }), "4:4 4:5");
+  assert.equal(next({ own: { 0: [24, 13, 17, 12, 25] } }), null);
+  // The page was opened once they were already on; and another save, further on, was loaded on the map.
+  s = look({ battle: 1, party: [0, 4], levels: now }); assert.equal(up(s), null); assert.equal(next({ battle: 1, own: { 0: own } }), "0:3*");
+  s = look({ party: [0, 4], levels: was }); next({ own: { 0: own, 4: own } }); assert.equal(next({ battle: 1, own: { 0: own, 4: own } }), null);
 });
 await test("stats: everyone's own numbers, and the pick to take next", () => {
   const html = S.view(look({ levels: [2, 9, 8, 6, 30], exps: { 0: 20, 1: 600, 3: 234 } }), { esc: String }), row = (n) => html.split(/<\/?tr>/).find(r => r.includes(`</i>${n}</th>`)).replace(/<[^>]+>/g, " ").trim().split(/\s+/).join(" ");

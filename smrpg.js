@@ -56,7 +56,7 @@
     137:'Dodo',138:'Oerlikon',139:'Chester',140:'Corkpedite',142:'Torte',143:'Shy Away',144:'Jinx Clone',145:'Shyster',
     146:'Drill Bit',147:'Formless',148:'Mokura',149:'Fire Crystal',150:'Water Crystal',151:'Earth Crystal',152:'Wind Crystal',153:'Mario Clone',
     154:'Toadstool Clone',155:'Bowser Clone',156:'Geno Clone',157:'Mallow Clone',158:'Shyster',159:'Kinklink',161:'Hangin’ Shy',162:'Smelter',
-    163:'Mack',164:'Bowyer',165:'Yaridovich',166:'Axem Pink',167:'Axem Black',168:'Axem Red',169:'Axem Yellow',170:'Axem Green',
+    163:'Mack',164:'Bowyer',165:'Yaridovich',166:'Axem Pink',167:'Axem Black',168:'Axem Red',169:'Axem Yellow',170:'Axem Green',171:'Goomba',172:'Hammer Bro',173:'Birdo',174:'Bob-omb',175:'Magidragon',
     176:'Starslap',177:'Mukumuku',178:'Zeostar',179:'Jagger',180:'Chompweed',181:'Smithy',182:'Smithy',184:'Microbomb',
     186:'Grit',187:'Neosquid',188:'Yaridovich Mirage',189:'Helio',190:'Right Eye',191:'Left Eye',192:'Knife Guy',193:'Grate Guy',
     194:'Bundt',195:'Jinx',196:'Jinx',197:'Count Down',198:'Ding-A-Ling',199:'Belome',200:'Belome',202:'Smilax',
@@ -176,22 +176,25 @@
   // every level goes up at once, still inside the battle. Then the game takes one member and one level at a
   // time: the growth every level brings (defense and magic defense go up together), then the bonus he picks.
   // Mario comes first, then the two who fought beside him; the bench's order isn't in reach, so a growth we didn't expect moves up.
+  // Levels won with a star come on the map, and their bonus screens (a fight without enemies) once it wears
+  // off. Until then they're `owed`.
   function levelUps(party, battle, active, foes, prev) {
-    if (!battle || !prev || !prev.battle || foes.some(f => !f.down)) return null;
+    if (!prev) return { up: null, owed: [] };
     const was = (i) => prev.party[i], gains = party.map((p, i) => [...p.own, p.cap, p.lv].map((v, k) => v - [...was(i).own, was(i).cap, was(i).lv][k]));
-    if (gains.flat().some(d => d < 0)) return null;   // an earlier saved state was loaded
-    let todo = prev.up ? prev.up.todo : [];
-    if (gains.some(g => g[6] > 0)) {
-      const order = [0, ...active.map(s => s.id).reverse(), 1, 2, 3, 4].filter((x, k, xs) => xs.indexOf(x) === k);
-      todo = order.flatMap(i => Array.from({ length: gains[i][6] }, (_, k) => ({ i, lv: was(i).lv + k + 1, grown: false })));
-    }
-    if (!todo.length) return null;
+    if (gains.flat().some(d => d < 0) || !battle && gains.some(g => g.slice(0, 6).some(d => d > 0))) return { up: null, owed: [] };   // another save, or an earlier state, was loaded
+    const order = [0, ...active.map(s => s.id).reverse(), 1, 2, 3, 4].filter((x, k, xs) => xs.indexOf(x) === k);
+    const rise = order.flatMap(i => Array.from({ length: gains[i][6] }, (_, k) => ({ i, lv: was(i).lv + k + 1, grown: false })));
+    const owed = order.flatMap(i => [...prev.owed, ...rise].filter(x => x.i === i));
+    if (!battle || foes.some(f => !f.down) || !prev.battle && foes.length) return { up: null, owed };
+    let todo = owed.length ? owed : prev.up ? prev.up.todo : [];
+    if (!todo.length && !foes.length) todo = party.filter((p, i) => gains[i][1] > 0 && gains[i][3] > 0).map(p => ({ i: p.i, lv: p.lv, grown: false }));   // the page was opened too late to see the level come
+    if (!todo.length) return { up: null, owed: [] };
     const now = todo.filter(x => !x.grown && gains[x.i][1] > 0 && gains[x.i][3] > 0), on = now.length ? now.find(x => x.i === now[now.length - 1].i) : null;
     if (on) {   // the game finishes one member before the next, so whoever else had begun is done
       const begun = [...now, ...todo.filter(x => x.grown)].map(x => x.i).filter(i => i !== on.i);
       todo = [{ ...on, grown: true }, ...todo.filter(x => x !== on && !x.grown && !begun.includes(x.i)).sort((a, b) => (b.i === on.i) - (a.i === on.i))];
     } else if (todo[0].grown && gains[todo[0].i].some(d => d > 0)) todo = todo.length > 1 ? todo.slice(1) : [{ ...todo[0], done: true }];   // the last one stays up until the game leaves the screen
-    return { todo };
+    return { up: { todo }, owed: [] };
   }
 
   const ranges = () => [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 2], [SLOTS, 0x600], [VAR(0x7040), 0xC0], [CHESTS, 24]];
@@ -203,7 +206,8 @@
     const party = WHO.map((n, i) => { const a = CHAR + i * STEP; return { n, i, lv: m.u8(a), hp: m.u16(a + 1), max: m.u16(a + 3), exp: m.u16(a + 10), own: [6, 7, 8, 9, 5].map(o => m.u8(a + o)), cap: m.u16(a + 3), gear: [12, 13, 14].map(o => item(m.u8(a + o))) }; });
     if (party[0].hp > party[0].max || party[0].max < 1 || party[0].max > 999) return null;
 
-    const battle = m.u8(BATTLE) === 1;
+    const battle = m.u8(BATTLE) === 1, begun = m.u8(VAR(0x70C8));
+    if (!battle && begun != null && begun > BOXES.length) return null;   // a new cartridge's saved variables, before the story sets them up
     // The three battle places ($7EFA80, FB00, FB80; enemies from FC00), filled at the first fight and kept after it: who is in the active party.
     // An enemy's elements sit at +0x4C (what it blocks) and +0x4D (what does double), seen in real damage.
     const elements = (a) => ELEMENTS.filter((_, b) => m.bit(a, 4 + b));
@@ -211,8 +215,9 @@
     // The title screen's demo fight leaves its own party there, with more HP than a new save has: not ours.
     const slots = [1, 2, 3].map(slot).filter(s => s && s.id < 5 && s.max > 0 && s.max <= 999 && s.hp <= s.max), active = !battle && slots.some(s => s.max > party[s.id].cap) ? [] : slots;
     for (const s of active) { const p = party[s.id]; p.in = true; if (battle) Object.assign(p, { hp: s.hp, max: s.max, down: s.down, st: s.st }); }
-    // Down with HP left means it hasn't joined the fight yet (Yaridovich's Drill Bits): not listed.
-    const foes = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).map(s => ({ n: FOES[s.id] || 'Unknown', hp: s.hp, max: s.max, down: s.down || s.hp === 0, weak: s.weak, blocks: s.blocks })) : [];
+    // Down with HP left means it hasn't joined the fight yet (Yaridovich's Drill Bits): not listed. Nor are the
+    // game's unnamed helpers, like the one that keeps time in the first Bowser fight.
+    const foes = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).filter(s => FOES[s.id]).map(s => ({ n: FOES[s.id], hp: s.hp, max: s.max, down: s.down || s.hp === 0, weak: s.weak, blocks: s.blocks })) : [];
 
     // The running Super Jump count shares its memory with other moves, so it's only believed while
     // it climbs a jump or two at a time. It stays up until the battle ends.
@@ -221,17 +226,23 @@
     const run = !battle ? 0 : climbing ? (was.run && raw > was.run ? was.run : 0) + 1 : (was && was.run) || 0;
     const jumps = !battle ? null : climbing && run >= 3 ? raw : (was && was.jumps) || null;
 
-    const up = levelUps(party, battle, active, foes, prev);
-    const best = m.u8(JUMP_BEST), n = m.u8(VAR(0x70C8)), chests = n != null && n <= BOXES.length ? n : null;
+    const { up, owed } = levelUps(party, battle, active, foes, prev);
+    const best = m.u8(JUMP_BEST), keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
+    return { ...tale(m, prev, battle, [...keys, ...items]), battle, party, foes, up, owed, raw, run, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
+      best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys };
+  }
+
+  // What the saved variables say: the story so far and the boxes. A fight borrows that memory for its own
+  // sums and puts it back before it ends, so until then this is what it was before the fight.
+  function tale(m, prev, battle, has) {
+    if (battle) { const { opened = null, off = 0, miss = null, boxes = null, jump30 = null, jump100 = null, tip = null, thump = null } = prev || {}; return { opened, off, miss, boxes, jump30, jump100, tip, thump }; }
+    const n = m.u8(VAR(0x70C8)), chests = n != null && n <= BOXES.length ? n : null;
     // Which boxes are open. Only believed while the marks add up to the game's own count; opening one
     // changes the two a moment apart, so a short mismatch keeps the last good answer.
     const marks = BOXES.map(([, , ...f]) => isSet(m, f)), list = marks.includes(null) || chests == null ? null : marks.flatMap((x, i) => x ? [i + 1] : []);
     const agrees = !!list && list.length === chests, off = agrees ? 0 : ((prev && prev.off) || 0) + 1;
     const opened = agrees ? list : list && prev && prev.opened && off < 5 ? prev.opened : null;
-    const keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
-    return { opened, off, miss: standing(m, opened, (n) => [...keys, ...items].some(x => x.n === n)), battle, party, foes, up, raw, run, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
-      best: best != null && best <= 250 ? best : null, boxes: chests,
-      bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
+    return { opened, off, miss: standing(m, opened, (n) => has.some(x => x.n === n)), boxes: chests,
       jump30: m.bit(VAR(0x7092), 0), jump100: m.bit(VAR(0x7092), 2), tip: m.bit(VAR(0x7063), 0), thump: m.u8(VAR(0x70EC)) };
   }
 
@@ -295,8 +306,8 @@
     if (s.battle) return `${s.jumps ? `<div class="lv-jumps"><b>${s.jumps}</b><span>Super Jumps this try${s.best ? `, best ${s.best}` : ''}</span></div>` : ''}
       ${team}
       ${foes ? `<div class="lv-foes">${s.foes.map(f => `<div class="lv-p foe${f.down ? ' down' : ''}"><p><b>${esc(f.n)}</b>${f.down ? '' : `<span class="lv-weak">${elems(f)}</span>`}<em>${f.hp}/${f.max}</em></p>${bar(f.hp, f.max, 'foe')}</div>`).join('')}</div>` : ''}
-      <button type="button" class="ib lv-wide" data-live="foes" aria-pressed="${foes}">${foes ? 'Hide' : 'Show'} enemy HP and weaknesses</button>
-      ${foes ? '' : '<p class="lv-note">Off to start with: the game hides them, and RetroAchievements has no written rule either way.</p>'}${foes ? '' : `<div class="lv-cast">${show.map(p => `<i class="c${p.i}"></i>`).join('')}</div>`}`;
+      ${s.foes.length ? `<button type="button" class="ib lv-wide" data-live="foes" aria-pressed="${foes}">${foes ? 'Hide' : 'Show'} enemy HP and weaknesses</button>${foes ? '' : '<p class="lv-note">Off to start with: the game hides them, and RetroAchievements has no written rule either way.</p>'}` : ''}
+      ${foes && s.foes.length ? '' : `<div class="lv-cast">${show.map(p => `<i class="c${p.i}"></i>`).join('')}</div>`}`;
     const G = goals(s, left), open = G.filter(g => !g.earned);
     // The achievement's own picture, linked from RetroAchievements like every badge on the page.
     const art = (g) => { const a = (left || []).find(x => x.n === g.a); return a && a.b ? `<img class="bdg" src="https://media.retroachievements.org/Badge/${esc(a.b)}.png" alt="" width="40" height="40" decoding="async" onerror="this.remove()">` : ''; };
