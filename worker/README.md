@@ -104,3 +104,17 @@ set `updatedAt` in a working copy of the backup to the current UTC time (ISO for
 milliseconds). The write guard treats older versions as stale KV reads. Put that copy under
 the key `shelf` with
 `wrangler kv key put --binding SHELF shelf --path <file> --remote`.
+
+## The second screen (private)
+
+`companion.mjs` serves `../companion.html`: notes per game in the `SHELF` namespace (key
+`companion`, previous copies under `cnhist:<time>` for 30 days), and `GET /companion/live`, which
+asks RetroAchievements and Steam what is being played and what is still locked. All of it needs
+a Face ID session. Live needs four optional secrets; without them the page uses the daily lists:
+
+```bash
+npx wrangler secret put RA_USER
+npx wrangler secret put RA_API_KEY
+npx wrangler secret put STEAM_ID
+npx wrangler secret put STEAM_API_KEY
+```

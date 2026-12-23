@@ -32,6 +32,8 @@
 //                      error. A drop is only ever a flag, so this always undoes it.
 // GET  /shelf, POST /shelf/save, /shelf/delete, /shelf/skip -> the private Shelf (what Jonny owns),
 //                      kept in KV, never in the repo. Reads need Face ID too. See shelf.mjs.
+// GET  /companion, /companion/live, POST /companion/note, /companion/forget -> the second-screen
+//                      companion: private notes and what's being played now. See companion.mjs.
 // POST /thor/decide   body: {key, t, d, url?} -> thor.html's choice on a Thor Watch project:
 //                      d "tinker" (keep it on the Tinker list) or "pass" (not interested), or
 //                      d null to forget the choice; {batch: [...]} applies up to 200 in one
@@ -49,6 +51,7 @@
 import { corsOrigin, writeGate, handleAuth } from "./auth.mjs";
 import { readShelf, saveCopy, deleteCopy, skipGame as skipShelfGame } from "./shelf.mjs";
 import { readBoard, saveCard, deleteCard, linkTitle } from "./board.mjs";
+import { readCompanion, saveNote, forgetNote, readLive } from "./companion.mjs";
 
 const FILE = "games.json";
 const UA = "game-tracker-admin";
@@ -390,7 +393,9 @@ export async function triggerSyncWorkflows(env) {
 const changes = {
   "/shelf/save": saveCopy, "/shelf/delete": deleteCopy, "/shelf/skip": skipShelfGame,
   "/board/save": saveCard, "/board/delete": deleteCard,
+  "/companion/note": saveNote, "/companion/forget": forgetNote,
 };
+const readers = { shelf: readShelf, board: readBoard, companion: readCompanion };
 
 // KV has no conditional put. One Durable Object per key keeps the check and the write
 // together across Worker instances, including while awaiting the history and live puts.
@@ -412,7 +417,7 @@ export class TrackerWrites {
           return Response.json(next);
         }
 
-        const read = path.startsWith("/shelf/") ? readShelf : readBoard;
+        const read = readers[path.split("/")[1]];
         let current = await read(this.env);
         const last = await storage.get("last");
         // KV reads can lag a successful put. Use the acknowledged copy during propagation,
@@ -488,6 +493,15 @@ export default {
       const locked = await writeGate(request, env, json, origin);
       if (locked) return locked;
       try { return json(await readBoard(env), 200, origin); }
+      catch (e) { return json({ error: String(e.message || e) }, e.status || 502, origin); }
+    }
+
+    // So is the companion (companion.mjs): private notes, and what's being played this minute.
+    const companion = request.method === "GET" && url.pathname.match(/\/companion(\/live)?\/*$/);
+    if (companion) {
+      const locked = await writeGate(request, env, json, origin);
+      if (locked) return locked;
+      try { return json(companion[1] ? await readLive(env, url.searchParams) : await readCompanion(env), 200, origin); }
       catch (e) { return json({ error: String(e.message || e) }, e.status || 502, origin); }
     }
 

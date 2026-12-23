@@ -2967,6 +2967,7 @@ function openGame(id){
   if (CAN_EDIT && (g.s === 'queue' || g.s === 'soon')) acts.push(`<button type="button" class="sh-btn up" onclick="closeSheet();startGame(${g.id})">▶ Start playing</button>`);
   if (CAN_EDIT && g.s === 'playing') acts.push(`<button type="button" class="sh-btn up" onclick="openFinish(${g.id})">✓ Mark finished</button>`);
   if (CAN_EDIT) acts.push(`<a class="sh-btn" href="add.html?id=${g.id}">✎ Edit</a>`);
+  if (g.s === 'playing' || g.s === 'ongoing') acts.push(`<a class="sh-btn" href="companion.html#id=${g.id}">Second screen</a>`);
   acts.push(`<button type="button" class="sh-btn" data-autofocus onclick="closeSheet()">Close</button>`);
   paintSheet(`${sheetTop(esc(ST_LABEL[g.s] || 'Game'))}${sheetArt(g)}<div class="sh-body">
     <div class="sh-title">${esc(g.t)}</div>
@@ -2974,6 +2975,20 @@ function openGame(id){
     <dl class="gs-facts">${facts.join('')}</dl>
     ${d && d.url ? `<div class="gs-src">Details from <a href="${esc(d.url)}" target="_blank" rel="noopener">IGDB</a></div>` : ''}
     <div class="sh-actions">${acts.join('')}</div></div>`);
+  stuckNotes(g);
+}
+// Open notes from the second screen (companion.html), on a device unlocked with Face ID. They're
+// private, so they never come from this repo's files; without an answer the sheet just lacks the line.
+async function stuckNotes(g){
+  if (!CAN_EDIT || !FamilyAuth.canWrite()) return;
+  try {
+    const res = await fetch(WORKER.url + '/companion', { headers: WORKER.headers() });
+    if (!res.ok) return;
+    const notes = (((await res.json()).games || {})[`id:${g.id}`] || {}).notes || [], open = notes.filter(n => !n.done);
+    const facts = sheet.querySelector('.gs-facts');
+    if (!open.length || !facts || !SHEET || SHEET.mode !== 'game' || SHEET.g !== g) return;
+    facts.insertAdjacentHTML('beforeend', `<dt>Stuck on</dt><dd>${open.map(n => esc(n.x)).join('<br>')}</dd>`);
+  } catch(e){}
 }
 // Outside edit mode a tap on any game opens its sheet instead of jumping to add.html.
 document.addEventListener('click', (e) => {

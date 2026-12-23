@@ -1802,6 +1802,124 @@ await test("ledge: with nothing in play and no art it still reads", async () => 
   await one.ctx.close(); await none.ctx.close();
 });
 
+// The second screen (companion.html) at the size of the AYN Thor's bottom screen, with the Worker
+// answering as if he's in a game the tracker doesn't have. `SHOTS=dir` saves pictures of it.
+const THOR = { width: 470, height: 340 };
+const unlockedInit = () => { localStorage.setItem("fh_session", "t"); localStorage.setItem("fh_sites", '["games"]'); };
+function companionWorker(state) {
+  return async (page) => page.route(/workers\.dev/, route => {
+    const req = route.request(), url = new URL(req.url()), body = req.postDataJSON?.() || {};
+    const send = (json, status = 200) => route.fulfill({ status, json, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" } });
+    if (req.method() === "OPTIONS") return send({});
+    if (state.down) return send({ error: "down" }, 502);
+    if (url.pathname === "/auth/me") return send({ sites: ["games"] });
+    if (/^\/(shelf|board)$/.test(url.pathname)) return send({ v: 1, updatedAt: null, copies: [], cards: [], skip: [] });
+    if (url.pathname === "/companion") return send(state.doc);
+    if (url.pathname === "/companion/live") {
+      state.asked.push(url.search);
+      const src = url.searchParams.get("src"), ref = Number(url.searchParams.get("ref"));
+      return send({ now: { ra: state.ra, steam: null }, off: [], failed: [], ...(src ? { game: src === "ra" && ref === 2816 ? { src, ref, title: "R", n: [127 - state.left.length, 127], left: state.left, mins: 130 } : null } : {}) });
+    }
+    state.writes.push({ path: url.pathname, body });
+    if (url.pathname === "/companion/note") {
+      const g = state.doc.games[body.key] ||= { t: body.t, notes: [] }, old = g.notes.find(n => n.id === body.id);
+      if (old) Object.assign(old, { x: body.x, done: body.done }); else g.notes.unshift({ id: "n0000000" + g.notes.length, x: body.x, at: new Date().toISOString() });
+      return send(state.doc);
+    }
+    if (url.pathname === "/games/add") return send({ games: [...JSON.parse(readFileSync(join(ROOT, "games.json"), "utf8")), { ...body, id: 9999 }] });
+    return send([]);
+  });
+}
+const freshState = () => ({ asked: [], writes: [], down: false, doc: { v: 1, updatedAt: null, games: {} },
+  ra: { ref: 2816, title: "Pokémon Mystery Dungeon: Red Rescue Team", console: "Game Boy Advance", at: new Date().toISOString(), where: "Rescue Team Base [Charmander] [Squirtle]" },
+  left: [{ n: "Rare <b>One</b>", d: "Do a very hard thing", pct: 0.4 }, { n: "First Rescue", d: "Complete your first rescue job", pct: 71.2 },
+    { n: "Gone for good", d: "Recruit it before the ending", pct: 22, miss: 1 }, { n: "Secret", d: "The story spoiler", pct: 40, h: 1 }] });
+const shot = (page, name) => process.env.SHOTS ? page.screenshot({ path: join(process.env.SHOTS, name + ".png") }) : null;
+
+await test("second screen: follows the running game, easiest first, notes, unlocks and adding it", async () => {
+  const state = freshState();
+  const { page, errors, ctx } = await open("companion.html", 470, { init: unlockedInit, routes: companionWorker(state) });
+  await page.setViewportSize(THOR);
+  await page.waitForSelector("#todo .a");
+  assert.match(await page.innerText("#game option:checked"), /Playing now: Pokémon Mystery Dungeon/);
+  assert.equal(await page.innerText("#ach-text"), "4 left of 127");
+  assert.match(await page.innerText("#len-text"), /^2\.2h/);
+  assert.deepEqual(await page.locator("#todo h3").allInnerTexts(), ["First Rescue", "Secret", "Gone for good", "Rare <b>One</b>"]);
+  ok(!await page.locator("text=The story spoiler").isVisible(), "a hidden achievement was spoiled");
+  ok(await page.evaluate(() => document.querySelector("#todo .a").getBoundingClientRect().bottom <= innerHeight), "the first achievement isn't on screen");
+  await shot(page, "todo");
+  await page.click("#todo summary"); state.left = state.left.filter(a => a.n !== "First Rescue");
+  await page.evaluate(() => check());
+  await page.waitForSelector("#toast.on");
+  assert.equal(await page.innerText("#toast"), "Unlocked: First Rescue");
+  ok(await page.locator("text=The story spoiler").isVisible(), "a live check shut what he had open");
+  await page.click('[data-only="1"]');
+  assert.deepEqual(await page.locator("#todo h3").allInnerTexts(), ["Gone for good"]);
+  await page.click("#t-notes");
+  await page.fill("#note", "Stuck at Mt. Thunder, need a Water type");
+  await page.click("#note-save");
+  await page.waitForSelector("#note-list .n");
+  assert.equal(await page.innerText("#t-notes"), "Notes (1)");
+  assert.equal(state.writes[0].body.key, "ra:2816");
+  await shot(page, "notes");
+  await page.click('[data-note="done"]');
+  await page.waitForSelector("#note-list .n.done");
+  assert.equal(await page.innerText("#t-notes"), "Notes");
+  await page.click("#t-todo"); await page.click("#add");
+  await page.waitForSelector("#add", { state: "detached" }); await page.click("#t-notes");
+  const added = state.writes.find(w => w.path === "/games/add").body;
+  assert.deepEqual([added.t, added.p, added.s], ["Pokémon Mystery Dungeon: Red Rescue Team", "ayn", "playing"]);
+  ok(await page.locator("#note-list .n").count() === 1, "the note got lost when the game was added");
+  ok(await noSideScroll(page), "sideways scroll");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("second screen: a failed save keeps the note, a dead Worker keeps the list", async () => {
+  const state = freshState();
+  const { page, errors, ctx } = await open("companion.html", 390, { init: unlockedInit, routes: companionWorker(state) });
+  await page.waitForSelector("#todo .a");
+  state.down = true;
+  await page.click("#t-notes"); await page.fill("#note", "Keep me"); await page.click("#note-save");
+  await page.waitForSelector("#toast.bad");
+  assert.equal(await page.inputValue("#note"), "Keep me");
+  await page.click("#t-todo"); await page.evaluate(() => check());
+  ok(await page.locator("#todo .a").count() === 4, "the list went away");
+  await page.reload(); await page.waitForFunction(() => document.querySelector("#note").value === "Keep me");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("second screen: locked it still works from the daily lists, and asks for nothing private", async () => {
+  const state = freshState(), locked = JSON.parse(readFileSync(join(ROOT, "ach-locked.json"), "utf8")).games, id = Object.keys(locked)[0];
+  for (const width of [320, 470, 1280]) {
+    const { page, errors, ctx } = await open(`companion.html#id=${id}`, width, { routes: companionWorker(state) });
+    await page.waitForSelector("#todo .a");
+    ok(await page.isVisible("#unlock"), "no way to unlock");
+    assert.match(await page.innerText("#status"), /^List from [A-Z][a-z]{2} \d/);
+    ok(await noSideScroll(page), `sideways scroll at ${width}`);
+    if (width !== 320) await shot(page, `locked-${width}`);
+    await page.click("#t-notes");
+    ok(!await page.isVisible("#note-form"), "a locked device offers notes");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+  assert.deepEqual(state.asked, []);
+});
+
+await test("the game sheet links to the second screen and shows open notes", async () => {
+  const g = JSON.parse(readFileSync(join(ROOT, "games.json"), "utf8")).find(x => x.s === "playing"), state = freshState();
+  state.doc.games[`id:${g.id}`] = { t: g.t, notes: [{ id: "n00000001", x: "Need the <hookshot>", at: "2026-12-01T00:00:00Z" }, { id: "n00000002", x: "Sorted", at: "2026-12-01T00:00:00Z", done: true }] };
+  const { page, errors, ctx } = await open("index.html#/now", 390, { init: unlockedInit, routes: companionWorker(state) });
+  await page.waitForSelector("#now .hero-card");
+  await page.evaluate(id => openGame(id), g.id);
+  await page.waitForSelector("text=Need the <hookshot>");
+  ok(!await page.locator("#sheet >> text=Sorted").count(), "a sorted note still shows");
+  assert.equal(await page.getAttribute('#sheet a:has-text("Second screen")', "href"), `companion.html#id=${g.id}`);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 await browser.close();
 server.close();
 other.close();
