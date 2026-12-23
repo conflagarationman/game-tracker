@@ -157,6 +157,16 @@ test("hunts.json is sound and every guide's game is in the tracker", () => {
 });
 // The join is the achievement's name, so a typo in a guide would leave a card that never ticks.
 // These were all in the log when the guides moved in, and the log never drops a row.
+test("every step that ticks itself names a real achievement", () => {
+  const { hunts } = read("hunts.json"), { unlocks } = read("achievements-log.json"), locked = read("ach-locked.json").games;
+  for (const h of hunts.filter(x => x.beat)) {
+    const known = new Set([...(h.parts || []).flatMap(p => p.a), ...((locked[h.id] || {}).left || [])].map(a => H.norm(a.n)).concat(Object.keys(H.unlockedBy(h.id, unlocks))));
+    for (const a of h.beat.parts.flatMap(p => p.a)) if (a.ach) assert.ok(known.has(H.norm(a.ach)), `${h.id}: ${a.n} -> ${a.ach}`);
+  }
+});
+test("One Sitting never brings up an achievement that costs the save", () => {
+  for (const a of read("hunts.json").hunts.flatMap(h => (h.parts || []).flatMap(p => p.a))) if (/(delet|eras)\w* your save/i.test(a.flag || "")) assert.ok(a.long, a.n);
+});
 test("the unlocks already in the log tick their cards in the real guides", () => {
   const { hunts } = read("hunts.json"), { unlocks } = read("achievements-log.json");
   const done = (id) => H.progress(hunts.find(h => h.id === id), null, unlocks).parts.flatMap(p => p.cards).filter(c => c.state === "done").map(c => c.a.n);

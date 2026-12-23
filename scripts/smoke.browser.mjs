@@ -1593,6 +1593,7 @@ await test("two routes: beat it first, the switch, the rating, what's next, and 
   const step = (n) => hn.locator(".hn-card").filter({ hasText: "Do Step " + n }), on = (n) => step(n).locator(".hn-tick").getAttribute("aria-checked");
   await step("four").locator(".hn-tick").click(); await step("three").locator(".hn-tick").click();
   ok(await on("three") === "false" && await on("four") === "false", "taking back a step left a later one ticked");
+  ok(await hn.locator(".hn-next").isVisible(), "what's next didn't come back");
   await step("three").locator(".hn-tick").click();
   ok(await on("three") === "true" && await on("four") === "false" && /3 of 4 steps · 1 ticked by you/.test(await count()), "ticking it again: " + await count());
   ok((await hn.locator(".hn-next").count()) === 0 || await hn.locator(".hn-next").isHidden(), "one step left still says what's next");
@@ -1621,6 +1622,11 @@ await test("two routes: beat it first, the switch, the rating, what's next, and 
   ok(JSON.stringify(edits) === JSON.stringify([{ id: 9103, mastery: "in-progress" }]), "saved: " + JSON.stringify(edits));
   await page.locator('#sitting [data-st="next"]').click();   // the grind is on offer now too
   await page.waitForFunction(() => /Find Them/.test(document.querySelector("#sitting").textContent));
+  await hn.locator('[data-route="beat"]').click(); edits.length = 0;
+  await hn.getByRole("button", { name: "Make Beat it my goal" }).click();
+  await hn.getByText("Beat it is your goal.").waitFor();
+  ok(JSON.stringify(edits) === JSON.stringify([{ id: 9103, mastery: null }]), "going back saved: " + JSON.stringify(edits));
+  await page.waitForFunction(() => !/Find Them/.test(document.querySelector("#sitting").textContent) && !document.querySelector('#sitting [data-st="next"]'));
   ok(errors.some(e => /Couldn't save/.test(e)), "the failed save said nothing");
   ok(errors.filter(e => !/500|Couldn't save/.test(e)).length === 0, errors.join(" | "));
   await ctx.close();

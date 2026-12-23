@@ -210,7 +210,8 @@
     if (recent && gotRare) return Promise.resolve();
     const get = (f) => fresh(f).then(r => { if (!r.ok) throw new Error(`${f} ${r.status}`); return r.json(); });
     // On its own, so One Sitting still has the locked list when one of the other two fails.
-    const rare = get('ach-locked.json').then(k => { locked = k; gotRare = true; }).catch(() => { gotRare = false; });
+    // It's an extra, so a slow one is only waited on for a few seconds.
+    const rare = Promise.race([get('ach-locked.json'), new Promise((_, no) => setTimeout(no, 6000))]).then(k => { locked = k; gotRare = true; }).catch(() => { gotRare = false; });
     loading = (recent ? rare : Promise.all([get('hunts.json'), get('achievements-log.json')])
       .then(([h, l]) => { doc = h; unlocks = l.unlocks || []; at = Date.now(); failed = false; })
       .catch(() => { failed = !doc; }))   // keep what's already on screen; the next visit tries again
@@ -246,7 +247,7 @@
   }
   const doneRow = (c) => `<li><span class="hn-dn">✓ ${esc(c.a.n)}</span><span class="hn-when">${c.ts ? day(c.ts) : ''}${c.pct != null ? ` · ${c.pct}% have it` : ''}</span></li>`;
 
-  // On the beat-it route the chapters he hasn't reached stay folded: a shorter page, and their names are spoilers.
+  // On the beat-it route the chapters he hasn't started stay folded: a shorter page, and their names are spoilers.
   function partHtml(x, h, rare, fold) {
     const done = x.cards.filter(c => c.state === 'done'), rest = x.cards.filter(c => c.state !== 'done');
     const row = done.length ? `<details class="hn-done"><summary>✓ ${rest.length ? `${done.length} done here` : `All ${done.length} done`}</summary><ul>${done.map(doneRow).join('')}</ul></details>` : '';
@@ -290,12 +291,12 @@
       <p class="hn-d">The scores are a reading of these sources, not anyone’s official number.</p></details></div>`;
   }
   const beforeHtml = ({ h }) => (h.before || []).length ? `<div class="hn-before"><b>⚠ Before anything</b><ul>${h.before.map(line).join('')}</ul></div>` : '';
-  const nextHtml = ({ pr }) => pr.next && pr.left > 1 ? `<button type="button" class="hn-next" data-next="${esc(pr.next.n)}"><small>Do this next</small><b>${esc(pr.next.n)}</b><span>${esc(pr.next.nudge)}</span></button>` : '';
+  const nextHtml = ({ pr }) => pr.next && pr.left > 1 ? `<button type="button" class="hn-next" data-next="${esc(pr.next.n)}"><small>Do this next</small><b>${esc(pr.next.n)}</b><span>${esc(pr.next.nudge)}</span></button>` : '<span class="hn-next" hidden></span>';   // keeps its place: a tick can bring it back
   function grabHtml({ h, pr, v }, rare) {
     const open = v === 'beat' ? pr.grab.filter(c => c.state !== 'done') : [];
     return open.length ? `<div class="hn-part"><h3>Easy to grab on the way</h3><p class="hn-d">Achievements that cost you almost nothing on this route.</p><div class="hn-grid">${open.map(c => cardHtml(c, h, rare)).join('')}</div></div>` : '';
   }
-  const bodyHtml = (x, h = x.h, rare = rarity(x.h)) => `${routeHtml(x)}${rateHtml(x)}${beforeHtml(x)}${nextHtml(x)}${x.pr.parts.map((p, i) => partHtml(p, h, rare, x.v === 'beat' && !!p.left && x.pr.parts.slice(0, i).some(q => q.left))).join('')}${grabHtml(x, rare)}
+  const bodyHtml = (x, h = x.h, rare = rarity(x.h)) => `${routeHtml(x)}${rateHtml(x)}${beforeHtml(x)}${nextHtml(x)}${x.pr.parts.map((p, i) => partHtml(p, h, rare, x.v === 'beat' && !!p.left && !p.cards.some(c => c.state !== 'open') && x.pr.parts.slice(0, i).some(q => q.left))).join('')}${grabHtml(x, rare)}
     ${h.counters && x.v === 'full' ? `<div class="hn-part"><h3>${esc(h.counters.t)}</h3><p class="hn-d">${esc(h.counters.d)}</p><div class="hn-cts">${h.counters.x.map(c => counterHtml(h, c)).join('')}</div></div>` : ''}
     <p class="hn-src">Written ${esc(fmtDate(h.made))} from ${h.sources.map(link).join(', ')}. Grey italic lines are unconfirmed.</p>`;
 
@@ -380,7 +381,7 @@
       hn.querySelector('.hn-count').innerHTML = countLine(x);
       hn.querySelector('.hn-bar i').style.width = `${x.pr.total ? x.pr.earned / x.pr.total * 100 : 0}%`;
       if (x.v === 'beat' && x.pr.next) { const c = [...hn.querySelectorAll('.hn-card')].find(c2 => c2.dataset.key === `${x.h.id}:beat:${norm(x.pr.next.n)}`); if (c) unfold(c); }
-      const nx = hn.querySelector('.hn-next'); if (nx) nx.outerHTML = nextHtml(x) || '<span class="hn-next" hidden></span>';
+      const nx = hn.querySelector('.hn-next'); if (nx) nx.outerHTML = nextHtml(x);
       return;
     }
     const step = e.target.closest('.hn-step button');
