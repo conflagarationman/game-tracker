@@ -2160,7 +2160,7 @@ await test("live tab: a finished game with a live view can be picked from the me
 
 await test("live tab: warns before something is missable, on every tab, and again at the last chance", async () => {
   const state = freshState(), throne = [0x7081, 3], b = { asked: [], ra: RPG, game: { flags: [], boxes: 0, chests: [] } };
-  const left = [{ n: "Hidden Treasure Hunter", d: "x", pct: 4, miss: 1, b: "11111" }, { n: "Curtain Sneak", d: "x", pct: 9, miss: 1 }, { n: "Win Her Heart", d: "x", pct: 9, miss: 1 }];
+  const left = [{ n: "Hidden Treasure Hunter", d: "x", pct: 4, miss: 1, b: "11111" }, { n: "Curtain Sneak", d: "x", pct: 9, miss: 1 }, { n: "Win Her Heart", d: "x", pct: 9, miss: 1 }, { n: "Unfair Fighting", d: "x", pct: 9, miss: 1 }];
   const { page, errors, ctx } = await open("companion.html", 413, { height: 472, init: connected, routes: async (page) => { await rpgPage(page, state, b);
     await page.route(/companion\/live\?/, route => route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { now: { ra: null, steam: null }, off: [], failed: [], game: { src: "ra", ref: 471, title: "x", n: [96, 99], left, mins: 60, box: "/Images/12345.png" } } })); } });
   const card = (t) => page.waitForFunction(t => document.querySelector("#warn").innerText.includes(t), t), none = () => page.waitForFunction(() => !document.querySelector("#warn .warn"));
@@ -2185,11 +2185,16 @@ await test("live tab: warns before something is missable, on every tab, and agai
   // Got the box: gone from the page. Missing it: named once, not nagged about.
   b.game = { ...b.game, boxes: 1, chests: [1] }; await none(); ok(!await page.locator("#heard button").count(), "still warns once it's done");
   b.game = { flags: [throne], boxes: 0, chests: [] }; await page.click("#t-live"); await page.waitForFunction(() => /Too late in this save: Hidden Treasure Hunter/.test(document.querySelector("#live").innerText)); await none();
-  // Two at once, and a battle: only a last chance interrupts a fight.
+  // Two at once, and a battle: a fight is interrupted only by a last chance that is won or lost in it.
   b.game = { flags: [throne, [0x7066, 7]], boxes: 0, chests: [] }; await card("Before you go into Booster Tower");
   b.game = { ...b.game, battle: 1, foes: [[6, 5, 16]] }; await none();
   b.game = { flags: [throne, [0x7053, 6]], boxes: 0, chests: [] }; await card("Before the curtain room");
-  b.game = { ...b.game, battle: 1, foes: [[6, 5, 16]] }; await page.waitForFunction(() => fighting); await card("Before the curtain room");
+  b.game = { ...b.game, battle: 1, foes: [[6, 5, 16]] }; await page.waitForFunction(() => fighting); await none();
+  b.game = { ...b.game, battle: 0 }; await page.waitForFunction(() => !fighting); await card("Before the curtain room");
+  const crew = { flags: [throne, [0x7053, 6], [0x7067, 5], [0x7058, 1]], boxes: 0, chests: [] };
+  b.game = crew; await page.waitForFunction(() => /1 of 2/.test(document.querySelector("#warn").innerText));
+  b.game = { ...crew, battle: 1, foes: [[6, 5, 16]] }; await card("Before you fight Johnny"); ok(!/1 of 2/.test(await page.innerText("#warn")), "a warning about something else in a fight");
+  b.game = { flags: [throne, [0x7053, 6]], boxes: 0, chests: [] }; await card("Before the curtain room");
   assert.ok(!/not both/.test(await page.innerText("#warn")), "offers a trade he doesn't need");
   // Just for fun: no goals, no warnings.
   await page.evaluate(() => { view.g = { ...view.g, casual: true }; relist(); paint(); }); await none();

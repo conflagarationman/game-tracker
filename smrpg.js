@@ -97,6 +97,7 @@
   //   soon: the place is next. now: he's there, or about to pass the point. gone: too late. got: done.
   // `soon: null` means from the start. Each is a flag, or a list where any one will do. An `item`
   // is `now` while it's in the bag, and `gone` once he's had it and it isn't.
+  // `fight`: it's won or lost in a fight, so its last chance shows there too; the others wait until after it.
   // `maybe` (none right now): the game's scripts don't settle it, so the page says "may". The other two achievements
   // the site marks missable (NO_END) have no deadline: RetroAchievements' own guide says they're lost only
   // by getting rid of a one-of-a-kind item, so the page names what to keep.
@@ -118,7 +119,7 @@
       next: 'Before you leave Marrymore', last: 'Before you take Toadstool back to the castle', how: 'When they ask to go back, say no to every one of them, until you hear “Enough, already!”' },
     { a: 'The Unmentionable', soon: MARRYMORE, now: flag(0x705D, 1), gone: flag(0x705D, 5), got: flag(0x7084, 4),
       next: 'Before you leave the castle after Marrymore', last: 'Before Toadstool rejoins you outside the castle', how: 'Search Toadstool’s room in the castle.' },
-    { a: 'Unfair Fighting', soon: flag(0x7067, 5), now: [flag(0x7058, 1), flag(0x7058, 2)], gone: flag(0x7058, 7),
+    { a: 'Unfair Fighting', fight: true, soon: flag(0x7067, 5), now: [flag(0x7058, 1), flag(0x7058, 2)], gone: flag(0x7058, 7),
       next: 'Before you reach Johnny in the Sunken Ship', last: 'Before you fight Johnny', how: 'He calls a duel when he’s the last one standing and under 400 HP. Beat him while one of his crew is still up, or while Mario is down.' },
     { a: 'Tickle Torture', soon: [flag(0x7058, 1), flag(0x7058, 2)], now: flag(0x7058, 7), gone: flag(0x7086, 6),
       next: 'Before you take the star back to Seaside Town', last: 'Before you answer in Seaside Town', how: 'Hand over the star the first time they ask. Every no gets the townspeople tickled. Then let everyone out of the shed.' },
@@ -128,7 +129,7 @@
       next: 'Before you go on to Nimbus Land', last: 'Before you walk into Nimbus Land', how: 'Samus is asleep in the castle guest room in Mushroom Kingdom. Go and talk to her.' },
     { a: 'Polishing Pecks', soon: flag(0x7068, 0), now: [flag(0x7068, 1), IN_NIMBUS], gone: [flag(0x7090, 1), flag(0x7092, 6), flag(0x705F, 4)], got: flag(0x7093, 1),
       next: 'Before Nimbus Land', last: 'Before you leave the statue hall in Nimbus Castle', how: 'Save first. Stand still, and jump only when he’s about to peck you. One slip is forgiven, not two. Pick up the Feather before you leave the hall.' },
-    { a: 'GENOcide', soon: flag(0x7070, 2), now: flag(0x7093, 6), gone: flag(0x7093, 7),
+    { a: 'GENOcide', fight: true, soon: flag(0x7070, 2), now: flag(0x7093, 6), gone: flag(0x7093, 7),
       next: 'Before the top of Bowser’s Keep', last: 'Before you fight Boomer: Exor comes straight after', how: 'Put Geno in your party first, there’s no chance to swap. Beat one of Exor’s eyes, he can’t be hurt until then. A well-timed Geno Whirl does 9,999.' },
   ];
   const NO_END = { 'Right Is Always Right': 'the Bright Card', 'Nothing Can Stop Us Now!': 'the Lazy Shell weapon, Frying Pan, Star Gun, Sonic Cymbal and Drill Claw' };
@@ -269,7 +270,7 @@
     return MISS.map((x, i) => ({ ...x, level: s.miss[i] })).filter(x => x.level !== 'got' && wants(x.a));
   }
   const warn = (s, left) => missables(s, left).filter(x => x.level === 'now' || x.level === 'soon').sort((a, b) => (a.level === 'soon') - (b.level === 'soon'))
-    .map(x => ({ a: x.a, t: x.t || x.a, level: x.level, before: x.level === 'now' ? x.last : x.next, how: x.how + (x.not && (!left || left.some(a => a.n === x.not)) ? ` One playthrough gives you this or ${x.not}, not both.` : ''), maybe: !!x.maybe }));
+    .map(x => ({ a: x.a, t: x.t || x.a, level: x.level, before: x.level === 'now' ? x.last : x.next, how: x.how + (x.not && (!left || left.some(a => a.n === x.not)) ? ` One playthrough gives you this or ${x.not}, not both.` : ''), maybe: !!x.maybe, fight: !!x.fight }));
 
   // opts: { esc, left, foes: show enemies, boxes: show the box list, ticked: [box numbers] }
   function view(s, { esc, left = null, foes = false, boxes = false, ticked = [] }) {
@@ -325,8 +326,9 @@
     // Each member's own numbers, the upper ones on the game's Status page, and what's next: the experience still to go and the pick to take.
     const stats = `<table class="lv-stats"><caption>Stats <small>without gear</small></caption><thead><tr><th></th>${['Atk', 'Def', 'Mg.Atk', 'Mg.Def', 'Speed', 'Next level'].map(n => `<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${
       [...show, ...rest].map(p => `<tr><th scope="row"><i class="px px${p.i}"></i>${esc(p.n)}</th>${p.own.map(v => `<td>${v}</td>`).join('')}<td>${p.lv < 30 ? `<span>${Math.max(0, EXP[p.lv - 1] - p.exp)} XP</span> <i class="u${turn(p.lv + 1)}">${['POW', 'HP', 'S'][turn(p.lv + 1)]}</i>` : 'Max'}</td></tr>`).join('')}</tbody></table>`;
-    return `${open.length ? `<div class="lv-goals">${open.map(goal).join('')}</div>` : ''}${tips.length ? `<p class="lv-note">${tips.map(esc).join('<br>')}</p>` : ''}${missed}
-      ${team}${rest.length ? `<div class="lv-party rest">${rest.map(who).join('')}</div>` : ''}${stats}
+    // The party first: the game doesn't show anyone's HP on the map.
+    return `${team}${open.length ? `<div class="lv-goals">${open.map(goal).join('')}</div>` : ''}${tips.length ? `<p class="lv-note">${tips.map(esc).join('<br>')}</p>` : ''}${missed}
+      ${rest.length ? `<div class="lv-party rest">${rest.map(who).join('')}</div>` : ''}${stats}
       ${list('Items', s.bag, `<small>${s.room} free</small>`)}${list('Spare gear', s.spare)}${list('Key items', s.keys)}`;
   }
 
