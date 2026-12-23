@@ -90,7 +90,9 @@ h1.brand .brand-top{font-family:'DM Mono',monospace;font-size:0.75rem;font-weigh
 /* At 390px "GAME LOG" was wrapping to two lines and "EDIT MODE: OFF" was wrapping too, which
    pushed the sticky header to ~100px tall. Shrinking the title and locking the toggle/add
    pills to one line each keeps it to a single row. */
-@media (max-width:480px){
+/* Up to 760px (the width where the tabs move to the bottom), not just phones: the AYN Thor's bottom
+   screen is wider than 480px and was getting the desktop title, wrapped to a 119px bar. */
+@media (max-width:760px){
   h1{font-size:1.5rem;white-space:nowrap;}
   h1.brand .brand-main{font-size:1.15rem;}
   .header{gap:0.5rem;align-items:center;}
@@ -583,9 +585,15 @@ dialog.sheet::backdrop{background:rgba(0,0,0,0.7);}
 }
 .hero-art.no-cover .hero-bg-fallback{font-size:1.8rem;}
 .narrow-only{display:none;}
-@media (max-width:480px){
+@media (max-width:760px){
   .wide-only{display:none;}
   .narrow-only{display:inline;}
+}
+/* A short screen (the Thor's bottom one, a phone on its side) can't spare a pinned title as well as the
+   tab bar: there the header scrolls away with the page. Placed after .header's own sticky rule. */
+@media (max-height:560px){
+  .header{position:static;}
+  body{padding-top:0.75rem;}
 }
 
 .meters{display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin:0;}

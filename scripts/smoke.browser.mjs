@@ -1796,6 +1796,21 @@ await test("ledge: expanding Always on keeps the carousel, and Library leaves Sh
   await ctx.close();
 });
 
+await test("header: one row up to 760px wide, and it scrolls away on a short screen (AYN Thor)", async () => {
+  for (const [width, height, pinned] of [[540, 440, false], [700, 900, true], [390, 664, true]]) {
+    const { page, errors, ctx } = await open("index.html#/hunts", width, { look: "ledge", height });
+    await page.waitForSelector("#tab-hunts:not([hidden])");
+    ok(await noSideScroll(page), `${width}px: sideways scroll`);
+    const h = await page.locator(".header").evaluate(el => el.offsetHeight);
+    ok(h <= 72, `${width}px: the header is ${h}px tall`);
+    await page.evaluate(() => { document.body.style.minHeight = "3000px"; scrollTo(0, 600); });
+    const top = await page.locator(".header").evaluate(el => el.getBoundingClientRect().top);
+    ok(pinned ? top === 0 : top < -h, `${width}x${height}: header top is ${top}`);
+    ok(!errors.length, errors.join(" | "));
+    await ctx.close();
+  }
+});
+
 await test("ledge: the page still scrolls up and down from the carousel", async () => {
   const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: ledgeGames });
   await page.waitForSelector("#now .lg-case");
