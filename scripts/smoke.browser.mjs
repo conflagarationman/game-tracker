@@ -2213,6 +2213,33 @@ await test("second screen: a game with a look wears it, any other keeps the plai
   await ctx.close();
 });
 
+await test("second screen: FP is a dial on the Thor's screen, and stays with the coins everywhere else", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: { fp: 20, fpMax: 80 } };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
+  await page.waitForSelector("#live .lv-party");
+  const seen = () => page.evaluate(() => ({ dial: document.querySelector(".lv-fp").offsetWidth > 0, purse: document.querySelector(".lv-purse .fp").offsetWidth > 0, arc: document.querySelector(".lv-fp .arc").getAttribute("stroke-dasharray"), name: document.querySelector(".lv-fp").getAttribute("aria-label"),
+    under: document.querySelector(".lv-fp").getBoundingClientRect().bottom <= document.querySelector(".lv-purse").getBoundingClientRect().bottom + 2 }));
+  assert.deepEqual(await seen(), { dial: true, purse: false, arc: "25 100", name: "Flower Points: 20 of 80", under: true });
+  await page.setViewportSize({ width: 538, height: 412 }); ok((await seen()).dial, "no dial under Chrome's bar");
+  for (const [width, height] of [[413, 360], [620, 540], [1280, 800]]) { await page.setViewportSize({ width, height }); const x = await seen(); ok(!x.dial && x.purse, `FP isn't with the coins at ${width}x${height}`); ok(await noSideScroll(page), `sideways scroll at ${width}`); }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("second screen: a level-up shows the boosted pick, and the page comes back after it", async () => {
+  const state = freshState(), won = { battle: 1, party: [4, 2, 0], foes: [[6, 0, 16, 0xC0]], levels: [2, 9, 8, 6, 3] }, b = { asked: [], ra: RPG, game: won };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 412, init: connected, routes: (page) => rpgPage(page, state, b) });
+  await page.waitForSelector("#live .lv-party"); b.game = { ...won, levels: [3, 9, 9, 6, 3] };
+  await page.waitForSelector(".lv-up"); const best = await page.innerText(".lv-picks .best");
+  assert.match(best, /POW\s+Attack\s*\+2\s+Defense\s*\+1\s+Boosted from \+1/); assert.match(await page.innerText(".lv-rise"), /Mario\s+reaches level\s*3/); assert.match(await page.innerText(".lv-then"), /Bowser Lv 9 POW/);
+  for (const [width, height] of [[538, 412], [413, 360], [620, 540]]) { await page.setViewportSize({ width, height }); ok(await noSideScroll(page), `sideways scroll at ${width}`);
+    ok(await page.evaluate(() => document.querySelector(".lv-picks").getBoundingClientRect().bottom <= innerHeight), `the picks are cut off at ${width}x${height}`); }
+  b.game = { ...won, battle: 0, levels: [3, 9, 9, 6, 3] };
+  await page.waitForSelector(".lv-stats"); ok(!await page.$(".lv-up"), "the level-up stayed on");
+  for (const width of [360, 538, 1280]) { await page.setViewportSize({ width, height: 700 }); ok(await noSideScroll(page) && await page.evaluate(() => [...document.querySelectorAll(".lv-stats td")].every(x => x.offsetHeight < 32)), `the stats don't fit at ${width}`); } assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 await test("second screen: an art pack stays on the device, and only one for this game is taken", async () => {
   const state = freshState(), b = { asked: [], ra: RPG, game: {} }, dot = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
   const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
