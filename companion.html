@@ -13,6 +13,8 @@
     until Connect is tapped once, so no other device sees the browser's permission prompt.
   - Something about to be missable for good puts a warning in the header, on every tab, before he gets
     there and again at the last chance. Got it folds it to a line he can open again (paintWarn).
+  - Art is linked from RetroAchievements (badges, the box), never copied here: this repo is public. A picture
+    that doesn't load takes itself away and the page reads the same.
   - Hidden achievements stay folded. Guide cards from hunts.json open in place, nudge first. A game with
     a guide starts with its next step; just beating it, the list starts with what's worth grabbing on the way.
   - companion.html#id=13 opens one tracked game (the game sheet's "Second screen" button).
@@ -40,6 +42,7 @@ html body .fh-pill{display:none;}   /* the header has its own Unlock button */
 body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-wrap:anywhere;}
 button,select,textarea{font:inherit;color:inherit;}
 .head{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--border);padding:max(8px,env(safe-area-inset-top)) 12px 0;}
+.head::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--box,none) center 30%/cover;opacity:.16;pointer-events:none;}
 .row1{display:flex;gap:8px;align-items:center;}
 .row1 select{flex:1;min-width:0;height:40px;padding:0 8px;border:1px solid var(--border2);border-radius:10px;background:var(--surface);font-weight:700;font-size:1rem;text-overflow:ellipsis;}
 .ib{height:40px;min-width:40px;padding:0 10px;border:1px solid var(--border2);border-radius:10px;background:var(--surface);font-weight:600;font-size:.85rem;display:inline-flex;align-items:center;justify-content:center;color:var(--text);text-decoration:none;cursor:pointer;}
@@ -94,6 +97,11 @@ body[data-tab="live"] .meters{display:none;}
 .warn .k{display:flex;gap:8px;align-items:baseline;font-size:.78rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;}
 .warn .k span{margin-left:auto;font-weight:600;letter-spacing:0;text-transform:none;}
 .warn h2{font-family:inherit;font-size:1.08rem;font-weight:800;line-height:1.25;letter-spacing:0;margin:1px 0 3px;}
+.bdg{width:40px;height:40px;border-radius:7px;flex:none;background:var(--surface2);}
+.a h3:has(.bdg){display:flex;gap:10px;align-items:center;}
+.warn .t{display:flex;gap:10px;align-items:center;margin:2px 0 4px;}
+.warn .t h2{margin:0;}
+.warn .bdg{box-shadow:0 0 0 2px rgba(0,0,0,.55);background:none;}
 .warn .end{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:4px;}
 .warn .ib{flex:none;background:rgba(0,0,0,.82);border-color:transparent;color:#fff;}
 .heard{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
@@ -279,6 +287,9 @@ function paintHead() {
   $('t-live').hidden = !modOf();
   for (const t of ['live', 'todo', 'notes']) { $('t-' + t).setAttribute('aria-selected', String(tab() === t)); $(t).hidden = tab() !== t; }
   document.body.dataset.tab = tab();
+  // The game's own box behind the header, dimmed enough to read over. No box, or no network: plain.
+  const box = view && list && /^\/Images\/\d+\.png$/.test(list.box) ? `url(https://media.retroachievements.org${list.box})` : '';
+  if (document.body._box !== box) { document.body._box = box; document.querySelector('.head').style.setProperty('--box', box || 'none'); }
 }
 function paintStatus() {
   let s = '';
@@ -295,6 +306,7 @@ function paintStatus() {
   $('status').innerHTML = s; $('status').hidden = !s;
   $('ask').innerHTML = view && !view.g && canUse() ? `<div class="ask"><span>This game isn’t in your tracker.</span><button type="button" class="ib go" id="add">Add to Now Playing</button></div>` : '';
 }
+const badge = (a) => a && a.b ? `<img class="bdg" src="https://media.retroachievements.org/Badge/${esc(a.b)}.png" alt="" width="40" height="40" loading="lazy" decoding="async" onerror="this.remove()">` : '';
 const pctText = (a) => a.pct == null ? '' : a.pct <= 0 ? 'nobody yet' : `${a.pct}% have it`;
 const answer = (c) => `<details data-k="h"><summary>Hint</summary><p>${esc(c.hint)}</p>
     <details data-k="f"><summary>Full answer</summary><ul>${[...(c.full || []), ...(c.list || [])].map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></details>`;
@@ -319,7 +331,7 @@ function row(a, cards, goals) {
   const goal = goals.find(g => g.a === a.n);
   const c = cards.get(GTHunts.norm(a.n)), what = a.d || (c && c.r);
   const look = `<a href="https://duckduckgo.com/?q=${encodeURIComponent(`${view.title} "${a.n}" achievement`)}" target="_blank" rel="noopener">Look it up ↗</a>`;
-  return `<article class="a" data-n="${esc(a.n)}"><h3>${esc(a.n)}</h3><span class="pct" title="Players who have it">${pctText(a)}</span>
+  return `<article class="a" data-n="${esc(a.n)}"><h3>${badge(a)}<span>${esc(a.n)}</span></h3><span class="pct" title="Players who have it">${pctText(a)}</span>
     ${a.miss ? '<p class="miss">⚠ Can be missed for good</p>' : ''}${a.soft ? '<p class="miss">Only in softcore so far</p>' : ''}${goal ? `<p class="d"><b>${goal.at} of ${goal.of}</b> right now</p>` : ''}
     ${a.h && what ? `<details data-k="s"><summary>Hidden: show what it asks</summary><p>${esc(what)}</p></details>` : `<p class="d">${what ? esc(what) : 'Hidden: the game doesn’t say how.'} ${c ? '' : look}</p>`}
     ${c ? guide(c) : ''}</article>`;
@@ -382,7 +394,7 @@ function paintWarn() {
   }
   const show = all.filter(w => !s.battle || w.level === 'now'), fresh = show.filter(w => heard[w.a] !== w.level), old = show.filter(w => heard[w.a] === w.level), w = fresh[0];
   const put = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; } };
-  put($('warn'), w ? `<div class="warn ${w.level}"><p class="k">⚠ ${w.level === 'now' ? 'Last chance' : 'Coming up'}${fresh.length > 1 ? `<span>1 of ${fresh.length}</span>` : ''}</p><h2>${esc(w.before)}</h2>
+  put($('warn'), w ? `<div class="warn ${w.level}"><p class="k">⚠ ${w.level === 'now' ? 'Last chance' : 'Coming up'}${fresh.length > 1 ? `<span>1 of ${fresh.length}</span>` : ''}</p><div class="t">${badge(list && list.left.find(a => a.n === w.a))}<h2>${esc(w.before)}</h2></div>
     <p><b>${esc(w.t)}.</b> ${esc(w.how)}</p><div class="end"><p>${w.maybe ? 'After that it may be gone for this save.' : 'After that it’s gone for this save.'}</p><button type="button" class="ib" data-heard="${esc(w.a)}" data-level="${w.level}">Got it</button></div></div>` : '');
   put($('heard'), old.length ? `<div class="heard">${old.map(w => `<button type="button" class="${w.level}" data-heard="${esc(w.a)}">⚠ ${w.level === 'now' ? 'Last chance' : 'Coming up'}: ${esc(w.t)}</button>`).join('')}</div>` : '');
 }

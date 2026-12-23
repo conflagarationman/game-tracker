@@ -23,8 +23,8 @@ await test("Steam: locked ones only, rarity joined by api name, a blank descript
 });
 await test("RetroAchievements: softcore counts as earned, rarity from players, missable kept", () => {
   const game = { NumDistinctPlayers: 200, Achievements: { 1: { Title: "Soft", DateEarned: "2026-01-01" }, 2: { Title: "Hard", DateEarnedHardcore: "2026-01-01" },
-    3: { Title: "Left", Description: "x", NumAwarded: 30, type: "missable" }, 4: { Title: "Plain", NumAwarded: 1, type: "progression" } } };
-  assert.deepEqual(raLocked(game), [{ n: "Left", d: "x", pct: 15, miss: 1 }, { n: "Plain", pct: 0.5 }]);
+    3: { Title: "Left", Description: "x", NumAwarded: 30, type: "missable", BadgeName: "01234" }, 4: { Title: "Plain", NumAwarded: 1, type: "progression", BadgeName: "../x" } } };
+  assert.deepEqual(raLocked(game), [{ n: "Left", d: "x", pct: 15, miss: 1, b: "01234" }, { n: "Plain", pct: 0.5 }]);
   assert.equal(raLocked({ ...game, NumDistinctPlayers: undefined, NumDistinctPlayersCasual: 100 })[0].pct, 30);
   assert.equal(raLocked({ Achievements: { 1: { Title: "x", NumAwarded: 3 } } })[0].pct, null);
 });

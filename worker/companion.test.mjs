@@ -42,7 +42,7 @@ const call = (env, path, { body, session = 'tok' } = {}) => worker.fetch(new Req
 const RA = {
   API_GetUserRecentlyPlayedGames: [{ GameID: 2816, Title: 'Red Rescue Team', ConsoleName: 'Game Boy Advance', LastPlayed: '2026-12-22 04:30:33' }],
   API_GetUserProfile: { LastGameID: 2816, RichPresenceMsg: 'Rescue Team Base' },
-  API_GetGameInfoAndUserProgress: { ID: 2816, Title: 'Red Rescue Team', NumDistinctPlayers: 200, UserTotalPlaytime: 5400, Achievements: {
+  API_GetGameInfoAndUserProgress: { ID: 2816, Title: 'Red Rescue Team', ImageBoxArt: '/Images/012345.png', NumDistinctPlayers: 200, UserTotalPlaytime: 5400, Achievements: {
     1: { Title: 'Got it', Description: 'd', NumAwarded: 150, DateEarned: '2026-12-22 04:00:00', DateEarnedHardcore: '2026-12-22 04:00:00' },
     4: { Title: 'Softcore only', Description: 'd4', NumAwarded: 10, DateEarned: '2026-12-22 04:00:00' },
     2: { Title: 'Common', Description: 'd2', NumAwarded: 100, type: 'missable' },
@@ -95,6 +95,7 @@ await test('live says what is running, with the locked list and his time', async
   assert.deepEqual(r.now.ra, { ref: 2816, title: 'Red Rescue Team', console: 'Game Boy Advance', at: '2026-12-22T04:30:33.000Z', where: 'Rescue Team Base' });
   assert.equal(r.now.steam.ref, 1634860);
   assert.deepEqual(r.game.n, [1, 4]); assert.equal(r.game.mins, 90);
+  assert.equal(r.game.box, '/Images/012345.png');
   assert.deepEqual(r.game.left, [{ n: 'Common', d: 'd2', pct: 50, miss: 1 }, { n: 'Rare', d: 'd3', pct: 1 }, { n: 'Softcore only', d: 'd4', pct: 5, soft: 1 }]);
   assert.deepEqual([r.off, r.failed], [[], []]);
 });

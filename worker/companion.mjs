@@ -141,7 +141,8 @@ async function raGame(env, ref) {
   if (!g || Number(g.ID) !== ref) throw httpError('RetroAchievements has no such game', 404);
   const all = Object.values(g.Achievements || {}), left = raLocked(g, { hardcore: true });   // the page can count softcore too
   const secs = Number(g.UserTotalPlaytime);
-  return { src: 'ra', ref, title: String(g.Title || ''), n: [all.length - left.length, all.length], left,
+  const box = /^\/Images\/\d+\.png$/.test(g.ImageBoxArt) ? g.ImageBoxArt : null;   // this console's own box; the page links to it there
+  return { src: 'ra', ref, title: String(g.Title || ''), n: [all.length - left.length, all.length], left, ...(box ? { box } : {}),
     mins: secs > 0 ? Math.round(secs / 60) : null };
 }
 async function steamGame(env, ref) {

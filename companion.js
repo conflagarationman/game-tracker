@@ -83,7 +83,7 @@
     if (view.g && view.g.casual) return { from: null, n: null, left: [], mins: live && live.src === view.src && String(live.ref) === String(view.ref) ? live.mins : null };
     if (live && live.src === view.src && String(live.ref) === String(view.ref)) {
       const left = hardcore ? live.left : live.left.filter(a => !a.soft);
-      return { from: 'live', n: [live.n[0] + live.left.length - left.length, live.n[1]], left: easiest(left), mins: live.mins };
+      return { from: 'live', n: [live.n[0] + live.left.length - left.length, live.n[1]], left: easiest(left), mins: live.mins, box: live.box || null };
     }
     const row = view.g && locked && locked.games && locked.games[view.g.id];
     if (row) {

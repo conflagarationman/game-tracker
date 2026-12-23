@@ -2045,10 +2045,13 @@ function fakeBridge(b) {
   });
 }
 const RPG = { state: "PLAYING", system: "super_nes", game: "Super Mario RPG (USA)", crc: "1b8a0625" };
-const rpgLeft = [{ n: "Hidden Treasure Hunter", d: "Take the contents of every Surprise Box", pct: 4, miss: 1 }, { n: "Frog Coin Collector", d: "Acquire 100 Frog Coins", pct: 6 }, { n: "Where's My Super Suit", d: "Perform 100 consecutive Super Jumps", pct: 3 }, { n: "Goomba Thumper", d: "Score 35", pct: 9, soft: 1 }];
-const rpgPage = async (page, state, b) => { await companionWorker(state)(page); await fakeBridge(b)(page);
+const rpgLeft = [{ n: "Hidden Treasure Hunter", d: "Take the contents of every Surprise Box", pct: 4, miss: 1, b: "11111" }, { n: "Frog Coin Collector", d: "Acquire 100 Frog Coins", pct: 6, b: "22222" }, { n: "Where's My Super Suit", d: "Perform 100 consecutive Super Jumps", pct: 3 }, { n: "Goomba Thumper", d: "Score 35", pct: 9, soft: 1 }];
+const rpgPage = async (page, state, b) => { await companionWorker(state)(page); await fakeBridge(b)(page); await rpgArt(page);
   await page.route(/workers\.dev\/companion\/live/, route => { const ref = new URL(route.request().url()).searchParams.get("ref");
-    return route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { now: { ra: null, steam: null }, off: [], failed: [], game: ref === "471" ? { src: "ra", ref: 471, title: "x", n: [95, 99], left: rpgLeft, mins: 60 } : null } }); }); };
+    return route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { now: { ra: null, steam: null }, off: [], failed: [], game: ref === "471" ? { src: "ra", ref: 471, title: "x", n: [95, 99], left: rpgLeft, mins: 60, box: "/Images/12345.png" } : null } }); }); };
+// Pretend badges and box art, so no test needs the network or shows real game art. "22222" is one that won't load.
+const rpgArt = (page) => page.route("https://media.retroachievements.org/**", r => /22222/.test(r.request().url()) ? r.fulfill({ status: 404, body: "" })
+  : r.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="224"><rect width="320" height="224" fill="#fff"/><circle cx="160" cy="112" r="90" fill="#c33"/></svg>' }));
 const connected = () => { localStorage.setItem("fh_session", "t"); localStorage.setItem("fh_sites", '["games"]'); if (!localStorage.getItem("gt_companion")) localStorage.setItem("gt_companion", '{"bridge":true,"tab":"todo"}'); };
 
 await test("live tab: Mario RPG opens by itself, follows a battle, and counts hardcore", async () => {
@@ -2076,11 +2079,14 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   await page.reload(); await page.click('[data-live="boxes"]');
   assert.equal(await page.locator("[data-box]:checked").count(), 2, "ticks were lost");
   await page.click("#t-todo");
-  assert.match(await page.innerText('[data-n="Hidden Treasure Hunter"]'), /31 of 39 right now/);
-  assert.match(await page.innerText('[data-n="Goomba Thumper"]'), /Only in softcore/);
+  assert.match(await page.innerText('#list [data-n="Hidden Treasure Hunter"]'), /31 of 39 right now/);
+  assert.match(await page.innerText('#list [data-n="Goomba Thumper"]'), /Only in softcore/);
+  await page.waitForFunction(() => document.querySelectorAll("#list .bdg").length === 1);   // the one that won't load is gone, its row isn't
+  ok(await page.evaluate(() => /12345/.test(getComputedStyle(document.querySelector(".head"), "::before").backgroundImage)), "no box art behind the header");
+  assert.match(await page.innerText('#list [data-n="Frog Coin Collector"]'), /^Frog Coin Collector/);
   await shot(page, "live-todo");
   await page.click("[data-hc]");
-  assert.deepEqual([await page.innerText("#ach-text"), await page.locator("#todo .a").count()], ["3 left of 99", 3]);
+  assert.deepEqual([await page.innerText("#ach-text"), await page.locator("#list .a").count()], ["3 left of 99", 3]);
   ok(!await page.locator("#toast.on").count(), "changing the count read as an unlock");
   await page.waitForTimeout(1500);
   assert.equal(await page.getAttribute("#t-todo", "aria-selected"), "true", "the page took him off the tab he picked");
@@ -2110,14 +2116,14 @@ await test("live tab: never asks before Connect, says what's wrong, works locked
 
 await test("live tab: warns before something is missable, on every tab, and again at the last chance", async () => {
   const state = freshState(), throne = [0x7081, 3], b = { asked: [], ra: RPG, game: { flags: [], boxes: 0, chests: [] } };
-  const left = [{ n: "Hidden Treasure Hunter", d: "x", pct: 4, miss: 1 }, { n: "Curtain Sneak", d: "x", pct: 9, miss: 1 }, { n: "Win Her Heart", d: "x", pct: 9, miss: 1 }];
+  const left = [{ n: "Hidden Treasure Hunter", d: "x", pct: 4, miss: 1, b: "11111" }, { n: "Curtain Sneak", d: "x", pct: 9, miss: 1 }, { n: "Win Her Heart", d: "x", pct: 9, miss: 1 }];
   const { page, errors, ctx } = await open("companion.html", 413, { height: 472, init: connected, routes: async (page) => { await rpgPage(page, state, b);
-    await page.route(/companion\/live\?/, route => route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { now: { ra: null, steam: null }, off: [], failed: [], game: { src: "ra", ref: 471, title: "x", n: [96, 99], left, mins: 60 } } })); } });
+    await page.route(/companion\/live\?/, route => route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { now: { ra: null, steam: null }, off: [], failed: [], game: { src: "ra", ref: 471, title: "x", n: [96, 99], left, mins: 60, box: "/Images/12345.png" } } })); } });
   const card = (t) => page.waitForFunction(t => document.querySelector("#warn").innerText.includes(t), t), none = () => page.waitForFunction(() => !document.querySelector("#warn .warn"));
   await page.waitForFunction(() => document.querySelector("#ach-text").textContent === "3 left of 99");
   await card("Before you go into Mushroom Kingdom’s castle");
   assert.match(await page.innerText("#warn .warn.soon"), /COMING UP[\s\S]*Hidden box 1 of 39[\s\S]*gone for this save/i);
-  await shot(page, "warn-soon");
+  ok(await page.locator("#warn .bdg").count(), "no badge on the warning"); await shot(page, "warn-soon");
   for (const t of ["todo", "notes", "live"]) { await page.click("#t-" + t); ok(await page.isVisible("#warn .warn"), "no warning on the tab " + t); }
   await page.click("#warn [data-heard]"); await none();
   assert.match(await page.innerText("#heard"), /Coming up: Hidden box 1 of 39/);
