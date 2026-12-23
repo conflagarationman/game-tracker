@@ -663,7 +663,8 @@ html body .fh-pill.on::before{content:"\1F513";}
 @media (min-width:761px){.views{width:max-content;gap:1rem;}}
 .view-back{min-height:44px;margin:0 0 0.5rem;padding:0 0.9rem 0 0;border:0;background:none;color:var(--accent);font:600 0.95rem 'Syne',sans-serif;cursor:pointer;}
 .view-back:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px;}
-.view-link{display:inline-block;line-height:44px;margin:0;}
+#tab-board{position:relative;}
+.view-link{position:absolute;right:0;top:-1rem;line-height:44px;}   /* beside the board's heading */
 /* The switch above already says Library. */
 #library-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 [data-guide][hidden],.view-link[hidden]{display:none;}
