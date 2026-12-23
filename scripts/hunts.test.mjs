@@ -172,6 +172,19 @@ test("the Mario RPG guide keeps what the SNES game's scripts settled", () => {
   assert.match(full("Flower Power Wizard"), /4% chance/); assert.match(full("Everything I Touch"), /30 coins on SNES/);
   assert.match(full("Goomba Thumper"), /gold Goomba is worth \+3/); assert.match(full("Curtain Sneak"), /Unconfirmed: whether being spotted once or twice still counts/);
 });
+test("the Mario RPG guide's sources are the right pages, and its new-game route warns about both one-time chances", () => {
+  const h = read("hunts.json").hunts.find(x => x.id === 56), cards = h.parts.flatMap(p => p.a), steps = h.beat.parts.flatMap(p => p.a);
+  const urls = (a) => a.src.map(i => h.sources[i].u).join(" ");
+  // A rewrite that reorders the sources has to renumber the cards too (PR #171 didn't).
+  for (const [n, page] of [["Yoshi Juiced", "Baby_Fat"], ["Goomba Thumper", "Goomba_Thumping"], ["Everything I Touch", "Midas_River"], ["That Was Great!", "Sky_Bridge"], ["Always Tip the Bellhops", "Marrymore"], ["Gold to Green", "Beetles_Are_Us"], ["Minecart Top Dog", "Moleville_Mountain"], ["Hidden Treasure Hunter", "Hidden_Treasure"]])
+    assert.ok(urls(cards.find(a => a.n === n)).includes(page), `${n} cites the wrong page`);
+  const at = (n) => steps.findIndex(a => a.n === n);
+  assert.match(steps[at("First walk into the castle")].flag, /Missable/); assert.ok(at("First walk into the castle") < at("Chase the thief"));
+  assert.equal(steps[at("First walk into the castle")].opt, true, "a later step must not tick it");
+  const curtains = steps[at("Booster Tower curtains")]; assert.match(curtains.flag, /Missable/); assert.equal(curtains.ach, "Curtain Sneak"); assert.equal(curtains.opt, true);
+  assert.ok(at("Booster Tower curtains") < at("Top of the tower")); assert.match(steps[at("Bean Valley")].hint, /weak to ice/);
+  assert.deepEqual([...h.beat.grab], ["Hidden Treasure Hunter", "Curtain Sneak"]);
+});
 test("One Sitting never brings up an achievement that costs the save", () => {
   for (const a of read("hunts.json").hunts.flatMap(h => (h.parts || []).flatMap(p => p.a))) if (/(delet|eras)\w* your save/i.test(a.flag || "")) assert.ok(a.long, a.n);
 });
