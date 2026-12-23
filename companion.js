@@ -102,7 +102,9 @@
     if (!h || view.g.casual) return null;
     const beat = H.goalOf(h, view.g) === 'beat', names = [...((h.parts || []).flatMap(p => p.a).map(a => a.n)), ...(h.beat ? h.beat.parts : []).flatMap(p => p.a).map(a => a.ach).filter(Boolean)];
     // The live list is newer than the daily log: what's no longer on it is his.
-    const left = list && list.from === 'live' ? new Set(list.left.map(a => H.norm(a.n))) : null;
+    // An answer with no achievements in it says nothing, and must not read as all of them earned.
+    const whole = list && list.from === 'live' && list.n && list.n[1] > 0 && (list.left.length > 0 || list.n[0] >= list.n[1]);
+    const left = whole ? new Set(list.left.map(a => H.norm(a.n))) : null;
     const log = [...(unlocks || []), ...(left ? names.filter(n => !left.has(H.norm(n))).map(name => ({ id: h.id, name, ts: 0 })) : [])];
     const pr = beat ? H.beatProgress(h, view.g, log, ticks) : H.progress(h, view.g, log, ticks);
     const cards = pr.parts.flatMap(p => p.cards), at = cards.find(c => c.a === pr.next);

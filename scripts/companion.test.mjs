@@ -39,12 +39,14 @@ test("the next step follows ticks, the unlock log, and a live list that's ahead 
   assert.equal(r(sync).next.n, "Find it");
   assert.equal(r(sync, [], { "527:beat:findit": 1 }).next.n, "Beat the boss");
   assert.equal(r(sync, [{ id: 527, name: "Boss", ts: 5 }]).next.n, "Go on");
-  assert.equal(r({ from: "live", left: [{ n: "Second Thoughts" }, { n: "Grind" }] }).next.n, "Go on");
-  assert.equal(r({ from: "live", left: [{ n: "Second Thoughts" }, { n: "Grind" }, { n: "Boss" }] }).next.n, "Find it");
+  assert.equal(r({ from: "live", n: [1, 9], left: [{ n: "Second Thoughts" }, { n: "Grind" }] }).next.n, "Go on");
+  assert.equal(r({ from: "live", n: [1, 9], left: [{ n: "Second Thoughts" }, { n: "Grind" }, { n: "Boss" }] }).next.n, "Find it");
   assert.equal(r(sync, [], { "527:beat:goon": 1 }).next, null);
+  assert.equal(r({ from: "live", n: [0, 0], left: [] }).next.n, "Find it", "an empty answer isn't everything earned");
+  assert.equal(r({ from: "live", n: [3, 3], left: [] }).next.n, "Go on");
 });
 test("going for everything, the next one is the guide's first open card, and nothing is held back", () => {
-  const r = C.routeFor(viewAt({ mastery: "in-progress" }), [routes], [], { from: "live", left: [{ n: "Boss" }, { n: "Grind" }] }, {});
+  const r = C.routeFor(viewAt({ mastery: "in-progress" }), [routes], [], { from: "live", n: [1, 9], left: [{ n: "Boss" }, { n: "Grind" }] }, {});
   assert.deepEqual(plain([r.beat, r.next.n, r.way]), [false, "Boss", null]);
   assert.ok(C.routeFor(viewAt(), [routes], [], null, {}).way.has("secondthoughts"));
 });

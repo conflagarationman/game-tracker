@@ -2033,7 +2033,7 @@ await test("second screen: a guide leads with the next step and what's worth gra
   const hunt = { id: 9103, made: "2026-12-22", sources: ["A"], beat: { grab: ["Quick One"], parts: [{ t: "One", d: "d", a: [card("Find the door"), card("Beat the boss", { ach: "Boss Down", flag: "Save first." }), card("See the credits")] }] },
     parts: [{ t: "All", d: "d", a: [card("Quick One"), card("Boss Down"), card("The Grind")] }] };
   const game = { id: 9103, t: "Route Test", p: "steam", s: "playing", achCount: [1, 4], achPct: 25, casual: false, mastery: null };
-  const row = { src: "steam", ref: 1, at: "2026-12-22", n: [1, 4], left: [{ n: "The Grind", d: "g", pct: 80 }, { n: "Quick One", d: "q", pct: 74 }, { n: "Boss Down", d: "b", pct: 60 }] };
+  const row = { src: "steam", ref: 1, at: "2026-12-22", n: [1, 4], left: [{ n: "The Grind", d: "g", pct: 80 }, { n: "Quick One", d: "q", pct: 74, h: 1 }, { n: "Boss Down", d: "b", pct: 60 }] };
   for (const [name, h, g] of [["both routes", hunt, game], ["credits only", { ...hunt, parts: undefined, beat: { parts: hunt.beat.parts } }, game], ["going for 100%", hunt, { ...game, mastery: "in-progress" }]]) {
     const { page, errors, ctx } = await open("companion.html", THOR.width, { height: THOR.height, routes: async (page) => {
       await companionWorker(freshState())(page);
@@ -2044,6 +2044,7 @@ await test("second screen: a guide leads with the next step and what's worth gra
     ok(await page.evaluate(() => document.querySelector("#next .a").getBoundingClientRect().bottom <= innerHeight), "the next step isn't all on screen: " + name);
     if (name === "going for 100%") {
       assert.equal(await next(), "Quick One");
+      ok(!await page.locator("#next >> text=Nudge Quick One").isVisible(), "a hidden achievement's nudge is showing");
       ok(await page.locator("#next [data-tick]").count() === 0 && await page.locator('[data-only="2"]').count() === 0, "the credits route shows while going for 100%");
       assert.deepEqual(await titles(), ["The Grind", "Quick One", "Boss Down"]);
     } else {
@@ -2053,14 +2054,28 @@ await test("second screen: a guide leads with the next step and what's worth gra
       assert.equal(await next(), "Beat the boss");
       ok(/Save first/.test(await page.innerText("#next")) && !await page.locator("text=Full Beat the boss").isVisible(), "no warning, or the answer is showing");
       assert.deepEqual(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("gt_hunts")).ticks)), ["9103:beat:findthedoor"]);
-      if (name === "both routes") await shot(page, "next-step");
-      await page.click('#next [data-tick="undo"]');
-      assert.equal(await next(), "Find the door");
       if (name === "both routes") {
+        await shot(page, "next-step");
+        // The Hunts tab open on the same device: neither tab's ticks wipe out the other's.
+        const tab = await ctx.newPage();
+        for (const [f, json] of [["games.json", [g]], ["hunts.json", { hunts: [h] }], ["ach-locked.json", { games: { 9103: row } }], ["achievements-log.json", { unlocks: [] }]]) await tab.route(`**/${f}*`, r => r.fulfill({ json }));
+        await tab.goto(new URL("index.html#/hunts", page.url()).href);
+        await tab.waitForSelector('[data-hunt="9103"] .hn-card');
+        await page.click('#next [data-tick="done"]');
+        await tab.waitForFunction(() => /2 of 3 steps/.test(document.querySelector('[data-hunt="9103"] .hn-count').textContent));
+        await tab.locator('[data-hunt="9103"] .hn-card').filter({ hasText: "Do Quick One" }).locator(".hn-tick").click();
+        assert.deepEqual(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("gt_hunts")).ticks).sort()), ["9103:beat:beattheboss", "9103:beat:findthedoor", "9103:quickone"]);
+        await page.waitForFunction(() => Object.keys(Hunts.ticks()).length === 3);
+        await page.click('#next [data-tick="undo"]');
+        assert.equal(await next(), "Beat the boss");
+        await tab.close();
         assert.deepEqual(await titles(), ["Quick One"]);
         await page.click('[data-only="0"]');
-        assert.deepEqual(await titles(), ["The Grind", "Quick One", "Boss Down"]);
-      } else assert.deepEqual(await titles(), ["The Grind", "Quick One", "Boss Down"]);
+      } else {
+        await page.click('#next [data-tick="undo"]');
+        assert.equal(await next(), "Find the door");
+      }
+      assert.deepEqual(await titles(), ["The Grind", "Quick One", "Boss Down"]);
     }
     ok(await page.locator("button:visible").evaluateAll(bs => bs.every(b => b.offsetHeight >= 34)), "a tiny button: " + name);
     assert.deepEqual(errors, []);

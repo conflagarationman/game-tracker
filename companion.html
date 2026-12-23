@@ -233,9 +233,9 @@ function repaint(el, html) {
 }
 // What the guide says to do now. A story step is ticked here or by its achievement; an achievement ticks itself.
 function paintNext(r = route()) {
-  const c = r && r.next, undo = lastTick ? '<button type="button" class="ib" data-tick="undo">Undo</button>' : '';
+  const c = r && r.next, secret = c && list.left.some(a => a.h && GTHunts.norm(a.n) === GTHunts.norm(c.ach || c.n)), undo = lastTick ? '<button type="button" class="ib" data-tick="undo">Undo</button>' : '';
   repaint($('next'), c ? `<article class="a next" data-n="${esc(c.n)}"><p class="lab">Do this next${r.beat ? ` · ${r.n[0]} of ${r.n[1]} steps done` : ''}</p><h3>${esc(c.n)}</h3>
-    ${r.beat ? `<span class="acts">${undo}<button type="button" class="ib go" data-tick="done">Done</button></span>` : ''}${flag(c)}<p class="d">${esc(c.nudge)}</p>${answer(c)}</article>`
+    ${r.beat ? `<span class="acts">${undo}<button type="button" class="ib go" data-tick="done">Done</button></span>` : ''}${secret ? guide(c) : `${flag(c)}<p class="d">${esc(c.nudge)}</p>${answer(c)}`}</article>`
     : undo && r ? `<div class="ask"><span>Every step is done.</span>${undo}</div>` : '');
 }
 function row(a, cards) {
@@ -386,7 +386,7 @@ $('full').addEventListener('click', () => { (document.fullscreenElement ? docume
 addEventListener('resize', () => { if (D) paintStatus(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); check(); } });
 // Locking in another tab only shows up as a storage change here.
-addEventListener('storage', (e) => { if (e.key === null || e.key === 'fh_session' || e.key === 'fh_sites') document.dispatchEvent(new CustomEvent('familyauth', { detail: canUse() })); });
+addEventListener('storage', (e) => { if (e.key === 'gt_hunts' && D) paintNext(); if (e.key === null || e.key === 'fh_session' || e.key === 'fh_sites') document.dispatchEvent(new CustomEvent('familyauth', { detail: canUse() })); });
 document.addEventListener('familyauth', () => { if (!canUse()) { doc = null; live = null; now = null; } if (D) { choose(); relist(); paint(); check(); } });
 
 // ─── Start ────────────────────────────────────────────────
