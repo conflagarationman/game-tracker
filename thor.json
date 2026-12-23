@@ -1,8 +1,9 @@
 {
- "generated": "2026-12-23T15:33:20+00:00",
+ "generated": "2026-12-23T19:34:30+00:00",
  "inbox": [
   "page:chronicletwo-dual-screen",
   "page:omori-dual-space",
+  "page:isat-android",
   "page:wiids",
   "page:re2ds",
   "page:rerac-for-android-dual-screen-mod",
@@ -472,6 +473,20 @@
    "source": "GAFT",
    "title": "How to Add a Project",
    "url": "https://andreyvelsk.github.io/GAFT/project/how-to/"
+  },
+  "page:isat-android": {
+   "cat": "game",
+   "date": "2026-12-23",
+   "detail": "In Stars and Time running natively on the AYN Thor's top screen, with a spoiler-safe companion on the bottom: battles by touch, a map with fog of war, party, pocket and the dialogue so far.",
+   "first_seen": "2026-12-23",
+   "game": "ISAT-android",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:isat android",
+   "source": "GAFT",
+   "title": "ISAT-android",
+   "url": "https://andreyvelsk.github.io/GAFT/project/isat-android/"
   },
   "page:jesty-thor-fix": {
    "cat": "tool",
