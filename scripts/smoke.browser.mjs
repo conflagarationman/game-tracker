@@ -69,9 +69,9 @@ const tab = (page, name) => page.evaluate(n => showTab(n), name);
 // it attempted, and the uncaught errors it hit.
 // Both looks of the Now tab are kept (ledge.js). The older tests drive the old cards, which is also what
 // proves the way back still works; the ledge has its own tests at the end and passes look: "ledge".
-async function open(path, width, { clock = false, reducedMotion = "no-preference", init = null, routes = null, look = "classic", saved = false } = {}) {
+async function open(path, width, { clock = false, reducedMotion = "no-preference", init = null, routes = null, look = "classic", saved = false, height = 900, dsf = 1 } = {}) {
   if (look === "ledge" && !saved) path = path.replace("#", "?look=ledge#");   // the link beats EVERYONE, so a rollback still passes here
-  const ctx = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width < 500, isMobile: width < 500, reducedMotion });
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dsf, hasTouch: width < 500, isMobile: width < 500, reducedMotion });
   const page = await ctx.newPage();
   const writes = [], errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -1885,6 +1885,387 @@ await test("ledge: with nothing in play and no art it still reads", async () => 
   await none.page.waitForSelector("#now .empty-card");
   ok(!one.errors.length && !none.errors.length, [...one.errors, ...none.errors].join(" | "));
   await one.ctx.close(); await none.ctx.close();
+});
+
+// The second screen (companion.html) at the size of the AYN Thor's bottom screen, with the Worker
+// answering as if he's in a game the tracker doesn't have. `SHOTS=dir` saves pictures of it.
+const THOR = { width: 470, height: 340 };
+const unlockedInit = () => { localStorage.setItem("fh_session", "t"); localStorage.setItem("fh_sites", '["games"]'); };
+function companionWorker(state) {
+  return async (page) => page.route(/workers\.dev/, route => {
+    const req = route.request(), url = new URL(req.url()), body = req.postDataJSON?.() || {};
+    const send = (json, status = 200) => route.fulfill({ status, json, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" } });
+    if (req.method() === "OPTIONS") return send({});
+    if (state.down) return send({ error: "down" }, 502);
+    if (url.pathname === "/auth/me") return send({ sites: ["games"] });
+    if (/^\/(shelf|board)$/.test(url.pathname)) return send({ v: 1, updatedAt: null, copies: [], cards: [], skip: [] });
+    if (url.pathname === "/companion") return send(state.doc);
+    if (url.pathname === "/companion/live") {
+      state.asked.push(url.search);
+      const src = url.searchParams.get("src"), ref = Number(url.searchParams.get("ref"));
+      return send({ now: { ra: state.ra, steam: null }, off: [], failed: [], ...(src ? { game: src === "ra" && ref === 2816 ? { src, ref, title: "R", n: [127 - state.left.length, 127], left: state.left, mins: 130 } : null } : {}) });
+    }
+    state.writes.push({ path: url.pathname, body });
+    if (url.pathname === "/companion/note") {
+      const g = state.doc.games[body.key] ||= { t: body.t, notes: [] }, old = g.notes.find(n => n.id === body.id);
+      if (old) Object.assign(old, { x: body.x, done: body.done }); else g.notes.unshift({ id: "n0000000" + g.notes.length, x: body.x, at: new Date().toISOString() });
+      return send(state.doc);
+    }
+    if (url.pathname === "/games/add") return send({ games: [...JSON.parse(readFileSync(join(ROOT, "games.json"), "utf8")), { ...body, id: 9999 }] });
+    return send([]);
+  });
+}
+const freshState = () => ({ asked: [], writes: [], down: false, doc: { v: 1, updatedAt: null, games: {} },
+  ra: { ref: 2816, title: "Pokémon Mystery Dungeon: Red Rescue Team", console: "Game Boy Advance", at: new Date().toISOString(), where: "Rescue Team Base [Charmander] [Squirtle]" },
+  left: [{ n: "Rare <b>One</b>", d: "Do a very hard thing", pct: 0.4 }, { n: "First Rescue", d: "Complete your first rescue job", pct: 71.2 },
+    { n: "Gone for good", d: "Recruit it before the ending", pct: 22, miss: 1 }, { n: "Secret", d: "The story spoiler", pct: 40, h: 1 }] });
+const liveNow = (page) => page.waitForFunction(() => document.querySelector("#ach-text").textContent === "4 left of 127");
+const shot = (page, name) => process.env.SHOTS ? page.screenshot({ path: join(process.env.SHOTS, name + ".png") }) : null;
+
+await test("second screen: follows the running game, easiest first, notes, unlocks and adding it", async () => {
+  const state = freshState();
+  const { page, errors, ctx } = await open("companion.html", 470, { init: unlockedInit, routes: companionWorker(state) });
+  await page.setViewportSize(THOR);
+  await liveNow(page);
+  assert.match(await page.innerText("#game option:checked"), /Playing now: Pokémon Mystery Dungeon/);
+  assert.equal(await page.innerText("#ach-text"), "4 left of 127");
+  assert.match(await page.innerText("#len-text"), /^2\.2h/);
+  assert.deepEqual(await page.locator("#todo h3").allInnerTexts(), ["First Rescue", "Secret", "Gone for good", "Rare <b>One</b>"]);
+  ok(!await page.locator("text=The story spoiler").isVisible(), "a hidden achievement was spoiled");
+  ok(await page.evaluate(() => document.querySelector("#todo .a").getBoundingClientRect().bottom <= innerHeight), "the first achievement isn't on screen");
+  await shot(page, "todo");
+  await page.click("#todo summary"); state.left = state.left.filter(a => a.n !== "First Rescue");
+  await page.evaluate(() => check());
+  await page.waitForSelector("#toast.on");
+  assert.equal(await page.innerText("#toast"), "Unlocked: First Rescue");
+  ok(await page.locator("text=The story spoiler").isVisible(), "a live check shut what he had open");
+  await page.click('[data-only="1"]');
+  assert.deepEqual(await page.locator("#todo h3").allInnerTexts(), ["Gone for good"]);
+  await page.click("#t-notes");
+  await page.fill("#note", "Stuck at Mt. Thunder, need a Water type");
+  await page.click("#note-save");
+  await page.waitForSelector("#note-list .n");
+  assert.equal(await page.innerText("#t-notes"), "Notes (1)");
+  assert.equal(state.writes[0].body.key, "ra:2816");
+  await shot(page, "notes");
+  await page.click('[data-note="done"]');
+  await page.waitForSelector("#note-list .n.done");
+  assert.equal(await page.innerText("#t-notes"), "Notes");
+  await page.click("#t-todo"); await page.click("#add");
+  await page.waitForSelector("#add", { state: "detached" }); await page.click("#t-notes");
+  const added = state.writes.find(w => w.path === "/games/add").body;
+  assert.deepEqual([added.t, added.p, added.s], ["Pokémon Mystery Dungeon: Red Rescue Team", "ayn", "playing"]);
+  ok(await page.locator("#note-list .n").count() === 1, "the note got lost when the game was added");
+  ok(await noSideScroll(page), "sideways scroll");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+// The panel is 1240x1080 pixels (3.92"). Android's scaling on it isn't published, so: every likely one,
+// both ways round, full screen and with about 110 layout pixels of browser and system bars.
+await test("second screen: fits the Thor's 1240x1080 bottom screen at any scaling, either way round", async () => {
+  const games = [{ id: 7, t: "Pokémon Mystery Dungeon: Red Rescue Team", p: "ayn", s: "playing", h: "20h" }];
+  for (const dsf of [2, 2.5, 2.625, 3]) for (const [w, h] of [[1240, 1080], [1080, 1240]]) for (const bars of [0, 110]) {
+    const state = freshState(), width = Math.floor(w / dsf), height = Math.floor(h / dsf) - bars, at = `${w}x${h} at ${dsf}x, bars ${bars}`;
+    const { page, errors, ctx } = await open("companion.html", width, { height, dsf, init: unlockedInit, routes: async (page) => {
+      await companionWorker(state)(page); await page.route("**/games.json*", r => r.fulfill({ json: games })); } });
+    await liveNow(page);
+    ok(await noSideScroll(page), `sideways scroll at ${at}`);
+    const fit = await page.evaluate(() => { const b = (s) => document.querySelector(s).getBoundingClientRect(); return { row: b("#todo .a").bottom, head: b(".head").bottom, h: innerHeight,
+      small: [...document.querySelectorAll("button, select, .head a")].filter(x => x.offsetParent && x.offsetHeight < 34).map(x => x.textContent.trim()) }; });
+    ok(fit.row <= fit.h, `the first achievement is cut off at ${at} (${Math.round(fit.row)} of ${fit.h})`);
+    ok(fit.head <= fit.h * 0.5, `the header takes over half the screen at ${at}`);
+    assert.deepEqual(fit.small, [], `tiny buttons at ${at}`);
+    if (dsf === 2.625) await shot(page, `thor-${w}x${h}-${bars}`);
+    await page.click("#t-notes"); await page.waitForSelector("#note-form:visible");
+    ok(await page.evaluate(() => document.querySelector("#note-save").getBoundingClientRect().bottom <= innerHeight), `Save is off screen at ${at}`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
+await test("second screen: a failed save keeps the note, a dead Worker keeps the list", async () => {
+  const state = freshState();
+  const { page, errors, ctx } = await open("companion.html", 390, { init: unlockedInit, routes: companionWorker(state) });
+  await liveNow(page);
+  state.down = true;
+  await page.click("#t-notes"); await page.fill("#note", "Keep me"); await page.click("#note-save");
+  await page.waitForSelector("#toast.bad");
+  assert.equal(await page.inputValue("#note"), "Keep me");
+  await page.click("#t-todo"); await page.evaluate(() => check());
+  assert.match(await page.innerText("#status"), /^Last checked .*still trying/);
+  ok(await page.locator("#todo .a").count() === 4, "the list went away");
+  // The unsent note is there after a reload, belongs to its game, and holds the page still while typed.
+  state.down = false;
+  await page.reload(); await page.click("#t-notes"); await page.waitForFunction(() => document.querySelector("#note").value === "Keep me");
+  await page.focus("#note");
+  state.ra = { ...state.ra, ref: 5, title: "Another Game" };
+  await page.evaluate(() => check());
+  assert.equal(await page.evaluate(() => view.key), "ra:2816");
+  ok(!/Another Game/.test(await page.innerText("#game option:checked")), "the menu names a game the note won't be saved to");
+  await page.evaluate(() => document.activeElement.blur()); await page.evaluate(() => check());
+  assert.deepEqual(await page.evaluate(() => [view.key, document.querySelector("#note").value]), ["ra:5", ""]);
+  await page.evaluate(() => FamilyAuth.locked());
+  ok(!await page.isVisible("#note-form") && await page.inputValue("#note") === "", "a locked page still holds a note");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("second screen: locked it still works from the daily lists, and asks for nothing private", async () => {
+  const state = freshState(), locked = JSON.parse(readFileSync(join(ROOT, "ach-locked.json"), "utf8")).games, id = Object.keys(locked)[0];
+  for (const width of [320, 470, 1280]) {
+    const { page, errors, ctx } = await open(`companion.html#id=${id}`, width, { routes: companionWorker(state) });
+    await page.waitForSelector("#todo .a");
+    ok(await page.isVisible("#unlock"), "no way to unlock");
+    assert.match(await page.innerText("#status"), /^List from [A-Z][a-z]{2} \d/);
+    ok(await noSideScroll(page), `sideways scroll at ${width}`);
+    if (width !== 320) await shot(page, `locked-${width}`);
+    await page.click("#t-notes");
+    ok(!await page.isVisible("#note-form"), "a locked device offers notes");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+  assert.deepEqual(state.asked, []);
+});
+
+// The Live tab with a pretend bridge app: the same made-up memory as live-games.test.mjs, served the
+// way bridge/ does. Mario RPG is the first game with one.
+const smrpg = (() => {
+  const src = readFileSync(join(ROOT, "scripts/live-games.test.mjs"), "utf8"), at = src.indexOf("export function memory");
+  return new Function(src.slice(at, src.indexOf("const look =")).replace(/export /g, "") + "return { memory, answer };")();
+})();
+function fakeBridge(b) {
+  return (page) => page.route("http://127.0.0.1:55380/**", route => {
+    const url = new URL(route.request().url()); b.asked.push(url.pathname + url.search);
+    if (b.down) return route.abort();
+    const send = (json) => route.fulfill({ json, headers: { "Access-Control-Allow-Origin": "*" } });
+    if (url.pathname === "/v1/status") return send({ v: 1, ra: b.ra });
+    const ranges = url.searchParams.get("r").split(",").map(x => x.split(":")).map(([a, n]) => [parseInt(a, 16), Number(n)]);
+    return send({ v: 1, mem: b.dark ? Object.fromEntries(ranges.map(([a]) => [a.toString(16), null])) : smrpg.answer(smrpg.memory(b.game), ranges) });
+  });
+}
+const RPG = { state: "PLAYING", system: "super_nes", game: "Super Mario RPG (USA)", crc: "1b8a0625" };
+const rpgLeft = [{ n: "Hidden Treasure Hunter", d: "Take the contents of every Surprise Box", pct: 4, miss: 1, b: "11111" }, { n: "Frog Coin Collector", d: "Acquire 100 Frog Coins", pct: 6, b: "22222" }, { n: "Where's My Super Suit", d: "Perform 100 consecutive Super Jumps", pct: 3 }, { n: "Goomba Thumper", d: "Score 35", pct: 9, soft: 1 }];
+const rpgPage = async (page, state, b) => { await companionWorker(state)(page); await fakeBridge(b)(page); await rpgArt(page);
+  await page.route(/workers\.dev\/companion\/live/, route => { const ref = new URL(route.request().url()).searchParams.get("ref");
+    return route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { now: { ra: null, steam: null }, off: [], failed: [], game: ref === "471" ? { src: "ra", ref: 471, title: "x", n: [95, 99], left: rpgLeft, mins: 60, box: "/Images/12345.png" } : null } }); }); };
+// Pretend badges and box art, so no test needs the network or shows real game art. "22222" is one that won't load.
+const rpgArt = (page) => page.route("https://media.retroachievements.org/**", r => /22222/.test(r.request().url()) ? r.fulfill({ status: 404, body: "" })
+  : r.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="224"><rect width="320" height="224" fill="#fff"/><circle cx="160" cy="112" r="90" fill="#c33"/></svg>' }));
+const connected = () => { localStorage.setItem("fh_session", "t"); localStorage.setItem("fh_sites", '["games"]'); if (!localStorage.getItem("gt_companion")) localStorage.setItem("gt_companion", '{"bridge":true,"tab":"todo"}'); };
+
+await test("live tab: Mario RPG opens by itself, follows a battle, and counts hardcore", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: {} };
+  const { page, errors, ctx } = await open("companion.html", 470, { init: connected, routes: (page) => rpgPage(page, state, b) });
+  await page.setViewportSize({ width: 413, height: 472 });
+  await page.waitForSelector("#live .lv-goals");
+  assert.match(await page.innerText("#game option:checked"), /Playing now: Super Mario RPG$/);
+  ok(!await page.isVisible("#add"), "offers to add a game the tracker already has");
+  assert.match(await page.innerText(".lv-goals"), /Hidden boxes ›\s*31\/39/);
+  assert.match(await page.innerText(".lv-party"), /Mario\s*Lv 20\s*150\/180/);
+  assert.match(await page.innerText("#live"), /Goomba Thumping: 24 is the score to beat/);
+  await page.waitForFunction(() => document.querySelector("#ach-text").textContent === "4 left of 99");
+  ok(!/Max FP/.test(await page.innerText(".lv-goals")), "shows a goal he already has");
+  ok(await noSideScroll(page), "sideways scroll"); await shot(page, "live-field");
+  b.game = { battle: 1, slotHp: 30, foes: [[255, 4000, 4096]], jumps: 0 };
+  await page.waitForSelector('[data-live="foes"]');
+  ok(!/Culex/.test(await page.innerText("#live")), "enemy HP shown without asking");
+  for (const j of [2, 4, 6, 8]) { b.game = { ...b.game, jumps: j }; await page.waitForTimeout(700); }
+  assert.match(await page.innerText(".lv-jumps"), /^8/);
+  await page.click('[data-live="foes"]'); await page.waitForSelector("text=Culex"); await shot(page, "live-battle");
+  b.game = {}; await page.waitForSelector('[data-live="boxes"]');
+  await page.click('[data-live="boxes"]'); await page.check('[data-box="1"]'); await page.check('[data-box="39"]');
+  await page.waitForFunction(() => /ticked 2/.test(document.querySelector("#live").innerText)); await page.evaluate(() => scrollTo(0, 0)); await shot(page, "live-boxes");
+  await page.reload(); await page.click('[data-live="boxes"]');
+  assert.equal(await page.locator("[data-box]:checked").count(), 2, "ticks were lost");
+  await page.click("#t-todo");
+  assert.match(await page.innerText('#list [data-n="Hidden Treasure Hunter"]'), /31 of 39 right now/);
+  assert.match(await page.innerText('#list [data-n="Goomba Thumper"]'), /Only in softcore/);
+  await page.waitForFunction(() => document.querySelectorAll("#list .bdg").length === 1);   // the one that won't load is gone, its row isn't
+  ok(await page.evaluate(() => /12345/.test(getComputedStyle(document.querySelector(".head"), "::before").backgroundImage)), "no box art behind the header");
+  assert.match(await page.innerText('#list [data-n="Frog Coin Collector"]'), /^Frog Coin Collector/);
+  await shot(page, "live-todo");
+  await page.click("[data-hc]");
+  assert.deepEqual([await page.innerText("#ach-text"), await page.locator("#list .a").count()], ["3 left of 99", 3]);
+  ok(!await page.locator("#toast.on").count(), "changing the count read as an unlock");
+  await page.waitForTimeout(1500);
+  assert.equal(await page.getAttribute("#t-todo", "aria-selected"), "true", "the page took him off the tab he picked");
+  ok(b.asked.every(q => /^\/v1\/(status$|read\?r=)/.test(q)), "asked the bridge for something else");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("live tab: never asks before Connect, says what's wrong, works locked", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: {}, down: true };
+  const { page, errors, ctx } = await open("companion.html#id=56", 413, { height: 360, init: () => { if (!localStorage.getItem("gt_companion")) localStorage.setItem("gt_companion", '{"tab":"live"}'); }, routes: (page) => rpgPage(page, state, b) });
+  await page.waitForSelector('[data-live="connect"]'); await page.waitForTimeout(600);
+  assert.deepEqual(b.asked, [], "a device that never tapped Connect gets a permission prompt");
+  await shot(page, "live-connect");
+  const says = (t) => page.waitForFunction(t => document.querySelector("#live").innerText.includes(t), t);
+  await page.click('[data-live="connect"]'); await says("Second Screen app isn’t answering");
+  b.down = false; b.ra = null; await page.click('[data-live="retry"]'); await says("RetroArch isn’t answering");
+  b.ra = { ...RPG, crc: "deadbeef" }; await page.click('[data-live="retry"]'); await says("isn’t the USA version");
+  b.ra = { state: "CONTENTLESS", system: "", game: "", crc: "" }; await page.evaluate(() => { rtAsked = 0; bridgeTick(); }); await says("Start Super Mario RPG");
+  b.ra = RPG; b.dark = true; await page.evaluate(() => { rtAsked = 0; bridgeTick(); }); await says("not sharing its memory");
+  b.dark = false; b.game = { music: 0x36 }; await page.click('[data-live="retry"]'); await says("Load your save");
+  b.game = {}; await page.evaluate(() => bridgeTick()); await page.waitForSelector(".lv-goals");
+  assert.equal(await page.locator(".lv-g").count(), 4, "locked, every goal shows");
+  assert.deepEqual(errors.filter(e => !/ERR_FAILED/.test(e)), []); assert.deepEqual(state.asked, []);
+  await ctx.close();
+});
+
+await test("live tab: warns before something is missable, on every tab, and again at the last chance", async () => {
+  const state = freshState(), throne = [0x7081, 3], b = { asked: [], ra: RPG, game: { flags: [], boxes: 0, chests: [] } };
+  const left = [{ n: "Hidden Treasure Hunter", d: "x", pct: 4, miss: 1, b: "11111" }, { n: "Curtain Sneak", d: "x", pct: 9, miss: 1 }, { n: "Win Her Heart", d: "x", pct: 9, miss: 1 }];
+  const { page, errors, ctx } = await open("companion.html", 413, { height: 472, init: connected, routes: async (page) => { await rpgPage(page, state, b);
+    await page.route(/companion\/live\?/, route => route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { now: { ra: null, steam: null }, off: [], failed: [], game: { src: "ra", ref: 471, title: "x", n: [96, 99], left, mins: 60, box: "/Images/12345.png" } } })); } });
+  const card = (t) => page.waitForFunction(t => document.querySelector("#warn").innerText.includes(t), t), none = () => page.waitForFunction(() => !document.querySelector("#warn .warn"));
+  await page.waitForFunction(() => document.querySelector("#ach-text").textContent === "3 left of 99");
+  await card("Before you go into Mushroom Kingdom’s castle");
+  assert.match(await page.innerText("#warn .warn.soon"), /COMING UP[\s\S]*Hidden box 1 of 39[\s\S]*gone for this save/i);
+  ok(await page.locator("#warn .bdg").count(), "no badge on the warning"); await shot(page, "warn-soon");
+  for (const t of ["todo", "notes", "live"]) { await page.click("#t-" + t); ok(await page.isVisible("#warn .warn"), "no warning on the tab " + t); }
+  await page.click("#warn [data-heard]"); await none();
+  assert.match(await page.innerText("#heard"), /Coming up: Hidden box 1 of 39/);
+  await page.waitForTimeout(1300); ok(!await page.locator("#warn .warn").count(), "it came straight back");
+  await page.click("#heard button"); await card("Before you go into"); await page.click("#warn [data-heard]"); await none();
+  // One step closer: it speaks up again by itself, even after a reload and a Got it.
+  await page.reload(); await page.waitForSelector("#heard button"); ok(!await page.locator("#warn .warn").count(), "a reload forgot Got it");
+  b.game = { ...b.game, flags: [[0x7081, 1]] }; await card("Before you follow Toad to the throne room");
+  ok(await page.locator("#warn .warn.now").count() && !await page.locator("#heard button").count(), "the last chance isn't its own card");
+  await page.click("#t-todo"); await page.evaluate(() => scrollTo(0, 9999)); await page.waitForTimeout(100);
+  ok(await page.evaluate(() => { const r = document.querySelector("#warn .warn").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), "the warning scrolls away"); await shot(page, "warn-now");
+  // Got the box: gone from the page. Missing it: named once, not nagged about.
+  b.game = { ...b.game, boxes: 1, chests: [1] }; await none(); ok(!await page.locator("#heard button").count(), "still warns once it's done");
+  b.game = { flags: [throne], boxes: 0, chests: [] }; await page.click("#t-live"); await page.waitForFunction(() => /Too late in this save: Hidden Treasure Hunter/.test(document.querySelector("#live").innerText)); await none();
+  // Two at once, and a battle: only a last chance interrupts a fight.
+  b.game = { flags: [throne, [0x7066, 7]], boxes: 0, chests: [] }; await card("Before you go into Booster Tower");
+  b.game = { ...b.game, battle: 1, foes: [[6, 5, 16]] }; await none();
+  b.game = { flags: [throne, [0x7053, 6]], boxes: 0, chests: [], battle: 1, foes: [[6, 5, 16]] }; await card("Before the curtain room");
+  assert.ok(!/not both/.test(await page.innerText("#warn")), "offers a trade he doesn't need");
+  // Just for fun: no goals, no warnings.
+  await page.evaluate(() => { view.g = { ...view.g, casual: true }; relist(); paint(); }); await none();
+  b.game = { ...b.game, battle: 0 }; await page.waitForFunction(() => !/Missable|goals/.test(document.querySelector("#live").innerHTML) && document.querySelector("#live .lv-purse"));
+  await page.evaluate(() => { view.g = { ...view.g, casual: false }; relist(); paint(); }); await card("Before the curtain room");
+  // The box list ticks itself.
+  b.game = { flags: [throne], boxes: 2, chests: [1, 10] }; await page.waitForSelector('[data-live="boxes"]'); await page.click('[data-live="boxes"]');
+  await page.waitForFunction(() => /37 left, 2 opened/.test(document.querySelector("#live").innerText)); ok(!await page.locator("[data-box]").count(), "still asks for ticks");
+  ok(await noSideScroll(page), "sideways scroll"); await shot(page, "live-boxes-auto");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("live tab: a game the bridge spots while a check is out gets its own list at once", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: {} };
+  const { page, errors, ctx } = await open("companion.html", 413, { height: 472, init: connected, routes: async (page) => { await rpgPage(page, state, b);
+    await page.route(/companion\/live/, async route => { if (route.request().method() !== "OPTIONS") await new Promise(r => setTimeout(r, 1200)); return route.fallback(); }); } });
+  await page.waitForSelector("#live .lv-goals");
+  await page.waitForFunction(() => document.querySelector("#ach-text").textContent === "4 left of 99", null, { timeout: 8000 });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("live tab: every warning fits the Thor's bottom screen with room to spare", async () => {
+  for (const dsf of [2, 2.625, 3]) for (const [w, h] of [[1240, 1080], [1080, 1240]]) {
+    const state = freshState(), b = { asked: [], ra: RPG, game: { flags: [], boxes: 0, chests: [] } }, width = Math.floor(w / dsf), height = Math.floor(h / dsf), at = `${w}x${h} at ${dsf}x`;
+    const { page, errors, ctx } = await open("companion.html", width, { height, dsf, init: connected, routes: (page) => rpgPage(page, state, b) });
+    await page.waitForSelector("#warn .warn");
+    ok(await page.evaluate(() => [...document.querySelectorAll(".tabs button")].every(b => b.scrollWidth <= b.clientWidth && b.scrollHeight <= b.clientHeight + 3)), `a tab's name doesn't fit at ${at}`);
+    const worst = await page.evaluate(() => { let most = 0; const el = document.querySelector("#warn"), was = GTSmrpg.warn;
+      for (const x of GTSmrpg.MISS) for (const level of ["soon", "now"]) { GTSmrpg.warn = () => [{ a: "x" + level, t: x.t || x.a, level, before: level === "now" ? x.last : x.next || x.last, how: x.how + (x.not ? ` One playthrough gives you this or ${x.not}, not both.` : ""), maybe: true }, { a: "y", t: "y", level, before: "y", how: "y" }]; paintWarn(); most = Math.max(most, el.querySelector(".warn").getBoundingClientRect().bottom); }
+      GTSmrpg.warn = was; return { most, h: innerHeight, wide: document.documentElement.scrollWidth > innerWidth }; });
+    ok(worst.most <= worst.h * 0.92 && !worst.wide, `a warning fills the screen at ${at} (${Math.round(worst.most)} of ${worst.h})`);
+    if (dsf !== 2) await shot(page, `warn-${w}x${h}-${dsf}`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
+await test("live tab: fits the Thor's bottom screen in the field and in a battle", async () => {
+  for (const dsf of [2, 2.625, 3]) for (const [w, h] of [[1240, 1080], [1080, 1240]]) for (const game of [{}, { battle: 1, foes: [[6, 5, 16], [6, 9, 16], [255, 4000, 4096]] }]) {
+    const state = freshState(), b = { asked: [], ra: RPG, game }, width = Math.floor(w / dsf), height = Math.floor(h / dsf), at = `${w}x${h} at ${dsf}x${game.battle ? ", battle" : ""}`;
+    const { page, errors, ctx } = await open("companion.html", width, { height, dsf, init: connected, routes: (page) => rpgPage(page, state, b) });
+    await page.waitForSelector("#live .lv-p");
+    ok(await noSideScroll(page), `sideways scroll at ${at}`);
+    const fit = await page.evaluate(() => ({ h: innerHeight, party: Math.max(...[...document.querySelectorAll(".lv-party:not(.rest) .lv-p")].map(x => x.getBoundingClientRect().bottom)), goal: (document.querySelector(".lv-g .bar") || document.querySelector(".lv-p")).getBoundingClientRect().bottom,
+      small: [...document.querySelectorAll("#live button")].filter(x => x.offsetHeight < 34).length }));
+    ok(fit.goal <= fit.h, `the first goal is cut off at ${at}`); assert.equal(fit.small, 0, `tiny buttons at ${at}`);
+    if (game.battle) ok(fit.party <= fit.h, `the party is cut off in a battle at ${at} (${Math.round(fit.party)} of ${fit.h})`);
+    if (dsf === 2.625) await shot(page, `live-${w}x${h}${game.battle ? "-battle" : ""}`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
+await test("second screen: a guide leads with the next step and what's worth grabbing on the way", async () => {
+  const card = (n, over = {}) => ({ n, r: "Do " + n, nudge: "Nudge " + n, hint: "Hint " + n, full: ["Full " + n], ...over });
+  const hunt = { id: 9103, made: "2026-12-22", sources: ["A"], beat: { grab: ["Quick One"], parts: [{ t: "One", d: "d", a: [card("Find the door"), card("Beat the boss", { ach: "Boss Down", flag: "Save first." }), card("See the credits")] }] },
+    parts: [{ t: "All", d: "d", a: [card("Quick One"), card("Boss Down"), card("The Grind")] }] };
+  const game = { id: 9103, t: "Route Test", p: "steam", s: "playing", achCount: [1, 4], achPct: 25, casual: false, mastery: null };
+  const row = { src: "steam", ref: 1, at: "2026-12-22", n: [1, 4], left: [{ n: "The Grind", d: "g", pct: 80 }, { n: "Quick One", d: "q", pct: 74, h: 1 }, { n: "Boss Down", d: "b", pct: 60 }] };
+  for (const [name, h, g] of [["both routes", hunt, game], ["credits only", { ...hunt, parts: undefined, beat: { parts: hunt.beat.parts } }, game], ["going for 100%", hunt, { ...game, mastery: "in-progress" }]]) {
+    const { page, errors, ctx } = await open("companion.html", THOR.width, { height: THOR.height, routes: async (page) => {
+      await companionWorker(freshState())(page);
+      for (const [f, json] of [["games.json", [g]], ["hunts.json", { hunts: [h] }], ["ach-locked.json", { games: { 9103: row } }], ["achievements-log.json", { unlocks: [] }]]) await page.route(`**/${f}*`, r => r.fulfill({ json })); } });
+    await page.waitForSelector("#next .a");
+    const next = () => page.innerText("#next h3"), titles = () => page.locator("#list h3").allInnerTexts();
+    ok(await noSideScroll(page), "sideways scroll: " + name);
+    ok(await page.evaluate(() => document.querySelector("#next .a").getBoundingClientRect().bottom <= innerHeight), "the next step isn't all on screen: " + name);
+    if (name === "going for 100%") {
+      assert.equal(await next(), "Quick One");
+      ok(!await page.locator("#next >> text=Nudge Quick One").isVisible(), "a hidden achievement's nudge is showing");
+      ok(await page.locator("#next [data-tick]").count() === 0 && await page.locator('[data-only="2"]').count() === 0, "the credits route shows while going for 100%");
+      assert.deepEqual(await titles(), ["The Grind", "Quick One", "Boss Down"]);
+    } else {
+      assert.equal(await next(), "Find the door");
+      assert.match(await page.innerText("#next .lab"), /0 of 3 steps done/);
+      await page.click('#next [data-tick="done"]');
+      assert.equal(await next(), "Beat the boss");
+      ok(/Save first/.test(await page.innerText("#next")) && !await page.locator("text=Full Beat the boss").isVisible(), "no warning, or the answer is showing");
+      assert.deepEqual(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("gt_hunts")).ticks)), ["9103:beat:findthedoor"]);
+      if (name === "both routes") {
+        await shot(page, "next-step");
+        // The Hunts tab open on the same device: neither tab's ticks wipe out the other's.
+        const tab = await ctx.newPage();
+        for (const [f, json] of [["games.json", [g]], ["hunts.json", { hunts: [h] }], ["ach-locked.json", { games: { 9103: row } }], ["achievements-log.json", { unlocks: [] }]]) await tab.route(`**/${f}*`, r => r.fulfill({ json }));
+        await tab.goto(new URL("index.html#/hunts", page.url()).href);
+        await tab.waitForSelector('[data-hunt="9103"] .hn-card');
+        await page.click('#next [data-tick="done"]');
+        await tab.waitForFunction(() => /2 of 3 steps/.test(document.querySelector('[data-hunt="9103"] .hn-count').textContent));
+        await tab.locator('[data-hunt="9103"] .hn-card').filter({ hasText: "Do Quick One" }).locator(".hn-tick").click();
+        assert.deepEqual(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("gt_hunts")).ticks).sort()), ["9103:beat:beattheboss", "9103:beat:findthedoor", "9103:quickone"]);
+        await page.waitForFunction(() => Object.keys(Hunts.ticks()).length === 3);
+        await page.click('#next [data-tick="undo"]');
+        assert.equal(await next(), "Beat the boss");
+        await tab.close();
+        assert.deepEqual(await titles(), ["Quick One"]);
+        await page.click('[data-only="0"]');
+      } else {
+        await page.click('#next [data-tick="undo"]');
+        assert.equal(await next(), "Find the door");
+      }
+      assert.deepEqual(await titles(), ["The Grind", "Quick One", "Boss Down"]);
+    }
+    ok(await page.locator("button:visible").evaluateAll(bs => bs.every(b => b.offsetHeight >= 34)), "a tiny button: " + name);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
+await test("the game sheet links to the second screen and shows open notes", async () => {
+  const g = { id: 7, t: "Fixture Quest", p: "ayn", s: "playing" }, state = freshState();
+  state.doc.games[`id:${g.id}`] = { t: g.t, notes: [{ id: "n00000001", x: "Need the <hookshot>", at: "2026-12-01T00:00:00Z" }, { id: "n00000002", x: "Sorted", at: "2026-12-01T00:00:00Z", done: true }] };
+  const { page, errors, ctx } = await open("index.html#/now", 390, { init: unlockedInit, routes: async (page) => {
+    await companionWorker(state)(page); await page.route("**/games.json*", r => r.fulfill({ json: [g] })); } });
+  await page.waitForSelector("#now .hero-card");
+  await page.evaluate(id => openGame(id), g.id);
+  await page.waitForSelector("text=Need the <hookshot>");
+  ok(!await page.locator("#sheet >> text=Sorted").count(), "a sorted note still shows");
+  await page.evaluate(() => FamilyAuth.locked());
+  ok(!await page.locator("text=Need the <hookshot>").count(), "locking left the notes on screen");
+  assert.equal(await page.getAttribute('#sheet a:has-text("Second screen")', "href"), `companion.html#id=${g.id}`);
+  assert.deepEqual(errors, []);
+  await ctx.close();
 });
 
 await browser.close();

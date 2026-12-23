@@ -712,7 +712,8 @@ export async function syncLocked(games, prevDoc, { steamAch = {}, appidOf = {}, 
       const res = await steamGet("ISteamUserStats", "GetGlobalAchievementPercentagesForApp", 2, { gameid: appidOf[g.id] });
       return steamLocked(steamAch[g.id], new Map((res.achievementpercentages?.achievements || []).map(a => [a.name, a.percent])));
     },
-    ra: async (g) => raLocked(await raGet("API_GetGameInfoAndUserProgress.php", { u: process.env.RA_USER, g: raIdOf.get(raTitle.get(g.id)) })),
+    ra: async (g) => { const d = await raGet("API_GetGameInfoAndUserProgress.php", { u: process.env.RA_USER, g: raIdOf.get(raTitle.get(g.id)) });
+      return Object.assign(raLocked(d), { soft: raLocked(d, { hardcore: true }).filter(a => a.soft) }); },
     psn: async (g) => { const { defs, mine } = await psnTrophyDetails(psnToken, psnTitle.get(g.id)); return psnLocked(defs, mine); },
   };
   return buildLocked(games, prevDoc, { srcOf, fetchers, today, log, wait });

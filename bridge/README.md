@@ -1,0 +1,29 @@
+# Second Screen bridge
+
+A small Android app for the AYN Thor. A web page can't talk to RetroArch, so this sits between
+them: `../companion.html` asks it over `127.0.0.1:55380`, and it asks RetroArch over the network
+command port, `127.0.0.1:55355`.
+
+**It can only read.** RetroArch turns hardcore off when anything writes memory, so the only two
+commands in here are `GET_STATUS` and `READ_CORE_RAM`, and a test checks nothing else is ever sent.
+It answers `https://family-holocron.pages.dev` and no other site, and isn't reachable from the network.
+
+RetroAchievements' published rules (read 2026-12-22) forbid changing memory, cheats, and "memory
+editors, debuggers" in hardcore. They say nothing about read-only companions, so that is not the
+same as permission. The page keeps enemy HP off until asked for.
+
+## Using it
+
+1. Install the APK and open **Second Screen**. Leave it on.
+2. RetroArch: Settings, Network, Network Commands: On.
+3. Start the game with achievements on, open `companion.html` on the bottom screen, tap **Connect**.
+
+RetroArch's command port listens on the whole network, not just the device, and anything that can
+reach it could also write. That is RetroArch's own behaviour; turn Network Commands off on Wi-Fi you
+don't trust.
+
+## Building
+
+`build.sh` runs the tests, then builds `out/second-screen.apk` with a JDK 17 and the Android SDK's
+build-tools and platform 34 (no Gradle). `build.sh test` only runs the tests. Paths are at the top of
+the script. Sign with the same key every time or the update won't install.

@@ -4,7 +4,8 @@
 //
 //   { games: { "<tracker id>": { src, ref: that source's own id for the game, at: "YYYY-MM-DD", n: [earned, total],
 //       left: [{ n: name, d?: description, pct: % of players who have it | null,
-//                h?: 1 hidden, miss?: 1 missable (RetroAchievements marks these) }] } } }
+//                h?: 1 hidden, miss?: 1 missable, b?: its badge's number on RetroAchievements (that site only) }],
+//       soft?: the same rows, for RetroAchievements he has in softcore only. `n` counts them as earned } } }
 //
 // Only games with at least one unlock, not finished, not `casual`, not dropped. A game is asked
 // about again when its count changes, its row is a week old (rarity drifts slowly), or it now points
@@ -18,7 +19,7 @@ export const STALE_DAYS = 7;
 // 0, which means nobody has it. The same rule as fillRaPcts in sync-apis.mjs.
 const round1 = (x) => x >= 0.05 || x <= 0 ? Math.round(x * 10) / 10 : Math.max(0.01, Math.round(x * 100) / 100);
 const pctOf = (x) => { const n = Number(x); return x != null && x !== "" && Number.isFinite(n) ? round1(n) : null; };
-const row = (n, d, pct, { hidden = false, missable = false } = {}) => ({ n, ...(d ? { d } : {}), pct, ...(hidden ? { h: 1 } : {}), ...(missable ? { miss: 1 } : {}) });
+const row = (n, d, pct, { hidden = false, missable = false, soft = false, badge = null } = {}) => ({ n, ...(d ? { d } : {}), pct, ...(hidden ? { h: 1 } : {}), ...(missable ? { miss: 1 } : {}), ...(soft ? { soft: 1 } : {}), ...(/^\d+$/.test(badge) ? { b: String(badge) } : {}) });
 
 export function eligible(g) {
   return Array.isArray(g.achCount) && !g.casual && g.s !== "dropped" && g.achCount[0] >= 1 && g.achCount[0] < g.achCount[1];
@@ -30,11 +31,12 @@ export function steamLocked(achievements, pcts) {
     .map(a => row(a.name || a.apiname, a.description, pcts.has(a.apiname) ? pctOf(pcts.get(a.apiname)) : null, { hidden: !a.description }));
 }
 
-// Softcore counts as earned, the same as everywhere else in the tracker.
-export function raLocked(game) {
+// Softcore counts as earned, the same as everywhere else in the tracker. With `hardcore` (the second
+// screen's live list) only a hardcore unlock does, and one he has in softcore alone is marked `soft`.
+export function raLocked(game, { hardcore = false } = {}) {
   const players = Number(game.NumDistinctPlayers ?? game.NumDistinctPlayersCasual) || 0;
-  return Object.values(game.Achievements || {}).filter(a => !a.DateEarned && !a.DateEarnedHardcore)
-    .map(a => row(a.Title, a.Description, players ? pctOf(Number(a.NumAwarded) / players * 100) : null, { missable: a.type === "missable" }));
+  return Object.values(game.Achievements || {}).filter(a => !a.DateEarnedHardcore && (hardcore || !a.DateEarned))
+    .map(a => row(a.Title, a.Description, players ? pctOf(Number(a.NumAwarded) / players * 100) : null, { missable: a.type === "missable", soft: !!a.DateEarned, badge: a.BadgeName }));
 }
 
 // The platinum is the reward for the rest, never something to go and do.
@@ -49,6 +51,7 @@ const same = (prev, src, ref) => prev.src === src && String(prev.ref) === String
 export function needsFetch(prev, game, today, src, ref) {
   if (!prev || !Array.isArray(prev.left) || !same(prev, src, ref)) return true;
   if (prev.n?.[0] !== game.achCount[0] || prev.n?.[1] !== game.achCount[1]) return true;
+  if (prev.soft?.length && prev.at !== today) return true;   // earning one again in hardcore doesn't move the count
   return (Date.parse(today) - Date.parse(prev.at)) / 86400000 >= STALE_DAYS;
 }
 
@@ -66,7 +69,7 @@ export async function buildLocked(games, prevDoc, { srcOf, fetchers, today, log 
         const left = await fetchers[src](g);
         // Rows with no rarity can't be ranked and would hide the game for a week: keep the old list.
         if (left?.length && left.every(x => x.pct == null)) throw new Error(`${src} sent no rarity`);
-        if (left && left.length) { out[g.id] = { src, ref, at: today, n: [...g.achCount], left }; continue; }
+        if (left && left.length) { out[g.id] = { src, ref, at: today, n: [...g.achCount], left: [...left], ...(left.soft?.length ? { soft: left.soft } : {}) }; continue; }
       } catch (e) { failed++; log.push(`Locked list failed for "${g.t}": ${e.message}`); }
     }
     // No answer today: yesterday's row still holds, unless it was another game's.

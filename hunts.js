@@ -201,6 +201,15 @@
   let mem = { ticks: {}, subs: {}, n: {}, view: {}, open: null };
   try { mem = Object.assign(mem, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(mem)); } catch (e) {} };
+  // For the second screen, which shares these ticks.
+  function tick(key, on) { if (on) mem.ticks[key] = 1; else delete mem.ticks[key]; save(); }
+  // Another tab changed them: take its ticks before this one saves over them.
+  addEventListener('storage', (e) => {
+    if (e.key !== STORE) return;
+    let now = {}; try { now = JSON.parse(e.newValue || '{}') || {}; } catch (err) { return; }
+    for (const k of ['ticks', 'subs', 'n']) mem[k] = now[k] || {};
+    if (doc) paint();
+  });
   const KEEP = 5 * 60000;   // coming back to the tab later than this asks for the log again
   let doc = null, unlocks = [], locked = null, gotRare = false, loading = null, failed = false, at = 0;
 
@@ -397,5 +406,5 @@
     save();
   });
 
-  root.Hunts = { render, open: openHunt, load, ready: () => !!doc, ticks: () => mem.ticks, unlocks: () => unlocks, locked: () => locked, guides: () => (doc && doc.hunts) || [] };
+  root.Hunts = { render, open: openHunt, load, ready: () => !!doc, ticks: () => mem.ticks, unlocks: () => unlocks, locked: () => locked, tick, guides: () => (doc && doc.hunts) || [] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
