@@ -89,9 +89,24 @@
     const still = new Set(after.left.map(a => a.n));
     return before.left.filter(a => !still.has(a.n)).map(a => a.n);
   }
-  function cardsFor(view, hunts) {
-    const h = view.g && (hunts || []).find(x => x.id === view.g.id);
-    return new Map((h ? h.parts : []).flatMap(p => p.a).map(a => [H.norm(a.n), a]));
+  const guideFor = (view, hunts) => (view.g && (hunts || []).find(x => x.id === view.g.id)) || null;
+  function cardsFor(view, hunts) {   // a guide can be only a way to the credits, with no achievement cards
+    const h = guideFor(view, hunts);
+    return new Map(((h && h.parts) || []).flatMap(p => p.a).map(a => [H.norm(a.n), a]));
+  }
+  // His route through the game's guide (hunts.js, goalOf): { beat, next: the step or card to do now or
+  // null, key: its tick on the Hunts tab, n: [done, total], way: norm names worth grabbing on the way to
+  // the credits, or null when he's going for everything }. Null without a guide.
+  function routeFor(view, hunts, unlocks, list, ticks) {
+    const h = guideFor(view, hunts);
+    if (!h || view.g.casual) return null;
+    const beat = H.goalOf(h, view.g) === 'beat', names = [...((h.parts || []).flatMap(p => p.a).map(a => a.n)), ...(h.beat ? h.beat.parts : []).flatMap(p => p.a).map(a => a.ach).filter(Boolean)];
+    // The live list is newer than the daily log: what's no longer on it is his.
+    const left = list && list.from === 'live' ? new Set(list.left.map(a => H.norm(a.n))) : null;
+    const log = [...(unlocks || []), ...(left ? names.filter(n => !left.has(H.norm(n))).map(name => ({ id: h.id, name, ts: 0 })) : [])];
+    const pr = beat ? H.beatProgress(h, view.g, log, ticks) : H.progress(h, view.g, log, ticks);
+    const cards = pr.parts.flatMap(p => p.cards), at = cards.find(c => c.a === pr.next);
+    return { beat, next: pr.next, key: at ? at.key : null, n: [pr.earned, pr.total], way: beat && (h.beat.grab || []).length ? new Set(h.beat.grab.map(H.norm)) : null };
   }
 
   const round = (h) => h >= 10 ? Math.round(h) : Math.round(h * 10) / 10;
@@ -118,5 +133,5 @@
       .sort((a, b) => !!a.done - !!b.done || String(b.at).localeCompare(String(a.at)));
   }
 
-  root.GTCompanion = { cleanTitle, trackedFor, refFor, viewOf, viewOfLive, playingNow, choices, easiest, listFor, justUnlocked, cardsFor, length, notesFor };
+  root.GTCompanion = { cleanTitle, trackedFor, refFor, viewOf, viewOfLive, playingNow, choices, easiest, listFor, justUnlocked, cardsFor, routeFor, length, notesFor };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

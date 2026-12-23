@@ -25,6 +25,34 @@ test("a live game finds its tracker record by source id, then by exact title", (
   assert.equal(C.trackedFor("ra", 677, "Legend of Zelda, The: Oracle of Ages", games, locked), null);
   assert.equal(C.trackedFor("ra", 9, "Tetris", games, locked), null, "a Switch game is not a RetroAchievements one");
 });
+const card = (n, over = {}) => ({ n, r: "r", nudge: "n", hint: "h", full: ["f"], ...over });
+const routes = { id: 527, beat: { grab: ["Second Thoughts"], parts: [{ t: "One", d: "", a: [card("Find it"), card("Beat the boss", { ach: "Boss" }), card("Go on")] }] }, parts: [{ t: "All", d: "", a: [card("Second Thoughts"), card("Boss"), card("Grind")] }] };
+const viewAt = (over = {}) => ({ key: "id:527", g: { ...games[2], ...over }, src: "steam", ref: 1 });
+test("a guide that is only a way to the credits has no cards, and still says what's next", () => {
+  const only = [{ id: 527, beat: { parts: routes.beat.parts } }];
+  assert.equal(C.cardsFor(viewAt(), only).size, 0);
+  const r = C.routeFor(viewAt(), only, [], { from: "sync", left: [] }, {});
+  assert.deepEqual(plain([r.beat, r.next.n, r.key, r.n, r.way]), [true, "Find it", "527:beat:findit", [0, 3], null]);
+});
+test("the next step follows ticks, the unlock log, and a live list that's ahead of the log", () => {
+  const r = (list, log = [], ticks = {}, over) => C.routeFor(viewAt(over), [routes], log, list, ticks), sync = { from: "sync", left: [] };
+  assert.equal(r(sync).next.n, "Find it");
+  assert.equal(r(sync, [], { "527:beat:findit": 1 }).next.n, "Beat the boss");
+  assert.equal(r(sync, [{ id: 527, name: "Boss", ts: 5 }]).next.n, "Go on");
+  assert.equal(r({ from: "live", left: [{ n: "Second Thoughts" }, { n: "Grind" }] }).next.n, "Go on");
+  assert.equal(r({ from: "live", left: [{ n: "Second Thoughts" }, { n: "Grind" }, { n: "Boss" }] }).next.n, "Find it");
+  assert.equal(r(sync, [], { "527:beat:goon": 1 }).next, null);
+});
+test("going for everything, the next one is the guide's first open card, and nothing is held back", () => {
+  const r = C.routeFor(viewAt({ mastery: "in-progress" }), [routes], [], { from: "live", left: [{ n: "Boss" }, { n: "Grind" }] }, {});
+  assert.deepEqual(plain([r.beat, r.next.n, r.way]), [false, "Boss", null]);
+  assert.ok(C.routeFor(viewAt(), [routes], [], null, {}).way.has("secondthoughts"));
+});
+test("no guide, an untracked game or a just-for-fun one has no route", () => {
+  assert.equal(C.routeFor(viewAt(), [], [], null, {}), null);
+  assert.equal(C.routeFor({ key: "ra:5", g: null }, [routes], [], null, {}), null);
+  assert.equal(C.routeFor(viewAt({ casual: true }), [routes], [], null, {}), null);
+});
 test("RetroAchievements within ten minutes is playing now; hours ago is last played; yesterday is nothing", () => {
   const now = (m) => ({ ra: { ref: 2816, title: "Pokémon Mystery Dungeon: Red Rescue Team", at: ago(m) } });
   const p = C.playingNow(now(3), D, T);

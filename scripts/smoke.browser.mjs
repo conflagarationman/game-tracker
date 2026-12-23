@@ -2028,6 +2028,46 @@ await test("second screen: locked it still works from the daily lists, and asks 
   assert.deepEqual(state.asked, []);
 });
 
+await test("second screen: a guide leads with the next step and what's worth grabbing on the way", async () => {
+  const card = (n, over = {}) => ({ n, r: "Do " + n, nudge: "Nudge " + n, hint: "Hint " + n, full: ["Full " + n], ...over });
+  const hunt = { id: 9103, made: "2026-12-22", sources: ["A"], beat: { grab: ["Quick One"], parts: [{ t: "One", d: "d", a: [card("Find the door"), card("Beat the boss", { ach: "Boss Down", flag: "Save first." }), card("See the credits")] }] },
+    parts: [{ t: "All", d: "d", a: [card("Quick One"), card("Boss Down"), card("The Grind")] }] };
+  const game = { id: 9103, t: "Route Test", p: "steam", s: "playing", achCount: [1, 4], achPct: 25, casual: false, mastery: null };
+  const row = { src: "steam", ref: 1, at: "2026-12-22", n: [1, 4], left: [{ n: "The Grind", d: "g", pct: 80 }, { n: "Quick One", d: "q", pct: 74 }, { n: "Boss Down", d: "b", pct: 60 }] };
+  for (const [name, h, g] of [["both routes", hunt, game], ["credits only", { ...hunt, parts: undefined, beat: { parts: hunt.beat.parts } }, game], ["going for 100%", hunt, { ...game, mastery: "in-progress" }]]) {
+    const { page, errors, ctx } = await open("companion.html", THOR.width, { height: THOR.height, routes: async (page) => {
+      await companionWorker(freshState())(page);
+      for (const [f, json] of [["games.json", [g]], ["hunts.json", { hunts: [h] }], ["ach-locked.json", { games: { 9103: row } }], ["achievements-log.json", { unlocks: [] }]]) await page.route(`**/${f}*`, r => r.fulfill({ json })); } });
+    await page.waitForSelector("#next .a");
+    const next = () => page.innerText("#next h3"), titles = () => page.locator("#list h3").allInnerTexts();
+    ok(await noSideScroll(page), "sideways scroll: " + name);
+    ok(await page.evaluate(() => document.querySelector("#next .a").getBoundingClientRect().bottom <= innerHeight), "the next step isn't all on screen: " + name);
+    if (name === "going for 100%") {
+      assert.equal(await next(), "Quick One");
+      ok(await page.locator("#next [data-tick]").count() === 0 && await page.locator('[data-only="2"]').count() === 0, "the credits route shows while going for 100%");
+      assert.deepEqual(await titles(), ["The Grind", "Quick One", "Boss Down"]);
+    } else {
+      assert.equal(await next(), "Find the door");
+      assert.match(await page.innerText("#next .lab"), /0 of 3 steps done/);
+      await page.click('#next [data-tick="done"]');
+      assert.equal(await next(), "Beat the boss");
+      ok(/Save first/.test(await page.innerText("#next")) && !await page.locator("text=Full Beat the boss").isVisible(), "no warning, or the answer is showing");
+      assert.deepEqual(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("gt_hunts")).ticks)), ["9103:beat:findthedoor"]);
+      if (name === "both routes") await shot(page, "next-step");
+      await page.click('#next [data-tick="undo"]');
+      assert.equal(await next(), "Find the door");
+      if (name === "both routes") {
+        assert.deepEqual(await titles(), ["Quick One"]);
+        await page.click('[data-only="0"]');
+        assert.deepEqual(await titles(), ["The Grind", "Quick One", "Boss Down"]);
+      } else assert.deepEqual(await titles(), ["The Grind", "Quick One", "Boss Down"]);
+    }
+    ok(await page.locator("button:visible").evaluateAll(bs => bs.every(b => b.offsetHeight >= 34)), "a tiny button: " + name);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
 await test("the game sheet links to the second screen and shows open notes", async () => {
   const g = { id: 7, t: "Fixture Quest", p: "ayn", s: "playing" }, state = freshState();
   state.doc.games[`id:${g.id}`] = { t: g.t, notes: [{ id: "n00000001", x: "Need the <hookshot>", at: "2026-12-01T00:00:00Z" }, { id: "n00000002", x: "Sorted", at: "2026-12-01T00:00:00Z", done: true }] };

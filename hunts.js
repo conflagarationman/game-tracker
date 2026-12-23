@@ -201,6 +201,12 @@
   let mem = { ticks: {}, subs: {}, n: {}, view: {}, open: null };
   try { mem = Object.assign(mem, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(mem)); } catch (e) {} };
+  // A tick from another page (the second screen). Read again first: the tab may have been open there too.
+  function tick(key, on) {
+    try { mem = Object.assign(mem, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
+    if (on) mem.ticks[key] = 1; else delete mem.ticks[key];
+    save();
+  }
   const KEEP = 5 * 60000;   // coming back to the tab later than this asks for the log again
   let doc = null, unlocks = [], locked = null, gotRare = false, loading = null, failed = false, at = 0;
 
@@ -397,5 +403,5 @@
     save();
   });
 
-  root.Hunts = { render, open: openHunt, load, ready: () => !!doc, ticks: () => mem.ticks, unlocks: () => unlocks, locked: () => locked, guides: () => (doc && doc.hunts) || [] };
+  root.Hunts = { render, open: openHunt, load, ready: () => !!doc, ticks: () => mem.ticks, unlocks: () => unlocks, locked: () => locked, tick, guides: () => (doc && doc.hunts) || [] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

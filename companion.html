@@ -7,7 +7,8 @@
     30 seconds while the page is on screen. Picking a game in the menu pins it on this device.
   - Live and notes need Face ID (worker/companion.mjs is private). Locked, or with the Worker out of
     reach, it still shows the daily sync's list and says how old it is.
-  - Hidden achievements stay folded. Guide cards from hunts.json open in place, nudge first.
+  - Hidden achievements stay folded. Guide cards from hunts.json open in place, nudge first. A game with
+    a guide starts with its next step; just beating it, the list starts with what's worth grabbing on the way.
   - companion.html#id=13 opens one tracked game (the game sheet's "Second screen" button).
   - Laid out for the Thor's bottom screen: 3.92 inches, 1240x1080 pixels, which is 413 to 620 layout
     pixels wide depending on Android's scaling there (unpublished, so the smoke test covers the range,
@@ -63,6 +64,10 @@ main{padding:10px 12px max(16px,env(safe-area-inset-bottom));}
 .a summary{cursor:pointer;color:var(--accent);font-weight:600;padding:6px 0;}
 .a details ul{padding-left:1.1rem;}
 .a a{color:var(--accent);}
+.next{border:1px solid var(--accent);border-radius:12px;padding:8px 12px;margin-bottom:10px;}
+.next .lab{grid-column:1/-1;font-size:.75rem;font-weight:600;color:var(--accent);}
+.next .acts{display:flex;gap:6px;grid-row:2/span 2;grid-column:2;align-items:start;}
+.next .d{grid-column:1;}
 .more{width:100%;margin-top:12px;}
 .empty{color:var(--muted);padding:18px 0;line-height:1.5;font-size:.92rem;}
 form{display:flex;gap:8px;margin-bottom:6px;}
@@ -102,6 +107,7 @@ textarea::placeholder{color:var(--dim);}
   <section id="todo" role="tabpanel" aria-labelledby="t-todo">
     <p class="status" id="status"></p>
     <div id="ask"></div>
+    <div id="next"></div>
     <div id="list"></div>
   </section>
   <section id="notes" role="tabpanel" aria-labelledby="t-notes" hidden>
@@ -124,7 +130,8 @@ let D = null;                         // the site's own data files
 let mem = { pin: null, tab: 'todo' }; // this device's choices
 let view = null, running = false, list = null, live = null, now = null, off = [], trouble = false, checked = false;
 let drafts = {}, seen = 0;           // unsent notes by game key; when live last answered
-let doc = null, only = false, shown = PAGE, timer = 0, busy = false, turn = 0;
+let doc = null, only = null, lastTick = null, shown = PAGE,   // only: 0 easiest, 1 missable, 2 on the way, null = the page picks
+   timer = 0, busy = false, turn = 0;
 try { mem = { ...mem, ...JSON.parse(localStorage.getItem('gt_companion') || '{}') }; } catch (e) {}
 try { drafts = JSON.parse(sessionStorage.getItem('gt_companion_drafts') || '{}') || {}; } catch (e) {}
 const keepDrafts = () => { try { sessionStorage.setItem('gt_companion_drafts', JSON.stringify(drafts)); } catch (e) {} };
@@ -163,7 +170,7 @@ function choose(asked) {
   // A pinned game keeps its own source, but the running copy knows it for sure.
   if (running) { next.src = p.view.src; next.ref = p.view.ref; }
   const changed = !view || !next || view.key !== next.key || view.src !== next.src || String(view.ref) !== String(next.ref);
-  if (changed) { live = null; list = null; only = false; shown = PAGE; }
+  if (changed) { live = null; list = null; only = null; lastTick = null; shown = PAGE; }
   view = next;
   // Added to the tracker just now: the same game under its new key keeps its unsent note.
   if (was && view && was.key !== view.key && was.src && was.src === view.src && String(was.ref) === String(view.ref) && drafts[was.key]) { drafts[view.key] = drafts[was.key]; delete drafts[was.key]; keepDrafts(); }
@@ -212,9 +219,24 @@ function paintStatus() {
   $('ask').innerHTML = view && !view.g && canUse() ? `<div class="ask"><span>This game isn’t in your tracker.</span><button type="button" class="ib go" id="add">Add to Now Playing</button></div>` : '';
 }
 const pctText = (a) => a.pct == null ? '' : a.pct <= 0 ? 'nobody yet' : `${a.pct}% have it`;
-function guide(c) {
-  return `<details data-k="g"><summary>Nudge from your guide</summary><p>${esc(c.nudge)}</p><details data-k="h"><summary>Hint</summary><p>${esc(c.hint)}</p>
-    <details data-k="f"><summary>Full answer</summary><ul>${[...(c.full || []), ...(c.list || [])].map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></details></details>`;
+const answer = (c) => `<details data-k="h"><summary>Hint</summary><p>${esc(c.hint)}</p>
+    <details data-k="f"><summary>Full answer</summary><ul>${[...(c.full || []), ...(c.list || [])].map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></details>`;
+const flag = (c) => c.flag ? `<p class="miss">⚠ ${esc(c.flag)}</p>` : '';
+const guide = (c) => `<details data-k="g"><summary>Nudge from your guide</summary>${flag(c)}<p>${esc(c.nudge)}</p>${answer(c)}</details>`;
+const route = () => view && list ? C.routeFor(view, D.hunts, D.unlocks, list, Hunts.ticks()) : null;
+// Folds he opened stay open when a live check repaints them.
+const foldOf = (d) => d.closest('.a').dataset.n + '|' + d.dataset.k;
+function repaint(el, html) {
+  const open = new Set([...el.querySelectorAll('details[open]')].map(foldOf));
+  el.innerHTML = html;
+  el.querySelectorAll('details').forEach(d => { if (open.has(foldOf(d))) d.open = true; });
+}
+// What the guide says to do now. A story step is ticked here or by its achievement; an achievement ticks itself.
+function paintNext(r = route()) {
+  const c = r && r.next, undo = lastTick ? '<button type="button" class="ib" data-tick="undo">Undo</button>' : '';
+  repaint($('next'), c ? `<article class="a next" data-n="${esc(c.n)}"><p class="lab">Do this next${r.beat ? ` · ${r.n[0]} of ${r.n[1]} steps done` : ''}</p><h3>${esc(c.n)}</h3>
+    ${r.beat ? `<span class="acts">${undo}<button type="button" class="ib go" data-tick="done">Done</button></span>` : ''}${flag(c)}<p class="d">${esc(c.nudge)}</p>${answer(c)}</article>`
+    : undo && r ? `<div class="ask"><span>Every step is done.</span>${undo}</div>` : '');
 }
 function row(a, cards) {
   const c = cards.get(GTHunts.norm(a.n)), what = a.d || (c && c.r);
@@ -232,14 +254,12 @@ function paintList() {
     el.innerHTML = `<p class="empty">${view.g && view.g.casual ? 'You marked this one just for fun, so its achievements stay out of the way.' : done ? 'Every achievement is yours. Nothing left here.' : list.n && list.n[1] ? 'The list of what’s left comes with the next update.' : view.src ? 'No achievement list to show yet.' : 'No achievement list for this game. Notes and length still work.'}</p>`;
     return;
   }
-  const miss = list.left.filter(a => a.miss).length, rows = only && miss ? list.left.filter(a => a.miss) : list.left, cards = C.cardsFor(view, D.hunts);
-  // Folds he opened stay open when a live check repaints the list.
-  const path = (d) => d.closest('.a').dataset.n + '|' + d.dataset.k;
-  const open = new Set([...el.querySelectorAll('details[open]')].map(path));
-  el.innerHTML = (miss ? `<div class="filter"><button type="button" data-only="0" aria-pressed="${!only}">Easiest first</button><button type="button" data-only="1" aria-pressed="${only}">Missable (${miss})</button></div>` : '')
+  const cards = C.cardsFor(view, D.hunts), r = route(), miss = list.left.filter(a => a.miss), way = r && r.way ? list.left.filter(a => r.way.has(GTHunts.norm(a.n))) : [];
+  const want = only == null ? 2 : only, on = want === 2 && way.length ? 2 : want === 1 && miss.length ? 1 : 0, rows = [list.left, miss, way][on];
+  const chip = (k, t) => `<button type="button" data-only="${k}" aria-pressed="${on === k}">${t}</button>`;
+  repaint(el, (miss.length || way.length ? `<div class="filter">${way.length ? chip(2, `On the way (${way.length})`) : ''}${chip(0, way.length ? 'All' : 'Easiest first')}${miss.length ? chip(1, `Missable (${miss.length})`) : ''}</div>` : '')
     + rows.slice(0, shown).map(a => row(a, cards)).join('')
-    + (rows.length > shown ? `<button type="button" class="ib more" id="more">Show ${Math.min(PAGE, rows.length - shown)} more</button>` : '');
-  el.querySelectorAll('details').forEach(d => { if (open.has(path(d))) d.open = true; });
+    + (rows.length > shown ? `<button type="button" class="ib more" id="more">Show ${Math.min(PAGE, rows.length - shown)} more</button>` : ''));
 }
 function paintNotes() {
   const ok = canUse() && !!doc, notes = view ? C.notesFor(view, doc) : [];
@@ -253,7 +273,7 @@ function paintNotes() {
         ${n.done ? `<button type="button" class="ib" data-note="forget" data-id="${esc(n.id)}" aria-label="Delete note">✕</button>` : ''}</div>`).join('')
     : '<p class="empty">No notes for this game yet. Jot down where you’re stuck and it’s here next time.</p>';
 }
-function paint() { paintHead(); paintStatus(); paintList(); paintNotes(); }
+function paint() { paintHead(); paintStatus(); paintNext(); paintList(); paintNotes(); }
 
 // ─── Live ─────────────────────────────────────────────────
 async function ask() {
@@ -313,8 +333,14 @@ $('unlock').addEventListener('click', () => FamilyAuth.unlock());
 $('list').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'more') shown += PAGE;
-  if (b.dataset.only) { only = b.dataset.only === '1'; shown = PAGE; }
+  if (b.dataset.only) { only = Number(b.dataset.only); shown = PAGE; }
   paintList();
+});
+$('next').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tick]'), r = b && route(); if (!r) return;
+  if (b.dataset.tick === 'undo') { Hunts.tick(lastTick, false); lastTick = null; }
+  else { lastTick = r.key; Hunts.tick(r.key, true); }
+  paintNext();
 });
 $('ask').addEventListener('click', async (e) => {
   if (e.target.id !== 'add') return;
