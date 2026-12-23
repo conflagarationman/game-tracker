@@ -168,26 +168,25 @@
     return [{ n: 'POW', gain: [['Attack', pow[+(t === 0)]], ['Defense', 1]] }, { n: 'HP', gain: [['Max HP', hpUp]] }, { n: 'S', gain: [['Mg.Attack', s[+(t === 2)]], ['Mg.Defense', 1]] }].map((x, k) => ({ ...x, best: k === t, usual: [pow[0], lv > 20 ? late[0] : hp[0], s[0]][k] }));
   }
   // `cap` is max HP as it's stored; in a battle `max` is the fight's own copy, which these screens leave behind.
-  // Whose level-up screen it is: { todo: [{ i, lv, grown }] }, the first one being on now. When a fight is won
+  // Whose level-up screen it is: { todo: [{ i, lv, grown, done }] }, the first one being on now. When a fight is won
   // every level goes up at once, still inside the battle. Then the game takes one member and one level at a
   // time: the growth every level brings (defense and magic defense go up together), then the bonus he picks.
   // Mario comes first, then the two who fought beside him; the bench's order isn't in reach, so a growth we didn't expect moves up.
   function levelUps(party, battle, active, foes, prev) {
     if (!battle || !prev || !prev.battle || foes.some(f => !f.down)) return null;
+    const was = (i) => prev.party[i], gains = party.map((p, i) => [...p.own, p.cap, p.lv].map((v, k) => v - [...was(i).own, was(i).cap, was(i).lv][k]));
+    if (gains.flat().some(d => d < 0)) return null;   // an earlier saved state was loaded
     let todo = prev.up ? prev.up.todo : [];
-    if (party.some((p, i) => p.lv > prev.party[i].lv)) {
+    if (gains.some(g => g[6] > 0)) {
       const order = [0, ...active.map(s => s.id).reverse(), 1, 2, 3, 4].filter((x, k, xs) => xs.indexOf(x) === k);
-      todo = order.flatMap(i => Array.from({ length: Math.max(0, party[i].lv - prev.party[i].lv) }, (_, k) => ({ i, lv: prev.party[i].lv + k + 1, grown: false })));
+      todo = order.flatMap(i => Array.from({ length: gains[i][6] }, (_, k) => ({ i, lv: was(i).lv + k + 1, grown: false })));
     }
     if (!todo.length) return null;
-    const was = (i) => prev.party[i], grew = party.findIndex((p, i) => p.own[1] > was(i).own[1] && p.own[3] > was(i).own[3]);
-    if (grew >= 0) {
-      const now = todo.find(x => x.i === grew && !x.grown);
-      if (now) todo = [{ ...now, grown: true }, ...todo.filter(x => x !== now && !x.grown).sort((a, b) => (b.i === grew) - (a.i === grew))];
-    } else if (todo[0].grown && todo.length > 1) {   // the last one stays up until the game leaves the screen
-      const p = party[todo[0].i], w = was(todo[0].i);
-      if (p.cap > w.cap || p.own.some((v, k) => v > w.own[k])) todo = todo.slice(1);
-    }
+    const now = todo.filter(x => !x.grown && gains[x.i][1] > 0 && gains[x.i][3] > 0), on = now.length ? now.find(x => x.i === now[now.length - 1].i) : null;
+    if (on) {   // the game finishes one member before the next, so whoever else had begun is done
+      const begun = [...now, ...todo.filter(x => x.grown)].map(x => x.i).filter(i => i !== on.i);
+      todo = [{ ...on, grown: true }, ...todo.filter(x => x !== on && !x.grown && !begun.includes(x.i)).sort((a, b) => (b.i === on.i) - (a.i === on.i))];
+    } else if (todo[0].grown && gains[todo[0].i].some(d => d > 0)) todo = todo.length > 1 ? todo.slice(1) : [{ ...todo[0], done: true }];   // the last one stays up until the game leaves the screen
     return { todo };
   }
 
@@ -278,9 +277,9 @@
     // Level-up: the three picks as they stand on the game's screen, the one on its turn picked out.
     if (s.up) {
       const [now, ...then] = s.up.todo, p = s.party[now.i], P = picks(now.i, now.lv), best = P.find(x => x.best);
-      const stat = (n, v) => { const g = best.gain.find(([k]) => k === n); return `<div${g ? ' class="on"' : ''}><dt>${n}</dt><dd>${v}${g ? `<b>+${g[1]}</b>` : ''}</dd></div>`; };
+      const stat = (n, v) => { const g = !now.done && best.gain.find(([k]) => k === n); return `<div${g ? ' class="on"' : ''}><dt>${n}</dt><dd>${v}${g ? `<b>+${g[1]}</b>` : ''}</dd></div>`; };
       return `<div class="lv-up"><div class="lv-rise"><i class="px px${now.i}"></i><p><b>${esc(p.n)}</b><span>reaches level <b>${now.lv}</b></span></p><i class="logo"></i></div>
-        <div class="lv-picks">${P.map((x, k) => `<div class="${x.best ? 'best' : ''}"><i class="u${k}">${x.n}</i><p>${x.gain.map(([n, v]) => `<span>${n} <b>+${v}</b></span>`).join('')}</p>${x.best ? `<em>Boosted from +${x.usual}</em>` : ''}</div>`).join('')}</div>
+        <div class="lv-picks">${P.map((x, k) => `<div class="${x.best ? `best${now.grown ? '' : ' new'}` : ''}"><i class="u${k}">${x.n}</i><p>${x.gain.map(([n, v]) => `<span>${n} <b>+${v}</b></span>`).join('')}</p>${x.best ? `<em>Boosted from +${x.usual}</em>` : ''}</div>`).join('')}</div>
         <dl class="lv-own">${[['Max HP', p.cap], ['Attack', p.own[0]], ['Defense', p.own[1]], ['Mg.Attack', p.own[2]], ['Mg.Defense', p.own[3]]].map(([n, v]) => stat(n, v)).join('')}</dl>
         ${then.length ? `<p class="lv-then">Then ${then.map(x => `<span>${esc(s.party[x.i].n)} Lv ${x.lv} <b>${picks(x.i, x.lv).find(y => y.best).n}</b></span>`).join('')}</p>` : ''}</div>`;
     }

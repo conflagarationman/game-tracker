@@ -118,22 +118,27 @@ await test("each level favours one of the three picks, in turn", () => {
   for (let i = 0; i < 5; i++) for (let lv = 2; lv <= 30; lv++) { const x = S.picks(i, lv), b = x.filter(y => y.best); assert.equal(b.length, 1); assert.ok(b[0].gain[0][1] > b[0].usual, `${i} at ${lv}`); }
 });
 await test("a level-up follows the game from member to member", () => {
-  const won = { battle: 1, party: [4, 2, 0], foes: [[6, 0, 16, 0xC0]] }, up = (s) => s.up && s.up.todo.map(x => `${x.i}:${x.lv}${x.grown ? "*" : ""}`).join(" ");
+  const won = { battle: 1, party: [4, 2, 0], foes: [[6, 0, 16, 0xC0]] }, up = (s) => s.up && s.up.todo.map(x => `${x.i}:${x.lv}${x.done ? "!" : x.grown ? "*" : ""}`).join(" ");
   const before = [2, 9, 8, 6, 3], after = [4, 10, 9, 6, 3], own = (d) => [20 + d, 10 + d, 15 + d, 10 + d, 25];
   let s = look({ ...won, foes: [[6, 5, 16]], levels: before }); const next = (over) => { s = look({ ...won, levels: after, ...over }, s); return up(s); };
   assert.equal(up(s), null); assert.equal(next({ levels: before }), null);
-  assert.equal(next({}), "0:3 0:4 2:9 1:10");                                  // Mario, who fought, the bench
+  assert.equal(next({}), "0:3 0:4 2:9 1:10"); assert.match(S.view(s, { esc: String }), /class="best new"/);   // Mario, who fought, the bench
   assert.equal(next({ own: { 0: own(2) } }), "0:3* 0:4 2:9 1:10");
   assert.match(S.view(s, { esc: String }), /class="best"><i class="u0">POW<\/i>/);
   assert.equal(next({ own: { 0: own(2) }, maxes: { 0: 183 } }), "0:4 2:9 1:10");   // picked HP
   // Two screens between looks: his pick and the growth after it land together.
   assert.equal(next({ own: { 0: own(5) }, maxes: { 0: 190 } }), "0:4* 2:9 1:10");
-  const m = { 0: 190 }, bench = [24, 14, 18, 13, 25];                          // the bench came before Bowser, which we couldn't know
+  const m = { 0: 190 }, mid = s, bench = [24, 14, 18, 13, 25];                          // the bench came before Bowser, which we couldn't know
   assert.equal(next({ own: { 0: own(5), 1: bench }, maxes: m }), "1:10* 2:9");
   assert.equal(next({ own: { 0: own(5), 1: [25, 15, 18, 13, 25] }, maxes: m }), "2:9");
   const last = { own: { 0: own(5), 1: [25, 15, 18, 13, 25], 2: own(9) }, maxes: m };
-  assert.equal(next(last), "2:9*"); assert.equal(next({ ...last, maxes: { ...m, 2: 200 } }), "2:9*");   // the last stays up
+  assert.equal(next(last), "2:9*"); assert.match(S.view(s, { esc: String }), /<b>\+2<\/b><\/dd>/);
+  assert.equal(next({ ...last, maxes: { ...m, 2: 200 } }), "2:9!"); assert.ok(!/<b>\+2<\/b><\/dd>/.test(S.view(s, { esc: String })), "still adds the bonus he took");   // the last stays up
   assert.equal(next({ ...last, battle: 0 }), null);
+  // Fast forward: two members grow between looks, so the first of them is done.
+  s = mid; assert.equal(next({ own: { 0: own(5), 1: bench, 2: own(9) }, maxes: m }), "1:10*");
+  // Back to an earlier saved state on these screens: nothing left over from before.
+  s = mid; assert.equal(next({ levels: before }), null); s = mid; assert.equal(next({}), null);
   // A saved state loaded in the middle of another fight isn't a level-up.
   assert.equal(up(look({ battle: 1, party: [4, 2, 0], foes: [[6, 5, 16]], levels: after }, look({ battle: 1, party: [4, 2, 0], foes: [[6, 5, 16]], levels: before }))), null);
 });

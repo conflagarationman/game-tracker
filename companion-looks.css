@@ -130,8 +130,8 @@
 @media (prefers-reduced-motion:no-preference){
   @keyframes lv-pop{0%{transform:scale(.72);}60%{transform:scale(1.07);}100%{transform:none;}}
   @keyframes lv-rays{from{transform:rotate(-70deg) scale(.3);}to{transform:none;}}
-  [data-look="smrpg"] .lv-picks .best{animation:lv-pop .45s ease-out;}
-  [data-look="smrpg"] .lv-picks .best::before{animation:lv-rays .9s cubic-bezier(.2,.8,.3,1);}
+  [data-look="smrpg"] .lv-picks .new{animation:lv-pop .45s ease-out;}
+  [data-look="smrpg"] .lv-picks .new::before{animation:lv-rays .9s cubic-bezier(.2,.8,.3,1);}
 }
 
 /* Each member's own numbers */
