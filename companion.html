@@ -415,7 +415,7 @@ function paintLive() {
   const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, boxes: boxesOpen, ticked }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !rt.state.battle && !boxesOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : liveHelp(m);
   if (el._html !== html) { el.innerHTML = html; el._html = html; }
   const was = fighting; fighting = !!(liveOn() && rt.state.battle);
-  if (fighting && !was && tab() === 'live') window.scrollTo(0, 0);   // a fight starts at the party, wherever he had read to
+  if (fighting && !was && !boxesOpen && tab() === 'live') window.scrollTo(0, 0);   // a fight starts at the party, wherever he had read to; the box list keeps its place
 }
 // Warnings for what can be missed for good: { level: 'soon' | 'now', … } from the game's module, most
 // urgent first. One card at a time; `heard` holds the level he tapped Got it at, so it speaks up again

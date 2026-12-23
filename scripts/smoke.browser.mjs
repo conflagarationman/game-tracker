@@ -2100,7 +2100,10 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   await page.setViewportSize({ width: 413, height: 472 }); await shot(page, "live-battle");
   b.game = {}; await page.waitForSelector('[data-live="boxes"]');
   await page.click('[data-live="boxes"]'); await page.check('[data-box="1"]'); await page.check('[data-box="39"]');
-  await page.waitForFunction(() => /ticked 2/.test(document.querySelector("#live").innerText)); await page.evaluate(() => scrollTo(0, 0)); await shot(page, "live-boxes");
+  await page.waitForFunction(() => /ticked 2/.test(document.querySelector("#live").innerText));
+  await page.evaluate(() => scrollTo(0, 300)); const spot = await page.evaluate(() => scrollY); ok(spot > 100, "the box list is too short to scroll");
+  b.game = { battle: 1, slotHp: 30, foes: [[6, 5, 16]] }; await page.waitForFunction(() => fighting); assert.equal(await page.evaluate(() => scrollY), spot, "a fight lost his place in the box list");
+  b.game = {}; await page.waitForFunction(() => !fighting); await page.evaluate(() => scrollTo(0, 0)); await shot(page, "live-boxes");
   await page.reload(); await page.click('[data-live="boxes"]');
   assert.equal(await page.locator("[data-box]:checked").count(), 2, "ticks were lost");
   await page.click("#t-todo");
