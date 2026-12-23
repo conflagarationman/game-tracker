@@ -67,6 +67,9 @@ function trackedByName(games) {
 // derives. RA's "~Hack~ " style prefixes are also handled by rule (see raIndex()).
 const RA_TITLE_MAP = {
   "999: Nine Hours, Nine Persons": "999: Nine Hours, Nine Persons, Nine Doors",
+  "Super Mario RPG": "Super Mario RPG: Legend of the Seven Stars",
+  "Devil's Crush": "Devil's Crush: Naxat Pinball",
+  "Sesame St: Elmo's Number Journey": "Sesame Street: Elmo's Number Journey",
 };
 
 // Platforms that run through RA. Switch/PS5/Wii U have no RA support, so a same-titled game
