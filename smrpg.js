@@ -191,9 +191,9 @@
     const side = active.map(s => s.id), listed = joined && side.every(i => joined.slice(0, 3).includes(i));
     const order = [0, ...listed ? [] : side.reverse(), ...joined || [], 1, 2, 3, 4].filter((x, k, xs) => xs.indexOf(x) === k);
     const rise = order.flatMap(i => Array.from({ length: gains[i][6] }, (_, k) => ({ i, lv: was(i).lv + k + 1, grown: false })));
-    if (rise.length && battle && foes.some(f => !f.down)) return { up: null, owed: [] };   // levels don't go up while an enemy stands: a state was loaded
+    if (battle && foes.some(f => !f.down)) return { up: null, owed: [] };   // levels don't go up while an enemy stands, and a star's screens come before the next real fight
     const owed = order.flatMap(i => [...prev.owed, ...rise].filter(x => x.i === i));
-    if (!battle || foes.some(f => !f.down) || !prev.battle && foes.length) return { up: null, owed };
+    if (!battle || !prev.battle && foes.length) return { up: null, owed };
     let todo = owed.length ? owed : prev.up ? prev.up.todo : [];
     if (!todo.length && !foes.length) todo = party.filter((p, i) => gains[i][1] > 0 && gains[i][3] > 0).map(p => ({ i: p.i, lv: p.lv, grown: false }));   // the page was opened too late to see the level come
     if (!todo.length) return { up: null, owed: [] };
@@ -210,7 +210,7 @@
   // Null unless a save is really being played: before that this memory is junk or the title demo.
   function decode(m, prev) {
     // Half an answer: without these the rest can't be read right. The last good look stands for a few more.
-    if ([CHAR, MUSIC, BATTLE].some(a => m.u8(a) == null)) return prev && (prev.half || 0) < 5 ? { ...prev, half: (prev.half || 0) + 1 } : null;
+    if ([CHAR, MUSIC, BATTLE, SLOTS].some(a => m.u8(a) == null)) return prev && (prev.half || 0) < 5 ? { ...prev, half: (prev.half || 0) + 1 } : null;
     const lv = m.u8(CHAR), fp = m.u8(FP), fpMax = m.u8(FP_MAX), music = m.u8(MUSIC);
     if (lv == null || lv < 1 || lv > 30 || music == null || TITLE_MUSIC.includes(music) || fp > fpMax || fpMax > 99) return null;
     const party = WHO.map((n, i) => { const a = CHAR + i * STEP; return { n, i, lv: m.u8(a), hp: m.u16(a + 1), max: m.u16(a + 3), exp: m.u16(a + 10), own: [6, 7, 8, 9, 5].map(o => m.u8(a + o)), cap: m.u16(a + 3), gear: [12, 13, 14].map(o => item(m.u8(a + o))) }; });
@@ -238,7 +238,7 @@
 
     // How many Super Jumps this try has landed. The number stays from one fight to the next until the next try starts
     // it over, so it counts once it moves; a leap is another state being loaded.
-    const raw = m.u8(JUMPS), was = prev && prev.battle ? prev : null, moved = was && was.raw != null && raw !== was.raw;
+    const was = prev && prev.battle ? prev : null, raw = m.u8(JUMPS) ?? (was && was.raw), moved = was && was.raw != null && raw !== was.raw;
     const jumps = !battle || !was || raw == null ? null : !moved ? was.jumps : raw < 2 || raw - was.raw > 5 ? null : raw;
 
     const { up, owed } = levelUps(party, battle, active, known, foes, prev);
@@ -281,7 +281,7 @@
   function missables(s, left) {
     const wants = (n) => !left || left.some(a => a.n === n);
     if (!s || !s.miss) return s && s.battle ? MISS.filter(x => here(s, x) && wants(x.a)).map(x => ({ ...x, level: 'now' })) : [];   // opened mid-fight: the enemy says enough
-    return MISS.map((x, i) => ({ ...x, level: s.miss[i] })).filter(x => x.level !== 'got' && wants(x.a));
+    return MISS.map((x, i) => ({ ...x, level: here(s, x) && /soon|later/.test(s.miss[i]) ? 'now' : s.miss[i] })).filter(x => x.level !== 'got' && wants(x.a));
   }
   const here = (s, x) => !!x.fight && s.battle && s.foes.some(f => f.n === x.fight && !f.down);
   const warn = (s, left) => missables(s, left).filter(x => x.level === 'now' || x.level === 'soon').sort((a, b) => (a.level === 'soon') - (b.level === 'soon'))

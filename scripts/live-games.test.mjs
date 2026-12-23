@@ -111,7 +111,7 @@ await test("half an answer in a fight changes nothing: without the battle flag i
   const field = look({ flags: [[0x7081, 3], [0x7066, 7]] }), o = { battle: 1, foes: [[6, 5, 16]] }, s = look(o, field), r = S.ranges(s), a = answer(memory(o), r); a["3021"] = null;
   let t = s; const half = () => { t = S.decode(L.reader(r, a), t); return t; };
   assert.deepEqual(plain({ ...half(), half: undefined }), plain(s)); for (let i = 0; i < 4; i++) assert.ok(half()); assert.equal(half(), null, "old numbers can't stay up for good"); assert.equal(half(), null);
-  for (const k of ["1f800", "1d04"]) { const b = answer(memory(o), r); b[k] = null; assert.equal(S.decode(L.reader(r, b), s).coins, 512, "one lost answer blanked the page"); }
+  for (const k of ["1f800", "1d04", "fa00"]) { const b = answer(memory(o), r); b[k] = null; assert.equal(S.decode(L.reader(r, b), s).coins, 512, "one lost answer blanked the page"); }
 });
 await test("save flags out of reach: the rest still shows", () => {
   const r = S.ranges(null), a = answer(memory(), r); a["23040"] = null;
@@ -141,6 +141,7 @@ await test("the Super Jump count shows once it moves, starts over with each try,
   let s = null; const step = (o) => { s = look({ battle: 1, ...o }, s); return s.jumps; };
   assert.deepEqual([97, 97, 0, 1, 2, 4, 5, 5].map(j => step({ jumps: j })), [null, null, null, null, 2, 4, 5, 5], "left over from the last fight, then a new try");
   assert.match(S.view(s, { esc: String }), /<b>5<\/b><span>Super Jumps this try, best 42/);
+  const gap = answer(memory({ battle: 1, jumps: 5 }), S.ranges(s)); gap.e013 = null; s = S.decode(L.reader(S.ranges(s), gap), s); assert.equal(s.jumps, 5, "one lost answer"); assert.equal(step({ jumps: 5 }), 5);
   assert.equal(step({ jumps: 3 }), 3, "the next try, seen late"); assert.equal(step({ jumps: 60 }), null, "a state was loaded");
   assert.equal(step({ battle: 0 }), null); assert.equal(step({ jumps: 60 }), null, "the next fight");
 });
@@ -200,7 +201,7 @@ await test("levels won with a star get their cards when the game shows them", ()
   const up = (s) => s.up && s.up.todo.map(x => `${x.i}:${x.lv}${x.done ? "!" : x.grown ? "*" : ""}`).join(" "), own = [22, 12, 17, 12, 25], was = [2, 9, 8, 6, 3], now = [3, 9, 8, 6, 5];
   let s = look({ party: [0, 4], levels: was }); const next = (over) => { s = look({ party: [0, 4], levels: now, ...over }, s); return up(s); };
   assert.equal(next({}), null); assert.equal(next({}), null);
-  const mid = s; assert.equal(next({ battle: 1, foes: [[6, 5, 16]] }), null, "a real fight before the star's screens");
+  const mid = s; assert.equal(next({ battle: 1, foes: [[6, 5, 16]] }), null, "a real fight before the star's screens"); assert.equal(next({ battle: 1, foes: [[6, 0, 16, 0xC0]] }), null, "their turn is over by then");
   s = mid; assert.equal(next({ battle: 1 }), "0:3 4:4 4:5"); assert.ok(!/data-live="foes"/.test(S.view({ ...s, up: null }, { esc: String })), "offers enemies when there are none");
   assert.equal(next({ battle: 1, own: { 0: own } }), "0:3* 4:4 4:5"); assert.equal(next({ battle: 1, own: { 0: [24, 13, 17, 12, 25] } }), "4:4 4:5");
   assert.equal(next({ own: { 0: [24, 13, 17, 12, 25] } }), null);
@@ -276,6 +277,7 @@ await test("missables: done or dodged ones stop warning, and lost ones are named
 await test("a last chance speaks up in the one fight that decides it", () => {
   const field = look({ boxes: 0, chests: [], flags: [[0x7081, 3], [0x7053, 6], [0x7058, 1], [0x7093, 6]] }), inside = (id, down) => plain(S.warn(look({ battle: 1, foes: [[id, down ? 0 : 800, 800, down ? 0xC0 : 0]] }, field), null).filter(w => w.fight).map(w => [w.a, w.before]));
   assert.ok(!S.warn(field, null).some(w => w.fight));
+  const missed = look({ battle: 1, foes: [[249, 820, 820]] }, look({ boxes: 0, chests: [], flags: [[0x7081, 3], [0x7067, 5]] })); assert.equal(S.warn(missed, null).find(w => w.a === UF).level, "now", "the page slept through the way there");
   const cold = look({ battle: 1, foes: [[249, 820, 820]] }); assert.deepEqual(plain(S.warn(cold, null).map(w => [w.a, w.level])), [[UF, "now"]], "the page was opened in the middle of it"); assert.deepEqual(plain(S.warn(cold, [])), []);
   assert.deepEqual([inside(6), inside(249), inside(233)], [[], [[UF, "In this fight"]], [[GE, "In this fight"]]]); assert.deepEqual(inside(233, true), [], "he's beaten");
   assert.ok(!/in your party first/.test(S.warn(look({ battle: 1, foes: [[233, 1800, 1800]] }, field), null).find(w => w.a === GE).how), "too late to swap by then");
