@@ -143,6 +143,7 @@
   const EXP = [16, 48, 84, 130, 200, 290, 402, 538, 700, 890, 1110, 1360, 1640, 1950, 2290, 2660, 3060, 3490, 3950, 4440, 4960, 5510, 6088, 6692, 7320, 7968, 8634, 9315, 9999];
   const TITLE_MUSIC = [0x1D, 0x36];     // file select and title screen: what's in memory isn't a game yet
 
+  const START = [0, 600, 470, 234, 30];  // the experience each of them has before joining
   const BASKET = 160;                   // the Waste Basket sits in the item list like an item, but it's a button
   const item = (id) => id == null || id === 0xFF || id === BASKET ? null : ITEMS[id] || `Item ${id}`;
   // An inventory as [{n, x}]: names once each, with how many, in the order the game keeps them.
@@ -187,9 +188,10 @@
     if (!prev) return { up: null, owed: [] };
     const was = (i) => prev.party[i], gains = party.map((p, i) => [...p.own, p.cap, p.lv].map((v, k) => v - [...was(i).own, was(i).cap, was(i).lv][k]));
     if (gains.flat().some(d => d < 0) || !battle && gains.some(g => g.slice(0, 6).some(d => d > 0))) return { up: null, owed: [] };   // another save, or an earlier state, was loaded
-    const side = active.map(s => s.id), listed = joined && side.every(i => joined.indexOf(i) < 3);
+    const side = active.map(s => s.id), listed = joined && side.every(i => joined.slice(0, 3).includes(i));
     const order = [0, ...listed ? [] : side.reverse(), ...joined || [], 1, 2, 3, 4].filter((x, k, xs) => xs.indexOf(x) === k);
     const rise = order.flatMap(i => Array.from({ length: gains[i][6] }, (_, k) => ({ i, lv: was(i).lv + k + 1, grown: false })));
+    if (rise.length && battle && prev.battle && foes.some(f => !f.down)) return { up: null, owed: [] };   // levels don't go up in the middle of a fight
     const owed = order.flatMap(i => [...prev.owed, ...rise].filter(x => x.i === i));
     if (!battle || foes.some(f => !f.down) || !prev.battle && foes.length) return { up: null, owed };
     let todo = owed.length ? owed : prev.up ? prev.up.todo : [];
@@ -212,20 +214,23 @@
     const party = WHO.map((n, i) => { const a = CHAR + i * STEP; return { n, i, lv: m.u8(a), hp: m.u16(a + 1), max: m.u16(a + 3), exp: m.u16(a + 10), own: [6, 7, 8, 9, 5].map(o => m.u8(a + o)), cap: m.u16(a + 3), gear: [12, 13, 14].map(o => item(m.u8(a + o))) }; });
     if (party[0].hp > party[0].max || party[0].max < 1 || party[0].max > 999) return null;
 
+    if (m.u8(BATTLE) == null) return prev || null;   // half an answer: not knowing whether it's a fight, the rest can't be read right
     const battle = m.u8(BATTLE) === 1, begun = m.u8(VAR(0x70C8));
     if (!battle && begun != null && begun > BOXES.length) return null;   // a new cartridge's saved variables, before the story sets them up
     // The three battle places ($7EFA80, FB00, FB80; enemies from FC00), filled at the first fight and kept after it: who is in the active party.
     // An enemy's elements sit at +0x4C (what it blocks) and +0x4D (what does double), seen in real damage.
     const elements = (a) => ELEMENTS.filter((_, b) => m.bit(a, 4 + b));
     const slot = (k) => { const a = SLOTS + k * SLOT, s = m.u8(a); return s == null || s & 0x80 && s !== 0xC0 ? null : { id: m.u8(a + 1), down: s === 0xC0, hp: m.u16(a + 0x11), max: m.u16(a + 0x13), st: STATUS.filter((_, b) => m.bit(a + 0x40, b)), weak: elements(a + 0x4D), blocks: elements(a + 0x4C) }; };
-    // The title screen's demo fight leaves its own party there, with more HP than a new save has: not ours.
-    const slots = [1, 2, 3].map(slot).filter(s => s && s.id < 5 && s.max > 0 && s.max <= 999 && s.hp <= s.max), active = !battle && slots.some(s => s.max > party[s.id].cap) ? [] : slots;
-    // Who has joined, the active three first and the bench in the menu's order, as places in the records above. It's
-    // brought up to date on the way back to the map, so a change made in the menu shows in the places above first. After
-    // a load those are still empty or the demo's, and this list is what there is.
-    const joined = Array.from({ length: Math.min(5, m.u8(JOINED) || 0) }, (_, k) => (m.u16(ORDER + 2 * k) ?? 1) / STEP), known = joined[0] === 0 && new Set(joined).size === joined.length && joined.every(i => WHO[i]) ? joined : null;
-    if (!battle && known && (active.length < Math.min(3, known.length) || active.some(s => !known.includes(s.id)))) for (const i of known.slice(0, 3)) party[i].in = true;
+    // The title screen's demo fights leave their own party there, with 200 HP each: not ours.
+    const slots = [1, 2, 3].map(slot).filter(s => s && s.id < 5 && s.max > 0 && s.max <= 999 && s.hp <= s.max), demo = !battle && slots.length > 0 && (slots.every(s => s.max === 200) || slots.some(s => s.max > party[s.id].cap)), active = demo ? [] : slots;
+    // Who has joined, the active three first and the bench in the menu's order, as places in the records above. The game
+    // writes it as each fight ends, so until the first one it's empty or the demo's. Two things tell: experience, which
+    // moves only for people who have joined, and the places above, which the menu keeps up to date.
+    const joined = Array.from({ length: Math.min(5, m.u8(JOINED) || 0) }, (_, k) => (m.u16(ORDER + 2 * k) ?? 1) / STEP), have = party.filter(p => p.i === 0 || p.exp > START[p.i]);
+    const known = !demo && joined[0] === 0 && new Set(joined).size === joined.length && joined.every(i => have.includes(party[i])) && active.every(s => joined.includes(s.id)) ? joined : null;
+    if (!battle && active.length < Math.min(3, have.length) && (have.length <= 3 || known)) for (const p of have.length <= 3 ? have : known.slice(0, 3).map(i => party[i])) p.in = true;
     else for (const s of active) { const p = party[s.id]; p.in = true; if (battle) Object.assign(p, { hp: s.hp, max: s.max, down: s.down, st: s.st }); }
+    const bench = [...known || [], 1, 2, 3, 4].filter((i, k, xs) => xs.indexOf(i) === k && have.includes(party[i]) && !party[i].in);
     // Down with HP left means it hasn't joined the fight yet (Yaridovich's Drill Bits): not listed. Nor are the
     // game's unnamed helpers, like the one that keeps time in the first Bowser fight.
     const foes = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).filter(s => FOES[s.id]).map(s => ({ n: FOES[s.id], hp: s.hp, max: s.max, down: s.down || s.hp === 0, weak: s.weak, blocks: s.blocks })) : [];
@@ -237,7 +242,7 @@
 
     const { up, owed } = levelUps(party, battle, active, known, foes, prev);
     const best = m.u8(JUMP_BEST), keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
-    return { ...tale(m, prev, battle, [...keys, ...items]), battle, party, joined: known, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
+    return { ...tale(m, prev, battle, [...keys, ...items]), battle, party, bench, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
       best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys };
   }
 
@@ -286,7 +291,7 @@
     const bar = (at, of, cls = '') => `<div class="bar ${cls}"><i style="width:${of ? Math.max(0, Math.min(100, at / of * 100)) : 0}%"></i></div>`;
     const who = (p) => `<div class="lv-p who${p.down || p.hp === 0 ? ' down' : ''}"><i class="px px${p.i}"></i><p><b>${esc(p.n)}</b> <span>Lv ${p.lv}</span>${p.st && p.st.length ? `<span class="lv-st">${p.st.map(esc).join(', ')}</span>` : ''}<em>${p.hp}/${p.max}</em></p>${bar(p.hp, p.max, p.hp * 4 <= p.max ? 'low' : '')}${
       !s.battle && p.gear.some(Boolean) ? `<p class="lv-gear">${p.gear.filter(Boolean).map(esc).join(' · ')}</p>` : ''}</div>`;
-    const inParty = s.party.filter(p => p.in), show = inParty.length ? inParty : s.party.slice(0, 1), rest = (s.joined || (inParty.length === 3 ? [0, 1, 2, 3, 4] : [])).map(i => s.party[i]).filter(p => !show.includes(p) && p.lv > 0);
+    const inParty = s.party.filter(p => p.in), show = inParty.length ? inParty : s.party.slice(0, 1), rest = s.bench.map(i => s.party[i]).filter(p => !show.includes(p));
     const purse = `<p class="lv-purse"><span class="fp"><i class="px px7"></i>FP <b>${s.fp}/${s.fpMax}</b></span><span><i class="px px5"></i>Coins <b>${s.coins}</b></span><span><i class="px px6"></i>Frog Coins <b>${s.frog}</b></span></p>`;
     // FP as a ring, a full circle being the most he has now. The look shows it on the Thor's screen only, and the purse's FP everywhere else.
     const share = s.fpMax ? Math.max(0, Math.min(100, s.fp / s.fpMax * 100)) : 0;
