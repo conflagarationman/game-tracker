@@ -164,6 +164,12 @@ test("every step that ticks itself names a real achievement", () => {
     for (const a of h.beat.parts.flatMap(p => p.a)) if (a.ach) assert.ok(known.has(H.norm(a.ach)), `${h.id}: ${a.n} -> ${a.ach}`);
   }
 });
+test("the Mario RPG guide keeps what the SNES game's scripts settled", () => {
+  const cards = read("hunts.json").hunts.find(h => h.id === 56).parts.flatMap(p => p.a), full = (n) => cards.find(a => a.n === n).full.join(" ");
+  assert.match(full("Always Tip the Bellhops"), /once per save/); assert.match(full("Flower Power Wizard"), /once per save/);
+  assert.match(full("Yoshi Juiced"), /stay under 20/); assert.ok(!/21 to 49/.test(full("Yoshi Juiced")));
+  assert.match(full("Minecart Top Dog"), /costs 10 coins/);
+});
 test("One Sitting never brings up an achievement that costs the save", () => {
   for (const a of read("hunts.json").hunts.flatMap(h => (h.parts || []).flatMap(p => p.a))) if (/(delet|eras)\w* your save/i.test(a.flag || "")) assert.ok(a.long, a.n);
 });

@@ -82,7 +82,7 @@
     ['Mushroom Kingdom', 'Castle hall, above the door: ride Toad’s head the first time he walks you in', chest(1), chest(116)], ['Mushroom Kingdom', 'Item shop basement, left', chest(10), chest(177), chest(179)], ['Mushroom Kingdom', 'Item shop basement, right corner', chest(11), chest(178), chest(180)],
     ['Bandit’s Way', 'Second screen, up off the spinning flower', chest(78)], ['Rose Town', 'Item shop, back corner', chest(25)], ['Rose Town', 'Northern house, over the bed', chest(34), chest(35)],
     ['Forest Maze', 'Near the entrance', flag(0x708D, 0)], ['Forest Maze', 'Second outdoor area, by the stump', flag(0x7091, 2)], ['Forest Maze', 'Under the east stump', flag(0x7046, 3)], ['Forest Maze', 'Under the west stump: it’s empty, but it counts', flag(0x7046, 2)], ['Forest Maze', 'Under the farthest stump, behind the sleeping Wiggler', flag(0x7046, 4)], ['Forest Maze', 'Past the twisting woods, near the save point', flag(0x708C, 6)],
-    ['Pipe Vault', 'First room, up on the bricks: one of two', chest(44)], ['Pipe Vault', 'First room, up on the bricks: the other one', chest(45)], ['Yo’ster Isle', 'By the save block', chest(6)],
+    ['Pipe Vault', 'Third room, up on the bricks: one of two', chest(44)], ['Pipe Vault', 'Third room, up on the bricks: the other one', chest(45)], ['Yo’ster Isle', 'By the save block', chest(6)],
     ['Booster Pass', 'First screen, left, over a cactus', flag(0x7059, 2)], ['Booster Pass', 'First screen, right corner', flag(0x7059, 3)],
     ['Booster Tower', 'Room with the endless Snifits', flag(0x708D, 2)], ['Booster Tower', 'Corner after the Thwomp seesaw', flag(0x708D, 4)], ['Booster Tower', 'Corner before the curtain room', flag(0x7091, 5)], ['Booster Tower', 'Before the curtain room, other corner, on top of a box', flag(0x7048, 1)],
     ['Marrymore', 'Inn, the regular room', chest(0)], ['Sunken Ship', 'Mario clone room, lower right', chest(64)],
@@ -97,7 +97,7 @@
   //   soon: the place is next. now: he's there, or about to pass the point. gone: too late. got: done.
   // `soon: null` means from the start. Each is a flag, or a list where any one will do. An `item`
   // is `now` while it's in the bag, and `gone` once he's had it and it isn't.
-  // `maybe`: the game's scripts don't settle it, so the page says "may". The other two achievements
+  // `maybe` (none right now): the game's scripts don't settle it, so the page says "may". The other two achievements
   // the site marks missable (NO_END) have no end in the scripts, so they get no made-up deadline.
   // The retry on box 1 is mariowiki.com's (List of missable content); the rest is the scripts'.
   const TOWER_WON = [flag(0x7053, 4), flag(0x7053, 5)], MARRYMORE = [flag(0x704D, 7), flag(0x7067, 1)], WEDDING_OVER = flag(0x704C, 6), IN_NIMBUS = flag(0x705E, 7);
@@ -125,10 +125,10 @@
       next: 'Before you explore Land’s End', last: 'Before you knock over the barrel in the Land’s End cave', how: 'Come into Land’s End from Kero Sewers first, while the barrel still stands.' },
     { a: 'Sleepy Hero II', soon: flag(0x7086, 0), now: [flag(0x7068, 0), flag(0x7068, 1)], gone: IN_NIMBUS,
       next: 'Before you go on to Nimbus Land', last: 'Before you walk into Nimbus Land', how: 'Samus is asleep in the castle guest room in Mushroom Kingdom. Go and talk to her.' },
-    { a: 'Polishing Pecks', soon: flag(0x7068, 0), now: [flag(0x7068, 1), IN_NIMBUS], gone: [flag(0x7092, 6), flag(0x705F, 4)], got: flag(0x7093, 1), maybe: true,
-      next: 'Before Nimbus Land', last: 'Before you pose as a statue in Nimbus Castle', how: 'Save first. Stand still, and jump only when he’s about to peck you. One slip is forgiven, the next is a fight. Then pick up the Feather.' },
+    { a: 'Polishing Pecks', soon: flag(0x7068, 0), now: [flag(0x7068, 1), IN_NIMBUS], gone: [flag(0x7090, 1), flag(0x7092, 6), flag(0x705F, 4)], got: flag(0x7093, 1),
+      next: 'Before Nimbus Land', last: 'Before you pose as a statue in Nimbus Castle, or leave that hall without the Feather', how: 'Save first. Stand still, and jump only when he’s about to peck you. One slip is forgiven, the next is a fight. Then pick up the Feather before you leave that hall: walk out to the guards without it and it’s gone.' },
     { a: 'GENOcide', soon: flag(0x7070, 2), now: flag(0x7093, 6), gone: flag(0x7093, 7),
-      next: 'Before the top of Bowser’s Keep', last: 'Before you fight Boomer: Exor comes straight after', how: 'Put Geno in your party first, there’s no chance to swap between the two. A well-timed Geno Whirl on Exor does 9,999.' },
+      next: 'Before the top of Bowser’s Keep', last: 'Before you fight Boomer: Exor comes straight after', how: 'Put Geno in your party first, there’s no chance to swap between the two. Exor can’t be hurt until you beat one of his eyes, so do that first. Then a well-timed Geno Whirl on Exor does 9,999.' },
   ];
   const NO_END = ['Right Is Always Right', 'Nothing Can Stop Us Now!'];
   const WHO = ['Mario', 'Toadstool', 'Bowser', 'Geno', 'Mallow'];   // the order the game stores them in
