@@ -363,9 +363,9 @@
     if (wants('Always Tip the Bellhops') && s.tip === false) tips.push('Bellhop tip: not earned yet in this save.');
     const M = missables(s, left), gone = M.filter(x => x.level === 'gone'), later = M.filter(x => x.level === 'later');
     // The two that end only by selling something: said out loud while he has it, with the rest of the small print until then.
-    const hold = (left ? Object.keys(NO_END).filter(wants) : []).map(a => ({ a, on: NO_END[a][0].some(id => s.held.includes(id)), t: `<p class="lv-note"><b>${esc(a)}</b> has no deadline. Just never sell or throw away ${esc(NO_END[a][1])}: you only get one of each.</p>` }));
+    const hold = Object.keys(NO_END).filter(wants).map(a => ({ a, on: NO_END[a][0].some(id => s.held.includes(id)), t: `<p class="lv-note"><b>${esc(a)}</b> has no deadline. Just never sell or throw away ${esc(NO_END[a][1])}: you only get one of each.</p>` }));
     const small = (gone.length ? `<p class="lv-note"><b>Too late in this save:</b> ${gone.map(x => esc(x.a) + (x.maybe ? ' (probably)' : '')).join(', ')}. ${gone.length > 1 ? 'They need' : 'It needs'} a new game, or an earlier save.</p>` : '')
-      + (later.length ? `<p class="lv-note"><b>Missable later:</b> ${later.map(x => esc(x.a)).join(', ')}. You’ll get a warning first.</p>` : '') + hold.filter(x => !x.on).map(x => x.t).join('');
+      + (later.length ? `<p class="lv-note"><b>Missable later:</b> ${later.map(x => esc(x.a)).join(', ')}. You’ll get a warning first.</p>` : '') + (left ? hold.filter(x => !x.on) : []).map(x => x.t).join('');
     const missed = (!s.miss ? '<p class="lv-note">Can’t read how far the story is, so there are no missable warnings right now.</p>' : '') + hold.filter(x => x.on).map(x => x.t).join('')
       + (small ? `<details class="lv-small"><summary>Missables: ${[later.length ? `${later.length} still ahead` : '', gone.length ? `${gone.length} too late` : ''].filter(Boolean).join(', ') || 'what to keep'}</summary>${small}</details>` : '');
     // Where to go: the guide's next step, which the story moves on by itself, and the first box still shut.

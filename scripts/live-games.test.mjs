@@ -159,6 +159,7 @@ await test("what must never be sold is said out loud once he has it, and folded 
   const left = ["Right Is Always Right", "Nothing Can Stop Us Now!"].map(n => ({ n })), s = look(), loud = (held) => S.view({ ...s, held }, { esc: String, left }).split("<details")[0];
   for (const id of [31, 93, 96]) assert.ok(s.held.includes(id), `equipped, spare and in the bag all count: ${id}`); assert.ok(look({ key: 174 }).held.includes(174), "key items too");
   assert.ok(!/no deadline/.test(loud([]))); assert.ok(/Bright Card/.test(loud([174])) && !/Frying Pan/.test(loud([174])));
+  assert.match(S.view({ ...s, held: [174] }, { esc: String }), /Bright Card/, "with the achievement list unknown too");
   assert.match(loud([33]), /Lazy Shell weapon/); assert.ok(!/Lazy Shell/.test(loud([70])), "the armor has the same name");
 });
 await test("the next box is the first one still shut that he can still get", () => {
