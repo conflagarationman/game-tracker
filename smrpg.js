@@ -8,6 +8,10 @@
 //                                    the prize and boss flags agree with SMRPG_apworld's
 //   $7FF8C0, $7EE010                 Super Jump record and running count: forum finds, NOT yet seen
 //                                    working. See `jumps` below and the roadmap.
+//   $403D80 (0x23D80)                one bit per treasure box in the whole game, in room order, 1 until
+//                                    it's opened. Counted out from the original room list and matched
+//                                    against the 100+ box addresses SMRPG_apworld knows.
+//   which story flag opens or ends a missable (MISS): read out of the original game's event scripts.
 // Item and enemy names by id: smrpg_web_randomizer (MIT).
 (function (root) {
   const ITEMS = {
@@ -64,28 +68,72 @@
     246:'Booster',247:'Booster',248:'Snifit',249:'Johnny',250:'Johnny',251:'Valentina',252:'Cloaker',253:'Domino',
     254:'Candle',255:'Culex'
   };
-  // The 39 hidden boxes, in story order. `first` = gone for good after the early game on SNES.
+  const CHAR = 0x1F800, STEP = 20, GEAR = 0x1F864, BAG = 0x1F882, KEYS = 0x1F8A0;
+  const COINS = 0x1F8AF, FP = 0x1F8B1, FP_MAX = 0x1F8B2, FROG = 0x1F8B3, JUMP_POWER = 0x1F8BD, JUMP_BEST = 0x1F8C0;
+  const MUSIC = 0x1D04, BATTLE = 0x3021, JUMPS = 0xE010, SLOTS = 0xFA00, SLOT = 0x80, CHESTS = 0x23D80;
+  const VAR = (v) => 0x23000 + (v - 0x7000);   // the game's own names for its saved variables
+  // A saved yes/no as [address, bit, the value that means yes].
+  const flag = (v, b) => [VAR(v), b, true];
+  const chest = (n) => [CHESTS + (n >> 3), n & 7, false];
+
+  // The 39 hidden boxes, in story order: [area, where, how the game remembers it's open]. A box that
+  // sits in several versions of its room has a mark for each, and any one of them counts.
   const BOXES = [
-    ['Mushroom Kingdom', 'Castle entrance, above the door: ride a Toad’s head', 1], ['Mushroom Kingdom', 'Item shop basement, left'], ['Mushroom Kingdom', 'Item shop basement, right corner'],
-    ['Bandit’s Way', 'Second screen, up off the spinning flower'], ['Rose Town', 'Item shop, back corner'], ['Rose Town', 'Northern house, over the bed'],
-    ['Forest Maze', 'Near the entrance'], ['Forest Maze', 'Second outdoor area, by the stump'], ['Forest Maze', 'Seven stumps: first on the right'], ['Forest Maze', 'Seven stumps: second on the left'], ['Forest Maze', 'Seven stumps: the last, by the sleeping Wiggler'], ['Forest Maze', 'Past the twisting woods, near the save point'],
-    ['Pipe Vault', 'First room, upper level, hidden platform'], ['Pipe Vault', 'Same ledge, the second box'], ['Yo’ster Isle', 'By the save block'],
-    ['Booster Pass', 'First screen, left, over a cactus'], ['Booster Pass', 'First screen, right corner'],
-    ['Booster Tower', 'Room with the endless Snifits'], ['Booster Tower', 'Corner after the Thwomp seesaw'], ['Booster Tower', 'Corner before the curtain room'], ['Booster Tower', 'Same room, on top of a box in the other corner'],
-    ['Marrymore', 'Inn, the regular room'], ['Sunken Ship', 'Mario clone room, lower right'],
-    ['Land’s End', 'First screen, jump north from the top of the lift'], ['Land’s End', 'Second screen, hidden platform by the hole'], ['Land’s End', 'Near the spinning flowers'], ['Land’s End', 'Cave, northernmost corner'],
-    ['Belome Temple', 'Room after the fortunes, first of two'], ['Belome Temple', 'Same room, second of two'], ['Monstro Town', 'Room with a note on its door'],
-    ['Bean Valley', 'First pipe on the right, second screen'], ['Bean Valley', 'Five pipes: east pipe, corner'], ['Bean Valley', 'Five pipes: southeast pipe, corner'],
-    ['Nimbus Land', 'Item shop, on the crates'], ['Nimbus Castle', 'Left door, hidden path'], ['Nimbus Castle', 'Left door, right beside that one'], ['Nimbus Castle', 'Birdo’s room, on top of another box'], ['Nimbus Castle', 'By the left door, once Valentina is beaten'],
-    ['Smithy’s Factory', 'Outside the factory, near the save point'],
+    ['Mushroom Kingdom', 'Castle hall, above the door: ride Toad’s head the first time he walks you in', chest(1), chest(116)], ['Mushroom Kingdom', 'Item shop basement, left', chest(10), chest(177), chest(179)], ['Mushroom Kingdom', 'Item shop basement, right corner', chest(11), chest(178), chest(180)],
+    ['Bandit’s Way', 'Second screen, up off the spinning flower', chest(78)], ['Rose Town', 'Item shop, back corner', chest(25)], ['Rose Town', 'Northern house, over the bed', chest(34), chest(35)],
+    ['Forest Maze', 'Near the entrance', flag(0x708D, 0)], ['Forest Maze', 'Second outdoor area, by the stump', flag(0x7091, 2)], ['Forest Maze', 'Under the east stump', flag(0x7046, 3)], ['Forest Maze', 'Under the west stump: it’s empty, but it counts', flag(0x7046, 2)], ['Forest Maze', 'Under the farthest stump, behind the sleeping Wiggler', flag(0x7046, 4)], ['Forest Maze', 'Past the twisting woods, near the save point', flag(0x708C, 6)],
+    ['Pipe Vault', 'First room, up on the bricks: one of two', chest(44)], ['Pipe Vault', 'First room, up on the bricks: the other one', chest(45)], ['Yo’ster Isle', 'By the save block', chest(6)],
+    ['Booster Pass', 'First screen, left, over a cactus', flag(0x7059, 2)], ['Booster Pass', 'First screen, right corner', flag(0x7059, 3)],
+    ['Booster Tower', 'Room with the endless Snifits', flag(0x708D, 2)], ['Booster Tower', 'Corner after the Thwomp seesaw', flag(0x708D, 4)], ['Booster Tower', 'Corner before the curtain room', flag(0x7091, 5)], ['Booster Tower', 'Before the curtain room, other corner, on top of a box', flag(0x7048, 1)],
+    ['Marrymore', 'Inn, the regular room', chest(0)], ['Sunken Ship', 'Mario clone room, lower right', chest(64)],
+    ['Land’s End', 'First screen, jump north from the top of the lift', chest(53)], ['Land’s End', 'Second screen, hidden platform by the hole', chest(54)], ['Land’s End', 'Near the spinning flowers', chest(56)], ['Land’s End', 'Cave, northernmost corner', chest(103)],
+    ['Belome Temple', 'Room after the fortunes: one of two', chest(149)], ['Belome Temple', 'Room after the fortunes: the other one', chest(150)], ['Monstro Town', 'By the exit, between the bush and the wall', flag(0x7093, 3)],
+    ['Bean Valley', 'First pipe on the right, second screen', flag(0x708D, 5)], ['Bean Valley', 'Five pipes: east pipe, corner', flag(0x708C, 5)], ['Bean Valley', 'Five pipes: southeast pipe, corner', flag(0x708D, 6)],
+    ['Nimbus Land', 'Item shop, on the crates', chest(122)], ['Nimbus Castle', 'Left door, hidden path: one of two', chest(140)], ['Nimbus Castle', 'Left door, hidden path: the other one', chest(141)], ['Nimbus Castle', 'Birdo’s room, on top of another box', chest(39), chest(182)], ['Nimbus Castle', 'By the left door, once Valentina is beaten', chest(183)],
+    ['Smithy’s Factory', 'Outside the factory, near the save point', flag(0x708F, 4)],
   ];
+
+  // What can be missed for good, by its exact name on RetroAchievements, and the story flags around it:
+  //   soon: the place is next. now: he's there, or about to pass the point. gone: too late. got: done.
+  // `soon: null` means from the start. Each is a flag, or a list where any one will do. An `item`
+  // is `now` while it's in the bag, and `gone` once he's had it and it isn't.
+  // `maybe`: the game's scripts don't settle it, so the page says "may". The other two achievements
+  // the site marks missable (NO_END) have no end in the scripts, so they get no made-up deadline.
+  // The retry on box 1 is mariowiki.com's (List of missable content); the rest is the scripts'.
+  const TOWER_WON = [flag(0x7053, 4), flag(0x7053, 5)], MARRYMORE = [flag(0x704D, 7), flag(0x7067, 1)], WEDDING_OVER = flag(0x704C, 6), IN_NIMBUS = flag(0x705E, 7);
+  const MISS = [
+    { a: 'Hidden Treasure Hunter', t: 'Hidden box 1 of 39', soon: null, now: flag(0x7081, 1), gone: flag(0x7081, 3), box: 1,
+      next: 'Before you go into Mushroom Kingdom’s castle', last: 'Before you follow Toad to the throne room', how: 'In the castle’s front hall, jump on Toad’s head and ride it up to the ledge over the door. Missed the jump? Leave by the front door and come back in to try again.' },
+    // Once he's talked to the Toad, giving it back and selling it both earn it, so the risk is over.
+    { a: 'Returning Funds', item: 'Wallet', got: [flag(0x7083, 2), flag(0x7083, 3), flag(0x709C, 7)], gone: flag(0x704D, 3),
+      last: 'Before you sell the Wallet', how: 'It belongs to the Toad in Mushroom Kingdom who was robbed. Talk to him with it in your bag. Sell it first and this is gone.' },
+    { a: 'Curtain Sneak', soon: flag(0x7066, 7), now: flag(0x7053, 6), gone: flag(0x7053, 4), got: flag(0x7053, 5), not: 'Locomotive Loser',
+      next: 'Before you go into Booster Tower', last: 'Before the curtain room at the top of Booster Tower', how: 'Save first. Keep moving to a curtain they aren’t about to open. The third time they catch you, you fight Booster and it’s over.' },
+    { a: 'Locomotive Loser', soon: flag(0x7066, 7), now: flag(0x7053, 6), gone: flag(0x7053, 5), got: flag(0x7053, 4), not: 'Curtain Sneak',
+      next: 'Before you go into Booster Tower', last: 'Before the curtain room at the top of Booster Tower', how: 'Let them catch you behind the curtains three times, then beat Booster.' },
+    { a: 'Win Her Heart', soon: TOWER_WON, now: MARRYMORE, gone: WEDDING_OVER,
+      next: 'Before Marrymore', last: 'Before you break up the wedding', how: 'Save first. In the chapel, collect Toadstool’s four things fast: the best ending needs at least 6 of the 8 candles still lit.' },
+    { a: 'ENOUGH ALREADY', soon: MARRYMORE, now: WEDDING_OVER, gone: flag(0x705D, 1),
+      next: 'After the wedding in Marrymore', last: 'Before you take Toadstool back to the castle', how: 'When they ask to go back, say no to every one of them, until you hear “Enough, already!”' },
+    { a: 'The Unmentionable', soon: MARRYMORE, now: flag(0x705D, 1), gone: flag(0x705D, 5), got: flag(0x7084, 4),
+      next: 'Before you leave the castle after Marrymore', last: 'Before Toadstool rejoins you outside the castle', how: 'Search Toadstool’s room in the castle.' },
+    { a: 'Unfair Fighting', soon: flag(0x7067, 5), now: [flag(0x7058, 1), flag(0x7058, 2)], gone: flag(0x7058, 7),
+      next: 'Before you reach Johnny in the Sunken Ship', last: 'Before you fight Johnny', how: 'He calls a duel when he’s the last one standing and under 400 HP. Beat him while one of his crew is still up, or while Mario is down.' },
+    { a: 'Tickle Torture', soon: [flag(0x7058, 1), flag(0x7058, 2)], now: flag(0x7058, 7), gone: flag(0x7086, 6),
+      next: 'Before you take the star back to Seaside Town', last: 'Before you answer in Seaside Town', how: 'Hand over the star the first time they ask. Every no gets the townspeople tickled. Then let everyone out of the shed.' },
+    { a: 'It\'s Best to Turn Back Now', soon: flag(0x7067, 3), now: flag(0x7067, 6), gone: flag(0x704E, 6),
+      next: 'Before you explore Land’s End', last: 'Before you knock over the barrel in the Land’s End cave', how: 'Come into Land’s End from Kero Sewers first, while the barrel still stands.' },
+    { a: 'Sleepy Hero II', soon: flag(0x7086, 0), now: [flag(0x7068, 0), flag(0x7068, 1)], gone: IN_NIMBUS,
+      next: 'Before you go on to Nimbus Land', last: 'Before you walk into Nimbus Land', how: 'Samus is asleep in the castle guest room in Mushroom Kingdom. Go and talk to her.' },
+    { a: 'Polishing Pecks', soon: flag(0x7068, 0), now: [flag(0x7068, 1), IN_NIMBUS], gone: [flag(0x7092, 6), flag(0x705F, 4)], got: flag(0x7093, 1), maybe: true,
+      next: 'Before Nimbus Land', last: 'Before you pose as a statue in Nimbus Castle', how: 'Save first. Stand still, and jump only when he’s about to peck you. One slip is forgiven, the next is a fight. Then pick up the Feather.' },
+    { a: 'GENOcide', soon: flag(0x7070, 2), now: flag(0x7093, 6), gone: flag(0x7093, 7),
+      next: 'Before the top of Bowser’s Keep', last: 'Before you fight Boomer: Exor comes straight after', how: 'Put Geno in your party first, there’s no chance to swap between the two. A well-timed Geno Whirl on Exor does 9,999.' },
+  ];
+  const NO_END = ['Right Is Always Right', 'Nothing Can Stop Us Now!'];
   const WHO = ['Mario', 'Toadstool', 'Bowser', 'Geno', 'Mallow'];   // the order the game stores them in
   const STATUS = ['Mute', 'Sleep', 'Poison', 'Fear', 'Berserk', 'Mushroom', 'Scarecrow', 'Invincible'];
   const TITLE_MUSIC = [0x1D, 0x36];     // file select and title screen: what's in memory isn't a game yet
-  const CHAR = 0x1F800, STEP = 20, GEAR = 0x1F864, BAG = 0x1F882, KEYS = 0x1F8A0;
-  const COINS = 0x1F8AF, FP = 0x1F8B1, FP_MAX = 0x1F8B2, FROG = 0x1F8B3, JUMP_POWER = 0x1F8BD, JUMP_BEST = 0x1F8C0;
-  const MUSIC = 0x1D04, BATTLE = 0x3021, JUMPS = 0xE010, SLOTS = 0xFA00, SLOT = 0x80;
-  const VAR = (v) => 0x23000 + (v - 0x7000);   // the game's own names for its saved variables
 
   const item = (id) => id == null || id === 0xFF ? null : ITEMS[id] || `Item ${id}`;
   // An inventory as [{n, x}]: names once each, with how many, in the order the game keeps them.
@@ -95,7 +143,20 @@
     return out;
   }
 
-  const ranges = () => [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 2], [SLOTS, 0x600], [VAR(0x7040), 0xC0]];
+  // Is any of these marks set? null when the emulator didn't share them.
+  const isSet = (m, f) => { const xs = !f ? [] : typeof f[0] === 'number' ? [f] : f, got = xs.map(([a, b, yes]) => { const v = m.bit(a, b); return v == null ? null : v === yes; }); return got.includes(true) || (got.includes(null) ? null : false); };
+  // How each missable stands: got, gone, now, soon or later. null when the story flags can't be read.
+  function standing(m, opened, has) {
+    if (m.u8(VAR(0x7081)) == null) return null;
+    return MISS.map(x => {
+      // With the box marks in doubt it keeps warning, and trusts box 1's own mark only once it's too late to matter.
+      if (x.box ? opened ? opened.includes(x.box) : isSet(m, x.gone) && isSet(m, BOXES[x.box - 1].slice(2)) : isSet(m, x.got)) return 'got';
+      if (x.item) return has(x.item) ? 'now' : isSet(m, x.gone) ? 'gone' : 'later';
+      return isSet(m, x.gone) ? 'gone' : isSet(m, x.now) ? 'now' : x.soon === null || isSet(m, x.soon) ? 'soon' : 'later';
+    });
+  }
+
+  const ranges = () => [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 2], [SLOTS, 0x600], [VAR(0x7040), 0xC0], [CHESTS, 24]];
 
   // Null unless a save is really being played: before that this memory is junk or the title demo.
   function decode(m, prev) {
@@ -118,10 +179,16 @@
     const run = !battle ? 0 : climbing ? (was.run && raw > was.run ? was.run : 0) + 1 : (was && was.run) || 0;
     const jumps = !battle ? null : climbing && run >= 3 ? raw : (was && was.jumps) || null;
 
-    const chests = m.u8(VAR(0x70C8)), best = m.u8(JUMP_BEST);
-    return { battle, party, foes, raw, run, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
-      best: best != null && best <= 250 ? best : null, boxes: chests != null && chests <= BOXES.length ? chests : null,
-      bag: bag(m.list(BAG, 29)), room: 29 - m.list(BAG, 29).filter(x => x !== 0xFF && x != null).length, spare: bag(m.list(GEAR, 30)), keys: bag(m.list(KEYS, 15)),
+    const best = m.u8(JUMP_BEST), n = m.u8(VAR(0x70C8)), chests = n != null && n <= BOXES.length ? n : null;
+    // Which boxes are open. Only believed while the marks add up to the game's own count; opening one
+    // changes the two a moment apart, so a short mismatch keeps the last good answer.
+    const marks = BOXES.map(([, , ...f]) => isSet(m, f)), list = marks.includes(null) || chests == null ? null : marks.flatMap((x, i) => x ? [i + 1] : []);
+    const agrees = !!list && list.length === chests, off = agrees ? 0 : ((prev && prev.off) || 0) + 1;
+    const opened = agrees ? list : list && prev && prev.opened && off < 5 ? prev.opened : null;
+    const keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
+    return { opened, off, miss: standing(m, opened, (n) => [...keys, ...items].some(x => x.n === n)), battle, party, foes, raw, run, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
+      best: best != null && best <= 250 ? best : null, boxes: chests,
+      bag: items, room: 29 - m.list(BAG, 29).filter(x => x !== 0xFF && x != null).length, spare: bag(m.list(GEAR, 30)), keys,
       jump30: m.bit(VAR(0x7092), 0), jump100: m.bit(VAR(0x7092), 2), tip: m.bit(VAR(0x7063), 0), thump: m.u8(VAR(0x70EC)) };
   }
 
@@ -140,6 +207,16 @@
       .sort((a, b) => a.earned - b.earned || b.at / b.of - a.at / a.of);
   }
 
+  // The missables he still needs, most urgent first: { a, t: what to call it, level: now|soon, before, how, maybe }.
+  // `left` null (list unknown) warns about all of them.
+  function missables(s, left) {
+    if (!s || !s.miss) return [];
+    const wants = (n) => !left || left.some(a => a.n === n);
+    return MISS.map((x, i) => ({ ...x, level: s.miss[i] })).filter(x => x.level !== 'got' && wants(x.a));
+  }
+  const warn = (s, left) => missables(s, left).filter(x => x.level === 'now' || x.level === 'soon').sort((a, b) => (a.level === 'soon') - (b.level === 'soon'))
+    .map(x => ({ a: x.a, t: x.t || x.a, level: x.level, before: x.level === 'now' ? x.last : x.next, how: x.how + (x.not && (!left || left.some(a => a.n === x.not)) ? ` One playthrough gives you this or ${x.not}, not both.` : ''), maybe: !!x.maybe }));
+
   // opts: { esc, left, foes: show enemies, boxes: show the box list, ticked: [box numbers] }
   function view(s, { esc, left = null, foes = false, boxes = false, ticked = [] }) {
     const bar = (at, of, cls = '') => `<div class="bar ${cls}"><i style="width:${of ? Math.max(0, Math.min(100, at / of * 100)) : 0}%"></i></div>`;
@@ -147,9 +224,16 @@
       p.st && p.st.length ? `<p class="lv-st">${p.st.map(esc).join(', ')}</p>` : !s.battle && p.gear.some(Boolean) ? `<p class="lv-gear">${p.gear.filter(Boolean).map(esc).join(' · ')}</p>` : ''}</div>`;
     const inParty = s.party.filter(p => p.in), show = inParty.length ? inParty : s.party.slice(0, 1), rest = s.party.filter(p => !show.includes(p) && p.lv > 0 && inParty.length === 3);
     const purse = `<p class="lv-purse"><span>FP <b>${s.fp}/${s.fpMax}</b></span><span>Coins <b>${s.coins}</b></span><span>Frog Coins <b>${s.frog}</b></span></p>`;
-    if (boxes) return `<div class="lv-head"><button type="button" class="ib" data-live="boxes">← Back</button><p>The game counts <b>${s.boxes == null ? '?' : s.boxes}</b> of ${BOXES.length}. You’ve ticked <b>${ticked.length}</b>.</p></div>
-      <p class="lv-note">The game keeps a count, not which ones, so tick them as you go. Ticks stay on this device.</p>
-      ${BOXES.map(([area, where, first], i) => `${i && BOXES[i - 1][0] === area ? '' : `<h3 class="lv-area">${esc(area)}</h3>`}<label class="lv-box"><input type="checkbox" data-box="${i + 1}"${ticked.includes(i + 1) ? ' checked' : ''}><span>${esc(where)}${first ? ' <b class="miss">Early only on SNES</b>' : ''}</span></label>`).join('')}`;
+    if (boxes) {
+      const back = '<button type="button" class="ib" data-live="boxes">← Back</button>', gone = s.miss && s.miss[0] === 'gone', early = (i) => i === 0 && !(s.opened || ticked).includes(1) ? ` <b class="miss">${gone ? 'Gone in this save' : 'Only before the throne room'}</b>` : '';
+      const rows = (keep, line) => { let area = ''; return BOXES.map(([a, where], i) => { if (!keep(i + 1)) return ''; const h = a === area ? '' : `<h3 class="lv-area">${esc(a)}</h3>`; area = a; return h + line(where, i); }).join(''); };
+      if (s.opened) return `<div class="lv-head">${back}<p><b>${BOXES.length - s.opened.length}</b> left, <b>${s.opened.length}</b> opened. It ticks itself.</p></div>
+        ${rows(n => !s.opened.includes(n), (w, i) => `<p class="lv-box">${esc(w)}${early(i)}</p>`)}
+        ${s.opened.length ? `<details class="lv-had"><summary>Opened (${s.opened.length})</summary>${rows(n => s.opened.includes(n), (w) => `<p class="lv-box had">${esc(w)}</p>`)}</details>` : ''}`;
+      return `<div class="lv-head">${back}<p>The game counts <b>${s.boxes == null ? '?' : s.boxes}</b> of ${BOXES.length}. You’ve ticked <b>${ticked.length}</b>.</p></div>
+        <p class="lv-note">The game’s marks for each box don’t add up to its count here, so tick them as you go. Ticks stay on this device.</p>
+        ${rows(() => true, (w, i) => `<label class="lv-box"><input type="checkbox" data-box="${i + 1}"${ticked.includes(i + 1) ? ' checked' : ''}><span>${esc(w)}${early(i)}</span></label>`)}`;
+    }
     if (s.battle) return `${s.jumps ? `<div class="lv-jumps"><b>${s.jumps}</b><span>Super Jumps this try${s.best ? `, best ${s.best}` : ''}</span></div>` : ''}
       <div class="lv-party">${show.map(who).join('')}</div>${purse}
       ${foes ? `<div class="lv-foes">${s.foes.map(f => `<div class="lv-p foe${f.down ? ' down' : ''}"><p><b>${esc(f.n)}</b><em>${f.hp}/${f.max}</em></p>${bar(f.hp, f.max, 'foe')}</div>`).join('')}</div>` : ''}
@@ -161,12 +245,17 @@
     const wants = (n) => !left || left.some(a => a.n === n), tips = [];
     if (wants('Goomba Thumper') && s.thump != null && s.thump >= 20 && s.thump < 100) tips.push(`Goomba Thumping: ${s.thump} is the score to beat, 35 earns it.`);
     if (wants('Always Tip the Bellhops') && s.tip === false) tips.push('Bellhop tip: not earned yet in this save.');
+    const M = missables(s, left), gone = M.filter(x => x.level === 'gone'), later = M.filter(x => x.level === 'later');
+    const missed = !s.miss ? '<p class="lv-note">Can’t read how far the story is, so there are no missable warnings right now.</p>'
+      : (gone.length ? `<p class="lv-note"><b>Too late in this save:</b> ${gone.map(x => esc(x.a) + (x.maybe ? ' (probably)' : '')).join(', ')}. ${gone.length > 1 ? 'They need' : 'It needs'} a new game, or an earlier save.</p>` : '')
+      + (later.length ? `<p class="lv-note"><b>Missable later:</b> ${later.map(x => esc(x.a)).join(', ')}. You’ll get a warning first.</p>` : '')
+      + ((xs) => xs.length ? `<p class="lv-note">The site also marks ${xs.map(esc).join(' and ')} missable. The game shows no deadline for ${xs.length > 1 ? 'them' : 'it'}, so there’s no warning.</p>` : '')(left ? NO_END.filter(wants) : []);
     const list = (name, xs, extra = '') => xs.length ? `<h3 class="lv-area">${name}${extra}</h3><p class="lv-items">${xs.map(x => `<span>${esc(x.n)}${x.x > 1 ? ` <b>×${x.x}</b>` : ''}</span>`).join('')}</p>` : '';
-    return `${open.length ? `<div class="lv-goals">${open.map(goal).join('')}</div>` : ''}${tips.length ? `<p class="lv-note">${tips.map(esc).join('<br>')}</p>` : ''}
+    return `${open.length ? `<div class="lv-goals">${open.map(goal).join('')}</div>` : ''}${tips.length ? `<p class="lv-note">${tips.map(esc).join('<br>')}</p>` : ''}${missed}
       <div class="lv-party">${show.map(who).join('')}</div>${purse}${rest.length ? `<div class="lv-party rest">${rest.map(who).join('')}</div>` : ''}
       ${list('Items', s.bag, `<small>${s.room} free</small>`)}${list('Spare gear', s.spare)}${list('Key items', s.keys)}`;
   }
 
-  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, BOXES, ranges, decode, goals, view };
+  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, BOXES, MISS, ranges, decode, goals, warn, view };
   root.GTLive.register(root.GTSmrpg);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -11,11 +11,12 @@ const test = async (name, fn) => { try { await fn(); pass++; console.log(`PASS  
 
 export function memory(over = {}) {
   const m = new Uint8Array(0x24000).fill(0);
-  const o = { lv: 20, hp: 150, max: 180, fp: 40, fpMax: 80, coins: 512, frog: 64, music: 0x10, battle: 0, boxes: 31, best: 42, party: [0, 4, 3], foes: [], jumps: 0, thump: 24, prize30: 1, ...over };
+  const o = { lv: 20, hp: 150, max: 180, fp: 40, fpMax: 80, coins: 512, frog: 64, music: 0x10, battle: 0, boxes: 31, best: 42, party: [0, 4, 3], foes: [], jumps: 0, thump: 24, prize30: 1, key: 140,
+    flags: [[0x7081, 3]], chests: null, ...over };   // flags: the story so far. chests: treasure boxes opened, by the game's own number
   const w16 = (a, v) => { m[a] = v & 255; m[a + 1] = v >> 8; };
   for (let i = 0; i < 5; i++) { const a = 0x1F800 + i * 20; m[a] = o.lv - i; w16(a + 1, o.hp - i); w16(a + 3, o.max); m[a + 12] = [5, 25, 13, 31, 32][i]; m[a + 13] = 0xFF; m[a + 14] = i ? 0xFF : 76; }
   m.fill(0xFF, 0x1F864, 0x1F8AF);
-  [96, 96, 102].forEach((id, i) => { m[0x1F882 + i] = id; }); m[0x1F864] = 93; m[0x1F8A0] = 140;
+  [96, 96, 102].forEach((id, i) => { m[0x1F882 + i] = id; }); m[0x1F864] = 93; m[0x1F8A0] = o.key;
   w16(0x1F8AF, o.coins); m[0x1F8B1] = o.fp; m[0x1F8B2] = o.fpMax; w16(0x1F8B3, o.frog); m[0x1F8C0] = o.best;
   m[0x1D04] = o.music; m[0x3021] = o.battle; m[0xE010] = o.jumps >> 1; m[0xE011] = o.jumps & 1;
   for (let k = 0; k < 12; k++) m[0xFA00 + k * 128] = 0x80;
@@ -23,6 +24,8 @@ export function memory(over = {}) {
   o.party.forEach((id, k) => slot(k + 1, id, o.slotHp ?? 90, o.max, k ? 0 : 4));
   o.foes.forEach(([id, hp, max], k) => slot(4 + k, id, hp, max));
   m[0x230C8] = o.boxes; m[0x23092] = o.prize30; m[0x230EC] = o.thump;
+  for (const [v, b] of o.flags) m[0x23000 + v - 0x7000] |= 1 << b;
+  if (o.chests) { m.fill(0xFF, 0x23D80, 0x23D98); for (const n of o.chests) m[0x23D80 + (n >> 3)] &= ~(1 << (n & 7)); }
   return m;
 }
 export const answer = (m, ranges) => Object.fromEntries(ranges.map(([a, n]) => [a.toString(16), [...m.slice(a, a + n)].map(b => b.toString(16).padStart(2, "0")).join("")]));
@@ -92,6 +95,73 @@ await test("39 boxes, and names from the game never reach the page unescaped", (
   const s = look(); s.bag = [{ n: "<img>", x: 1 }];
   assert.ok(!S.view(s, { esc: (x) => String(x).replace(/</g, "&lt;") }).includes("<img>"));
   assert.equal((S.view(s, { esc: String, boxes: true, ticked: [2] }).match(/ checked/g) || []).length, 1);
+});
+// The story in order, one flag at a time, and every warning that should be up after it.
+const HTH = "Hidden Treasure Hunter", RF = "Returning Funds", CS = "Curtain Sneak", LL = "Locomotive Loser", WHH = "Win Her Heart", EA = "ENOUGH ALREADY", UN = "The Unmentionable", UF = "Unfair Fighting", TT = "Tickle Torture", TB = "It's Best to Turn Back Now", SH = "Sleepy Hero II", PP = "Polishing Pecks", GE = "GENOcide";
+const STORY = [
+  ["a new game", [], { [HTH]: "soon" }], ["first steps into the castle", [0x7081, 1], { [HTH]: "now" }], ["the throne room", [0x7081, 3], {}],
+  ["Croco beaten, wallet in the bag", [0x704D, 3], { [RF]: "now" }, { key: 129 }], ["wallet given back", [0x7083, 2], {}],
+  ["Booster Pass opens", [0x7066, 7], { [CS]: "soon", [LL]: "soon" }], ["inside Booster Tower", [0x7053, 6], { [CS]: "now", [LL]: "now" }], ["caught, and Booster beaten", [0x7053, 4], { [WHH]: "soon" }],
+  ["Marrymore", [0x704D, 7], { [WHH]: "now", [EA]: "soon", [UN]: "soon" }], ["the cake beaten", [0x704C, 6], { [EA]: "now", [UN]: "soon" }], ["back in the castle", [0x705D, 1], { [UN]: "now" }], ["Toadstool rejoins", [0x705D, 5], {}],
+  ["Seaside Town", [0x7067, 3], { [TB]: "soon" }], ["the Sunken Ship", [0x7067, 5], { [TB]: "soon", [UF]: "soon" }], ["the crew's rooms", [0x7058, 1], { [TB]: "soon", [UF]: "now", [TT]: "soon" }], ["Johnny beaten", [0x7058, 7], { [TB]: "soon", [TT]: "now" }],
+  ["Yaridovich beaten", [0x7086, 0], { [TB]: "soon", [TT]: "now", [SH]: "soon" }], ["the shed emptied", [0x7086, 6], { [TB]: "soon", [SH]: "soon" }], ["Land's End", [0x7067, 6], { [TB]: "now", [SH]: "soon" }], ["the barrel", [0x704E, 6], { [SH]: "soon" }],
+  ["Bean Valley", [0x7068, 0], { [SH]: "now", [PP]: "soon" }], ["Nimbus Land on the map", [0x7068, 1], { [SH]: "now", [PP]: "now" }], ["in Nimbus Land", [0x705E, 7], { [PP]: "now" }], ["Nimbus Land freed", [0x705F, 4], {}],
+  ["the bus to Bowser's Keep", [0x7070, 2], { [GE]: "soon" }], ["Magikoopa beaten", [0x7093, 6], { [GE]: "now" }], ["Exor beaten", [0x7093, 7], {}],
+];
+const levels = (s, left = null) => Object.fromEntries(S.warn(s, left).map(w => [w.a, w.level]));
+const at = (n, over = {}) => look({ boxes: 0, chests: [], flags: STORY.slice(0, n + 1).map(x => x[1]).filter(f => f.length), ...STORY[n][3], ...over });
+await test("missables: the right warnings at every step of the story, always one before the last chance", () => {
+  const seen = {};
+  STORY.forEach(([name, , want], n) => {
+    const got = levels(at(n)); assert.deepEqual(got, want, name);
+    for (const [a, l] of Object.entries(got)) { if (l === "now" && a !== RF) assert.ok(seen[a], `${a} went straight to its last chance`); seen[a] = l; }
+  });
+  assert.deepEqual(Object.keys(seen).sort(), [...S.MISS].map(x => x.a).sort(), "one never warned");
+  for (const x of S.MISS) assert.equal(seen[x.a], "now", x.a + " never reached its last chance");
+});
+await test("missables: last chances come first, only what he still needs, and every card says what to do", () => {
+  const s = at(8), w = plain(S.warn(s, null));
+  assert.deepEqual(w.map(x => x.level), ["now", "soon", "soon"]);
+  for (let n = 0; n < STORY.length; n++) for (const x of S.warn(at(n), null)) { assert.match(x.before, /^(Before|After) /); assert.ok(x.how.length > 20 && x.t); }
+  assert.deepEqual(levels(at(6), [{ n: CS }]), { [CS]: "now" });
+  assert.deepEqual(levels(at(6), []), {});
+  assert.match(S.warn(at(6), null).find(x => x.a === CS).how, /Locomotive Loser, not both/);
+  assert.ok(!/not both/.test(S.warn(at(6), [{ n: CS }])[0].how));
+});
+await test("missables: done or dodged ones stop warning, and lost ones are named", () => {
+  const story = (flags, over) => look({ boxes: 0, chests: [], flags: [[0x7081, 3], ...flags], ...over }), view = (s, left) => S.view(s, { esc: String, left: left.map(n => ({ n })) });
+  assert.equal(levels(look({ boxes: 1, chests: [1], flags: [[0x7081, 1]] }))[HTH], undefined, "box 1 is open");
+  assert.equal(levels(look({ boxes: 5, chests: [1], flags: [[0x7081, 1]] }))[HTH], "now", "marks that don't add up can't silence it");
+  assert.ok(!/Too late/.test(view(look({ boxes: 5, chests: [1], flags: [[0x7081, 3]] }), [HTH])), "or call it lost when its own mark says open");
+  assert.match(view(story([]), [HTH]), /Too late in this save:<\/b> Hidden Treasure Hunter/);
+  assert.match(view(story([[0x704D, 3]]), [RF]), /Too late in this save:<\/b> Returning Funds/, "sold before talking to him");
+  assert.equal(levels(story([[0x704D, 3], [0x7083, 3]], { key: 129 }))[RF], undefined, "once he's said no, selling it counts too");
+  assert.equal(levels(story([[0x7066, 7], [0x7053, 6], [0x7053, 5]]))[CS], undefined);
+  assert.match(view(story([[0x7053, 5], [0x7058, 7]]), [CS, LL, UF]), /Too late in this save:<\/b> Locomotive Loser, Unfair Fighting/);
+  assert.equal(levels(story([[0x7068, 1], [0x7092, 6]]))[PP], undefined, "Dodo found him out");
+  assert.match(view(story([]), [TT]), /Missable later:<\/b> Tickle Torture/);
+  assert.match(view(story([]), ["Right Is Always Right"]), /shows no deadline for it/);
+});
+await test("missables: flags out of reach means no warnings and saying so, never a wrong all-clear", () => {
+  const r = S.ranges(null), a = answer(memory(), r); a["23040"] = null;
+  const s = S.decode(L.reader(r, a), null);
+  assert.equal(s.miss, null); assert.deepEqual(plain(S.warn(s, null)), []);
+  assert.match(S.view(s, { esc: String }), /no missable warnings right now/);
+});
+await test("boxes tick themselves only while the marks add up to the game's own count", () => {
+  const open = { chests: [1, 10, 78, 120], flags: [[0x7081, 3], [0x708D, 0]] };   // 120 isn't one of the 39
+  const s = look({ ...open, boxes: 4 });
+  assert.deepEqual(plain(s.opened), [1, 2, 4, 7]);
+  const html = S.view(s, { esc: String, boxes: true });
+  assert.match(html, /<b>35<\/b> left, <b>4<\/b> opened/); assert.ok(!/checkbox/.test(html));
+  assert.equal(look({ ...open, boxes: 9 }).opened, null);
+  // Opening one: the count and the mark land a moment apart, then a mismatch that stays is a mismatch.
+  let t = look({ ...open, boxes: 5 }, s); assert.deepEqual(plain(t.opened), [1, 2, 4, 7]);
+  for (let i = 0; i < 5; i++) t = look({ ...open, boxes: 5 }, t);
+  assert.equal(t.opened, null);
+  assert.match(S.view(t, { esc: String, boxes: true }), /don’t add up/);
+  const marks = S.BOXES.flatMap(([, , ...f]) => f.map(x => x.slice(0, 2).join(".")));
+  assert.equal(new Set(marks).size, marks.length, "two boxes share a mark");
 });
 await test("each live game and its tracker record find each other, though the titles differ", async () => {
   const games = JSON.parse(await readFile(new URL("../games.json", import.meta.url), "utf8"));

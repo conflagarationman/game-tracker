@@ -2108,6 +2108,59 @@ await test("live tab: never asks before Connect, says what's wrong, works locked
   await ctx.close();
 });
 
+await test("live tab: warns before something is missable, on every tab, and again at the last chance", async () => {
+  const state = freshState(), throne = [0x7081, 3], b = { asked: [], ra: RPG, game: { flags: [], boxes: 0, chests: [] } };
+  const left = [{ n: "Hidden Treasure Hunter", d: "x", pct: 4, miss: 1 }, { n: "Curtain Sneak", d: "x", pct: 9, miss: 1 }, { n: "Win Her Heart", d: "x", pct: 9, miss: 1 }];
+  const { page, errors, ctx } = await open("companion.html", 413, { height: 472, init: connected, routes: async (page) => { await rpgPage(page, state, b);
+    await page.route(/companion\/live\?/, route => route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { now: { ra: null, steam: null }, off: [], failed: [], game: { src: "ra", ref: 471, title: "x", n: [96, 99], left, mins: 60 } } })); } });
+  const card = (t) => page.waitForFunction(t => document.querySelector("#warn").innerText.includes(t), t), none = () => page.waitForFunction(() => !document.querySelector("#warn .warn"));
+  await page.waitForFunction(() => document.querySelector("#ach-text").textContent === "3 left of 99");
+  await card("Before you go into Mushroom Kingdom’s castle");
+  assert.match(await page.innerText("#warn .warn.soon"), /COMING UP[\s\S]*Hidden box 1 of 39[\s\S]*gone for this save/i);
+  await shot(page, "warn-soon");
+  for (const t of ["todo", "notes", "live"]) { await page.click("#t-" + t); ok(await page.isVisible("#warn .warn"), "no warning on the tab " + t); }
+  await page.click("#warn [data-heard]"); await none();
+  assert.match(await page.innerText("#heard"), /Coming up: Hidden box 1 of 39/);
+  await page.waitForTimeout(1300); ok(!await page.locator("#warn .warn").count(), "it came straight back");
+  await page.click("#heard button"); await card("Before you go into"); await page.click("#warn [data-heard]"); await none();
+  // One step closer: it speaks up again by itself, even after a reload and a Got it.
+  await page.reload(); await page.waitForSelector("#heard button"); ok(!await page.locator("#warn .warn").count(), "a reload forgot Got it");
+  b.game = { ...b.game, flags: [[0x7081, 1]] }; await card("Before you follow Toad to the throne room");
+  ok(await page.locator("#warn .warn.now").count() && !await page.locator("#heard button").count(), "the last chance isn't its own card");
+  await page.click("#t-todo"); await page.evaluate(() => scrollTo(0, 9999)); await page.waitForTimeout(100);
+  ok(await page.evaluate(() => { const r = document.querySelector("#warn .warn").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), "the warning scrolls away"); await shot(page, "warn-now");
+  // Got the box: gone from the page. Missing it: named once, not nagged about.
+  b.game = { ...b.game, boxes: 1, chests: [1] }; await none(); ok(!await page.locator("#heard button").count(), "still warns once it's done");
+  b.game = { flags: [throne], boxes: 0, chests: [] }; await page.click("#t-live"); await page.waitForFunction(() => /Too late in this save: Hidden Treasure Hunter/.test(document.querySelector("#live").innerText)); await none();
+  // Two at once, and a battle: only a last chance interrupts a fight.
+  b.game = { flags: [throne, [0x7066, 7]], boxes: 0, chests: [] }; await card("Before you go into Booster Tower");
+  b.game = { ...b.game, battle: 1, foes: [[6, 5, 16]] }; await none();
+  b.game = { flags: [throne, [0x7053, 6]], boxes: 0, chests: [], battle: 1, foes: [[6, 5, 16]] }; await card("Before the curtain room");
+  assert.ok(!/not both/.test(await page.innerText("#warn")), "offers a trade he doesn't need");
+  // The box list ticks itself.
+  b.game = { flags: [throne], boxes: 2, chests: [1, 10] }; await page.waitForSelector('[data-live="boxes"]'); await page.click('[data-live="boxes"]');
+  await page.waitForFunction(() => /37 left, 2 opened/.test(document.querySelector("#live").innerText)); ok(!await page.locator("[data-box]").count(), "still asks for ticks");
+  ok(await noSideScroll(page), "sideways scroll"); await shot(page, "live-boxes-auto");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("live tab: every warning fits the Thor's bottom screen with room to spare", async () => {
+  for (const dsf of [2, 2.625, 3]) for (const [w, h] of [[1240, 1080], [1080, 1240]]) {
+    const state = freshState(), b = { asked: [], ra: RPG, game: { flags: [], boxes: 0, chests: [] } }, width = Math.floor(w / dsf), height = Math.floor(h / dsf), at = `${w}x${h} at ${dsf}x`;
+    const { page, errors, ctx } = await open("companion.html", width, { height, dsf, init: connected, routes: (page) => rpgPage(page, state, b) });
+    await page.waitForSelector("#warn .warn");
+    ok(await page.evaluate(() => [...document.querySelectorAll(".tabs button")].every(b => b.scrollWidth <= b.clientWidth && b.scrollHeight <= b.clientHeight + 3)), `a tab's name doesn't fit at ${at}`);
+    const worst = await page.evaluate(() => { let most = 0; const el = document.querySelector("#warn"), was = GTSmrpg.warn;
+      for (const x of GTSmrpg.MISS) for (const level of ["soon", "now"]) { GTSmrpg.warn = () => [{ a: "x" + level, t: x.t || x.a, level, before: level === "now" ? x.last : x.next || x.last, how: x.how + (x.not ? ` One playthrough gives you this or ${x.not}, not both.` : ""), maybe: true }, { a: "y", t: "y", level, before: "y", how: "y" }]; paintWarn(); most = Math.max(most, el.querySelector(".warn").getBoundingClientRect().bottom); }
+      GTSmrpg.warn = was; return { most, h: innerHeight, wide: document.documentElement.scrollWidth > innerWidth }; });
+    ok(worst.most <= worst.h * 0.92 && !worst.wide, `a warning fills the screen at ${at} (${Math.round(worst.most)} of ${worst.h})`);
+    if (dsf !== 2) await shot(page, `warn-${w}x${h}-${dsf}`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
 await test("live tab: fits the Thor's bottom screen in the field and in a battle", async () => {
   for (const dsf of [2, 2.625, 3]) for (const [w, h] of [[1240, 1080], [1080, 1240]]) for (const game of [{}, { battle: 1, foes: [[6, 5, 16], [6, 9, 16], [255, 4000, 4096]] }]) {
     const state = freshState(), b = { asked: [], ra: RPG, game }, width = Math.floor(w / dsf), height = Math.floor(h / dsf), at = `${w}x${h} at ${dsf}x${game.battle ? ", battle" : ""}`;

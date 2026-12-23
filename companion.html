@@ -11,6 +11,8 @@
   - Live tab: for a game with its own module (smrpg.js), stats read from RetroArch through the bridge
     app on the same device (bridge/, live-games.js). Read only, works locked, and nothing asks for it
     until Connect is tapped once, so no other device sees the browser's permission prompt.
+  - Something about to be missable for good puts a warning in the header, on every tab, before he gets
+    there and again at the last chance. Got it folds it to a line he can open again (paintWarn).
   - Hidden achievements stay folded. Guide cards from hunts.json open in place, nudge first. A game with
     a guide starts with its next step; just beating it, the list starts with what's worth grabbing on the way.
   - companion.html#id=13 opens one tracked game (the game sheet's "Second screen" button).
@@ -49,7 +51,7 @@ button,select,textarea{font:inherit;color:inherit;}
 .bar i{display:block;height:100%;width:0;background:var(--accent);}
 .bar.over i{background:var(--warn);}
 .tabs{display:flex;gap:4px;margin-top:6px;}
-.tabs button{flex:1;height:40px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font-weight:700;font-size:.92rem;cursor:pointer;}
+.tabs button{flex:1 1 auto;padding:0 4px;white-space:nowrap;height:40px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font-weight:700;font-size:.92rem;cursor:pointer;}
 .tabs button[aria-selected="true"]{color:var(--text);border-color:var(--accent);}
 main{padding:10px 12px max(16px,env(safe-area-inset-bottom));}
 .status{font-size:.78rem;color:var(--muted);line-height:1.4;margin-bottom:8px;}
@@ -86,6 +88,17 @@ textarea::placeholder{color:var(--dim);}
 .toast.on{opacity:1;}
 .toast.bad{background:var(--dropped-bg);color:var(--dropped);}
 body[data-tab="live"] .meters{display:none;}
+.warn{margin:8px 0 10px;border-radius:12px;padding:10px 12px;background:var(--warn);color:#1b1206;}
+.warn.now{background:#ff6b61;color:#240504;}
+.warn p{font-size:.86rem;line-height:1.35;}
+.warn .k{display:flex;gap:8px;align-items:baseline;font-size:.78rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;}
+.warn .k span{margin-left:auto;font-weight:600;letter-spacing:0;text-transform:none;}
+.warn h2{font-family:inherit;font-size:1.08rem;font-weight:800;line-height:1.25;letter-spacing:0;margin:1px 0 3px;}
+.warn .end{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:4px;}
+.warn .ib{flex:none;background:rgba(0,0,0,.82);border-color:transparent;color:#fff;}
+.heard{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+.heard button{min-height:36px;padding:4px 12px;border:1px solid var(--warn);border-radius:99px;background:none;color:var(--warn);font-size:.82rem;font-weight:700;line-height:1.25;text-align:left;cursor:pointer;}
+.heard button.now{border-color:#ff6b61;color:#ff8f87;}
 .lv-goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:10px;}
 .lv-g{display:block;text-align:left;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:8px 10px;}
 .lv-g p,.lv-p p{display:flex;gap:6px;align-items:baseline;font-size:.88rem;line-height:1.35;}
@@ -118,6 +131,10 @@ button.lv-g{border-color:var(--border2);cursor:pointer;}
 .lv-box{display:flex;gap:10px;align-items:center;min-height:40px;padding:4px 0;border-bottom:1px solid var(--border);font-size:.9rem;line-height:1.35;cursor:pointer;}
 .lv-box input{width:22px;height:22px;flex:none;accent-color:var(--accent);}
 .lv-box input:checked+span{color:var(--dim);text-decoration:line-through;}
+p.lv-box{display:block;cursor:auto;padding:10px 0;min-height:0;}
+.lv-box.had{color:var(--dim);}
+.lv-had{margin-top:14px;}
+.lv-had summary{cursor:pointer;color:var(--accent);font-weight:600;padding:8px 0;font-size:.9rem;}
 .lv-box .miss{color:var(--warn);font-size:.78rem;white-space:nowrap;}
 .setup ol{padding-left:1.2rem;line-height:1.6;font-size:.92rem;margin:8px 0 12px;}
 @media (max-height:300px){.filter{margin-bottom:2px;}.filter button{height:34px;}.a{padding:7px 0;}.meters{margin-top:5px;}.tabs{margin-top:2px;}.tabs button{height:34px;}main{padding-top:6px;}.status{margin-bottom:4px;}}
@@ -142,8 +159,10 @@ button.lv-g{border-color:var(--border2);cursor:pointer;}
     <button type="button" role="tab" id="t-todo" data-tab="todo" aria-controls="todo">Achievements</button>
     <button type="button" role="tab" id="t-notes" data-tab="notes" aria-controls="notes">Notes</button>
   </div>
+  <div id="warn" role="alert"></div>
 </header>
 <main>
+  <div id="heard"></div>
   <section id="live" role="tabpanel" aria-labelledby="t-live" hidden></section>
   <section id="todo" role="tabpanel" aria-labelledby="t-todo">
     <p class="status" id="status"></p>
@@ -349,7 +368,23 @@ function paintLive() {
   const html = liveOn() ? m.view(rt.state, { esc, left: list && list.from ? list.left : null, foes: !!mem.foes, boxes: boxesOpen, ticked }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') : liveHelp(m);
   if (el._html !== html) { el.innerHTML = html; el._html = html; }
 }
-function paint() { paintHead(); paintStatus(); paintNext(); paintList(); paintNotes(); paintLive(); }
+// Warnings for what can be missed for good: { level: 'soon' | 'now', … } from the game's module, most
+// urgent first. One card at a time; `heard` holds the level he tapped Got it at, so it speaks up again
+// when "coming up" turns into "last chance". In a battle only a last chance interrupts.
+function paintWarn() {
+  if (Date.now() - held < 500) return;
+  const m = modOf(), s = liveOn() && m.warn ? rt.state : null, all = s ? m.warn(s, list && list.from ? list.left : null) : [], heard = { ...(m && (mem.heard || {})[m.ref]) };
+  if (s && s.miss) {   // what's behind him may come round again in another save
+    const over = Object.keys(heard).filter(a => !all.some(w => w.a === a));
+    if (over.length) { for (const a of over) delete heard[a]; mem.heard = { ...mem.heard, [m.ref]: heard }; keep(); }
+  }
+  const show = all.filter(w => !s.battle || w.level === 'now'), fresh = show.filter(w => heard[w.a] !== w.level), old = show.filter(w => heard[w.a] === w.level), w = fresh[0];
+  const put = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; } };
+  put($('warn'), w ? `<div class="warn ${w.level}"><p class="k">⚠ ${w.level === 'now' ? 'Last chance' : 'Coming up'}${fresh.length > 1 ? `<span>1 of ${fresh.length}</span>` : ''}</p><h2>${esc(w.before)}</h2>
+    <p><b>${esc(w.t)}.</b> ${esc(w.how)}</p><div class="end"><p>${w.maybe ? 'After that it may be gone for this save.' : 'After that it’s gone for this save.'}</p><button type="button" class="ib" data-heard="${esc(w.a)}" data-level="${w.level}">Got it</button></div></div>` : '');
+  put($('heard'), old.length ? `<div class="heard">${old.map(w => `<button type="button" class="${w.level}" data-heard="${esc(w.a)}">⚠ ${w.level === 'now' ? 'Last chance' : 'Coming up'}: ${esc(w.t)}</button>`).join('')}</div>` : '');
+}
+function paint() { paintHead(); paintStatus(); paintNext(); paintList(); paintNotes(); paintLive(); paintWarn(); }
 
 // ─── The bridge ───────────────────────────────────────────
 // Asks the app on this device what RetroArch is running every few seconds, and reads the game's
@@ -380,7 +415,7 @@ async function bridgeTick() {
   if (before !== rt.mod) { if (choose()) { relist(); check(); } paint(); }
   // The first look at a game opens the Live tab; after that the tab is his to pick.
   if (liveOn() && wentLive !== view.key && !typing()) { wentLive = view.key; mem.tab = 'live'; keep(); paintHead(); }
-  paintLive();
+  paintLive(); paintWarn();
   rtTimer = setTimeout(bridgeTick, wait);
 }
 
@@ -438,7 +473,14 @@ $('game').addEventListener('change', (e) => {
   keep(); turn++; choose(true); relist(); paint(); window.scrollTo(0, 0); check();
 });
 document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { mem.tab = b.dataset.tab; keep(); paintHead(); paintLive(); if (mem.tab === 'todo') paintList(); window.scrollTo(0, 0); } });
-$('live').addEventListener('pointerdown', () => { held = Date.now(); });
+for (const id of ['live', 'warn', 'heard']) $(id).addEventListener('pointerdown', () => { held = Date.now(); });
+for (const id of ['warn', 'heard']) $(id).addEventListener('click', (e) => {
+  const b = e.target.closest('[data-heard]'), m = modOf(); if (!b || !m) return;
+  held = 0;
+  // Got it remembers the level; tapping the folded line forgets it, so the card opens again.
+  mem.heard = { ...mem.heard, [m.ref]: { ...(mem.heard || {})[m.ref], [b.dataset.heard]: b.dataset.level || '' } };
+  keep(); paintWarn(); if (!b.dataset.level) window.scrollTo(0, 0);
+});
 $('live').addEventListener('click', (e) => {
   const b = e.target.closest('[data-live]'); if (!b) return;
   held = 0;
