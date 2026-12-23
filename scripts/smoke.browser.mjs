@@ -2193,7 +2193,8 @@ await test("live tab: warns before something is missable, on every tab, and agai
   b.game = { ...b.game, battle: 0 }; await page.waitForFunction(() => !fighting); await card("Before the curtain room");
   const crew = { flags: [throne, [0x7053, 6], [0x7067, 5], [0x7058, 1]], boxes: 0, chests: [] };
   b.game = crew; await page.waitForFunction(() => /1 of 2/.test(document.querySelector("#warn").innerText));
-  b.game = { ...crew, battle: 1, foes: [[6, 5, 16]] }; await card("Before you fight Johnny"); ok(!/1 of 2/.test(await page.innerText("#warn")), "a warning about something else in a fight");
+  b.game = { ...crew, battle: 1, foes: [[6, 5, 16]] }; await page.waitForFunction(() => fighting); await none();
+  b.game = { ...crew, battle: 1, foes: [[249, 820, 820]] }; await card("In this fight"); ok(/Unfair Fighting/.test(await page.innerText("#warn .warn.now")), "the wrong warning in the fight"); ok(!/1 of 2/.test(await page.innerText("#warn")), "a warning about something else in a fight");
   b.game = { flags: [throne, [0x7053, 6]], boxes: 0, chests: [] }; await card("Before the curtain room");
   assert.ok(!/not both/.test(await page.innerText("#warn")), "offers a trade he doesn't need");
   // Just for fun: no goals, no warnings.

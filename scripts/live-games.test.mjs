@@ -19,6 +19,7 @@ export function memory(over = {}) {
   m.fill(0xFF, 0x1F864, 0x1F8AF);
   [96, 96, 102].forEach((id, i) => { m[0x1F882 + i] = id; }); m[0x1F864] = 93; m[0x1F8A0] = o.key;
   w16(0x1F8AF, o.coins); m[0x1F8B1] = o.fp; m[0x1F8B2] = o.fpMax; w16(0x1F8B3, o.frog); m[0x1F8C0] = o.best;
+  if (o.joined) { m.fill(0xFF, 0x820, 0x82A); o.joined.forEach((id, k) => w16(0x820 + 2 * k, id * 20)); m[0x830] = o.joined.length; }   // the game's own list of who has joined
   m[0x1D04] = o.music; m[0x3021] = o.battle; m[0xE010] = o.jumps >> 1; m[0xE011] = o.jumps & 1;
   for (let k = 0; k < 12; k++) m[0xFA00 + k * 128] = 0x80;
   const slot = (k, id, hp, max, st = 0, flag = 0) => { const a = 0xFA00 + k * 128; m[a] = flag; m[a + 1] = id; w16(a + 0x11, hp); w16(a + 0x13, max); m[a + 0x40] = st; m[a + 0x4C] = m[a + 0x4D] = 0; };
@@ -60,6 +61,17 @@ await test("a save on the field: party, bag, purse and the counters", () => {
   assert.deepEqual(plain(s.party[0]), { n: "Mario", i: 0, lv: 20, hp: 150, max: 180, exp: 0, own: [20, 10, 15, 10, 25], cap: 180, gear: ["Hammer", null, "Jump Shoes"], in: true });
   assert.deepEqual(plain(s.bag), [{ n: "Mushroom", x: 2 }, { n: "Pick Me Up", x: 1 }]);
   assert.deepEqual(plain([s.spare, s.keys]), [[{ n: "Signal Ring", x: 1 }], [{ n: "Room Key", x: 1 }]]);
+});
+await test("who has joined comes from the game's own list, not from guesses", () => {
+  const names = (s) => [s.party.filter(p => p.in).map(p => p.n).join("+"), ...["lv-team", "lv-party rest"].map(c => (S.view(s, { esc: x => x }).split(c)[1] || "").split("lv-purse")[0].split("lv-stats")[0].match(/Mario|Toadstool|Bowser|Geno|Mallow/g) || []).map(xs => [...new Set(xs)].join("+"))];
+  assert.deepEqual(plain(names(look({ joined: [0, 4, 3] }))), ["Mario+Geno+Mallow", "Mario+Geno+Mallow", ""], "the bench has people who haven't joined");
+  assert.deepEqual(plain(names(look({ joined: [0, 4, 3, 2] }))), ["Mario+Geno+Mallow", "Mario+Geno+Mallow", "Bowser"]);
+  assert.deepEqual(plain(names(look({ joined: [0, 4, 3, 2, 1], party: [0, 2, 1] }))), ["Mario+Toadstool+Bowser", "Mario+Toadstool+Bowser", "Mallow+Geno"], "a swap in the menu shows at once");
+  assert.deepEqual(plain(names(look({ joined: [0, 4], party: [0] }))), ["Mario+Mallow", "Mario+Mallow", ""], "just joined, before a fight");
+  assert.deepEqual(plain(names(look({ joined: [0, 2, 1, 4, 3], party: [] }))), ["Mario+Toadstool+Bowser", "Mario+Toadstool+Bowser", "Mallow+Geno"], "a save just loaded, before a fight");
+  assert.deepEqual(plain(names(look({ joined: [0, 4], party: [0, 3, 1] }))), ["Mario+Mallow", "Mario+Mallow", ""], "the title demo's party");
+  assert.deepEqual(plain(names(look())), ["Mario+Geno+Mallow", "Mario+Geno+Mallow", "Toadstool+Bowser"], "a list that makes no sense is left alone");
+  assert.equal(look({ joined: [0, 4, 4] }).joined, null); assert.equal(look({ joined: [4, 0] }).joined, null);
 });
 await test("a new game's empty bag: the Waste Basket is a button, not an item", () => {   // seen on the Thor
   const s = look({ bag: [160] });
@@ -163,6 +175,10 @@ await test("a level-up follows the game from member to member", () => {
   s = mid; assert.equal(next({ own: { 0: own(5), 1: bench, 2: own(9) }, maxes: m }), "1:10*");
   // Back to an earlier saved state on these screens: nothing left over from before.
   s = mid; assert.equal(next({ levels: before }), null); s = mid; assert.equal(next({}), null);
+  // The game's own list gives the order when it has the three who fought up front; if not, only the bench's.
+  const line = (joined, party) => { const o = { battle: 1, party, joined }; return up(look({ ...o, foes: [[6, 0, 16, 0xC0]], levels: [3, 10, 9, 7, 4] }, look({ ...o, foes: [[6, 5, 16]], levels: [2, 9, 8, 6, 3] }))); };
+  assert.equal(line([0, 2, 1, 4, 3], [1, 2, 0]), "0:3 2:9 1:10 4:4 3:7"); assert.equal(line([0, 4, 3, 2, 1], [3, 4, 0]), "0:3 4:4 3:7 2:9 1:10");
+  assert.equal(line([0, 4, 3, 2, 1], [1, 2, 0]), "0:3 2:9 1:10 4:4 3:7");
   // A saved state loaded in the middle of another fight isn't a level-up.
   assert.equal(up(look({ battle: 1, party: [4, 2, 0], foes: [[6, 5, 16]], levels: after }, look({ battle: 1, party: [4, 2, 0], foes: [[6, 5, 16]], levels: before }))), null);
 });
@@ -225,6 +241,7 @@ await test("missables: done or dodged ones stop warning, and lost ones are named
   assert.ok(!/Too late/.test(view(look({ boxes: 5, chests: [1], flags: [[0x7081, 3]] }), [HTH])), "or call it lost when its own mark says open");
   assert.match(view(story([]), [HTH]), /Too late in this save:<\/b> Hidden Treasure Hunter/);
   assert.match(view(story([[0x704D, 3]]), [RF]), /Too late in this save:<\/b> Returning Funds/, "sold before talking to him");
+  assert.equal(levels(story([[0x7081, 6]]))[RF], "soon", "went quiet on the way through Bandit's Way");   // the game takes 7081:5 back when he sets off
   assert.equal(levels(story([[0x704D, 3], [0x7083, 3]], { key: 129 }))[RF], undefined, "once he's said no, selling it counts too");
   assert.equal(levels(story([[0x7066, 7], [0x7053, 6], [0x7053, 5]]))[CS], undefined);
   assert.match(view(story([[0x7053, 5], [0x7058, 7]]), [CS, LL, UF]), /Too late in this save:<\/b> Locomotive Loser, Unfair Fighting/);
@@ -241,6 +258,14 @@ await test("missables: done or dodged ones stop warning, and lost ones are named
   const both = view(story([]), ["Right Is Always Right", "Nothing Can Stop Us Now!"]); assert.match(both, /the Bright Card/); assert.match(both, /Lazy Shell weapon, Frying Pan, Star Gun, Sonic Cymbal and Drill Claw/);
   assert.ok(!/never sell/.test(view(story([]), [TT])), "only while he still needs them");
   assert.match(S.MISS.find(x => x.a === CS).how, /reload that save/);
+});
+await test("a last chance speaks up in the one fight that decides it", () => {
+  const field = look({ boxes: 0, chests: [], flags: [[0x7081, 3], [0x7053, 6], [0x7058, 1], [0x7093, 6]] }), inside = (id) => plain(S.warn(look({ battle: 1, foes: [[id, 800, 800]] }, field), null).filter(w => w.fight).map(w => [w.a, w.before]));
+  assert.ok(!S.warn(field, null).some(w => w.fight));
+  assert.deepEqual([inside(6), inside(249), inside(233)], [[], [[UF, "In this fight"]], [[GE, "In this fight"]]]);
+});
+await test("the map leads with the party, then what's still to get", () => {
+  const html = S.view(look(), { esc: String }), at = ["lv-team", "lv-goals", "lv-party rest", "lv-stats"].map(c => html.indexOf(c)); assert.deepEqual(at, [...at].sort((a, b) => a - b)); assert.ok(at[0] >= 0);
 });
 await test("the Feather, Exor's shield and the Pipe Vault boxes say what the game really does", () => {
   const how = (a) => S.MISS.find(x => x.a === a).how;

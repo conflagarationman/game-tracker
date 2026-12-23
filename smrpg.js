@@ -68,7 +68,7 @@
     246:'Booster',247:'Booster',248:'Snifit',249:'Johnny',250:'Johnny',251:'Valentina',252:'Cloaker',253:'Domino',
     254:'Candle',255:'Culex'
   };
-  const CHAR = 0x1F800, STEP = 20, GEAR = 0x1F864, BAG = 0x1F882, KEYS = 0x1F8A0;
+  const CHAR = 0x1F800, STEP = 20, ORDER = 0x820, JOINED = 0x830, GEAR = 0x1F864, BAG = 0x1F882, KEYS = 0x1F8A0;
   const COINS = 0x1F8AF, FP = 0x1F8B1, FP_MAX = 0x1F8B2, FROG = 0x1F8B3, JUMP_POWER = 0x1F8BD, JUMP_BEST = 0x1F8C0;
   const MUSIC = 0x1D04, BATTLE = 0x3021, JUMPS = 0xE010, SLOTS = 0xFA00, SLOT = 0x80, CHESTS = 0x23D80;
   const VAR = (v) => 0x23000 + (v - 0x7000);   // the game's own names for its saved variables
@@ -97,7 +97,7 @@
   //   soon: the place is next. now: he's there, or about to pass the point. gone: too late. got: done.
   // `soon: null` means from the start. Each is a flag, or a list where any one will do. An `item`
   // is `now` while it's in the bag, and `gone` once he's had it and it isn't.
-  // `fight`: it's won or lost in a fight, so its last chance shows there too; the others wait until after it.
+  // `fight`: it's won or lost against this enemy, so its last chance shows in that fight too. Nothing else interrupts one.
   // `maybe` (none right now): the game's scripts don't settle it, so the page says "may". The other two achievements
   // the site marks missable (NO_END) have no deadline: RetroAchievements' own guide says they're lost only
   // by getting rid of a one-of-a-kind item, so the page names what to keep.
@@ -107,7 +107,7 @@
     { a: 'Hidden Treasure Hunter', t: 'Hidden box 1 of 39', soon: null, now: flag(0x7081, 1), gone: flag(0x7081, 3), box: 1,
       next: 'Before you go into Mushroom Kingdom’s castle', last: 'Before you follow Toad to the throne room', how: 'In the castle’s front hall, jump on Toad’s head and ride it up to the ledge over the door. Missed the jump? Leave by the front door and come back in to try again.' },
     // Once he's talked to the Toad, giving it back and selling it both earn it, so the risk is over.
-    { a: 'Returning Funds', item: 'Wallet', soon: flag(0x7081, 5), got: [flag(0x7083, 2), flag(0x7083, 3), flag(0x709C, 7)], gone: flag(0x704D, 3),
+    { a: 'Returning Funds', item: 'Wallet', soon: [flag(0x7081, 5), flag(0x7081, 6)], got: [flag(0x7083, 2), flag(0x7083, 3), flag(0x709C, 7)], gone: flag(0x704D, 3),
       next: 'Before you sell the Wallet Croco drops in Bandit’s Way', last: 'Before you sell the Wallet', how: 'It belongs to the Toad in Mushroom Kingdom who was robbed. Talk to him with it in your bag. Sell it first and this is gone.' },
     { a: 'Curtain Sneak', soon: flag(0x7066, 7), now: flag(0x7053, 6), gone: flag(0x7053, 4), got: flag(0x7053, 5), not: 'Locomotive Loser',
       next: 'Before you go into Booster Tower', last: 'Before the curtain room at the top of Booster Tower', how: 'Save first. Keep moving to a curtain they aren’t about to open. Caught three times means a fight. If it doesn’t unlock at the end, reload that save.' },
@@ -119,7 +119,7 @@
       next: 'Before you leave Marrymore', last: 'Before you take Toadstool back to the castle', how: 'When they ask to go back, say no to every one of them, until you hear “Enough, already!”' },
     { a: 'The Unmentionable', soon: MARRYMORE, now: flag(0x705D, 1), gone: flag(0x705D, 5), got: flag(0x7084, 4),
       next: 'Before you leave the castle after Marrymore', last: 'Before Toadstool rejoins you outside the castle', how: 'Search Toadstool’s room in the castle.' },
-    { a: 'Unfair Fighting', fight: true, soon: flag(0x7067, 5), now: [flag(0x7058, 1), flag(0x7058, 2)], gone: flag(0x7058, 7),
+    { a: 'Unfair Fighting', fight: 'Johnny', soon: flag(0x7067, 5), now: [flag(0x7058, 1), flag(0x7058, 2)], gone: flag(0x7058, 7),
       next: 'Before you reach Johnny in the Sunken Ship', last: 'Before you fight Johnny', how: 'He calls a duel when he’s the last one standing and under 400 HP. Beat him while one of his crew is still up, or while Mario is down.' },
     { a: 'Tickle Torture', soon: [flag(0x7058, 1), flag(0x7058, 2)], now: flag(0x7058, 7), gone: flag(0x7086, 6),
       next: 'Before you take the star back to Seaside Town', last: 'Before you answer in Seaside Town', how: 'Hand over the star the first time they ask. Every no gets the townspeople tickled. Then let everyone out of the shed.' },
@@ -129,7 +129,7 @@
       next: 'Before you go on to Nimbus Land', last: 'Before you walk into Nimbus Land', how: 'Samus is asleep in the castle guest room in Mushroom Kingdom. Go and talk to her.' },
     { a: 'Polishing Pecks', soon: flag(0x7068, 0), now: [flag(0x7068, 1), IN_NIMBUS], gone: [flag(0x7090, 1), flag(0x7092, 6), flag(0x705F, 4)], got: flag(0x7093, 1),
       next: 'Before Nimbus Land', last: 'Before you leave the statue hall in Nimbus Castle', how: 'Save first. Stand still, and jump only when he’s about to peck you. One slip is forgiven, not two. Pick up the Feather before you leave the hall.' },
-    { a: 'GENOcide', fight: true, soon: flag(0x7070, 2), now: flag(0x7093, 6), gone: flag(0x7093, 7),
+    { a: 'GENOcide', fight: 'Exor', soon: flag(0x7070, 2), now: flag(0x7093, 6), gone: flag(0x7093, 7),
       next: 'Before the top of Bowser’s Keep', last: 'Before you fight Boomer: Exor comes straight after', how: 'Put Geno in your party first, there’s no chance to swap. Beat one of Exor’s eyes, he can’t be hurt until then. A well-timed Geno Whirl does 9,999.' },
   ];
   const NO_END = { 'Right Is Always Right': 'the Bright Card', 'Nothing Can Stop Us Now!': 'the Lazy Shell weapon, Frying Pan, Star Gun, Sonic Cymbal and Drill Claw' };
@@ -176,14 +176,16 @@
   // Whose level-up screen it is: { todo: [{ i, lv, grown, done }] }, the first one being on now. When a fight is won
   // every level goes up at once, still inside the battle. Then the game takes one member and one level at a
   // time: the growth every level brings (defense and magic defense go up together), then the bonus he picks.
-  // Mario comes first, then the two who fought beside him; the bench's order isn't in reach, so a growth we didn't expect moves up.
+  // They come in the order of the game's own list; one made up to date too late has the two who fought beside Mario first,
+  // from the right. A growth we didn't expect still moves up.
   // Levels won with a star come on the map, and their bonus screens (a fight without enemies) once it wears
   // off. Until then they're `owed`.
-  function levelUps(party, battle, active, foes, prev) {
+  function levelUps(party, battle, active, joined, foes, prev) {
     if (!prev) return { up: null, owed: [] };
     const was = (i) => prev.party[i], gains = party.map((p, i) => [...p.own, p.cap, p.lv].map((v, k) => v - [...was(i).own, was(i).cap, was(i).lv][k]));
     if (gains.flat().some(d => d < 0) || !battle && gains.some(g => g.slice(0, 6).some(d => d > 0))) return { up: null, owed: [] };   // another save, or an earlier state, was loaded
-    const order = [0, ...active.map(s => s.id).reverse(), 1, 2, 3, 4].filter((x, k, xs) => xs.indexOf(x) === k);
+    const side = active.map(s => s.id), listed = joined && side.every(i => joined.indexOf(i) < 3);
+    const order = [0, ...listed ? [] : side.reverse(), ...joined || [], 1, 2, 3, 4].filter((x, k, xs) => xs.indexOf(x) === k);
     const rise = order.flatMap(i => Array.from({ length: gains[i][6] }, (_, k) => ({ i, lv: was(i).lv + k + 1, grown: false })));
     const owed = order.flatMap(i => [...prev.owed, ...rise].filter(x => x.i === i));
     if (!battle || foes.some(f => !f.down) || !prev.battle && foes.length) return { up: null, owed };
@@ -198,7 +200,7 @@
     return { up: { todo }, owed: [] };
   }
 
-  const ranges = () => [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 2], [SLOTS, 0x600], [VAR(0x7040), 0xC0], [CHESTS, 24]];
+  const ranges = () => [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 2], [SLOTS, 0x600], [VAR(0x7040), 0xC0], [CHESTS, 24], [ORDER, 17]];
 
   // Null unless a save is really being played: before that this memory is junk or the title demo.
   function decode(m, prev) {
@@ -215,7 +217,12 @@
     const slot = (k) => { const a = SLOTS + k * SLOT, s = m.u8(a); return s == null || s & 0x80 && s !== 0xC0 ? null : { id: m.u8(a + 1), down: s === 0xC0, hp: m.u16(a + 0x11), max: m.u16(a + 0x13), st: STATUS.filter((_, b) => m.bit(a + 0x40, b)), weak: elements(a + 0x4D), blocks: elements(a + 0x4C) }; };
     // The title screen's demo fight leaves its own party there, with more HP than a new save has: not ours.
     const slots = [1, 2, 3].map(slot).filter(s => s && s.id < 5 && s.max > 0 && s.max <= 999 && s.hp <= s.max), active = !battle && slots.some(s => s.max > party[s.id].cap) ? [] : slots;
-    for (const s of active) { const p = party[s.id]; p.in = true; if (battle) Object.assign(p, { hp: s.hp, max: s.max, down: s.down, st: s.st }); }
+    // Who has joined, the active three first and the bench in the menu's order, as places in the records above. It's
+    // brought up to date on the way back to the map, so a change made in the menu shows in the places above first. After
+    // a load those are still empty or the demo's, and this list is what there is.
+    const joined = Array.from({ length: Math.min(5, m.u8(JOINED) || 0) }, (_, k) => (m.u16(ORDER + 2 * k) ?? 1) / STEP), known = joined[0] === 0 && new Set(joined).size === joined.length && joined.every(i => WHO[i]) ? joined : null;
+    if (!battle && known && (active.length < Math.min(3, known.length) || active.some(s => !known.includes(s.id)))) for (const i of known.slice(0, 3)) party[i].in = true;
+    else for (const s of active) { const p = party[s.id]; p.in = true; if (battle) Object.assign(p, { hp: s.hp, max: s.max, down: s.down, st: s.st }); }
     // Down with HP left means it hasn't joined the fight yet (Yaridovich's Drill Bits): not listed. Nor are the
     // game's unnamed helpers, like the one that keeps time in the first Bowser fight.
     const foes = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).filter(s => FOES[s.id]).map(s => ({ n: FOES[s.id], hp: s.hp, max: s.max, down: s.down || s.hp === 0, weak: s.weak, blocks: s.blocks })) : [];
@@ -227,9 +234,9 @@
     const run = !battle ? 0 : climbing ? (was.run && raw > was.run ? was.run : 0) + 1 : (was && was.run) || 0;
     const jumps = !battle ? null : climbing && run >= 3 ? raw : (was && was.jumps) || null;
 
-    const { up, owed } = levelUps(party, battle, active, foes, prev);
+    const { up, owed } = levelUps(party, battle, active, known, foes, prev);
     const best = m.u8(JUMP_BEST), keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
-    return { ...tale(m, prev, battle, [...keys, ...items]), battle, party, foes, up, owed, raw, run, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
+    return { ...tale(m, prev, battle, [...keys, ...items]), battle, party, joined: known, foes, up, owed, raw, run, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
       best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys };
   }
 
@@ -269,15 +276,16 @@
     const wants = (n) => !left || left.some(a => a.n === n);
     return MISS.map((x, i) => ({ ...x, level: s.miss[i] })).filter(x => x.level !== 'got' && wants(x.a));
   }
+  const here = (s, x) => !!x.fight && s.battle && s.foes.some(f => f.n === x.fight);
   const warn = (s, left) => missables(s, left).filter(x => x.level === 'now' || x.level === 'soon').sort((a, b) => (a.level === 'soon') - (b.level === 'soon'))
-    .map(x => ({ a: x.a, t: x.t || x.a, level: x.level, before: x.level === 'now' ? x.last : x.next, how: x.how + (x.not && (!left || left.some(a => a.n === x.not)) ? ` One playthrough gives you this or ${x.not}, not both.` : ''), maybe: !!x.maybe, fight: !!x.fight }));
+    .map(x => ({ a: x.a, t: x.t || x.a, level: x.level, before: here(s, x) ? 'In this fight' : x.level === 'now' ? x.last : x.next, how: x.how + (x.not && (!left || left.some(a => a.n === x.not)) ? ` One save gets this or ${x.not}, not both.` : ''), maybe: !!x.maybe, fight: here(s, x) }));
 
   // opts: { esc, left, foes: show enemies, boxes: show the box list, ticked: [box numbers] }
   function view(s, { esc, left = null, foes = false, boxes = false, ticked = [] }) {
     const bar = (at, of, cls = '') => `<div class="bar ${cls}"><i style="width:${of ? Math.max(0, Math.min(100, at / of * 100)) : 0}%"></i></div>`;
     const who = (p) => `<div class="lv-p who${p.down || p.hp === 0 ? ' down' : ''}"><i class="px px${p.i}"></i><p><b>${esc(p.n)}</b> <span>Lv ${p.lv}</span>${p.st && p.st.length ? `<span class="lv-st">${p.st.map(esc).join(', ')}</span>` : ''}<em>${p.hp}/${p.max}</em></p>${bar(p.hp, p.max, p.hp * 4 <= p.max ? 'low' : '')}${
       !s.battle && p.gear.some(Boolean) ? `<p class="lv-gear">${p.gear.filter(Boolean).map(esc).join(' · ')}</p>` : ''}</div>`;
-    const inParty = s.party.filter(p => p.in), show = inParty.length ? inParty : s.party.slice(0, 1), rest = s.party.filter(p => !show.includes(p) && p.lv > 0 && inParty.length === 3);
+    const inParty = s.party.filter(p => p.in), show = inParty.length ? inParty : s.party.slice(0, 1), rest = (s.joined || (inParty.length === 3 ? [0, 1, 2, 3, 4] : [])).map(i => s.party[i]).filter(p => !show.includes(p) && p.lv > 0);
     const purse = `<p class="lv-purse"><span class="fp"><i class="px px7"></i>FP <b>${s.fp}/${s.fpMax}</b></span><span><i class="px px5"></i>Coins <b>${s.coins}</b></span><span><i class="px px6"></i>Frog Coins <b>${s.frog}</b></span></p>`;
     // FP as a ring, a full circle being the most he has now. The look shows it on the Thor's screen only, and the purse's FP everywhere else.
     const share = s.fpMax ? Math.max(0, Math.min(100, s.fp / s.fpMax * 100)) : 0;
