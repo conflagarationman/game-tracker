@@ -1599,7 +1599,7 @@ for (const width of [390, 1280]) {
   await test(`views at ${width}px: Library and Pick switch at the top, remember a switch made by hand, and every old link still lands`, async () => {
     const { page, errors, ctx } = await open("index.html", width);
     await page.waitForSelector("#stats .stat-n", { state: "attached" });
-    const at = () => page.evaluate(() => [VIEW, location.hash, [...document.querySelectorAll(".tab:not([hidden])")].map(e => e.id).join(), document.querySelector('#tabbar [aria-selected="true"]').dataset.tab, [...document.querySelectorAll('.views:not([hidden]) [aria-pressed="true"]')].map(e => e.id).join()].join(" "));
+    const at = () => page.evaluate(() => [VIEW, location.hash, [...document.querySelectorAll(".tab:not([hidden])")].map(e => e.id).join(), (t => t.getAttribute("aria-controls") === document.querySelector(".tab:not([hidden])").id ? t.dataset.tab : "aria-controls is stale")(document.querySelector('#tabbar [aria-selected="true"]')), [...document.querySelectorAll('.views:not([hidden]) [aria-pressed="true"]')].map(e => e.id).join()].join(" "));
     ok(await page.locator(".views:visible").count() === 0, "Now has a view switch");
     await page.click("#tb-library");
     ok(await at() === "library #/library tab-library library vw-library", await at());
@@ -1637,6 +1637,37 @@ await test("deals: says so when there is nothing to show", async () => {
   ok(await page.locator("#deals-empty").isVisible(), "an empty Deals view says nothing");
   ok(errors.filter(e => !/404/.test(e)).length === 0, errors.join(" | "));
   await ctx.close();
+  // One deal, and it's owned: the row goes once the owned list is in, so the line has to come back.
+  const own = await open("index.html#/deals", 390, { routes: async p => {
+    await p.route(/(radar|steam-sales)\.json/, r => r.fulfill({ status: 404, body: "" }));
+    await p.route("**/deku.json*", r => r.fulfill({ json: { updatedAt: "2026-12-05T13:00:00Z", count: 1, onSale: 1, lowest: 1, items: [{ n: "Deku Owned", s: "deku-owned", p: 2, r: 20, o: 90, l: "ever" }] } }));
+    await p.route("**/library.json*", r => r.fulfill({ json: { steam: [{ appid: 9, name: "Deku Owned" }], ra: [] } })); } });
+  await own.page.waitForFunction(() => OWN_SET.size > 0);
+  ok(await own.page.locator("#deals-sec").isVisible() || await own.page.locator("#deals-empty").isVisible(), "Deals went blank when every sale is owned");
+  await own.ctx.close();
+});
+
+await test("guides: a failed list comes back on the next look, an older hunts.js doesn't break the page, and Back works from an unknown link", async () => {
+  let up = false;
+  const { page, errors, ctx } = await open("index.html#/nonsense", 390, { look: "ledge", routes: async p => { await huntRoutes(p);
+    await p.route("**/hunts.json*", r => up ? r.fulfill({ json: HUNT_DOC }) : r.fulfill({ status: 503, body: "" })); } });
+  const guide = page.locator('#now [data-guide="9102"]');
+  await guide.waitFor({ state: "attached" }); await page.waitForTimeout(200);
+  ok(await guide.isHidden(), "a Guide button with no list");
+  up = true;
+  await page.click("#tb-stats"); await page.click("#tb-now");
+  await guide.click(); await page.waitForSelector("#hunts .hn-card");
+  await page.goBack(); await page.waitForFunction(() => VIEW === "now");
+  await page.evaluate(() => { location.hash = "#/nonsense"; }); await guide.click(); await page.waitForSelector("#tab-hunts:not([hidden])");
+  await page.goBack(); await page.waitForFunction(() => VIEW === "now");
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+  const old = await open("index.html", 390, { look: "ledge", routes: async p => { await huntRoutes(p);
+    await p.route("**/hunts.js", async r => r.fulfill({ contentType: "text/javascript", body: (await readFile(join(ROOT, "hunts.js"), "utf8")).replace("load, index, has,", "load,") })); } });
+  await old.page.waitForSelector("#now .lg-case"); await old.page.waitForTimeout(200);
+  ok(await old.page.locator("#load-error").isHidden() && await old.page.locator('#now [data-guide="9102"]').isHidden(), "an older hunts.js took the page down");
+  ok(old.errors.length === 0, old.errors.join(" | "));
+  await old.ctx.close();
 });
 
 await test("guides: a Guide button only on games that have one, from the ledge and the game sheet, with a way back to the same spot", async () => {
@@ -1645,7 +1676,8 @@ await test("guides: a Guide button only on games that have one, from the ledge a
   const guide = page.locator('#now [data-guide="9102"]');
   await guide.waitFor();
   ok(await page.locator('#now [data-guide="9104"]').evaluate(e => e.hidden), "a game without a guide offers one");
-  const acts = await page.locator(".lg-one.on .lg-acts button:visible").evaluateAll(bs => bs.map(b => [b.scrollWidth <= b.clientWidth, b.getBoundingClientRect().top]));
+  await page.setViewportSize({ width: 360, height: 740 });
+  const acts = await page.locator(".lg-one.on .lg-acts button:visible").evaluateAll(bs => bs.map(b => [b.scrollWidth <= b.clientWidth && b.offsetHeight <= 54 && b.getBoundingClientRect().right <= innerWidth, b.getBoundingClientRect().top]));
   ok(acts.every(([fits, top]) => fits && top === acts[0][1]), "the ledge buttons are clipped or wrap: " + JSON.stringify(acts));
   await guide.click();
   await page.waitForSelector('[data-hunt="9102"] .hn-card');

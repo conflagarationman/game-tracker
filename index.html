@@ -2799,6 +2799,7 @@ function showTab(name, { push = true } = {}){
   VIEW = name;
   document.querySelectorAll('.tab').forEach(p => { p.hidden = p.id !== 'tab-' + panel; });
   for (const t of TABS) document.getElementById('tb-' + t).setAttribute('aria-selected', String(t === tab));
+  document.getElementById('tb-' + tab).setAttribute('aria-controls', 'tab-' + panel);
   for (const t of ['library', 'pick']) document.getElementById('views-' + t).hidden = t !== tab;
   document.querySelectorAll('.views [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === name)));
   document.body.dataset.tab = name;   // what's-new shows on Now and Pick > Play, the look switch on Now (CSS)
@@ -2810,6 +2811,7 @@ function showTab(name, { push = true } = {}){
   if (name === 'board') Board.render();
   if (name === 'pick') Sitting.render();
   if (name === 'hunts') Hunts.render();
+  if (name === 'now') loadGuides();
   if (name === 'stats') loadInsights();
 }
 document.getElementById('tabbar').addEventListener('click', (e) => {
@@ -2832,7 +2834,8 @@ document.querySelectorAll('.views').forEach(v => v.addEventListener('click', (e)
 // "#now" would also make the browser scroll to that element.
 const hashTab = () => location.hash.replace(/^#\/?/, '');
 window.addEventListener('hashchange', () => {
-  const to = hashTab() || (VIEW === 'hunts' ? FROM.view : '');   // no hash: back to a page opened without one
+  let to = hashTab();
+  if (!isView(to) && VIEW === 'hunts') to = FROM.view;   // back to a page opened with no hash, or an unknown one
   if (!isView(to) || to === VIEW) return;
   const left = VIEW === 'hunts' && to === FROM.view;
   showTab(to, { push: false });
@@ -2849,7 +2852,10 @@ document.getElementById('view-back').addEventListener('click', () => {
   showTab(start, { push: fromHash });
 })();
 // Guide buttons (the ledge, the game sheet) stay hidden until the guide list says that game has one.
-function markGuides(){ document.querySelectorAll('[data-guide]').forEach(b => { b.hidden = !Hunts.has(Number(b.dataset.guide)); }); }
+// Checked for, because a phone can hold an older hunts.js for a few minutes after a release.
+function markGuides(){ if (Hunts.has) document.querySelectorAll('[data-guide]').forEach(b => { b.hidden = !Hunts.has(Number(b.dataset.guide)); }); }
+// Asked again on each visit to Now or a game, so one failed load doesn't hide the buttons for good (hunts.js keeps a good answer).
+function loadGuides(){ markGuides(); if (LOADED && Hunts.index) Hunts.index().then(markGuides); }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-guide]'); if (!b) return;
   closeSheet(); Hunts.open(Number(b.dataset.guide));
@@ -3044,7 +3050,7 @@ function openGame(id){
     <dl class="gs-facts">${facts.join('')}</dl>
     ${d && d.url ? `<div class="gs-src">Details from <a href="${esc(d.url)}" target="_blank" rel="noopener">IGDB</a></div>` : ''}
     <div class="sh-actions">${acts.join('')}</div></div>`);
-  markGuides();
+  loadGuides();
   stuckNotes(g);
 }
 // Open notes from the second screen (companion.html), on a device unlocked with Face ID. They're
@@ -3113,11 +3119,13 @@ async function loadShopping(){
   RADAR=radar&&radar.month?radar:null;
   DEKU=deku&&Array.isArray(deku.items)?deku:null;
   DEKU_BY=new Map(DEKU?DEKU.items.map(d=>[GTPick.normTitle(d.n),d]):[]);
-  const reprice=()=>{ renderSteam(); renderDeals(); renderNews(); };
-  renderRadar(); reprice(); addPrices();
   const none=document.getElementById('deals-empty');
   none.textContent='No sales or new releases to show right now.';
-  none.hidden=['steam-sec','deals-sec','radar-sec'].some(id=>!document.getElementById(id).hidden);
+  const reprice=()=>{
+    renderSteam(); renderDeals(); renderNews();
+    none.hidden=['steam-sec','deals-sec','radar-sec'].some(id=>!document.getElementById(id).hidden);
+  };
+  renderRadar(); reprice(); addPrices();
   loadOwned().then(list=>{ OWN_SET=new Set(list.filter(x=>x.src==='steam').map(x=>GTPick.normTitle(x.t))); reprice(); });
   if (typeof Shelf!=='undefined' && Shelf.load && typeof FamilyAuth!=='undefined' && FamilyAuth.canWrite()) Shelf.load(reprice);
 }
@@ -3141,7 +3149,7 @@ Promise.all([
   if (!document.getElementById('tab-stats').hidden) loadInsights();
   if (VIEW === 'hunts') Hunts.render();
   if (VIEW === 'pick') Sitting.render();
-  Hunts.index().then(markGuides);
+  loadGuides();
   loadShopping().catch(err=>console.error('Prices and radar', err));
 }).catch(err=>{
   console.error('Failed to load game data', err);
