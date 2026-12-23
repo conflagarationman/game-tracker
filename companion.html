@@ -367,10 +367,10 @@ function paintNotes() {
 // Why there's nothing to show yet, and the one thing to do about it.
 function liveHelp(m) {
   const say = (t, more = '') => `<div class="empty"><p>${t}</p>${more}</div>`, again = '<p style="margin-top:10px"><button type="button" class="ib" data-live="retry">Try again</button></p>';
-  if (!mem.bridge) return `<div class="setup empty"><p>See ${esc(m.title)}’s party, bag and progress here while you play. On this device:</p><ol><li>Open the Second Screen app and leave it on.</li><li>In RetroArch: Settings, Network, Network Commands: On. Turn it off on Wi-Fi you don’t trust, where other devices could reach RetroArch too.</li><li>Start the game, then tap Connect. Say yes if the browser asks to reach apps on this device.</li></ol><button type="button" class="ib go" data-live="connect">Connect</button></div>`;
+  if (!mem.bridge) return `<div class="setup empty"><p>See ${esc(m.title)}’s party, bag and progress here while you play. On this device:</p><ol><li>Open the Second Screen app and leave it on.</li><li>In RetroArch: Settings, Network, Network Commands: On. If its port shows 0, this RetroArch can’t do it: on Android it needs one newer than 1.22.2. Turn it off on Wi-Fi you don’t trust, where other devices could reach RetroArch too.</li><li>Start the game, then tap Connect. Say yes if the browser asks to reach apps on this device.</li></ol><button type="button" class="ib go" data-live="connect">Connect</button></div>`;
   if (rt.why === 'bridge') return say('The Second Screen app isn’t answering. Open it on this device and check it says On.', again);
   if (rt.ra === undefined) return say('Connecting…');
-  if (rt.ra === null) return say('RetroArch isn’t answering. Start it, and check Settings, Network, Network Commands is On.', again);
+  if (rt.ra === null) return say('RetroArch isn’t answering. Start it, and check Settings, Network, Network Commands is On. If the port there shows 0, this RetroArch can’t do it: on Android it needs one newer than 1.22.2.', again);
   if (rt.mod !== m) return say(m.file.test(rt.ra.game || '') ? 'This copy of the game isn’t the USA version, so its numbers can’t be read.' : `Start ${esc(m.title)} in RetroArch and it shows up here.`);
   if (rt.why === 'memory') return say('RetroArch is running the game but not sharing its memory. Sign in to RetroAchievements in RetroArch, then restart the game.', again);
   return say('Load your save and it shows up here.');

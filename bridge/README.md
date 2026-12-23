@@ -15,7 +15,8 @@ same as permission. The page keeps enemy HP off until asked for.
 ## Using it
 
 1. Install the APK and open **Second Screen**. Leave it on.
-2. RetroArch: Settings, Network, Network Commands: On.
+2. RetroArch: Settings, Network, Network Commands: On. Needs a RetroArch newer than 1.22.2: in the 1.22
+   releases for Android the switch shows but does nothing and its port reads 0 (libretro/RetroArch#19568).
 3. Start the game with achievements on, open `companion.html` on the bottom screen, tap **Connect**.
 
 RetroArch's command port listens on the whole network, not just the device, and anything that can
