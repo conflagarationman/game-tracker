@@ -42,6 +42,21 @@ await test("the slate palette's headline colours are in place", () => {
   const chips = { playing: ["#123a32", "#8fe3c4"], done: ["#3a3015", "#f2d27c"], dropped: ["#432024", "#f3a5a8"] };
   for (const [k, [bg, fg]] of Object.entries(chips)) { assert.equal(dark[`${k}-bg`], bg, `${k} bg`); assert.equal(dark[k], fg, `${k} fg`); }
 });
+// The second screen's looks, one per game (companion-looks.css), have to read as well as the plain page.
+const looks = await readFile(root("companion-looks.css"), "utf8"), named = [...looks.matchAll(/:root\[data-look="([a-z0-9]+)"\]\{([\s\S]*?)\n\}/g)];
+for (const [, name, block] of named) MODES[`look ${name}`] = { ...dark, ...tokens(block) };
+await test("every look is asked for by a game's module, and its art is in the repo", async () => {
+  assert.ok(named.length, "no looks found");
+  const page = await readFile(root("companion.html"), "utf8"), mods = await Promise.all([...page.matchAll(/<script src="([a-z0-9-]+\.js)"/g)].map(m => readFile(root(m[1]), "utf8")));
+  for (const [, name] of named) assert.ok(mods.some(m => m.includes(`look: '${name}'`)), `nothing uses the look ${name}`);
+  for (const [, file] of looks.matchAll(/url\(([^)]+)\)/g)) { assert.ok(/^looks\//.test(file), `${file} isn't our own art`); await readFile(root(file)); }
+});
+await test("a look's warnings read clearly (7:1 coming up, 4.5:1 last chance)", () => {
+  for (const [, name] of named) for (const [sel, min] of [[".warn", 7], [".warn.now", 4.5]]) {
+    const rule = looks.split("\n").find(l => l.startsWith(`[data-look="${name}"] ${sel}{`)), bg = /[;{]background:(#[0-9a-f]{6})/.exec(rule)[1], fg = /[;{]color:(#[0-9a-f]{3,6})/.exec(rule)[1].replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3");
+    assert.ok(ratio(bg, fg) >= min, `${name} ${sel}: ${ratio(bg, fg).toFixed(2)}`);
+  }
+});
 for (const [mode, t] of Object.entries(MODES)) {
   await test(`${mode}: text colours reach AA (4.5:1) on the page and cards`, () => {
     for (const k of TEXT) for (const s of SURFACES) assert.ok(ratio(t[k], t[s]) >= 4.5, `${k} on ${s}: ${ratio(t[k], t[s]).toFixed(2)}`);

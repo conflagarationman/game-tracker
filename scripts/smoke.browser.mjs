@@ -2198,6 +2198,38 @@ await test("live tab: a game the bridge spots while a check is out gets its own 
   await ctx.close();
 });
 
+await test("second screen: a game with a look wears it, any other keeps the plain page", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: { battle: 1 } };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, reducedMotion: "reduce", routes: (page) => rpgPage(page, state, b) });
+  const now = () => page.evaluate(() => ({ look: document.documentElement.dataset.look || "", bg: getComputedStyle(document.body).backgroundImage, bar: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() }));
+  await page.waitForSelector("#live .who .px");
+  const rpg = await now(); assert.equal(rpg.look, "smrpg"); ok(/looks\/smrpg\/bg\.png/.test(rpg.bg), "no background");
+  ok(await page.evaluate(() => [...document.querySelectorAll("#live .who")].every(x => x.offsetHeight <= 40)), "the party got taller in a battle");
+  const other = await page.evaluate(() => [...document.querySelector("#game").options].map(o => o.value).find(v => v && v !== "id:56"));
+  await page.selectOption("#game", other); await page.waitForFunction(() => !document.documentElement.dataset.look);
+  const plain = await now(); assert.equal(plain.bg, "none"); assert.equal(plain.bar, "#4fd1c5");
+  await page.selectOption("#game", "id:56"); await page.waitForFunction(() => document.documentElement.dataset.look === "smrpg");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("second screen: an art pack stays on the device, and only one for this game is taken", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: {} }, dot = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
+  const give = (pack) => page.setInputFiles("#art-file", { name: "a.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)) });
+  await page.waitForSelector('[data-live="art"]');
+  await give({ v: 1, ref: 99, art: { f0: [1, 1, dot] } }); await page.waitForSelector(".toast.bad.on");
+  await give({ v: 1, ref: 471, art: { f0: [1, 1, "https://example.com/a.png"] } });
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.art || ""), "");
+  await give({ v: 1, ref: 471, art: { f0: [1, 1, dot], bad: [1, 1, "x) url(https://example.com"] } });
+  await page.waitForFunction(() => document.documentElement.dataset.art === "f0"); await page.waitForSelector('[data-live="art"]', { state: "detached" });
+  await page.reload(); await page.waitForSelector("#live .who .px0");
+  ok(await page.evaluate(() => /^url\("data:image/.test(getComputedStyle(document.querySelector(".who .px0")).backgroundImage)), "the picture isn't worn after a reload");
+  ok(await page.evaluate(() => /icons\.png/.test(getComputedStyle(document.querySelector(".who .px3")).backgroundImage)), "a missing picture lost its drawing");
+  assert.equal(state.writes.length, 0); assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 await test("live tab: every warning fits the Thor's bottom screen with room to spare", async () => {
   for (const dsf of [2, 2.625, 3]) for (const [w, h] of [[1240, 1080], [1080, 1240]]) {
     const state = freshState(), b = { asked: [], ra: RPG, game: { flags: [], boxes: 0, chests: [] } }, width = Math.floor(w / dsf), height = Math.floor(h / dsf), at = `${w}x${h} at ${dsf}x`;

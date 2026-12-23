@@ -222,10 +222,10 @@
   // opts: { esc, left, foes: show enemies, boxes: show the box list, ticked: [box numbers] }
   function view(s, { esc, left = null, foes = false, boxes = false, ticked = [] }) {
     const bar = (at, of, cls = '') => `<div class="bar ${cls}"><i style="width:${of ? Math.max(0, Math.min(100, at / of * 100)) : 0}%"></i></div>`;
-    const who = (p) => `<div class="lv-p${p.down || p.hp === 0 ? ' down' : ''}"><p><b>${esc(p.n)}</b> <span>Lv ${p.lv}</span><em>${p.hp}/${p.max}</em></p>${bar(p.hp, p.max, p.hp * 4 <= p.max ? 'low' : '')}${
-      p.st && p.st.length ? `<p class="lv-st">${p.st.map(esc).join(', ')}</p>` : !s.battle && p.gear.some(Boolean) ? `<p class="lv-gear">${p.gear.filter(Boolean).map(esc).join(' · ')}</p>` : ''}</div>`;
+    const who = (p) => `<div class="lv-p who${p.down || p.hp === 0 ? ' down' : ''}"><i class="px px${p.i}"></i><p><b>${esc(p.n)}</b> <span>Lv ${p.lv}</span>${p.st && p.st.length ? `<span class="lv-st">${p.st.map(esc).join(', ')}</span>` : ''}<em>${p.hp}/${p.max}</em></p>${bar(p.hp, p.max, p.hp * 4 <= p.max ? 'low' : '')}${
+      !s.battle && p.gear.some(Boolean) ? `<p class="lv-gear">${p.gear.filter(Boolean).map(esc).join(' · ')}</p>` : ''}</div>`;
     const inParty = s.party.filter(p => p.in), show = inParty.length ? inParty : s.party.slice(0, 1), rest = s.party.filter(p => !show.includes(p) && p.lv > 0 && inParty.length === 3);
-    const purse = `<p class="lv-purse"><span>FP <b>${s.fp}/${s.fpMax}</b></span><span>Coins <b>${s.coins}</b></span><span>Frog Coins <b>${s.frog}</b></span></p>`;
+    const purse = `<p class="lv-purse"><span><i class="px px7"></i>FP <b>${s.fp}/${s.fpMax}</b></span><span><i class="px px5"></i>Coins <b>${s.coins}</b></span><span><i class="px px6"></i>Frog Coins <b>${s.frog}</b></span></p>`;
     if (boxes) {
       const back = '<button type="button" class="ib" data-live="boxes">← Back</button>', gone = s.miss && s.miss[0] === 'gone', early = (i) => i === 0 && !(s.opened || ticked).includes(1) ? ` <b class="miss">${gone ? 'Gone in this save' : 'Only before the throne room'}</b>` : '';
       const rows = (keep, line) => { let area = ''; return BOXES.map(([a, where], i) => { if (!keep(i + 1)) return ''; const h = a === area ? '' : `<h3 class="lv-area">${esc(a)}</h3>`; area = a; return h + line(where, i); }).join(''); };
@@ -240,10 +240,12 @@
       <div class="lv-party">${show.map(who).join('')}</div>${purse}
       ${foes ? `<div class="lv-foes">${s.foes.map(f => `<div class="lv-p foe${f.down ? ' down' : ''}"><p><b>${esc(f.n)}</b><em>${f.hp}/${f.max}</em></p>${bar(f.hp, f.max, 'foe')}</div>`).join('')}</div>` : ''}
       <button type="button" class="ib lv-wide" data-live="foes" aria-pressed="${foes}">${foes ? 'Hide enemy HP' : 'Show enemy HP'}</button>
-      ${foes ? '' : '<p class="lv-note">Off to start with: the game hides it, and RetroAchievements has no written rule either way.</p>'}`;
+      ${foes ? '' : '<p class="lv-note">Off to start with: the game hides it, and RetroAchievements has no written rule either way.</p>'}${foes ? '' : `<div class="lv-cast">${show.map(p => `<i class="c${p.i}"></i>`).join('')}</div>`}`;
     const G = goals(s, left), open = G.filter(g => !g.earned);
+    // The achievement's own picture, linked from RetroAchievements like every badge on the page.
+    const art = (g) => { const a = (left || []).find(x => x.n === g.a); return a && a.b ? `<img class="bdg" src="https://media.retroachievements.org/Badge/${esc(a.b)}.png" alt="" width="40" height="40" decoding="async" onerror="this.remove()">` : ''; };
     const goal = (g) => { const [tag, end, more] = g.boxes ? ['button type="button" data-live="boxes"', 'button', ' ›'] : ['div', 'div', ''];
-      return `<${tag} class="lv-g"><p>${esc(g.n)}${more}<em><b>${g.at}</b>/${g.of}</em></p>${bar(g.at, g.of)}</${end}>`; };
+      return `<${tag} class="lv-g">${art(g)}<p>${esc(g.n)}${more}<em><b>${g.at}</b>/${g.of}</em></p>${bar(g.at, g.of)}</${end}>`; };
     const wants = (n) => !left || left.some(a => a.n === n), tips = [];
     if (wants('Goomba Thumper') && s.thump != null && s.thump >= 20 && s.thump < 100) tips.push(`Goomba Thumping: ${s.thump} is the score to beat, 35 earns it.`);
     if (wants('Always Tip the Bellhops') && s.tip === false) tips.push('Bellhop tip: not earned yet in this save.');
@@ -258,6 +260,6 @@
       ${list('Items', s.bag, `<small>${s.room} free</small>`)}${list('Spare gear', s.spare)}${list('Key items', s.keys)}`;
   }
 
-  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, BOXES, MISS, ranges, decode, goals, warn, view };
+  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, BOXES, MISS, ranges, decode, goals, warn, view };
   root.GTLive.register(root.GTSmrpg);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
