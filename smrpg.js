@@ -98,7 +98,8 @@
   // `soon: null` means from the start. Each is a flag, or a list where any one will do. An `item`
   // is `now` while it's in the bag, and `gone` once he's had it and it isn't.
   // `maybe` (none right now): the game's scripts don't settle it, so the page says "may". The other two achievements
-  // the site marks missable (NO_END) have no end in the scripts, so they get no made-up deadline.
+  // the site marks missable (NO_END) have no deadline: RetroAchievements' own guide says they're lost only
+  // by getting rid of a one-of-a-kind item, so the page names what to keep.
   // The retry on box 1 is mariowiki.com's (List of missable content); the rest is the scripts'.
   const TOWER_WON = [flag(0x7053, 4), flag(0x7053, 5)], MARRYMORE = [flag(0x704D, 7), flag(0x7067, 1)], WEDDING_OVER = flag(0x704C, 6), IN_NIMBUS = flag(0x705E, 7);
   const MISS = [
@@ -108,7 +109,7 @@
     { a: 'Returning Funds', item: 'Wallet', soon: flag(0x7081, 5), got: [flag(0x7083, 2), flag(0x7083, 3), flag(0x709C, 7)], gone: flag(0x704D, 3),
       next: 'Before you sell the Wallet Croco drops in Bandit’s Way', last: 'Before you sell the Wallet', how: 'It belongs to the Toad in Mushroom Kingdom who was robbed. Talk to him with it in your bag. Sell it first and this is gone.' },
     { a: 'Curtain Sneak', soon: flag(0x7066, 7), now: flag(0x7053, 6), gone: flag(0x7053, 4), got: flag(0x7053, 5), not: 'Locomotive Loser',
-      next: 'Before you go into Booster Tower', last: 'Before the curtain room at the top of Booster Tower', how: 'Save first. Keep moving to a curtain they aren’t about to open. The third time they catch you, you fight Booster and it’s over.' },
+      next: 'Before you go into Booster Tower', last: 'Before the curtain room at the top of Booster Tower', how: 'Save first. Keep moving to a curtain they aren’t about to open. Caught three times means a fight. If it doesn’t unlock at the end, reload that save.' },
     { a: 'Locomotive Loser', soon: flag(0x7066, 7), now: flag(0x7053, 6), gone: flag(0x7053, 5), got: flag(0x7053, 4), not: 'Curtain Sneak',
       next: 'Before you go into Booster Tower', last: 'Before the curtain room at the top of Booster Tower', how: 'Let them catch you behind the curtains three times, then beat Booster.' },
     { a: 'Win Her Heart', soon: TOWER_WON, now: MARRYMORE, gone: WEDDING_OVER,
@@ -130,7 +131,7 @@
     { a: 'GENOcide', soon: flag(0x7070, 2), now: flag(0x7093, 6), gone: flag(0x7093, 7),
       next: 'Before the top of Bowser’s Keep', last: 'Before you fight Boomer: Exor comes straight after', how: 'Put Geno in your party first, there’s no chance to swap. Beat one of Exor’s eyes, he can’t be hurt until then. A well-timed Geno Whirl does 9,999.' },
   ];
-  const NO_END = ['Right Is Always Right', 'Nothing Can Stop Us Now!'];
+  const NO_END = { 'Right Is Always Right': 'the Bright Card', 'Nothing Can Stop Us Now!': 'the Lazy Shell weapon, Frying Pan, Star Gun, Sonic Cymbal and Drill Claw' };
   const WHO = ['Mario', 'Toadstool', 'Bowser', 'Geno', 'Mallow'];   // the order the game stores them in
   const STATUS = ['Mute', 'Sleep', 'Poison', 'Fear', 'Berserk', 'Mushroom', 'Scarecrow', 'Invincible'];
   const TITLE_MUSIC = [0x1D, 0x36];     // file select and title screen: what's in memory isn't a game yet
@@ -253,7 +254,7 @@
     const missed = !s.miss ? '<p class="lv-note">Can’t read how far the story is, so there are no missable warnings right now.</p>'
       : (gone.length ? `<p class="lv-note"><b>Too late in this save:</b> ${gone.map(x => esc(x.a) + (x.maybe ? ' (probably)' : '')).join(', ')}. ${gone.length > 1 ? 'They need' : 'It needs'} a new game, or an earlier save.</p>` : '')
       + (later.length ? `<p class="lv-note"><b>Missable later:</b> ${later.map(x => esc(x.a)).join(', ')}. You’ll get a warning first.</p>` : '')
-      + ((xs) => xs.length ? `<p class="lv-note">The site also marks ${xs.map(esc).join(' and ')} missable. The game shows no deadline for ${xs.length > 1 ? 'them' : 'it'}, so there’s no warning.</p>` : '')(left ? NO_END.filter(wants) : []);
+      + (left ? Object.keys(NO_END).filter(wants) : []).map(a => `<p class="lv-note"><b>${esc(a)}</b> has no deadline. Just never sell or throw away ${esc(NO_END[a])}: you only get one of each.</p>`).join('');
     const list = (name, xs, extra = '') => xs.length ? `<h3 class="lv-area">${name}${extra}</h3><p class="lv-items">${xs.map(x => `<span>${esc(x.n)}${x.x > 1 ? ` <b>×${x.x}</b>` : ''}</span>`).join('')}</p>` : '';
     return `${open.length ? `<div class="lv-goals">${open.map(goal).join('')}</div>` : ''}${tips.length ? `<p class="lv-note">${tips.map(esc).join('<br>')}</p>` : ''}${missed}
       <div class="lv-party">${show.map(who).join('')}</div>${purse}${rest.length ? `<div class="lv-party rest">${rest.map(who).join('')}</div>` : ''}
