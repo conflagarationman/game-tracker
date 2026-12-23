@@ -18,7 +18,7 @@
     5:'Hammer',6:'Froggie Stick',7:'Nok Nok Shell',8:'Punch Glove',9:'Finger Shot',10:'Cymbals',11:'Chomp',12:'Masher',
     13:'Chomp Shell',14:'Super Hammer',15:'Hand Gun',16:'Whomp Glove',17:'Slap Glove',18:'Troopa Shell',19:'Parasol',20:'Hurly Gloves',
     21:'Double Punch',22:'Ribbit Stick',23:'Spiked Link',24:'Mega Glove',25:'War Fan',26:'Hand Cannon',27:'Sticky Glove',28:'Ultra Hammer',
-    29:'Super Slap',30:'Drill Claw',31:'Star Gun',32:'Sonic Cymbal',33:'Lazy Shell',34:'Frying Pan',35:'Lucky Hammer',37:'Shirt',
+    29:'Super Slap',30:'Drill Claw',31:'Star Gun',32:'Sonic Cymbal',33:'Lazy Shell',34:'Frying Pan',35:'Hammer',37:'Shirt',
     38:'Pants',39:'Thick Shirt',40:'Thick Pants',41:'Mega Shirt',42:'Mega Pants',43:'Work Pants',44:'Mega Cape',45:'Happy Shirt',
     46:'Happy Pants',47:'Happy Cape',48:'Happy Shell',49:'Polka Dress',50:'Sailor Shirt',51:'Sailor Pants',52:'Sailor Cape',53:'Nautica Dress',
     54:'Courage Shell',55:'Fuzzy Shirt',56:'Fuzzy Pants',57:'Fuzzy Cape',58:'Fuzzy Dress',59:'Fire Shirt',60:'Fire Pants',61:'Fire Cape',
@@ -33,7 +33,7 @@
     130:'Cricket Pie',131:'Rock Candy',132:'Castle Key 1',134:'Castle Key 2',135:'Bambino Bomb',136:'Sheep Attack',137:'Carbo Cookie',138:'Shiny Stone',
     140:'Room Key',141:'Elder Key',142:'Shed Key',143:'Lamb’s Lure',144:'Fright Bomb',145:'Mystery Egg',146:'Beetle Box',147:'Beetle Box',
     148:'Lucky Jewel',150:'Soprano Card',151:'Alto Card',152:'Tenor Card',153:'Crystalline',154:'Power Blast',155:'Wilt Shroom',156:'Rotten Mush',
-    157:'Moldy Mush',158:'Seed',159:'Fertilizer',161:'Big Boo Flag',162:'Dry Bones Flag',163:'Greaper Flag',166:'Cricket Jam',174:'Bright Card',
+    157:'Moldy Mush',158:'Seed',159:'Fertilizer',161:'Big Boo Flag',162:'Dry Bones Flag',163:'Greaper Flag',166:'Cricket Jam',172:'Fireworks',174:'Bright Card',
     175:'Mushroom',176:'Star Egg'
   };
   const FOES = {
@@ -44,7 +44,7 @@
     32:'Crusty',33:'Magikoopa',34:'Leuko',35:'Jawful',36:'Enigma',37:'Blaster',38:'Guerrilla',39:'Babayaga',
     40:'Hobgoblin',41:'Reacher',42:'Shogun',43:'Orbuser',44:'Heavy Troopa',45:'Shadow',46:'Cluster',47:'Bahamutt',
     48:'Octolot',49:'Frogog',50:'Clerk',51:'Gunyolk',52:'Boomer',53:'Remocon',54:'Snapdragon',55:'Stumpet',
-    56:'Dodo',57:'Jester',58:'Artichoker',59:'Arachne',60:'Carriboscis',61:'Hippopo',62:'Mastadoom',63:'Corkpedite',
+    56:'Dodo',57:'Jester',58:'Artichoker',59:'Arachne',60:'Carroboscis',61:'Hippopo',62:'Mastadoom',63:'Corkpedite',
     64:'Terracotta',65:'Spikester',66:'Malakoopa',67:'Pounder',68:'Poundette',69:'Sackit',70:'Gu Goomba',71:'Chewy',
     72:'Fireball',73:'Mr. Kipper',74:'Factory Chief',75:'Bandana Blue',76:'Manager',77:'Bluebird',79:'Alley Rat',80:'Chow',
     81:'Magmus',82:'Lil’ Boo',83:'Vomer',84:'Glum Reaper',85:'Pyrosphere',86:'Chomp Chomp',87:'Hidon',88:'Sling Shy',
@@ -135,7 +135,8 @@
   const STATUS = ['Mute', 'Sleep', 'Poison', 'Fear', 'Berserk', 'Mushroom', 'Scarecrow', 'Invincible'];
   const TITLE_MUSIC = [0x1D, 0x36];     // file select and title screen: what's in memory isn't a game yet
 
-  const item = (id) => id == null || id === 0xFF ? null : ITEMS[id] || `Item ${id}`;
+  const BASKET = 160;                   // the Waste Basket sits in the item list like an item, but it's a button
+  const item = (id) => id == null || id === 0xFF || id === BASKET ? null : ITEMS[id] || `Item ${id}`;
   // An inventory as [{n, x}]: names once each, with how many, in the order the game keeps them.
   function bag(ids) {
     const out = [];
@@ -170,7 +171,8 @@
     const slot = (k) => { const a = SLOTS + k * SLOT, s = m.u8(a); return s == null || s & 0x80 && s !== 0xC0 ? null : { id: m.u8(a + 1), down: s === 0xC0, hp: m.u16(a + 0x11), max: m.u16(a + 0x13), st: STATUS.filter((_, b) => m.bit(a + 0x40, b)) }; };
     const active = [1, 2, 3].map(slot).filter(s => s && s.id < 5 && s.max > 0 && s.max <= 999 && s.hp <= s.max);
     for (const s of active) { const p = party[s.id]; p.in = true; if (battle) Object.assign(p, { hp: s.hp, max: s.max, down: s.down, st: s.st }); }
-    const foes = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max).map(s => ({ n: FOES[s.id] || 'Unknown', hp: s.hp, max: s.max, down: s.down || s.hp === 0 })) : [];
+    // Down with HP left means it hasn't joined the fight yet (Yaridovich's Drill Bits): not listed.
+    const foes = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).map(s => ({ n: FOES[s.id] || 'Unknown', hp: s.hp, max: s.max, down: s.down || s.hp === 0 })) : [];
 
     // The running Super Jump count shares its memory with other moves, so it's only believed while
     // it climbs a jump or two at a time. It stays up until the battle ends.
@@ -188,7 +190,7 @@
     const keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
     return { opened, off, miss: standing(m, opened, (n) => [...keys, ...items].some(x => x.n === n)), battle, party, foes, raw, run, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
       best: best != null && best <= 250 ? best : null, boxes: chests,
-      bag: items, room: 29 - m.list(BAG, 29).filter(x => x !== 0xFF && x != null).length, spare: bag(m.list(GEAR, 30)), keys,
+      bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
       jump30: m.bit(VAR(0x7092), 0), jump100: m.bit(VAR(0x7092), 2), tip: m.bit(VAR(0x7063), 0), thump: m.u8(VAR(0x70EC)) };
   }
 
