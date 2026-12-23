@@ -67,6 +67,12 @@ test("how far in: tracker hours, RetroAchievements' clock, IGDB's estimate, past
   assert.equal(C.length(v(games[5])).text, "39h played");
   assert.equal(C.length({ g: null, src: "ra", title: "Z" }).text, "No length known");
 });
+test("a casual game shows no achievements from either source, and an idle game no hours", () => {
+  const g = { ...games[0], casual: true }, v = C.viewOf(g, locked, {});
+  for (const live of [null, { src: "ra", ref: 676, n: [1, 3], left: [{ n: "A", pct: 5 }], mins: 60 }]) assert.deepEqual(plain([C.listFor(v, live, locked).n, C.listFor(v, live, locked).left]), [null, []]);
+  const l = C.length({ g: { ...games[2], g: "Idle Clicker" } }, { mins: 600 });
+  assert.deepEqual([l.played, l.share], [null, null]);
+});
 test("notes: open first, and ones made before the game was tracked still show", () => {
   const doc = { games: { "id:22": { notes: [{ id: "a", x: "1", at: "2026-12-01", done: true }, { id: "b", x: "2", at: "2026-12-02" }] }, "ra:34108": { notes: [{ id: "c", x: "3", at: "2026-12-03" }] } } };
   assert.deepEqual(plain(C.notesFor({ key: "id:22", src: "ra", ref: 34108 }, doc).map(n => [n.id, n.key])), [["c", "ra:34108"], ["b", "id:22"], ["a", "id:22"]]);

@@ -10,7 +10,9 @@
   - Hidden achievements stay folded. Guide cards from hunts.json open in place, nudge first.
   - companion.html#id=13 opens one tracked game (the game sheet's "Second screen" button).
   - Laid out for about 470x320: the Thor's bottom screen minus the browser's bars. Full screen gets those back.
-  - The pick and the open tab live in localStorage `gt_companion`; an unsent note in `gt_companion_draft`.
+  - The pick and the open tab live in localStorage `gt_companion`; unsent notes, one per game, in
+    `gt_companion_drafts` (shown only while unlocked). A half-typed note holds the page on its game.
+ 
   Logic is in companion.js.
 -->
 <head>
@@ -118,8 +120,11 @@ const EVERY = 30000, SLOW = 120000, PAGE = 25;
 let D = null;                         // the site's own data files
 let mem = { pin: null, tab: 'todo' }; // this device's choices
 let view = null, running = false, list = null, live = null, now = null, off = [], trouble = false, checked = false;
+let drafts = {}, seen = 0;           // unsent notes by game key; when live last answered
 let doc = null, only = false, shown = PAGE, timer = 0, busy = false, turn = 0;
 try { mem = { ...mem, ...JSON.parse(localStorage.getItem('gt_companion') || '{}') }; } catch (e) {}
+try { drafts = JSON.parse(localStorage.getItem('gt_companion_drafts') || '{}') || {}; } catch (e) {}
+const keepDrafts = () => { try { localStorage.setItem('gt_companion_drafts', JSON.stringify(drafts)); } catch (e) {} };
 const keep = () => { try { localStorage.setItem('gt_companion', JSON.stringify(mem)); } catch (e) {} };
 const canUse = () => FamilyAuth.canWrite();
 
@@ -145,7 +150,10 @@ function pinned() {
   }
   return C.viewOfLive(mem.pin.src, mem.pin, D.games, D.locked);
 }
-function choose() {
+const typing = () => document.activeElement === $('note') && $('note').value.trim() !== '';
+function choose(asked) {
+  if (view && typing() && !asked) return false;   // never swap games under a half-typed note
+  const was = view;
   const p = C.playingNow(now, D), pin = pinned(), first = C.choices(D.games).find(g => g.s === 'playing') || C.choices(D.games)[0];
   const next = pin || (p && p.view) || (first ? C.viewOf(first, D.locked, D.library) : null);
   running = !!(p && p.live && next && p.view.key === next.key);
@@ -154,6 +162,8 @@ function choose() {
   const changed = !view || !next || view.key !== next.key || view.src !== next.src || String(view.ref) !== String(next.ref);
   if (changed) { live = null; list = null; only = false; shown = PAGE; }
   view = next;
+  // Added to the tracker just now: the same game under its new key keeps its unsent note.
+  if (was && view && was.key !== view.key && was.src && was.src === view.src && String(was.ref) === String(view.ref) && drafts[was.key]) { drafts[view.key] = drafts[was.key]; delete drafts[was.key]; keepDrafts(); }
   return changed;
 }
 function relist() {
@@ -186,7 +196,8 @@ function paintHead() {
 function paintStatus() {
   let s = '';
   const isRa = running && now && now.ra && view.src === 'ra' && String(now.ra.ref) === String(view.ref);
-  if (list && list.from === 'live') s = `<span class="dot"></span>${isRa && now.ra.where ? esc(now.ra.where) : 'Live, checked every 30 seconds'}`;
+  if (list && list.from === 'live' && trouble) s = `Last checked ${new Date(seen).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })}. Can’t reach live updates, still trying.`;
+  else if (list && list.from === 'live') s = `<span class="dot"></span>${isRa && now.ra.where ? esc(now.ra.where) : 'Live, checked every 30 seconds'}`;
   else if (list && list.from === 'sync') {
     const why = !canUse() ? 'Unlock for live updates.' : view.src === 'psn' ? 'PlayStation only updates once a day.' : off.includes(view.src) ? 'Live updates aren’t set up for this one yet.' : trouble ? 'Can’t reach live updates, still trying.' : checked ? 'No live answer yet.' : 'Checking for newer…';
     s = `List from ${esc(GTHunts.day(Date.parse(list.at + 'T17:00:00Z') / 1000))}. ${why}`;
@@ -214,7 +225,7 @@ function paintList() {
   if (!view) { el.innerHTML = '<p class="empty">Nothing in Now Playing yet. Start a game in the tracker and it shows up here.</p>'; return; }
   if (!list.left.length) {
     const done = list.n && list.n[1] && list.n[0] >= list.n[1];
-    el.innerHTML = `<p class="empty">${done ? 'Every achievement is yours. Nothing left here.' : list.n && list.n[1] ? 'The list of what’s left comes with the next update.' : view.src ? 'No achievement list to show yet.' : 'No achievement list for this game. Notes and length still work.'}</p>`;
+    el.innerHTML = `<p class="empty">${view.g && view.g.casual ? 'You marked this one just for fun, so its achievements stay out of the way.' : done ? 'Every achievement is yours. Nothing left here.' : list.n && list.n[1] ? 'The list of what’s left comes with the next update.' : view.src ? 'No achievement list to show yet.' : 'No achievement list for this game. Notes and length still work.'}</p>`;
     return;
   }
   const miss = list.left.filter(a => a.miss).length, rows = only && miss ? list.left.filter(a => a.miss) : list.left, cards = C.cardsFor(view, D.hunts);
@@ -229,6 +240,8 @@ function paintList() {
 function paintNotes() {
   const ok = canUse() && !!doc, notes = view ? C.notesFor(view, doc) : [];
   $('note-form').hidden = !ok || !view;
+  const draft = ok && view ? drafts[view.key] || '' : '';
+  if ($('note').value !== draft) $('note').value = draft;
   $('note-list').innerHTML = !canUse() ? '<p class="empty">Your notes are private. Unlock to read and write them.</p>'
     : !doc ? '<p class="empty">Loading your notes…</p>'
     : notes.length ? notes.map(n => `<div class="n${n.done ? ' done' : ''}"><button type="button" class="ib" data-note="done" data-id="${esc(n.id)}" aria-label="${n.done ? 'Reopen note' : 'Mark as sorted'}">${n.done ? '↺' : '✓'}</button>
@@ -243,9 +256,9 @@ async function ask() {
   const q = view && (view.src === 'ra' || view.src === 'steam') ? `?src=${view.src}&ref=${encodeURIComponent(view.ref)}` : '';
   const r = await worker('/companion/live' + q);
   now = r.now || null; off = r.off || [];
-  trouble = !!(r.failed && r.failed.length);
+  trouble = !!(view && (r.failed || []).includes(view.src));
   // A failed answer keeps the last good list rather than dropping back to this morning's.
-  if (r.game && view && r.game.src === view.src && String(r.game.ref) === String(view.ref)) live = r.game;
+  if (r.game && view && r.game.src === view.src && String(r.game.ref) === String(view.ref)) { live = r.game; seen = Date.now(); }
 }
 async function check() {
   clearTimeout(timer);
@@ -267,7 +280,7 @@ async function loadNotes() { doc = await worker('/companion'); }
 $('game').addEventListener('change', (e) => {
   const v = e.target.value;
   mem.pin = v ? (v.startsWith('id:') ? { key: v } : { key: v, src: view.src, ref: view.ref, title: view.title }) : null;
-  keep(); turn++; choose(); relist(); paint(); window.scrollTo(0, 0); check();
+  keep(); turn++; choose(true); relist(); paint(); window.scrollTo(0, 0); check();
 });
 document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { mem.tab = b.dataset.tab; keep(); paintHead(); window.scrollTo(0, 0); } });
 $('unlock').addEventListener('click', () => FamilyAuth.unlock());
@@ -289,14 +302,15 @@ $('ask').addEventListener('click', async (e) => {
     const keepLive = live; choose(); live = keepLive; relist(); paint();
   } catch (err) { e.target.disabled = false; toast('Couldn’t add it. Try again?', true); }
 });
-$('note').addEventListener('input', () => { try { localStorage.setItem('gt_companion_draft', $('note').value); } catch (e) {} });
+$('note').addEventListener('input', () => { if (!view) return; if ($('note').value) drafts[view.key] = $('note').value; else delete drafts[view.key]; keepDrafts(); });
 $('note-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const x = $('note').value.trim(); if (!x || !view) return;
   $('note-save').disabled = true;
+  const { key, title } = view;   // the page may move on while this saves
   try {
-    doc = await worker('/companion/note', { key: view.key, t: view.title, x });
-    if ($('note').value.trim() === x) { $('note').value = ''; try { localStorage.removeItem('gt_companion_draft'); } catch (e2) {} }
+    doc = await worker('/companion/note', { key, t: title, x });
+    if ((drafts[key] || '').trim() === x) { delete drafts[key]; keepDrafts(); }
   } catch (err) { toast('Couldn’t save. Your note is still here.', true); }
   $('note-save').disabled = false; paintHead(); paintNotes();
 });
@@ -329,7 +343,6 @@ async function start() {
   } catch (e) { $('ach-text').textContent = 'Not loaded'; $('status').innerHTML = 'Couldn’t load the tracker. <button type="button" class="ib" onclick="location.reload()">Try again</button>'; return; }
   const asked = /[#&]id=(\d+)/.exec(location.hash);
   if (asked && D.games.some(g => g.id === Number(asked[1]))) { mem.pin = { key: `id:${asked[1]}` }; keep(); history.replaceState(null, '', location.pathname); }
-  try { $('note').value = localStorage.getItem('gt_companion_draft') || ''; } catch (e) {}
   choose(); relist(); paint(); stayAwake(); check();
 }
 start();

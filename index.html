@@ -2984,12 +2984,16 @@ async function stuckNotes(g){
   try {
     const res = await fetch(WORKER.url + '/companion', { headers: WORKER.headers() });
     if (!res.ok) return;
-    const notes = (((await res.json()).games || {})[`id:${g.id}`] || {}).notes || [], open = notes.filter(n => !n.done);
+    const all = Object.entries((await res.json()).games || {}), title = GTPick.normTitle(g.t);
+    if (!FamilyAuth.canWrite()) return;   // locked while it was loading
+    // Notes made before the game was in the tracker sit under its RetroAchievements or Steam id.
+    const open = all.filter(([k, v]) => k === `id:${g.id}` || (!k.startsWith('id:') && GTPick.normTitle(v.t) === title)).flatMap(([, v]) => v.notes).filter(n => !n.done);
     const facts = sheet.querySelector('.gs-facts');
     if (!open.length || !facts || !SHEET || SHEET.mode !== 'game' || SHEET.g !== g) return;
-    facts.insertAdjacentHTML('beforeend', `<dt>Stuck on</dt><dd>${open.map(n => esc(n.x)).join('<br>')}</dd>`);
+    facts.insertAdjacentHTML('beforeend', `<dt class="gs-stuck">Stuck on</dt><dd class="gs-stuck">${open.map(n => esc(n.x)).join('<br>')}</dd>`);
   } catch(e){}
 }
+document.addEventListener('familyauth', (e) => { if (!e.detail) sheet.querySelectorAll('.gs-stuck').forEach(x => x.remove()); });
 // Outside edit mode a tap on any game opens its sheet instead of jumping to add.html.
 document.addEventListener('click', (e) => {
   if (editMode || clickGuard.suppress) return;

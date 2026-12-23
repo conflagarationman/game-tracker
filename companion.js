@@ -71,7 +71,9 @@
     return [...(left || [])].sort((a, b) => tier(a) - tier(b) || (b.pct || 0) - (a.pct || 0) || a.n.localeCompare(b.n));
   }
   // The list to show: live when the source answered, else the daily sync's.
+  // A `casual` game keeps its achievements to itself, here as everywhere else.
   function listFor(view, live, locked) {
+    if (view.g && view.g.casual) return { from: null, n: null, left: [], mins: live && live.src === view.src && String(live.ref) === String(view.ref) ? live.mins : null };
     if (live && live.src === view.src && String(live.ref) === String(view.ref)) return { from: 'live', n: live.n, left: easiest(live.left), mins: live.mins };
     const row = view.g && locked && locked.games && locked.games[view.g.id];
     if (row) return { from: 'sync', at: row.at, n: row.n, left: easiest(row.left), mins: null };
@@ -93,6 +95,7 @@
   // Played prefers the longest number that is really his: the tracker's hours, Switch hours logged,
   // or RetroAchievements' own clock. The estimate is HowLongToBeat's, else IGDB's main story.
   function length(view, { mins = null, igdb = null, hltb = null } = {}) {
+    if (view.g && /idle/i.test(view.g.g || '')) return { played: null, est: null, share: null, over: false, text: 'Idle game, hours not counted' };
     const g = view.g || {}, nums = [g.actualHours, g.trackedH, mins == null ? null : mins / 60].filter(x => typeof x === 'number' && x > 0);
     const played = nums.length ? Math.max(...nums) : null;
     const d = view.g && igdb && igdb[view.g.id], other = hltb && view.src === 'ra' ? Object.values(hltb).find(x => x.h && norm(x.t) === norm(view.title)) : null;

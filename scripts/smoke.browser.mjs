@@ -1884,8 +1884,19 @@ await test("second screen: a failed save keeps the note, a dead Worker keeps the
   await page.waitForSelector("#toast.bad");
   assert.equal(await page.inputValue("#note"), "Keep me");
   await page.click("#t-todo"); await page.evaluate(() => check());
+  assert.match(await page.innerText("#status"), /^Last checked .*still trying/);
   ok(await page.locator("#todo .a").count() === 4, "the list went away");
-  await page.reload(); await page.waitForFunction(() => document.querySelector("#note").value === "Keep me");
+  // The unsent note is there after a reload, belongs to its game, and holds the page still while typed.
+  state.down = false;
+  await page.reload(); await page.click("#t-notes"); await page.waitForFunction(() => document.querySelector("#note").value === "Keep me");
+  await page.focus("#note");
+  state.ra = { ...state.ra, ref: 5, title: "Another Game" };
+  await page.evaluate(() => check());
+  assert.equal(await page.evaluate(() => view.key), "ra:2816");
+  await page.evaluate(() => document.activeElement.blur()); await page.evaluate(() => check());
+  assert.deepEqual(await page.evaluate(() => [view.key, document.querySelector("#note").value]), ["ra:5", ""]);
+  await page.evaluate(() => FamilyAuth.locked());
+  ok(!await page.isVisible("#note-form") && await page.inputValue("#note") === "", "a locked page still holds a note");
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -1915,6 +1926,8 @@ await test("the game sheet links to the second screen and shows open notes", asy
   await page.evaluate(id => openGame(id), g.id);
   await page.waitForSelector("text=Need the <hookshot>");
   ok(!await page.locator("#sheet >> text=Sorted").count(), "a sorted note still shows");
+  await page.evaluate(() => FamilyAuth.locked());
+  ok(!await page.locator("text=Need the <hookshot>").count(), "locking left the notes on screen");
   assert.equal(await page.getAttribute('#sheet a:has-text("Second screen")', "href"), `companion.html#id=${g.id}`);
   assert.deepEqual(errors, []);
   await ctx.close();
