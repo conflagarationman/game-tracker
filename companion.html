@@ -419,7 +419,7 @@ function paintLive() {
 }
 // Warnings for what can be missed for good: { level: 'soon' | 'now', … } from the game's module, most
 // urgent first. One card at a time; `heard` holds the level he tapped Got it at, so it speaks up again
-// when "coming up" turns into "last chance". In a battle only a last chance interrupts.
+// when "coming up" turns into "last chance". In a fight only a last chance to do with that fight interrupts.
 function paintWarn() {
   if (Date.now() - held < 500) return;
   const m = modOf(), s = liveOn() && m.warn ? rt.state : null, all = s ? m.warn(s, wanted()) : [], heard = { ...(m && (mem.heard || {})[m.ref]) };
@@ -427,7 +427,7 @@ function paintWarn() {
     const over = Object.keys(heard).filter(a => !all.some(w => w.a === a));
     if (over.length) { for (const a of over) delete heard[a]; mem.heard = { ...mem.heard, [m.ref]: heard }; keep(); }
   }
-  const show = all.filter(w => !s.battle || w.level === 'now'), fresh = show.filter(w => heard[w.a] !== w.level), old = show.filter(w => heard[w.a] === w.level), w = fresh[0];
+  const show = all.filter(w => !s.battle || w.fight && w.level === 'now' && !s.up), fresh = show.filter(w => heard[w.a] !== w.level), old = show.filter(w => heard[w.a] === w.level), w = fresh[0];
   const put = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; } };
   put($('warn'), w ? `<div class="warn ${w.level}"><p class="k">⚠ ${w.level === 'now' ? 'Last chance' : 'Coming up'}${fresh.length > 1 ? `<span>1 of ${fresh.length}</span>` : ''}</p><div class="t">${badge(list && list.left.find(a => a.n === w.a))}<h2>${esc(w.before)}</h2></div>
     <p><b>${esc(w.t)}.</b> ${esc(w.how)}</p><div class="end"><p>${w.maybe ? 'After that it may be gone for this save.' : 'After that it’s gone for this save.'}</p><button type="button" class="ib" data-heard="${esc(w.a)}" data-level="${w.level}">Got it</button></div></div>` : '');

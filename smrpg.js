@@ -6,8 +6,9 @@
 //                                    DSnes (zhelon) checked the same ones on a Thor
 //   0x23000 + the game's own $70xx   event variables, named in smrpgpatchbuilder's variable_names (MIT);
 //                                    the prize and boss flags agree with SMRPG_apworld's
-//   $7FF8C0, $7EE010                 Super Jump record and running count: forum finds, NOT yet seen
-//                                    working. See `jumps` below and the roadmap.
+//   $7FF8C0, $7EE013                 Super Jump record and this try's count, followed through 100 in a row.
+//   $7E0820, $7E0830                 who has joined, in the menu's order, and how many: followed through a
+//                                    whole recorded playthrough, like the star's level-ups and `tale` below.
 //   $403D80 (0x23D80)                one bit per treasure box in the whole game, in room order, 1 until
 //                                    it's opened. Counted out from the original room list and matched
 //                                    against the 100+ box addresses SMRPG_apworld knows.
@@ -56,21 +57,21 @@
     137:'Dodo',138:'Oerlikon',139:'Chester',140:'Corkpedite',142:'Torte',143:'Shy Away',144:'Jinx Clone',145:'Shyster',
     146:'Drill Bit',147:'Formless',148:'Mokura',149:'Fire Crystal',150:'Water Crystal',151:'Earth Crystal',152:'Wind Crystal',153:'Mario Clone',
     154:'Toadstool Clone',155:'Bowser Clone',156:'Geno Clone',157:'Mallow Clone',158:'Shyster',159:'Kinklink',161:'Hangin’ Shy',162:'Smelter',
-    163:'Mack',164:'Bowyer',165:'Yaridovich',166:'Axem Pink',167:'Axem Black',168:'Axem Red',169:'Axem Yellow',170:'Axem Green',
+    163:'Mack',164:'Bowyer',165:'Yaridovich',166:'Axem Pink',167:'Axem Black',168:'Axem Red',169:'Axem Yellow',170:'Axem Green',171:'Goomba',172:'Hammer Bro',173:'Birdo',174:'Bob-omb',175:'Magidragon',
     176:'Starslap',177:'Mukumuku',178:'Zeostar',179:'Jagger',180:'Chompweed',181:'Smithy',182:'Smithy',184:'Microbomb',
     186:'Grit',187:'Neosquid',188:'Yaridovich Mirage',189:'Helio',190:'Right Eye',191:'Left Eye',192:'Knife Guy',193:'Grate Guy',
     194:'Bundt',195:'Jinx',196:'Jinx',197:'Count Down',198:'Ding-A-Ling',199:'Belome',200:'Belome',202:'Smilax',
     203:'Thrax',204:'Megasmilax',205:'Birdo',206:'Eggbert',207:'Axem Yellow',208:'Punchinello',209:'Tentacles Right',210:'Axem Red',
     211:'Axem Green',212:'King Bomb',213:'Mezzo Bomb',215:'Raspberry',216:'King Calamari',217:'Tentacles Left',218:'Jinx',219:'Zombone',
     220:'Czar Dragon',221:'Cloaker',222:'Domino',223:'Mad Adder',224:'Mack',225:'Bodyguard',226:'Yaridovich',227:'Drill Bit',
-    228:'Axem Pink',229:'Axem Black',230:'Bowyer',231:'Aero',233:'Exor',234:'Smithy',235:'Shyper',236:'Smithy',
+    228:'Axem Pink',229:'Axem Black',230:'Bowyer',231:'Aero',233:'Exor',234:'Smithy',235:'Shyper',236:'Smithy’s Body',
     237:'Smithy',238:'Smithy',239:'Smithy',240:'Croco',241:'Croco',243:'Earthlink',244:'Bowser',245:'Axem Rangers',
     246:'Booster',247:'Booster',248:'Snifit',249:'Johnny',250:'Johnny',251:'Valentina',252:'Cloaker',253:'Domino',
     254:'Candle',255:'Culex'
   };
-  const CHAR = 0x1F800, STEP = 20, GEAR = 0x1F864, BAG = 0x1F882, KEYS = 0x1F8A0;
+  const CHAR = 0x1F800, STEP = 20, ORDER = 0x820, JOINED = 0x830, GEAR = 0x1F864, BAG = 0x1F882, KEYS = 0x1F8A0;
   const COINS = 0x1F8AF, FP = 0x1F8B1, FP_MAX = 0x1F8B2, FROG = 0x1F8B3, JUMP_POWER = 0x1F8BD, JUMP_BEST = 0x1F8C0;
-  const MUSIC = 0x1D04, BATTLE = 0x3021, JUMPS = 0xE010, SLOTS = 0xFA00, SLOT = 0x80, CHESTS = 0x23D80;
+  const MUSIC = 0x1D04, BATTLE = 0x3021, JUMPS = 0xE013, SLOTS = 0xFA00, SLOT = 0x80, CHESTS = 0x23D80;
   const VAR = (v) => 0x23000 + (v - 0x7000);   // the game's own names for its saved variables
   // A saved yes/no as [address, bit, the value that means yes].
   const flag = (v, b) => [VAR(v), b, true];
@@ -97,6 +98,8 @@
   //   soon: the place is next. now: he's there, or about to pass the point. gone: too late. got: done.
   // `soon: null` means from the start. Each is a flag, or a list where any one will do. An `item`
   // is `now` while it's in the bag, and `gone` once he's had it and it isn't.
+  // `fight`: it's won or lost against this enemy, so its last chance shows in that fight too, with `there` in place of
+  // `how` if it has one. Nothing else interrupts a fight.
   // `maybe` (none right now): the game's scripts don't settle it, so the page says "may". The other two achievements
   // the site marks missable (NO_END) have no deadline: RetroAchievements' own guide says they're lost only
   // by getting rid of a one-of-a-kind item, so the page names what to keep.
@@ -106,7 +109,7 @@
     { a: 'Hidden Treasure Hunter', t: 'Hidden box 1 of 39', soon: null, now: flag(0x7081, 1), gone: flag(0x7081, 3), box: 1,
       next: 'Before you go into Mushroom Kingdom’s castle', last: 'Before you follow Toad to the throne room', how: 'In the castle’s front hall, jump on Toad’s head and ride it up to the ledge over the door. Missed the jump? Leave by the front door and come back in to try again.' },
     // Once he's talked to the Toad, giving it back and selling it both earn it, so the risk is over.
-    { a: 'Returning Funds', item: 'Wallet', soon: flag(0x7081, 5), got: [flag(0x7083, 2), flag(0x7083, 3), flag(0x709C, 7)], gone: flag(0x704D, 3),
+    { a: 'Returning Funds', item: 'Wallet', soon: [flag(0x7081, 5), flag(0x7081, 6)], got: [flag(0x7083, 2), flag(0x7083, 3), flag(0x709C, 7)], gone: flag(0x704D, 3),
       next: 'Before you sell the Wallet Croco drops in Bandit’s Way', last: 'Before you sell the Wallet', how: 'It belongs to the Toad in Mushroom Kingdom who was robbed. Talk to him with it in your bag. Sell it first and this is gone.' },
     { a: 'Curtain Sneak', soon: flag(0x7066, 7), now: flag(0x7053, 6), gone: flag(0x7053, 4), got: flag(0x7053, 5), not: 'Locomotive Loser',
       next: 'Before you go into Booster Tower', last: 'Before the curtain room at the top of Booster Tower', how: 'Save first. Keep moving to a curtain they aren’t about to open. Caught three times means a fight. If it doesn’t unlock at the end, reload that save.' },
@@ -118,7 +121,7 @@
       next: 'Before you leave Marrymore', last: 'Before you take Toadstool back to the castle', how: 'When they ask to go back, say no to every one of them, until you hear “Enough, already!”' },
     { a: 'The Unmentionable', soon: MARRYMORE, now: flag(0x705D, 1), gone: flag(0x705D, 5), got: flag(0x7084, 4),
       next: 'Before you leave the castle after Marrymore', last: 'Before Toadstool rejoins you outside the castle', how: 'Search Toadstool’s room in the castle.' },
-    { a: 'Unfair Fighting', soon: flag(0x7067, 5), now: [flag(0x7058, 1), flag(0x7058, 2)], gone: flag(0x7058, 7),
+    { a: 'Unfair Fighting', fight: 'Johnny', soon: flag(0x7067, 5), now: [flag(0x7058, 1), flag(0x7058, 2)], gone: flag(0x7058, 7),
       next: 'Before you reach Johnny in the Sunken Ship', last: 'Before you fight Johnny', how: 'He calls a duel when he’s the last one standing and under 400 HP. Beat him while one of his crew is still up, or while Mario is down.' },
     { a: 'Tickle Torture', soon: [flag(0x7058, 1), flag(0x7058, 2)], now: flag(0x7058, 7), gone: flag(0x7086, 6),
       next: 'Before you take the star back to Seaside Town', last: 'Before you answer in Seaside Town', how: 'Hand over the star the first time they ask. Every no gets the townspeople tickled. Then let everyone out of the shed.' },
@@ -128,8 +131,9 @@
       next: 'Before you go on to Nimbus Land', last: 'Before you walk into Nimbus Land', how: 'Samus is asleep in the castle guest room in Mushroom Kingdom. Go and talk to her.' },
     { a: 'Polishing Pecks', soon: flag(0x7068, 0), now: [flag(0x7068, 1), IN_NIMBUS], gone: [flag(0x7090, 1), flag(0x7092, 6), flag(0x705F, 4)], got: flag(0x7093, 1),
       next: 'Before Nimbus Land', last: 'Before you leave the statue hall in Nimbus Castle', how: 'Save first. Stand still, and jump only when he’s about to peck you. One slip is forgiven, not two. Pick up the Feather before you leave the hall.' },
-    { a: 'GENOcide', soon: flag(0x7070, 2), now: flag(0x7093, 6), gone: flag(0x7093, 7),
-      next: 'Before the top of Bowser’s Keep', last: 'Before you fight Boomer: Exor comes straight after', how: 'Put Geno in your party first, there’s no chance to swap. Beat one of Exor’s eyes, he can’t be hurt until then. A well-timed Geno Whirl does 9,999.' },
+    { a: 'GENOcide', fight: 'Exor', soon: flag(0x7070, 2), now: flag(0x7093, 6), gone: flag(0x7093, 7),
+      next: 'Before the top of Bowser’s Keep', last: 'Before you fight Boomer: Exor comes straight after', how: 'Put Geno in your party first, there’s no chance to swap. Beat one of Exor’s eyes, he can’t be hurt until then. A well-timed Geno Whirl does 9,999.',
+      there: 'Beat one of Exor’s eyes, he can’t be hurt until then. Then a well-timed Geno Whirl does 9,999.' },
   ];
   const NO_END = { 'Right Is Always Right': 'the Bright Card', 'Nothing Can Stop Us Now!': 'the Lazy Shell weapon, Frying Pan, Star Gun, Sonic Cymbal and Drill Claw' };
   const WHO = ['Mario', 'Toadstool', 'Bowser', 'Geno', 'Mallow'];   // the order the game stores them in
@@ -139,6 +143,7 @@
   const EXP = [16, 48, 84, 130, 200, 290, 402, 538, 700, 890, 1110, 1360, 1640, 1950, 2290, 2660, 3060, 3490, 3950, 4440, 4960, 5510, 6088, 6692, 7320, 7968, 8634, 9315, 9999];
   const TITLE_MUSIC = [0x1D, 0x36];     // file select and title screen: what's in memory isn't a game yet
 
+  const START = [0, 600, 470, 234, 30];  // the experience each of them has before joining
   const BASKET = 160;                   // the Waste Basket sits in the item list like an item, but it's a button
   const item = (id) => id == null || id === 0xFF || id === BASKET ? null : ITEMS[id] || `Item ${id}`;
   // An inventory as [{n, x}]: names once each, with how many, in the order the game keeps them.
@@ -175,63 +180,84 @@
   // Whose level-up screen it is: { todo: [{ i, lv, grown, done }] }, the first one being on now. When a fight is won
   // every level goes up at once, still inside the battle. Then the game takes one member and one level at a
   // time: the growth every level brings (defense and magic defense go up together), then the bonus he picks.
-  // Mario comes first, then the two who fought beside him; the bench's order isn't in reach, so a growth we didn't expect moves up.
-  function levelUps(party, battle, active, foes, prev) {
-    if (!battle || !prev || !prev.battle || foes.some(f => !f.down)) return null;
+  // They come in the order of the game's own list; one made up to date too late has the two who fought beside Mario first,
+  // from the right. A growth we didn't expect still moves up.
+  // Levels won with a star come on the map, and their bonus screens (a fight without enemies) once it wears
+  // off. Until then they're `owed`.
+  function levelUps(party, battle, active, joined, foes, prev) {
+    if (!prev) return { up: null, owed: [] };
     const was = (i) => prev.party[i], gains = party.map((p, i) => [...p.own, p.cap, p.lv].map((v, k) => v - [...was(i).own, was(i).cap, was(i).lv][k]));
-    if (gains.flat().some(d => d < 0)) return null;   // an earlier saved state was loaded
-    let todo = prev.up ? prev.up.todo : [];
-    if (gains.some(g => g[6] > 0)) {
-      const order = [0, ...active.map(s => s.id).reverse(), 1, 2, 3, 4].filter((x, k, xs) => xs.indexOf(x) === k);
-      todo = order.flatMap(i => Array.from({ length: gains[i][6] }, (_, k) => ({ i, lv: was(i).lv + k + 1, grown: false })));
-    }
-    if (!todo.length) return null;
+    if (gains.flat().some(d => d < 0) || !battle && gains.some(g => g.slice(0, 6).some(d => d > 0))) return { up: null, owed: [] };   // another save, or an earlier state, was loaded
+    const side = active.map(s => s.id), listed = joined && side.every(i => joined.slice(0, 3).includes(i));
+    const order = [0, ...listed ? [] : side.reverse(), ...joined || [], 1, 2, 3, 4].filter((x, k, xs) => xs.indexOf(x) === k);
+    const rise = order.flatMap(i => Array.from({ length: gains[i][6] }, (_, k) => ({ i, lv: was(i).lv + k + 1, grown: false })));
+    if (battle && foes.some(f => !f.down)) return { up: null, owed: [] };   // levels don't go up while an enemy stands, and a star's screens come before the next real fight
+    const owed = order.flatMap(i => [...prev.owed, ...rise].filter(x => x.i === i));
+    if (!battle || !prev.battle && foes.length) return { up: null, owed };
+    let todo = owed.length ? owed : prev.up ? prev.up.todo : [];
+    if (!todo.length && !foes.length) todo = party.filter((p, i) => gains[i][1] > 0 && gains[i][3] > 0).map(p => ({ i: p.i, lv: p.lv, grown: false }));   // the page was opened too late to see the level come
+    if (!todo.length) return { up: null, owed: [] };
     const now = todo.filter(x => !x.grown && gains[x.i][1] > 0 && gains[x.i][3] > 0), on = now.length ? now.find(x => x.i === now[now.length - 1].i) : null;
     if (on) {   // the game finishes one member before the next, so whoever else had begun is done
       const begun = [...now, ...todo.filter(x => x.grown)].map(x => x.i).filter(i => i !== on.i);
       todo = [{ ...on, grown: true }, ...todo.filter(x => x !== on && !x.grown && !begun.includes(x.i)).sort((a, b) => (b.i === on.i) - (a.i === on.i))];
     } else if (todo[0].grown && gains[todo[0].i].some(d => d > 0)) todo = todo.length > 1 ? todo.slice(1) : [{ ...todo[0], done: true }];   // the last one stays up until the game leaves the screen
-    return { todo };
+    return { up: { todo }, owed: [] };
   }
 
-  const ranges = () => [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 2], [SLOTS, 0x600], [VAR(0x7040), 0xC0], [CHESTS, 24]];
+  const ranges = () => [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 1], [SLOTS, 0x600], [VAR(0x7040), 0xC0], [CHESTS, 24], [ORDER, 17]];
 
   // Null unless a save is really being played: before that this memory is junk or the title demo.
   function decode(m, prev) {
+    // Half an answer: without these the rest can't be read right. The last good look stands for a few more.
+    if ([CHAR, MUSIC, BATTLE, SLOTS].some(a => m.u8(a) == null)) return prev && (prev.half || 0) < 5 ? { ...prev, half: (prev.half || 0) + 1 } : null;
     const lv = m.u8(CHAR), fp = m.u8(FP), fpMax = m.u8(FP_MAX), music = m.u8(MUSIC);
     if (lv == null || lv < 1 || lv > 30 || music == null || TITLE_MUSIC.includes(music) || fp > fpMax || fpMax > 99) return null;
     const party = WHO.map((n, i) => { const a = CHAR + i * STEP; return { n, i, lv: m.u8(a), hp: m.u16(a + 1), max: m.u16(a + 3), exp: m.u16(a + 10), own: [6, 7, 8, 9, 5].map(o => m.u8(a + o)), cap: m.u16(a + 3), gear: [12, 13, 14].map(o => item(m.u8(a + o))) }; });
     if (party[0].hp > party[0].max || party[0].max < 1 || party[0].max > 999) return null;
 
-    const battle = m.u8(BATTLE) === 1;
+    const battle = m.u8(BATTLE) === 1, begun = m.u8(VAR(0x70C8));
+    if (!battle && begun != null && begun > BOXES.length) return null;   // a new cartridge's saved variables, before the story sets them up
     // The three battle places ($7EFA80, FB00, FB80; enemies from FC00), filled at the first fight and kept after it: who is in the active party.
     // An enemy's elements sit at +0x4C (what it blocks) and +0x4D (what does double), seen in real damage.
     const elements = (a) => ELEMENTS.filter((_, b) => m.bit(a, 4 + b));
     const slot = (k) => { const a = SLOTS + k * SLOT, s = m.u8(a); return s == null || s & 0x80 && s !== 0xC0 ? null : { id: m.u8(a + 1), down: s === 0xC0, hp: m.u16(a + 0x11), max: m.u16(a + 0x13), st: STATUS.filter((_, b) => m.bit(a + 0x40, b)), weak: elements(a + 0x4D), blocks: elements(a + 0x4C) }; };
-    // The title screen's demo fight leaves its own party there, with more HP than a new save has: not ours.
-    const slots = [1, 2, 3].map(slot).filter(s => s && s.id < 5 && s.max > 0 && s.max <= 999 && s.hp <= s.max), active = !battle && slots.some(s => s.max > party[s.id].cap) ? [] : slots;
-    for (const s of active) { const p = party[s.id]; p.in = true; if (battle) Object.assign(p, { hp: s.hp, max: s.max, down: s.down, st: s.st }); }
-    // Down with HP left means it hasn't joined the fight yet (Yaridovich's Drill Bits): not listed.
-    const foes = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).map(s => ({ n: FOES[s.id] || 'Unknown', hp: s.hp, max: s.max, down: s.down || s.hp === 0, weak: s.weak, blocks: s.blocks })) : [];
+    // The title screen's demo fights leave their own party there, with 200 HP each: not ours.
+    const slots = [1, 2, 3].map(slot).filter(s => s && s.id < 5 && s.max > 0 && s.max <= 999 && s.hp <= s.max), demo = !battle && slots.length > 0 && (slots.every(s => s.max === 200) || slots.some(s => s.max > party[s.id].cap)), active = demo ? [] : slots;
+    // Who has joined, the active three first and the bench in the menu's order, as places in the records above. The game
+    // writes it as each fight ends, so until the first one it's empty or the demo's. Two things tell: experience, which
+    // moves only for people who have joined, and the places above, which the menu keeps up to date.
+    const joined = Array.from({ length: Math.min(5, m.u8(JOINED) || 0) }, (_, k) => (m.u16(ORDER + 2 * k) ?? 1) / STEP), have = party.filter(p => p.i === 0 || p.exp > START[p.i] || active.some(s => s.id === p.i));
+    const known = !demo && joined[0] === 0 && new Set(joined).size === joined.length && joined.every(i => have.includes(party[i])) && active.every(s => joined.includes(s.id)) ? joined : null;
+    if (!battle && active.length < Math.min(3, have.length) && (have.length <= 3 || known)) for (const p of have.length <= 3 ? have : known.slice(0, 3).map(i => party[i])) p.in = true;
+    else for (const s of active) { const p = party[s.id]; p.in = true; if (battle) Object.assign(p, { hp: s.hp, max: s.max, down: s.down, st: s.st }); }
+    const bench = [...known || [], 1, 2, 3, 4].filter((i, k, xs) => xs.indexOf(i) === k && have.includes(party[i]) && !party[i].in);
+    // Down with HP left means it hasn't joined the fight yet (Yaridovich's Drill Bits): not listed. Nor are the
+    // game's unnamed helpers, like the one that keeps time in the first Bowser fight.
+    const foes = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).filter(s => FOES[s.id]).map(s => ({ n: FOES[s.id], hp: s.hp, max: s.max, down: s.down || s.hp === 0, weak: s.weak, blocks: s.blocks })) : [];
 
-    // The running Super Jump count shares its memory with other moves, so it's only believed while
-    // it climbs a jump or two at a time. It stays up until the battle ends.
-    const raw = m.u8(JUMPS) == null ? null : m.u8(JUMPS) * 2 + m.u8(JUMPS + 1), was = prev && prev.battle ? prev : null;
-    const climbing = battle && was && was.raw != null && raw > was.raw && raw - was.raw <= 3 && raw <= 250;
-    const run = !battle ? 0 : climbing ? (was.run && raw > was.run ? was.run : 0) + 1 : (was && was.run) || 0;
-    const jumps = !battle ? null : climbing && run >= 3 ? raw : (was && was.jumps) || null;
+    // How many Super Jumps this try has landed. The number stays from one fight to the next until the next try starts
+    // it over, so it counts once it moves; a leap is another state being loaded.
+    const was = prev && prev.battle ? prev : null, raw = m.u8(JUMPS) ?? (was && was.raw), moved = was && was.raw != null && raw !== was.raw;
+    const jumps = !battle || !was || raw == null ? null : !moved ? was.jumps : raw < 2 || raw - was.raw > 5 ? null : raw;
 
-    const up = levelUps(party, battle, active, foes, prev);
-    const best = m.u8(JUMP_BEST), n = m.u8(VAR(0x70C8)), chests = n != null && n <= BOXES.length ? n : null;
+    const { up, owed } = levelUps(party, battle, active, known, foes, prev);
+    const best = m.u8(JUMP_BEST), keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
+    return { ...tale(m, prev, battle, [...keys, ...items]), battle, party, bench, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
+      best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys };
+  }
+
+  // What the saved variables say: the story so far and the boxes. A fight borrows that memory for its own
+  // sums and puts it back before it ends, so until then this is what it was before the fight.
+  function tale(m, prev, battle, has) {
+    if (battle) { const { opened = null, off = 0, miss = null, boxes = null, jump30 = null, jump100 = null, tip = null, thump = null } = prev || {}; return { opened, off, miss, boxes, jump30, jump100, tip, thump }; }
+    const n = m.u8(VAR(0x70C8)), chests = n != null && n <= BOXES.length ? n : null;
     // Which boxes are open. Only believed while the marks add up to the game's own count; opening one
     // changes the two a moment apart, so a short mismatch keeps the last good answer.
     const marks = BOXES.map(([, , ...f]) => isSet(m, f)), list = marks.includes(null) || chests == null ? null : marks.flatMap((x, i) => x ? [i + 1] : []);
     const agrees = !!list && list.length === chests, off = agrees ? 0 : ((prev && prev.off) || 0) + 1;
     const opened = agrees ? list : list && prev && prev.opened && off < 5 ? prev.opened : null;
-    const keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
-    return { opened, off, miss: standing(m, opened, (n) => [...keys, ...items].some(x => x.n === n)), battle, party, foes, up, raw, run, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
-      best: best != null && best <= 250 ? best : null, boxes: chests,
-      bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
+    return { opened, off, miss: standing(m, opened, (n) => has.some(x => x.n === n)), boxes: chests,
       jump30: m.bit(VAR(0x7092), 0), jump100: m.bit(VAR(0x7092), 2), tip: m.bit(VAR(0x7063), 0), thump: m.u8(VAR(0x70EC)) };
   }
 
@@ -253,19 +279,20 @@
   // The missables he still needs, most urgent first: { a, t: what to call it, level: now|soon, before, how, maybe }.
   // `left` null (list unknown) warns about all of them.
   function missables(s, left) {
-    if (!s || !s.miss) return [];
     const wants = (n) => !left || left.some(a => a.n === n);
-    return MISS.map((x, i) => ({ ...x, level: s.miss[i] })).filter(x => x.level !== 'got' && wants(x.a));
+    if (!s || !s.miss) return s && s.battle ? MISS.filter(x => here(s, x) && wants(x.a)).map(x => ({ ...x, level: 'now' })) : [];   // opened mid-fight: the enemy says enough
+    return MISS.map((x, i) => ({ ...x, level: here(s, x) && /soon|later/.test(s.miss[i]) ? 'now' : s.miss[i] })).filter(x => x.level !== 'got' && wants(x.a));
   }
+  const here = (s, x) => !!x.fight && s.battle && s.foes.some(f => f.n === x.fight && !f.down);
   const warn = (s, left) => missables(s, left).filter(x => x.level === 'now' || x.level === 'soon').sort((a, b) => (a.level === 'soon') - (b.level === 'soon'))
-    .map(x => ({ a: x.a, t: x.t || x.a, level: x.level, before: x.level === 'now' ? x.last : x.next, how: x.how + (x.not && (!left || left.some(a => a.n === x.not)) ? ` One playthrough gives you this or ${x.not}, not both.` : ''), maybe: !!x.maybe }));
+    .map(x => ({ a: x.a, t: x.t || x.a, level: x.level, before: here(s, x) ? 'In this fight' : x.level === 'now' ? x.last : x.next, how: (here(s, x) && x.there || x.how) + (x.not && (!left || left.some(a => a.n === x.not)) ? ` One save gets this or ${x.not}, not both.` : ''), maybe: !!x.maybe, fight: here(s, x) }));
 
   // opts: { esc, left, foes: show enemies, boxes: show the box list, ticked: [box numbers] }
   function view(s, { esc, left = null, foes = false, boxes = false, ticked = [] }) {
     const bar = (at, of, cls = '') => `<div class="bar ${cls}"><i style="width:${of ? Math.max(0, Math.min(100, at / of * 100)) : 0}%"></i></div>`;
     const who = (p) => `<div class="lv-p who${p.down || p.hp === 0 ? ' down' : ''}"><i class="px px${p.i}"></i><p><b>${esc(p.n)}</b> <span>Lv ${p.lv}</span>${p.st && p.st.length ? `<span class="lv-st">${p.st.map(esc).join(', ')}</span>` : ''}<em>${p.hp}/${p.max}</em></p>${bar(p.hp, p.max, p.hp * 4 <= p.max ? 'low' : '')}${
       !s.battle && p.gear.some(Boolean) ? `<p class="lv-gear">${p.gear.filter(Boolean).map(esc).join(' · ')}</p>` : ''}</div>`;
-    const inParty = s.party.filter(p => p.in), show = inParty.length ? inParty : s.party.slice(0, 1), rest = s.party.filter(p => !show.includes(p) && p.lv > 0 && inParty.length === 3);
+    const inParty = s.party.filter(p => p.in), show = inParty.length ? inParty : s.party.slice(0, 1), rest = s.bench.map(i => s.party[i]).filter(p => !show.includes(p));
     const purse = `<p class="lv-purse"><span class="fp"><i class="px px7"></i>FP <b>${s.fp}/${s.fpMax}</b></span><span><i class="px px5"></i>Coins <b>${s.coins}</b></span><span><i class="px px6"></i>Frog Coins <b>${s.frog}</b></span></p>`;
     // FP as a ring, a full circle being the most he has now. The look shows it on the Thor's screen only, and the purse's FP everywhere else.
     const share = s.fpMax ? Math.max(0, Math.min(100, s.fp / s.fpMax * 100)) : 0;
@@ -295,8 +322,8 @@
     if (s.battle) return `${s.jumps ? `<div class="lv-jumps"><b>${s.jumps}</b><span>Super Jumps this try${s.best ? `, best ${s.best}` : ''}</span></div>` : ''}
       ${team}
       ${foes ? `<div class="lv-foes">${s.foes.map(f => `<div class="lv-p foe${f.down ? ' down' : ''}"><p><b>${esc(f.n)}</b>${f.down ? '' : `<span class="lv-weak">${elems(f)}</span>`}<em>${f.hp}/${f.max}</em></p>${bar(f.hp, f.max, 'foe')}</div>`).join('')}</div>` : ''}
-      <button type="button" class="ib lv-wide" data-live="foes" aria-pressed="${foes}">${foes ? 'Hide' : 'Show'} enemy HP and weaknesses</button>
-      ${foes ? '' : '<p class="lv-note">Off to start with: the game hides them, and RetroAchievements has no written rule either way.</p>'}${foes ? '' : `<div class="lv-cast">${show.map(p => `<i class="c${p.i}"></i>`).join('')}</div>`}`;
+      ${s.foes.length ? `<button type="button" class="ib lv-wide" data-live="foes" aria-pressed="${foes}">${foes ? 'Hide' : 'Show'} enemy HP and weaknesses</button>${foes ? '' : '<p class="lv-note">Off to start with: the game hides them, and RetroAchievements has no written rule either way.</p>'}` : ''}
+      ${foes && s.foes.length ? '' : `<div class="lv-cast">${show.map(p => `<i class="c${p.i}"></i>`).join('')}</div>`}`;
     const G = goals(s, left), open = G.filter(g => !g.earned);
     // The achievement's own picture, linked from RetroAchievements like every badge on the page.
     const art = (g) => { const a = (left || []).find(x => x.n === g.a); return a && a.b ? `<img class="bdg" src="https://media.retroachievements.org/Badge/${esc(a.b)}.png" alt="" width="40" height="40" decoding="async" onerror="this.remove()">` : ''; };
@@ -313,9 +340,10 @@
     const list = (name, xs, extra = '') => xs.length ? `<h3 class="lv-area">${name}${extra}</h3><p class="lv-items">${xs.map(x => `<span>${esc(x.n)}${x.x > 1 ? ` <b>×${x.x}</b>` : ''}</span>`).join('')}</p>` : '';
     // Each member's own numbers, the upper ones on the game's Status page, and what's next: the experience still to go and the pick to take.
     const stats = `<table class="lv-stats"><caption>Stats <small>without gear</small></caption><thead><tr><th></th>${['Atk', 'Def', 'Mg.Atk', 'Mg.Def', 'Speed', 'Next level'].map(n => `<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${
-      [...show, ...rest].map(p => `<tr><th scope="row"><i class="px px${p.i}"></i>${esc(p.n)}</th>${p.own.map(v => `<td>${v}</td>`).join('')}<td>${p.lv < 30 ? `<span>${Math.max(0, EXP[p.lv - 1] - p.exp)} XP</span> <i class="u${turn(p.lv + 1)}">${['POW', 'HP', 'S'][turn(p.lv + 1)]}</i>` : 'Max'}</td></tr>`).join('')}</tbody></table>`;
-    return `${open.length ? `<div class="lv-goals">${open.map(goal).join('')}</div>` : ''}${tips.length ? `<p class="lv-note">${tips.map(esc).join('<br>')}</p>` : ''}${missed}
-      ${team}${rest.length ? `<div class="lv-party rest">${rest.map(who).join('')}</div>` : ''}${stats}
+      [...show, ...rest].map(p => `<tr><th scope="row"><i class="px px${p.i}"></i>${esc(p.n)}</th>${p.own.map(v => `<td>${v}</td>`).join('')}<td>${EXP[p.lv - 1] ? `<span>${Math.max(0, EXP[p.lv - 1] - p.exp)} XP</span> <i class="u${turn(p.lv + 1)}">${['POW', 'HP', 'S'][turn(p.lv + 1)]}</i>` : 'Max'}</td></tr>`).join('')}</tbody></table>`;
+    // The party first: the game doesn't show anyone's HP on the map.
+    return `${team}${open.length ? `<div class="lv-goals">${open.map(goal).join('')}</div>` : ''}${tips.length ? `<p class="lv-note">${tips.map(esc).join('<br>')}</p>` : ''}${missed}
+      ${rest.length ? `<div class="lv-party rest">${rest.map(who).join('')}</div>` : ''}${stats}
       ${list('Items', s.bag, `<small>${s.room} free</small>`)}${list('Spare gear', s.spare)}${list('Key items', s.keys)}`;
   }
 

@@ -19,16 +19,18 @@ export function memory(over = {}) {
   m.fill(0xFF, 0x1F864, 0x1F8AF);
   [96, 96, 102].forEach((id, i) => { m[0x1F882 + i] = id; }); m[0x1F864] = 93; m[0x1F8A0] = o.key;
   w16(0x1F8AF, o.coins); m[0x1F8B1] = o.fp; m[0x1F8B2] = o.fpMax; w16(0x1F8B3, o.frog); m[0x1F8C0] = o.best;
-  m[0x1D04] = o.music; m[0x3021] = o.battle; m[0xE010] = o.jumps >> 1; m[0xE011] = o.jumps & 1;
+  if (o.joined) { m.fill(0xFF, 0x820, 0x82A); o.joined.forEach((id, k) => w16(0x820 + 2 * k, id * 20)); m[0x830] = o.joined.length; }   // the game's own list of who has joined
+  m[0x1D04] = o.music; m[0x3021] = o.battle; m[0xE013] = o.jumps;
   for (let k = 0; k < 12; k++) m[0xFA00 + k * 128] = 0x80;
   const slot = (k, id, hp, max, st = 0, flag = 0) => { const a = 0xFA00 + k * 128; m[a] = flag; m[a + 1] = id; w16(a + 0x11, hp); w16(a + 0x13, max); m[a + 0x40] = st; m[a + 0x4C] = m[a + 0x4D] = 0; };
   o.party.forEach((id, k) => slot(k + 1, id, o.slotHp ?? 90, o.max, k ? 0 : 4));
   o.foes.forEach(([id, hp, max, flag, weak = 0, blocks = 0], k) => { slot(4 + k, id, hp, max, 0, flag); m[0xFA00 + (4 + k) * 128 + 0x4D] = weak; m[0xFA00 + (4 + k) * 128 + 0x4C] = blocks; });
-  for (const [i, x] of Object.entries(o.exps || {})) w16(0x1F800 + i * 20 + 10, x);
+  [0, 601, 471, 235, 31].forEach((x, i) => w16(0x1F800 + i * 20 + 10, (o.exps || {})[i] ?? x));   // everyone past what they join with
   if (o.bag) { m.fill(0xFF, 0x1F882, 0x1F8A0); o.bag.forEach((id, i) => { m[0x1F882 + i] = id; }); }
   m[0x230C8] = o.boxes; m[0x23092] = o.prize30; m[0x230EC] = o.thump;
   for (const [v, b] of o.flags) m[0x23000 + v - 0x7000] |= 1 << b;
   if (o.chests) { m.fill(0xFF, 0x23D80, 0x23D98); for (const n of o.chests) m[0x23D80 + (n >> 3)] &= ~(1 << (n & 7)); }
+  if (o.battle) for (let a = 0x23040; a < 0x23100; a++) if (a !== 0x230C8) m[a] ^= 0xA5;   // a real fight uses the story's memory for its own sums
   return m;
 }
 export const answer = (m, ranges) => Object.fromEntries(ranges.map(([a, n]) => [a.toString(16), [...m.slice(a, a + n)].map(b => b.toString(16).padStart(2, "0")).join("")]));
@@ -60,10 +62,40 @@ await test("a save on the field: party, bag, purse and the counters", () => {
   assert.deepEqual(plain(s.bag), [{ n: "Mushroom", x: 2 }, { n: "Pick Me Up", x: 1 }]);
   assert.deepEqual(plain([s.spare, s.keys]), [[{ n: "Signal Ring", x: 1 }], [{ n: "Room Key", x: 1 }]]);
 });
+await test("who has joined: the game's own list, checked against experience and the menu", () => {   // each case seen in a whole recorded game, or in the emulator
+  const NEW = [0, 600, 470, 234, 30], part = (tag, html) => [...new Set((html.split(tag)[1] || "").split("lv-purse")[0].split("lv-stats")[0].match(/Mario|Toadstool|Bowser|Geno|Mallow/g) || [])].join("+");
+  // `with`: who has gained experience, which only happens to people who have joined.
+  const names = ({ with: got = [1, 2, 3, 4], ...o }) => { const html = S.view(look({ exps: NEW.map((x, i) => x + (got.includes(i) ? 9 : 0)), ...o }), { esc: x => x }); return [part("lv-team", html), part("lv-party rest", html)].join(" / "); };
+  assert.equal(names({ joined: [0, 4, 3], with: [4, 3] }), "Mario+Geno+Mallow / ", "the bench has people who haven't joined");
+  assert.equal(names({ joined: [0, 4, 3, 2], with: [4, 3, 2] }), "Mario+Geno+Mallow / Bowser");
+  assert.equal(names({ joined: [0, 4, 3, 2, 1], party: [0, 2, 1] }), "Mario+Toadstool+Bowser / Mallow+Geno", "a swap in the menu shows at once");
+  assert.equal(names({ joined: [0, 2, 1, 4, 3], party: [0, 2, 1] }), "Mario+Toadstool+Bowser / Mallow+Geno", "the bench in the menu's order");
+  assert.equal(names({ joined: [0, 4, 3], party: [0, 4, 2], with: [4, 3] }), "Mario+Bowser+Mallow / Geno", "Bowser just joined, and the list doesn't know yet");
+  assert.equal(names({ joined: [0], party: [0], with: [4] }), "Mario+Mallow / ", "Mallow's first fight");
+  assert.equal(names({ joined: [0, 4], party: [0, 3], with: [4] }), "Mario+Geno+Mallow / ", "someone in the party who hasn't fought yet");
+  // Just loaded: the places are junk and the list is empty, so with more than three it can't tell who is active.
+  assert.equal(names({ joined: [], party: [], with: [4, 3] }), "Mario+Geno+Mallow / "); assert.equal(names({ joined: [], party: [] }), "Mario / Toadstool+Bowser+Geno+Mallow");
+  // The title screen's demo leaves Mario, Mallow and Geno behind, with 200 HP each.
+  const demo = { joined: [0, 4, 3], party: [4, 0], max: 200 };
+  assert.equal(names({ ...demo, maxes: { 0: 20, 4: 20 }, hp: 20, with: [] }), "Mario / ", "a new save after the demo");
+  assert.equal(names({ ...demo, maxes: { 0: 210, 4: 210 }, with: [4, 3] }), "Mario+Geno+Mallow / ", "a strong save after the demo");
+  assert.equal(names({ ...demo, maxes: { 0: 210, 4: 210 } }), "Mario / Toadstool+Bowser+Geno+Mallow", "the demo's three taken for his");
+});
 await test("a new game's empty bag: the Waste Basket is a button, not an item", () => {   // seen on the Thor
   const s = look({ bag: [160] });
   assert.deepEqual(plain([s.bag, s.room]), [[], 29]);
   assert.deepEqual(plain(look({ bag: [172, 160] }).bag), [{ n: "Fireworks", x: 1 }]);
+});
+await test("a fight borrows the story's memory: warnings, boxes and what's too late stay as they were before it", () => {
+  const field = look({ flags: [[0x7081, 3], [0x7066, 7]], boxes: 2, chests: [10, 11] }), said = (s) => plain([s.miss, s.opened, s.boxes, s.off, s.thump, s.tip, s.jump30, S.warn(s, null).map(w => w.a + w.level)]);
+  const fight = look({ flags: [[0x7081, 3], [0x7066, 7]], boxes: 2, chests: [10, 11], battle: 1, foes: [[6, 5, 16]] }, field), later = look({ battle: 1, foes: [[6, 0, 16, 0xC0]] }, fight);
+  assert.ok(field.miss.includes("gone") && field.opened.length === 2); assert.deepEqual(said(fight), said(field)); assert.deepEqual(said(later), said(field));
+  assert.deepEqual(said(look({ flags: [[0x7081, 3], [0x7066, 7]], boxes: 2, chests: [10, 11] }, later)), said(field));
+  const cold = look({ battle: 1, foes: [[6, 5, 16]] }); assert.equal(cold.miss, null, "opened in a fight: nothing is known yet"); assert.deepEqual(plain(S.warn(cold, null)), []); S.view(cold, { esc: String, boxes: true });
+});
+await test("the game's unnamed helpers aren't enemies, and a new cartridge isn't a save yet", () => {
+  assert.deepEqual(plain(look({ battle: 1, foes: [[160, 10, 10], [244, 320, 320], [175, 5, 5]] }).foes.map(f => f.n)), ["Bowser", "Magidragon"]);
+  assert.equal(look({ boxes: 255 }), null);
 });
 await test("a new save after the title demo's fight: Mario alone, not the demo's party", () => {   // seen on the Thor's double
   const names = (o) => plain(look(o).party.filter(p => p.in).map(p => p.n));
@@ -74,6 +106,12 @@ await test("title screen, file select and junk are not a game", () => {
   for (const o of [{ music: 0x1D }, { music: 0x36 }, { lv: 0 }, { lv: 0x56 }, { hp: 500 }, { fp: 90 }, { fpMax: 200, fp: 1 }]) assert.equal(look(o), null, JSON.stringify(o));
   const r = S.ranges(null);
   assert.equal(S.decode(L.reader(r, {}), null), null, "nothing readable");
+});
+await test("half an answer in a fight changes nothing: without the battle flag it can't be read", () => {
+  const field = look({ flags: [[0x7081, 3], [0x7066, 7]] }), o = { battle: 1, foes: [[6, 5, 16]] }, s = look(o, field), r = S.ranges(s), a = answer(memory(o), r); a["3021"] = null;
+  let t = s; const half = () => { t = S.decode(L.reader(r, a), t); return t; };
+  assert.deepEqual(plain({ ...half(), half: undefined }), plain(s)); for (let i = 0; i < 4; i++) assert.ok(half()); assert.equal(half(), null, "old numbers can't stay up for good"); assert.equal(half(), null);
+  for (const k of ["1f800", "1d04", "fa00"]) { const b = answer(memory(o), r); b[k] = null; assert.equal(S.decode(L.reader(r, b), s).coins, 512, "one lost answer blanked the page"); }
 });
 await test("save flags out of reach: the rest still shows", () => {
   const r = S.ranges(null), a = answer(memory(), r); a["23040"] = null;
@@ -99,14 +137,13 @@ await test("enemies that haven't joined the fight yet aren't given away; beaten 
   const s = look({ battle: 1, foes: [[165, 557, 800], [146, 180, 180, 0xC0], [146, 0, 180, 0xC0]] });
   assert.deepEqual(plain(s.foes), [{ n: "Yaridovich", hp: 557, max: 800, down: false, weak: [], blocks: [] }, { n: "Drill Bit", hp: 0, max: 180, down: true, weak: [], blocks: [] }]);
 });
-await test("the jump count is only believed while it climbs, and goes when the fight ends", () => {
+await test("the Super Jump count shows once it moves, starts over with each try, and goes when the fight ends", () => {   // $7EE013, followed through 100 of them in a row
   let s = null; const step = (o) => { s = look({ battle: 1, ...o }, s); return s.jumps; };
-  assert.equal(step({ jumps: 97 }), null, "leftover junk");
-  assert.equal(step({ jumps: 0 }), null);
-  assert.deepEqual([1, 2, 4, 5].map(j => step({ jumps: j })), [null, null, 4, 5]);
-  assert.equal(step({ jumps: 5 }), 5);
-  assert.equal(step({ jumps: 200 }), 5, "a leap is another move using the same memory");
-  assert.equal(step({ battle: 0 }), null);
+  assert.deepEqual([97, 97, 0, 1, 2, 4, 5, 5].map(j => step({ jumps: j })), [null, null, null, null, 2, 4, 5, 5], "left over from the last fight, then a new try");
+  assert.match(S.view(s, { esc: String }), /<b>5<\/b><span>Super Jumps this try, best 42/);
+  const gap = answer(memory({ battle: 1, jumps: 5 }), S.ranges(s)); gap.e013 = null; s = S.decode(L.reader(S.ranges(s), gap), s); assert.equal(s.jumps, 5, "one lost answer"); assert.equal(step({ jumps: 5 }), 5);
+  assert.equal(step({ jumps: 3 }), 3, "the next try, seen late"); assert.equal(step({ jumps: 60 }), null, "a state was loaded");
+  assert.equal(step({ battle: 0 }), null); assert.equal(step({ jumps: 60 }), null, "the next fight");
 });
 await test("goals: what's still locked first, by how close; earned ones are marked", () => {
   const s = look(), all = [{ n: "Hidden Treasure Hunter" }, { n: "Where's My Super Suit" }, { n: "Flower Power Wizard" }, { n: "Frog Coin Collector" }];
@@ -151,15 +188,33 @@ await test("a level-up follows the game from member to member", () => {
   s = mid; assert.equal(next({ own: { 0: own(5), 1: bench, 2: own(9) }, maxes: m }), "1:10*");
   // Back to an earlier saved state on these screens: nothing left over from before.
   s = mid; assert.equal(next({ levels: before }), null); s = mid; assert.equal(next({}), null);
-  // A saved state loaded in the middle of another fight isn't a level-up.
+  // The game's own list gives the order when it has the three who fought up front; if not, only the bench's.
+  const line = (joined, party) => { const o = { battle: 1, party, joined }; return up(look({ ...o, foes: [[6, 0, 16, 0xC0]], levels: [3, 10, 9, 7, 4] }, look({ ...o, foes: [[6, 5, 16]], levels: [2, 9, 8, 6, 3] }))); };
+  assert.equal(line([0, 2, 1, 4, 3], [1, 2, 0]), "0:3 2:9 1:10 4:4 3:7"); assert.equal(line([0, 4, 3, 2, 1], [3, 4, 0]), "0:3 4:4 3:7 2:9 1:10");
+  assert.equal(line([0, 4, 3, 2, 1], [1, 2, 0]), "0:3 2:9 1:10 4:4 3:7");
+  // A saved state loaded in the middle of another fight isn't a level-up, not even once that fight is won.
   assert.equal(up(look({ battle: 1, party: [4, 2, 0], foes: [[6, 5, 16]], levels: after }, look({ battle: 1, party: [4, 2, 0], foes: [[6, 5, 16]], levels: before }))), null);
+  s = look({ ...won, foes: [[6, 5, 16]], levels: before }); assert.equal(next({ foes: [[6, 5, 16]] }), null); assert.equal(next({}), null);
+  s = look({ ...won, foes: [], battle: 0, levels: before }); assert.equal(next({ foes: [[6, 5, 16]] }), null); assert.equal(next({}), null, "or loaded from the map into a fight");
+});
+await test("levels won with a star get their cards when the game shows them", () => {
+  const up = (s) => s.up && s.up.todo.map(x => `${x.i}:${x.lv}${x.done ? "!" : x.grown ? "*" : ""}`).join(" "), own = [22, 12, 17, 12, 25], was = [2, 9, 8, 6, 3], now = [3, 9, 8, 6, 5];
+  let s = look({ party: [0, 4], levels: was }); const next = (over) => { s = look({ party: [0, 4], levels: now, ...over }, s); return up(s); };
+  assert.equal(next({}), null); assert.equal(next({}), null);
+  const mid = s; assert.equal(next({ battle: 1, foes: [[6, 5, 16]] }), null, "a real fight before the star's screens"); assert.equal(next({ battle: 1, foes: [[6, 0, 16, 0xC0]] }), null, "their turn is over by then");
+  s = mid; assert.equal(next({ battle: 1 }), "0:3 4:4 4:5"); assert.ok(!/data-live="foes"/.test(S.view({ ...s, up: null }, { esc: String })), "offers enemies when there are none");
+  assert.equal(next({ battle: 1, own: { 0: own } }), "0:3* 4:4 4:5"); assert.equal(next({ battle: 1, own: { 0: [24, 13, 17, 12, 25] } }), "4:4 4:5");
+  assert.equal(next({ own: { 0: [24, 13, 17, 12, 25] } }), null);
+  // The page was opened once they were already on; and another save, further on, was loaded on the map.
+  s = look({ battle: 1, party: [0, 4], levels: now }); assert.equal(up(s), null); assert.equal(next({ battle: 1, own: { 0: own } }), "0:3*");
+  s = look({ party: [0, 4], levels: was }); next({ own: { 0: own, 4: own } }); assert.equal(next({ battle: 1, own: { 0: own, 4: own } }), null);
 });
 await test("stats: everyone's own numbers, and the pick to take next", () => {
-  const html = S.view(look({ levels: [2, 9, 8, 6, 30], exps: { 0: 20, 1: 600, 3: 234 } }), { esc: String }), row = (n) => html.split(/<\/?tr>/).find(r => r.includes(`</i>${n}</th>`)).replace(/<[^>]+>/g, " ").trim().split(/\s+/).join(" ");
-  assert.equal(row("Mario"), "Mario 20 10 15 10 25 28 XP POW"); assert.equal(row("Bowser"), "Bowser 22 10 15 10 25 538 XP POW"); assert.equal(row("Geno"), "Geno 23 10 15 10 25 56 XP HP"); assert.match(row("Toadstool"), / 100 XP HP$/); assert.match(row("Mallow"), / 25 Max$/);   // 100 is what the game's Status page says for her
+  const html = S.view(look({ levels: [2, 9, 8, 6, 30], exps: { 0: 20, 1: 601, 2: 471, 3: 235 } }), { esc: String }), row = (n) => html.split(/<\/?tr>/).find(r => r.includes(`</i>${n}</th>`)).replace(/<[^>]+>/g, " ").trim().split(/\s+/).join(" ");
+  assert.equal(row("Mario"), "Mario 20 10 15 10 25 28 XP POW"); assert.equal(row("Bowser"), "Bowser 22 10 15 10 25 67 XP POW"); assert.equal(row("Geno"), "Geno 23 10 15 10 25 55 XP HP"); assert.match(row("Toadstool"), / 99 XP HP$/); assert.match(row("Mallow"), / 25 Max$/);   // at 600 the game's Status page says 100 for her
   const left = (lv, exp) => /([\d]+) XP/.exec(S.view(look({ levels: [lv, 1, 1, 1, 1], exps: { 0: exp } }), { esc: String }))[1];
   assert.deepEqual([left(29, 9998), left(29, 9999), left(1, 0), left(20, 3950)], ["1", "0", "16", "490"]);
-  assert.ok(!S.view(look({ party: [0] }), { esc: String }).includes("</i>Geno</th>"), "someone who hasn't joined yet");
+  assert.ok(!S.view(look({ party: [0], exps: { 1: 600, 2: 470, 3: 234, 4: 30 } }), { esc: String }).includes("</i>Geno</th>"), "someone who hasn't joined yet");
 });
 
 // The story in order, one flag at a time, and every warning that should be up after it.
@@ -201,6 +256,7 @@ await test("missables: done or dodged ones stop warning, and lost ones are named
   assert.ok(!/Too late/.test(view(look({ boxes: 5, chests: [1], flags: [[0x7081, 3]] }), [HTH])), "or call it lost when its own mark says open");
   assert.match(view(story([]), [HTH]), /Too late in this save:<\/b> Hidden Treasure Hunter/);
   assert.match(view(story([[0x704D, 3]]), [RF]), /Too late in this save:<\/b> Returning Funds/, "sold before talking to him");
+  assert.equal(levels(story([[0x7081, 6]]))[RF], "soon", "went quiet on the way through Bandit's Way");   // the game takes 7081:5 back when he sets off
   assert.equal(levels(story([[0x704D, 3], [0x7083, 3]], { key: 129 }))[RF], undefined, "once he's said no, selling it counts too");
   assert.equal(levels(story([[0x7066, 7], [0x7053, 6], [0x7053, 5]]))[CS], undefined);
   assert.match(view(story([[0x7053, 5], [0x7058, 7]]), [CS, LL, UF]), /Too late in this save:<\/b> Locomotive Loser, Unfair Fighting/);
@@ -217,6 +273,17 @@ await test("missables: done or dodged ones stop warning, and lost ones are named
   const both = view(story([]), ["Right Is Always Right", "Nothing Can Stop Us Now!"]); assert.match(both, /the Bright Card/); assert.match(both, /Lazy Shell weapon, Frying Pan, Star Gun, Sonic Cymbal and Drill Claw/);
   assert.ok(!/never sell/.test(view(story([]), [TT])), "only while he still needs them");
   assert.match(S.MISS.find(x => x.a === CS).how, /reload that save/);
+});
+await test("a last chance speaks up in the one fight that decides it", () => {
+  const field = look({ boxes: 0, chests: [], flags: [[0x7081, 3], [0x7053, 6], [0x7058, 1], [0x7093, 6]] }), inside = (id, down) => plain(S.warn(look({ battle: 1, foes: [[id, down ? 0 : 800, 800, down ? 0xC0 : 0]] }, field), null).filter(w => w.fight).map(w => [w.a, w.before]));
+  assert.ok(!S.warn(field, null).some(w => w.fight));
+  const missed = look({ battle: 1, foes: [[249, 820, 820]] }, look({ boxes: 0, chests: [], flags: [[0x7081, 3], [0x7067, 5]] })); assert.equal(S.warn(missed, null).find(w => w.a === UF).level, "now", "the page slept through the way there");
+  const cold = look({ battle: 1, foes: [[249, 820, 820]] }); assert.deepEqual(plain(S.warn(cold, null).map(w => [w.a, w.level])), [[UF, "now"]], "the page was opened in the middle of it"); assert.deepEqual(plain(S.warn(cold, [])), []);
+  assert.deepEqual([inside(6), inside(249), inside(233)], [[], [[UF, "In this fight"]], [[GE, "In this fight"]]]); assert.deepEqual(inside(233, true), [], "he's beaten");
+  assert.ok(!/in your party first/.test(S.warn(look({ battle: 1, foes: [[233, 1800, 1800]] }, field), null).find(w => w.a === GE).how), "too late to swap by then");
+});
+await test("the map leads with the party, then what's still to get", () => {
+  const html = S.view(look(), { esc: String }), at = ["lv-team", "lv-goals", "lv-party rest", "lv-stats"].map(c => html.indexOf(c)); assert.deepEqual(at, [...at].sort((a, b) => a - b)); assert.ok(at[0] >= 0);
 });
 await test("the Feather, Exor's shield and the Pipe Vault boxes say what the game really does", () => {
   const how = (a) => S.MISS.find(x => x.a === a).how;
