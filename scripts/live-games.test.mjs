@@ -13,7 +13,7 @@ const test = async (name, fn) => { try { await fn(); pass++; console.log(`PASS  
 export function memory(over = {}) {
   const m = new Uint8Array(0x24000).fill(0);
   const o = { lv: 20, hp: 150, max: 180, fp: 40, fpMax: 80, coins: 512, frog: 64, music: 0x10, battle: 0, boxes: 31, best: 42, party: [0, 4, 3], foes: [], jumps: 0, thump: 24, prize30: 1, key: 140,
-    flags: [[0x7081, 3]], chests: null, ...over };   // flags: the story so far. chests: treasure boxes opened, by the game's own number
+    flags: [[0x7081, 3]], chests: null, in: null, ...over };   // flags: the story so far. chests: treasure boxes opened, by the game's own number
   const w16 = (a, v) => { m[a] = v & 255; m[a + 1] = v >> 8; };
   for (let i = 0; i < 5; i++) { const a = 0x1F800 + i * 20; m[a] = o.lv - i; w16(a + 1, o.hp - i); w16(a + 3, o.max); m[a + 12] = [5, 25, 13, 31, 32][i]; m[a + 13] = 0xFF; m[a + 14] = i ? 0xFF : 76;
     if (o.levels) m[a] = o.levels[i]; const own = (o.own || {})[i] || [20 + i, 10, 15, 10, 25]; [6, 7, 8, 9, 5].forEach((at, k) => { m[a + at] = own[k]; }); if ((o.maxes || {})[i]) w16(a + 3, o.maxes[i]); }
@@ -31,6 +31,8 @@ export function memory(over = {}) {
   m[0x230C8] = o.boxes; m[0x23092] = o.prize30; m[0x230EC] = o.thump;
   for (const [v, b] of o.flags) m[0x23000 + v - 0x7000] |= 1 << b;
   if (o.chests) { m.fill(0xFF, 0x23D80, 0x23D98); for (const n of o.chests) m[0x23D80 + (n >> 3)] &= ~(1 << (n & 7)); }
+  // in: the room he's in, as [picture set, left, top, right, bottom, its first object's script, that object's column]
+  if (o.in) { const [set, l, t, r, b, script = 0, col = 0] = o.in; m[0x3CC] = set; m[0x64] = l; m[0x66] = t; m[0x68] = r + 1; m[0x6A] = b + 1; w16(0x222F2, script); m[0x222DA] = col; }
   if (o.battle) for (let a = 0x23040; a < 0x23100; a++) if (a !== 0x230C8) m[a] ^= 0xA5;   // a real fight uses the story's memory for its own sums
   return m;
 }
@@ -346,6 +348,32 @@ await test("boxes tick themselves only while the marks add up to the game's own 
   assert.match(S.view(t, { esc: String, boxes: true }), /don’t add up/);
   const marks = S.BOXES.flatMap(([, , ...f]) => f.map(x => x.slice(0, 2).join(".")));
   assert.equal(new Set(marks).size, marks.length, "two boxes share a mark");
+});
+await test("a hidden box in the room lights its line up, and goes out when it's opened or he leaves", () => {
+  const lit = (s, opts = {}) => (S.view(s, { esc: String, ...opts }).match(/<div class="(here[^"]*)"><dt>(.*?)<\/dt><dd>(.*?)<\/dd>/) || []).slice(1).join("|"), at = { flags: [], boxes: 0, chests: [] };
+  const inn = [0x58, 24, 1, 39, 14], maze = [0x30, 1, 29, 24, 48, 0x96A], pass = [0x55, 0, 0, 45, 25];
+  let s = look({ ...at, in: [0x58, 0, 0, 20, 20] }); assert.equal(lit(s), "", "another room of the same place"); assert.match(S.view(s, { esc: String, next: "Go on" }), /<dt>Next<\/dt>.*<dt>Box<\/dt>/);
+  s = look({ ...at, in: inn }, s); assert.equal(lit(s), "here new|Box here!|Inn, the regular room"); assert.match(S.view(s, { esc: String, next: "Go on" }), /Box here!.*<dt>Next<\/dt>/, "it comes first"); assert.doesNotMatch(S.view(s, { esc: String }), /<dt>Box<\/dt>/);
+  s = look({ ...at, in: inn }, s); assert.equal(lit(s), "here|Box here!|Inn, the regular room", "it arrives once");
+  assert.match(S.view(s, { esc: String, boxes: true }), /Inn, the regular room <b class="lv-near">In this room/); assert.match(lit(s, { left: [] }), /Inn/, "earned already, and the box is still worth having");
+  // A fight keeps quiet about it and doesn't ask; the menu borrows the edges for a moment.
+  let f = look({ ...at, battle: 1, foes: [[6, 5, 16]] }, s); assert.equal(lit(f), ""); assert.doesNotMatch(S.view(f, { esc: String, boxes: true }), /In this room/); assert.ok(!S.ranges(f).some(([a]) => a === 0x64)); f = look({ ...at, in: inn }, f); assert.equal(lit(f), "here|Box here!|Inn, the regular room", "back from it, no second entrance");
+  const menu = [0x58, 9, 9, 2, 2]; let g = s; for (const want of [true, true, false]) { g = look({ ...at, in: menu }, g); assert.equal(!!lit(g), want); }
+  assert.equal(lit(look({ ...at, in: [0x58, 0, 0, 20, 20] }, s)), "", "next door goes out at once"); assert.equal(lit(look({ ...at, in: [0x57, 9, 9, 2, 2] }, s)), "", "so does another map");
+  assert.equal(lit(look({ ...at, boxes: 1, chests: [0], in: inn }, s)), "", "opened");
+  assert.equal(lit(look({ ...at, in: maze })), "here new|3 boxes here!|Under the east stump"); assert.equal(lit(look({ ...at, boxes: 2, flags: [[0x7046, 3], [0x7046, 2]], in: maze })), "here new|Box here!|Under the farthest stump, behind the sleeping Wiggler");
+  assert.equal(lit(look({ ...at, in: [...maze.slice(0, 5), 0x96C] })), "", "its twin, the room full of chests"); assert.match(lit(look({ ...at, in: pass })), /^here new\|2 boxes here!/);
+  assert.equal(lit(look({ ...at, in: [0x5F, 0, 0, 63, 63, 0x61C, 11] })), ""); assert.match(lit(look({ ...at, in: [0x5F, 0, 0, 63, 63, 0x61C, 4] })), /top of the lift/);
+  const hall = [0x05, 1, 0, 22, 19]; assert.match(lit(look({ ...at, flags: [[0x7081, 1]], in: hall })), /Toad’s head/); assert.equal(lit(look({ ...at, flags: [[0x7081, 3]], in: hall })), "", "too late for box 1");
+  s = look({ ...at, flags: [[0x7081, 1]], in: hall }); assert.match(S.view(s, { esc: String, boxes: true }), /In this room<\/b> <b class="miss">Only before the throne room/); assert.equal(lit({ ...s, miss: null, opened: null }), "", "can't tell whether box 1 is still there");
+  // The marks don't add up: his own ticks decide.
+  const odd = look({ boxes: 5, chests: [], flags: [], in: inn }); assert.equal(odd.opened, null); assert.match(lit(odd), /Inn/); assert.equal(lit(odd, { ticked: [22] }), "");
+  // Nothing to tell the room by: no cue, and everything else still there.
+  const r = S.ranges(null), blind = answer(memory({ ...at, in: inn }), r); for (const k of ["64", "3c0", "222da"]) blind[k] = null; const b = S.decode(L.reader(r, blind), null); assert.equal(lit(b), ""); assert.equal(b.party.length, 5);
+});
+await test("every hidden box has one room, and no two rooms look the same", () => {
+  assert.deepEqual(plain(S.BOX_ROOMS.flatMap(([n]) => n)).sort((a, b) => a - b), Array.from({ length: S.BOXES.length }, (_, i) => i + 1));
+  assert.equal(new Set(S.BOX_ROOMS.map(([, ...r]) => r.slice(0, 5).join())).size, S.BOX_ROOMS.length);
 });
 await test("each live game and its tracker record find each other, though the titles differ", async () => {
   const games = JSON.parse(await readFile(new URL("../games.json", import.meta.url), "utf8"));

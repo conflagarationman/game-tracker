@@ -13,6 +13,7 @@
 //                                    it's opened. Counted out from the original room list and matched
 //                                    against the 100+ box addresses SMRPG_apworld knows.
 //   which story flag opens or ends a missable (MISS): read out of the original game's event scripts.
+//   $7E0064, $7E03C0, $4022DA (0x222DA)   which room he's in, for the hidden boxes: see BOX_ROOMS.
 // Item and enemy names by id: smrpg_web_randomizer (MIT).
 (function (root) {
   const ITEMS = {
@@ -93,6 +94,22 @@
     ['Nimbus Land', 'Item shop, on the crates', chest(122)], ['Nimbus Castle', 'Left door, hidden path: one of two', chest(140)], ['Nimbus Castle', 'Left door, hidden path: the other one', chest(141)], ['Nimbus Castle', 'Birdo’s room, on top of another box', chest(39), chest(182)], ['Nimbus Castle', 'By the left door, once Valentina is beaten', chest(183)],
     ['Smithy’s Factory', 'Outside the factory, near the save point', flag(0x708F, 4)],
   ];
+
+  // The rooms those boxes are in: [box numbers, map, left, top, right, bottom, first object]. The game keeps the
+  // room's own number in the cartridge's extra chip, which the Thor can't read, so a room is told by what is in
+  // reach: the edges the camera stops at and the picture set its map is drawn with. Checked against the game's
+  // whole room list, that names each of these alone, but for six with a twin that has no hidden box; there, the
+  // script number of the room's first object settles it. Versions of a room with the same box count as one.
+  const BOX_ROOMS = [
+    [[1], 0x05, 1, 0, 22, 19], [[2, 3], 0x18, 24, 15, 37, 24], [[4], 0x2E, 0, 27, 57, 54], [[5], 0x26, 0, 26, 17, 39], [[6], 0x26, 22, 36, 37, 47],
+    [[7], 0x10, 0, 1, 19, 14], [[8], 0x10, 1, 39, 28, 60], [[9, 10, 11], 0x30, 1, 29, 24, 48, 0x96A], [[12], 0x0D, 2, 2, 37, 25],
+    [[13, 14], 0x3B, 0, 28, 21, 41], [[15], 0x2F, 0, 0, 19, 17, 0x050], [[16, 17], 0x55, 0, 0, 45, 25],
+    [[18], 0x1B, 27, 20, 40, 39], [[19], 0x1A, 0, 0, 17, 30], [[20, 21], 0x1B, 44, 32, 63, 47], [[22], 0x58, 24, 1, 39, 14], [[23], 0x13, 25, 51, 42, 63],
+    [[24], 0x5F, 0, 0, 63, 63, 0x61C, 4], [[25], 0x5F, 30, 0, 63, 27], [[26], 0x60, 0, 0, 37, 25], [[27], 0x64, 0, 23, 45, 56],
+    [[28, 29], 0x4A, 30, 48, 57, 63, 0x714], [[30], 0x67, 14, 44, 25, 55], [[31], 0x61, 0, 26, 37, 63], [[32], 0x44, 1, 35, 30, 62], [[33], 0x44, 24, 13, 43, 30, 0x9BC],
+    [[34], 0x42, 20, 0, 39, 15], [[35, 36], 0x37, 26, 34, 45, 51], [[37], 0x36, 18, 41, 35, 60], [[38], 0x36, 36, 44, 63, 63, 0xE29], [[39], 0x40, 23, 11, 34, 22],
+  ];
+  const EDGES = 0x64, MAP = 0x3C0, FIRST = 0x222DA;   // FIRST: the column the room's first object stands in; its script number is 0x18 on
 
   // What can be missed for good, by its exact name on RetroAchievements, and the story flags around it:
   //   soon: the place is next. now: he's there, or about to pass the point. gone: too late. got: done.
@@ -220,7 +237,8 @@
     return { up: { todo }, owed: [] };
   }
 
-  const ranges = () => [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 1], [SLOTS, 0x600], [VAR(0x7040), 0xC0], [CHESTS, 24], [ORDER, 17]];
+  // A fight stays in its room, so that isn't asked for until it's over.
+  const ranges = (prev) => [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 1], [SLOTS, 0x600], [VAR(0x7040), 0xC0], [CHESTS, 24], [ORDER, 17], ...prev && prev.battle ? [] : [[EDGES, 8], [MAP, 19], [FIRST, 26]]];
 
   // Null unless a save is really being played: before that this memory is junk or the title demo.
   function decode(m, prev) {
@@ -258,9 +276,21 @@
 
     const { up, owed } = levelUps(party, battle, active, known, foes, prev);
     const best = m.u8(JUMP_BEST), keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
-    return { ...tale(m, prev, battle, [...keys, ...items]), battle, party, bench, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
+    return { ...tale(m, prev, battle, [...keys, ...items]), den: den(m, prev, battle), battle, party, bench, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
       best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
       held: [...m.list(GEAR, 30), ...m.list(BAG, 29), ...m.list(KEYS, 15), ...WHO.flatMap((_, i) => [12, 13, 14].map(o => m.u8(CHAR + i * STEP + o)))] };
+  }
+
+  // Which of BOX_ROOMS he's in, or null: { k, map, lost, fresh }, `fresh` on the first look after walking in. The
+  // menu and some scenes borrow the bytes for the edges, so while they make no sense and the map is the same one,
+  // the last answer stands for a couple of looks.
+  function den(m, prev, battle) {
+    const was = (prev && prev.den) || null; if (battle) return was && { ...was, fresh: false };
+    const [l, t, r, b] = [0, 2, 4, 6].map(o => o < 4 ? m.u8(EDGES + o) : (m.u16(EDGES + o) ?? 0) - 1), map = m.list(MAP, 19).join();
+    const k = BOX_ROOMS.findIndex(([, set, L, T, R, B, script, at]) => l === L && t === T && r === R && b === B && m.u8(MAP + 12) === set && (script == null || m.u16(FIRST + 0x18) === script) && (at == null || m.u8(FIRST) === at));
+    if (k >= 0) return { k, map, lost: 0, fresh: !was || was.k !== k };
+    const real = l < r && t < b && r < 64 && b < 64, blank = m.u8(MAP) == null;
+    return was && was.lost < 2 && (blank || !real && map === was.map) ? { ...was, lost: was.lost + 1, fresh: false } : null;
   }
 
   // What the saved variables say: the story so far and the boxes. A fight borrows that memory for its own
@@ -318,8 +348,10 @@
     const share = s.fpMax ? Math.max(0, Math.min(100, s.fp / s.fpMax * 100)) : 0;
     const dial = `<div class="lv-fp${share <= 25 ? ' low' : ''}" role="img" aria-label="Flower Points: ${s.fp} of ${s.fpMax}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rim" cx="50" cy="50" r="48"/><circle class="track" cx="50" cy="50" r="40"/><circle class="arc" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${+share.toFixed(2)} 100" transform="rotate(-90 50 50)"/></svg><i class="px px7"></i><b>${s.fp}</b><span>/${s.fpMax}</span></div>`;
     const team = `<div class="lv-team n${show.length}${s.battle ? ' fight' : ''}"><div><div class="lv-party">${show.map(who).join('')}</div>${purse}</div>${dial}</div>`;
+    // The boxes still shut in the room he's in.
+    const near = (s.den && !s.battle ? BOX_ROOMS[s.den.k][0] : []).filter(n => !(s.opened || ticked).includes(n) && !(n === 1 && (!s.miss || s.miss[0] === 'gone')));   // box 1 only while the story says it's still there
     if (boxes) {
-      const back = '<button type="button" class="ib" data-live="boxes">← Back</button>', gone = s.miss && s.miss[0] === 'gone', early = (i) => i === 0 && !(s.opened || ticked).includes(1) ? ` <b class="miss">${gone ? 'Gone in this save' : 'Only before the throne room'}</b>` : '';
+      const back = '<button type="button" class="ib" data-live="boxes">← Back</button>', gone = s.miss && s.miss[0] === 'gone', early = (i) => (near.includes(i + 1) ? ' <b class="lv-near">In this room</b>' : '') + (i === 0 && !(s.opened || ticked).includes(1) ? ` <b class="miss">${gone ? 'Gone in this save' : 'Only before the throne room'}</b>` : '');
       const rows = (keep, line) => { let area = ''; return BOXES.map(([a, where], i) => { if (!keep(i + 1)) return ''; const h = a === area ? '' : `<h3 class="lv-area">${esc(a)}</h3>`; area = a; return h + line(where, i); }).join(''); };
       if (s.opened) return `<div class="lv-head">${back}<p><b>${BOXES.length - s.opened.length}</b> left, <b>${s.opened.length}</b> opened. It ticks itself.</p></div>
         ${rows(n => !s.opened.includes(n), (w, i) => `<p class="lv-box">${esc(w)}${early(i)}</p>`)}
@@ -370,8 +402,11 @@
       + (small ? `<details class="lv-small"><summary>Missables: ${[later.length ? `${later.length} still ahead` : '', gone.length ? `${gone.length} too late` : ''].filter(Boolean).join(', ') || 'what to keep'}</summary>${small}</details>` : '');
     // Where to go: the guide's next step, which the story moves on by itself, and the first box still shut.
     const shut = s.opened && wants('Hidden Treasure Hunter') ? BOXES.findIndex((_, i) => !s.opened.includes(i + 1) && !(i === 0 && s.miss && s.miss[0] === 'gone')) : -1;
-    const ahead = [next ? ['Next', next] : null, shut >= 0 ? ['Box', BOXES[shut].slice(0, 2).join(': ')] : null].filter(Boolean);
-    const way = ahead.length ? `<dl class="lv-way">${ahead.map(([k, t]) => `<dt>${k}</dt><dd>${esc(t)}</dd>`).join('')}</dl>` : '';
+    // In a room with one, that line comes first, lights up, and says where it is instead.
+    const lit = `here${s.den && s.den.fresh ? ' new' : ''}`;
+    const line = near.length ? near.length > 1 ? [`${near.length} boxes here!`, BOXES[near[0] - 1][1].replace(': one of two', ''), lit] : ['Box here!', BOXES[near[0] - 1][1], lit] : shut >= 0 ? ['Box', BOXES[shut].slice(0, 2).join(': ')] : null;
+    const ahead = [near.length ? line : null, next ? ['Next', next] : null, near.length ? null : line].filter(Boolean);
+    const way = ahead.length ? `<dl class="lv-way">${ahead.map(([k, t, on]) => on ? `<div class="${on}"><dt>${k}</dt><dd>${esc(t)}</dd></div>` : `<dt>${k}</dt><dd>${esc(t)}</dd>`).join('')}</dl>` : '';
     const list = (name, xs, extra = '') => xs.length ? `<h3 class="lv-area">${name}${extra}</h3><p class="lv-items">${xs.map(x => `<span>${esc(x.n)}${x.x > 1 ? ` <b>×${x.x}</b>` : ''}</span>`).join('')}</p>` : '';
     // Each member's own numbers, the upper ones on the game's Status page, and what's next: the experience still to go and the pick to take.
     const stats = `<table class="lv-stats"><caption>Stats <small>without gear</small></caption><thead><tr><th></th>${['Atk', 'Def', 'Mg.Atk', 'Mg.Def', 'Speed', 'Next level'].map(n => `<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${
@@ -382,6 +417,6 @@
       ${list('Items', s.bag, `<small>${s.room} free</small>`)}${list('Spare gear', s.spare)}${list('Key items', s.keys)}`;
   }
 
-  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, BOXES, MISS, STORY, ranges, decode, goals, warn, picks, done, view };
+  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, BOXES, BOX_ROOMS, MISS, STORY, ranges, decode, goals, warn, picks, done, view };
   root.GTLive.register(root.GTSmrpg);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

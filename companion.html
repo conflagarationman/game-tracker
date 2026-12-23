@@ -151,10 +151,13 @@ p.lv-box{display:block;cursor:auto;padding:10px 0;min-height:0;}
 .lv-had{margin-top:14px;}
 .lv-had summary{cursor:pointer;color:var(--accent);font-weight:600;padding:8px 0;font-size:.9rem;}
 .lv-box .miss{color:var(--warn);font-size:.78rem;white-space:nowrap;}
+.lv-box .lv-near{padding:1px 8px;border-radius:9px;background:var(--accent);color:var(--on-accent);font-size:.78rem;white-space:nowrap;}
 .lv-cast,.lv-fp{display:none;}
   .lv-way{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0 0 10px;font-size:.88rem;line-height:1.35;}
   .lv-way dt{font-weight:700;color:var(--accent);}
   .lv-way dd{margin:0;}
+  .lv-way .here{grid-column:1/-1;display:flex;gap:0 10px;padding:2px 8px;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:700;}
+  .lv-way .here dt{flex:none;color:inherit;}
   .lv-pack{display:flex;gap:10px;}
   .lv-pack>span{flex:1;display:flex;align-items:center;gap:6px;min-width:0;}
   .lv-pack .bar{flex:1;}
