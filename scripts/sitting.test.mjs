@@ -61,6 +61,11 @@ test("just beating it offers only the easy grabs; going for 100% offers the lot"
   const { parts, ...only } = hunts[0];   // no 100% route in the guide: nothing to hold back
   assert.deepEqual(names(S.rank([g(1)], L, log, { hunts: [only] })).sort(), ["Cheap", "Grind"]);
 });
+test("a grab that is really the whole game stays in the guide and out of One Sitting", () => {
+  const c = (n, over) => ({ n, r: "r", nudge: "n", hint: "h", full: ["f"], ...over });
+  const hunts = [{ id: 1, beat: { parts: [{ t: "One", a: [c("Step")] }], grab: ["Cheap", "Finish It"] }, parts: [{ t: "All", a: [c("Cheap"), c("Finish It", { long: true })] }] }];
+  assert.deepEqual(names(S.rank([g(1)], lock({ 1: [["Cheap", 60], ["Finish It", 61]] }), log, { hunts })), ["Cheap"]);
+});
 test("a normal achievement that mentions trophies isn't taken for a capstone", () => {
   assert.deepEqual(names(S.rank([g(1)], lock({ 1: [["t", 60, { d: "Display 3 trophies in the hall" }]] }), log, {})), ["t"]);
 });

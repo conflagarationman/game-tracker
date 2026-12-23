@@ -294,7 +294,7 @@
   const nextHtml = ({ pr }) => pr.next && pr.left > 1 ? `<button type="button" class="hn-next" data-next="${esc(pr.next.n)}"><small>Do this next</small><b>${esc(pr.next.n)}</b><span>${esc(pr.next.nudge)}</span></button>` : '<span class="hn-next" hidden></span>';   // keeps its place: a tick can bring it back
   function grabHtml({ h, pr, v }, rare) {
     const open = v === 'beat' ? pr.grab.filter(c => c.state !== 'done') : [];
-    return open.length ? `<div class="hn-part"><h3>Worth grabbing on the way</h3><p class="hn-d">Quick ones, and ones most players pick up before the credits.</p><div class="hn-grid">${open.map(c => cardHtml(c, h, rare)).join('')}</div></div>` : '';
+    return open.length ? `<div class="hn-part"><h3>Worth grabbing on the way</h3><p class="hn-d">Quick ones, and ones more players have than have finished the game.</p><div class="hn-grid">${open.map(c => cardHtml(c, h, rare)).join('')}</div></div>` : '';
   }
   const bodyHtml = (x, h = x.h, rare = rarity(x.h)) => `${routeHtml(x)}${rateHtml(x)}${beforeHtml(x)}${nextHtml(x)}${x.pr.parts.map((p, i) => partHtml(p, h, rare, x.v === 'beat' && !!p.left && !p.cards.some(c => c.state !== 'open') && x.pr.parts.slice(0, i).some(q => q.left))).join('')}${grabHtml(x, rare)}
     ${h.counters && x.v === 'full' ? `<div class="hn-part"><h3>${esc(h.counters.t)}</h3><p class="hn-d">${esc(h.counters.d)}</p><div class="hn-cts">${h.counters.x.map(c => counterHtml(h, c)).join('')}</div></div>` : ''}
