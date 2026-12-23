@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-22T22:02:30.144Z",
+  "fetchedAt": "2026-12-23T04:53:10.539Z",
   "sourceUrl": "https://www.reddit.com/r/SBCGaming/comments/1y9pkbw/dec_26_gotm_the_legend_of_zelda_ocarina_of_time/",
   "generatedFor": "2026-12",
   "current": {
@@ -285,5 +285,6 @@
       "isCurrent": true
     }
   ],
-  "error": "arctic shift search author=hbi2k -> 500 (after 4 attempts): {\"data\": null, \"error\": \"Technical difficulties\"}; arctic shift search \"Game of the Month\" -> 500 (after 4 attempts): {\"data\": null, \"error\": \"Technical difficulties\"}; arctic shift search \"GotM\" -> 500 (after 4 attempts): {\"data\": null, \"error\": \"Technical difficulties\"}"
+  "error": "arctic shift search author=hbi2k -> 500 (after 4 attempts): {\"data\": null, \"error\": \"Technical difficulties\"}; arctic shift search \"Game of the Month\" -> 500 (after 4 attempts): {\"data\": null, \"error\": \"Technical difficulties\"}; arctic shift search \"GotM\" -> 500 (after 4 attempts): {\"data\": null, \"error\": \"Technical difficulties\"}",
+  "failingSince": "2026-12-22T22:02:30.144Z"
 }

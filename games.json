@@ -2221,8 +2221,11 @@
     "gotmFlair": false,
     "mastery": null,
     "diff": 3,
-    "achPct": null,
-    "achCount": null,
+    "achPct": 62,
+    "achCount": [
+      32,
+      52
+    ],
     "actualHours": null,
     "lastPlayed": null,
     "casual": false,
@@ -2384,10 +2387,13 @@
     "gotmFlair": false,
     "mastery": null,
     "diff": null,
-    "achPct": null,
-    "achCount": null,
+    "achPct": 72,
+    "achCount": [
+      13,
+      18
+    ],
     "actualHours": null,
-    "lastPlayed": null,
+    "lastPlayed": "2026-03-22",
     "casual": false,
     "note": null,
     "start": null,
@@ -2410,10 +2416,13 @@
     "gotmFlair": false,
     "mastery": "in-progress",
     "diff": 3,
-    "achPct": null,
-    "achCount": null,
+    "achPct": 85,
+    "achCount": [
+      84,
+      99
+    ],
     "actualHours": null,
-    "lastPlayed": null,
+    "lastPlayed": "2026-12-23",
     "casual": false,
     "note": null,
     "start": "2026-12-22",
@@ -3691,8 +3700,8 @@
       8,
       34
     ],
-    "actualHours": 2.4,
-    "lastPlayed": "2026-12-17",
+    "actualHours": 3.8,
+    "lastPlayed": "2026-12-23",
     "casual": false,
     "note": null,
     "start": "2026-12-11",

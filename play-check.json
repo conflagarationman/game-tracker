@@ -7,20 +7,24 @@
     "switch"
   ],
   "recent": {
+    "56": {
+      "lastPlayed": "2026-12-23",
+      "src": "ra"
+    },
     "516": {
       "mins": 274
     },
     "527": {
-      "mins": 144
+      "mins": 226
     },
     "529": {
-      "mins": 409
+      "mins": 301
     },
     "534": {
       "mins": 22
     },
     "537": {
-      "mins": 45,
+      "mins": 15,
       "lastPlayed": "2026-12-09",
       "src": "switch"
     },
@@ -59,11 +63,6 @@
       "title": "Pokémon Mystery Dungeon: Red Rescue Team",
       "source": "ra",
       "lastPlayed": "2026-12-22"
-    },
-    {
-      "title": "Fortnite",
-      "source": "ps5",
-      "lastPlayed": "2026-12-08"
     }
   ]
 }

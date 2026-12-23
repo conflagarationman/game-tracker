@@ -252,6 +252,30 @@
   {"n":"Interstellar Performance","d":"Launch the Rocket on Hard Difficulty.","pct":4.6},
   {"n":"Yup.","d":"Launch the rocket without building any turrets","pct":4.2}
 ]},
+"55": {"src":"ra","ref":10459,"at":"2026-12-23","n":[13,18], "left": [
+  {"n":"Summoning the Number Demon","d":"Collect 3 of the number 6","pct":76.5,"b":"317609"},
+  {"n":"I Knew I Could COUNT On You!","d":"Collect 50 numbers in one session","pct":70,"b":"317613"},
+  {"n":"Quite a Number of Numbers","d":"Collect 75 numbers in one session","pct":67.8,"b":"317614"},
+  {"n":"Impossible Number Journey","d":"[SEE COMMENTS] Beat the game on hard difficulty without choosing an incorrect number","pct":54,"b":"317650"},
+  {"n":"Number Overdose","d":"Collect 100 numbers in one session. Can you even count that high?","pct":55.7,"b":"318856"}
+]},
+"56": {"src":"ra","ref":471,"at":"2026-12-23","n":[84,99], "left": [
+  {"n":"Curtain Sneak","d":"Don't let Booster notice you're behind his curtains","pct":20.6,"b":"376407"},
+  {"n":"Goomba Thumper","d":"Score 35 or more points in a game of Goomba Thumping","pct":6.1,"b":"376426"},
+  {"n":"Hidden Treasure Hunter","d":"Take the contents of every Surprise Box","pct":5.7,"b":"376434"},
+  {"n":"Frog Coin Collector","d":"Acquire 100 Frog Coins","pct":5.8,"b":"376435"},
+  {"n":"Flower Power Wizard","d":"Max out your FP at 99","pct":6.5,"b":"376436"},
+  {"n":"Minecart Top Dog","d":"Beat the Mine Cart Race in under 2 minutes and 16 seconds","pct":4.3,"b":"376431"},
+  {"n":"Where's My Super Suit","d":"Perform 100 consecutive Super Jumps to deserve a super reward","pct":2.8,"b":"376429"},
+  {"n":"Everything I Touch","d":"Collect all 100 coins in Midas River","pct":2.7,"b":"376439"},
+  {"n":"When Are You Turning Red?","d":"Jump on a Wiggler until it gives a Frog Coin","pct":7.7,"b":"376441"},
+  {"n":"Shogun Sensei","d":"Jump on a Shogun until it gives a Frog Coin","pct":4.7,"b":"376446"},
+  {"n":"That Was Great!","d":"Get the maximum reward of 4 Frog Coins on the Expert Sky Bridge Course","pct":6.1,"b":"376447"},
+  {"n":"From One Cookie to Another","d":"Use a Yoshi Cookie to transform a Mukumuku into a Muku Cookie","pct":5,"b":"376451"},
+  {"n":"Gold to Green","d":"Turn in a Gold Beetle at Beetles Are Us","pct":4.2,"b":"376453"},
+  {"n":"Yoshi Juiced","d":"Feed Baby Fat until he gives you a Yoshi-Ade","pct":3.7,"b":"376458"},
+  {"n":"Always Tip the Bellhops","d":"Get tipped a Flower Box by working at the Marrymore Inn","pct":4.6,"b":"376461"}
+]},
 "57": {"src":"ra","ref":14205,"at":"2026-12-22","n":[21,37], "left": [
   {"n":"The Barryfather","d":"Kill Don Zombie without picking up an SMG.","pct":21.7},
   {"n":"All Hail, King Barry","d":"Beat the game with a total score of 1,000,000 or more.","pct":16.4},
@@ -676,6 +700,28 @@
   {"n":"Let's Get Krack-a-Lackin'","d":"Defeat Kracko without taking damage, without animal friends and without using any copy abilities except for Cutter or Fire.","pct":10.6},
   {"n":"Sleepless in Dark Castle","d":"Defeat King Dedede without taking damage, without animal friends and without using any copy abilities except for Cutter or Fire.","pct":11.2},
   {"n":"At the Bottom of Night","d":"Defeat Dark Matter without taking damage.","pct":9.8}
+]},
+"82": {"src":"ra","ref":2291,"at":"2026-12-23","n":[32,52],"soft":[{"n":"The Five-Headed Behemoth","d":"Enter Bonus Stage 1","pct":48.7,"soft":1,"b":"151199"},{"n":"The Five-Headed Behemoth - Perfect","d":"Get a Perfect on Bonus Stage 1","pct":23,"soft":1,"b":"151200"},{"n":"The Vermillion Ritual","d":"Enter Bonus Stage 3","pct":35,"soft":1,"b":"151224"},{"n":"The Horrific Heads","d":"Enter Bonus Stage 4","pct":43.3,"soft":1,"b":"151192"},{"n":"The Horrific Heads - Perfect","d":"Get a Perfect on Bonus Stage 4","pct":12.9,"soft":1,"b":"151194"},{"n":"The Golden Guards","d":"Enter Bonus Stage 5","pct":44.3,"soft":1,"b":"151160"},{"n":"The Armored Reptiles","d":"Enter Bonus Stage 6","pct":52.9,"soft":1,"b":"151188"},{"n":"The Armored Reptiles - Perfect","d":"Get a Perfect on Bonus Stage 6","pct":16.9,"soft":1,"b":"151189"},{"n":"Dragon's Feast","d":"Enter Bonus Stage 1 via the Dragon's Head","pct":36,"soft":1,"b":"151174"},{"n":"Lizard's Feast","d":"Enter Bonus Stage 4 via the Lizard's Head","pct":40.4,"soft":1,"b":"151173"},{"n":"Killing Is My Business...","d":"Get the 40 multiplier","pct":76,"soft":1,"b":"151154"},{"n":"...And Business is Good","d":"Get the 70 multiplier","pct":47.8,"soft":1,"b":"151155"},{"n":"Centennial Crush","d":"Get the 100 multiplier","pct":29,"soft":1,"b":"150759"},{"n":"Baphomet's Third Bonus","d":"Get the x3 bonus","pct":71,"soft":1,"b":"151156"},{"n":"Baphomet's Fifth Bonus","d":"Get the x5 bonus","pct":53.7,"soft":1,"b":"151157"},{"n":"Baphomet's Seventh Bonus","d":"Get the x7 bonus","pct":38.3,"soft":1,"b":"151158"},{"n":"Baphomet's Ninth Bonus","d":"Get the x9 bonus","pct":25.7,"soft":1,"b":"151159"},{"n":"Warlock's Wardrobe","d":"See each color of Sorcerer on the same ball","pct":59.5,"soft":1,"b":"151172"},{"n":"Plague of Locusts","d":"Kill 50 Tower Insects","pct":43.7,"soft":1,"b":"151218"},{"n":"Demon Seeds","d":"Destroy all 6 Dragon's Eggs","pct":56.8,"soft":1,"b":"151219"},{"n":"Tower Defense","d":"Receive a tower between your flippers","pct":83.2,"soft":1,"b":"151220"},{"n":"Fallback Plan","d":"Open the return gate back to the Devil Shooter. Now if you lose your ball, it's all your own fault!","pct":77.5,"soft":1,"b":"151222"},{"n":"Azure Millionaire","d":"Score 1,000,000 points with the blue ball","pct":22,"soft":1,"b":"151180"},{"n":"Sin of Greed","d":"Score 1,000,000 points on Fast speed","pct":73.5,"soft":1,"b":"151182"},{"n":"Sin of Sloth","d":"Score 1,000,000 points on Slow speed","pct":27.6,"soft":1,"b":"151181"},{"n":"Him Who Is Without Sin","d":"Score 1,000,000 points with your first ball","pct":38.4,"soft":1,"b":"151178"},{"n":"Crushing the Curse I","d":"Score 5,000,000 points","pct":37.5,"soft":1,"b":"151166"},{"n":"Crushing the Curse II","d":"Score 10,000,000 points","pct":22.1,"soft":1,"b":"151176"},{"n":"A Chance in Hell","d":"Succeed at the Last Chance minigame","pct":30.3,"soft":1,"b":"151213"},{"n":"Beauty Is Only Skin Deep","d":"Reveal the Giant Face's true form","pct":43.3,"soft":1,"b":"151212"},{"n":"Open the Gates!","d":"Destroy the Giant Door, defeat the Skeleton Knight, and take the ramp up to the top of the table","pct":51,"soft":1,"b":"151227"},{"n":"The Jaws of Victory","d":"Enter the Giant Skeleton and receive the bonus","pct":45.5,"soft":1,"b":"151221"}], "left": [
+  {"n":"The Avian Soldiers","d":"Enter Bonus Stage 2","pct":35.3,"b":"151164"},
+  {"n":"The Avian Soldiers - Perfect","d":"Get a Perfect on Bonus Stage 2","pct":2.4,"b":"151163"},
+  {"n":"The Vermillion Ritual - Perfect","d":"Get a Perfect on Bonus Stage 3","pct":10.8,"b":"151223"},
+  {"n":"The Golden Guards - Perfect","d":"Get a Perfect on Bonus Stage 5","pct":9.7,"b":"151161"},
+  {"n":"Satanic Sightseer","d":"Enter all 6 Bonus Stages","pct":2.6,"b":"151229"},
+  {"n":"Skeleton's Feast","d":"Enter Bonus Stage 2 via the Devil's Gate","pct":28.2,"b":"151170"},
+  {"n":"Tower Provisions","d":"Enter Bonus Stage 5 via the tower","pct":27.1,"b":"150915"},
+  {"n":"Infernal Conqueror","d":"Get a Perfect on all 6 Bonus Stages","pct":1.2,"b":"151175"},
+  {"n":"Black Mass","d":"Kill 80 Sorcerers at the top of the table","pct":4.1,"b":"151226"},
+  {"n":"Burning Brimstone","d":"Get the orange ball","pct":11.2,"b":"150760"},
+  {"n":"Yellowred Millionaire","d":"Score 1,000,000 points with the orange ball","pct":9.1,"b":"151179"},
+  {"n":"Crushing the Curse III","d":"Score 50,000,000 points","pct":6.4,"b":"151165"},
+  {"n":"Crushing the Curse IV","d":"Score 100,000,000 points","pct":4.6,"b":"151169"},
+  {"n":"Crushing the Curse V","d":"Score 250,000,000 points","pct":2,"b":"151168"},
+  {"n":"Crushing the Curse VI","d":"Score 500,000,000 points","pct":1.6,"b":"151167"},
+  {"n":"The Ninth Circle","d":"Score 999,999,900 points and see the ending","pct":1.5,"b":"151171"},
+  {"n":"Satanic Panic","d":"Get the 2,000,000-point bonus by killing all Sorcerers","pct":20.5,"b":"151153"},
+  {"n":"You Cheating Devil!","d":"Enter the password \"DEVIL SATAN\". Can you get more evil than that?","pct":8.8,"b":"151230"},
+  {"n":"Head Shot!","d":"Launch your very first ball into the Giant Face's crown without touching any other objects","pct":9.2,"b":"152342"},
+  {"n":"Desires of the Flesh","d":"Get the pink ball","pct":1.9,"b":"156148"}
 ]},
 "93": {"src":"steam","ref":1293170,"at":"2026-12-22","n":[19,25], "left": [
   {"n":"Sonic Barrier","d":"Perform silver or golden flawless run in all story mode stages.","pct":7.3},
