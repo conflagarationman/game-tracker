@@ -2184,7 +2184,7 @@ await test("live tab: warns before something is missable, on every tab, and agai
   ok(await page.evaluate(() => { const r = document.querySelector("#warn .warn").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), "the warning scrolls away"); await shot(page, "warn-now");
   // Got the box: gone from the page. Missing it: named once, not nagged about.
   b.game = { ...b.game, boxes: 1, chests: [1] }; await none(); ok(!await page.locator("#heard button").count(), "still warns once it's done");
-  b.game = { flags: [throne], boxes: 0, chests: [] }; await page.click("#t-live"); await page.waitForFunction(() => /Too late in this save: Hidden Treasure Hunter/.test(document.querySelector("#live").innerText)); await none();
+  b.game = { flags: [throne], boxes: 0, chests: [] }; await page.click("#t-live"); await page.waitForFunction(() => /1 too late/.test(document.querySelector("#live").innerText) && /Too late in this save: Hidden Treasure Hunter/.test(document.querySelector("#live").textContent)); await none();
   // Two at once, and a battle: a fight is interrupted only by a last chance that is won or lost in it.
   b.game = { flags: [throne, [0x7066, 7]], boxes: 0, chests: [] }; await card("Before you go into Booster Tower");
   b.game = { ...b.game, battle: 1, foes: [[6, 5, 16]] }; await none();
@@ -2243,6 +2243,26 @@ await test("second screen: FP is a dial on the Thor's screen, and stays with the
   assert.deepEqual(await seen(), { dial: true, purse: false, arc: "25 100", name: "Flower Points: 20 of 80", under: true });
   await page.setViewportSize({ width: 538, height: 412 }); ok((await seen()).dial, "no dial under Chrome's bar");
   for (const [width, height] of [[413, 360], [620, 540], [1280, 800]]) { await page.setViewportSize({ width, height }); const x = await seen(); ok(!x.dial && x.purse, `FP isn't with the coins at ${width}x${height}`); ok(await noSideScroll(page), `sideways scroll at ${width}`); }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("second screen: where to go next follows the game's own story, on both tabs, and folds stay open", async () => {
+  const state = freshState(), won = [[0x7065, 1], [0x7052, 6], [0x704D, 3]], b = { asked: [], ra: RPG, game: { flags: won, boxes: 0, chests: [] } };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
+  await page.waitForFunction(() => /Beat the boss in the castle/.test((document.querySelector("#live .lv-way") || {}).innerText || ""));
+  assert.match(await page.innerText(".lv-way"), /Box\s+Mushroom Kingdom: Castle hall/);
+  await page.evaluate(() => { view.g = { ...view.g, mastery: null }; paint(); }); assert.match(await page.locator("#next").textContent(), /Do this next[\s\S]*Free the castle/);
+  await page.evaluate(() => { list.left.push({ n: "Win Her Heart", d: "x", pct: 9 }); paint(); }); assert.match(await page.innerText(".lv-small summary"), /1 still ahead/);
+  await page.click(".lv-small summary"); b.game = { ...b.game, flags: [...won, [0x7082, 0]] };
+  await page.waitForFunction(() => /Get through the sewers/.test(document.querySelector("#live .lv-way").innerText)); ok(await page.evaluate(() => document.querySelector(".lv-small").open), "the fold shut by itself");
+  assert.match(await page.locator("#next").textContent(), /Kero Sewers/, "the guide on the other tab stayed behind");
+  assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("gt_hunts") || "{}").ticks || {}).length), 0, "what the game says was saved as his own ticks");
+  b.game = { ...b.game, flags: won }; await page.waitForFunction(() => /Beat the boss in the castle/.test(document.querySelector("#live .lv-way").innerText));   // an earlier save
+  b.game = { battle: 1, slotHp: 30, foes: [[68, 150, 150, 0, 0x20], [68, 40, 150, 0, 0x20], [68, 0, 150, 0xC0, 0x20], [68, 150, 150, 0, 0x20], [114, 756, 1000], [99, 5, 90]] };
+  await page.waitForSelector('[data-live="foes"]'); await page.click('[data-live="foes"]'); await page.waitForSelector(".lv-pack");
+  for (const [width, height] of [[360, 640], [413, 472], [538, 412], [538, 468], [1280, 800]]) { await page.setViewportSize({ width, height }); ok(await noSideScroll(page) && await page.evaluate(() => [...document.querySelectorAll(".lv-pack em")].every(e => e.scrollWidth <= e.clientWidth + 1)), `enemies don't fit at ${width}`); }
+  await page.setViewportSize({ width: 538, height: 468 }); ok(await page.evaluate(() => document.querySelector(".lv-heal").getBoundingClientRect().bottom <= innerHeight), "what's left to heal with is off the screen"); await shot(page, "fight-pack");
   assert.deepEqual(errors, []);
   await ctx.close();
 });

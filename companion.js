@@ -124,7 +124,8 @@
     const log = [...(unlocks || []), ...(left ? names.filter(n => !left.has(H.norm(n))).map(name => ({ id: h.id, name, ts: 0 })) : [])];
     const pr = beat ? H.beatProgress(h, view.g, log, ticks) : H.progress(h, view.g, log, ticks);
     const cards = pr.parts.flatMap(p => p.cards), at = cards.find(c => c.a === pr.next);
-    return { beat, next: pr.next, key: at ? at.key : null, n: [pr.earned, pr.total], way: beat && (h.beat.grab || []).length ? new Set(h.beat.grab.map(H.norm)) : null };
+    const story = !h.beat ? null : beat ? pr : H.beatProgress(h, view.g, log, ticks);   // the way through the story, whichever goal he's on
+    return { beat, story: story && story.next, next: pr.next, key: at ? at.key : null, n: [pr.earned, pr.total], way: beat && (h.beat.grab || []).length ? new Set(h.beat.grab.map(H.norm)) : null };
   }
 
   const round = (h) => h >= 10 ? Math.round(h) : Math.round(h * 10) / 10;

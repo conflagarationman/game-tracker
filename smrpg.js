@@ -135,7 +135,21 @@
       next: 'Before the top of Bowser’s Keep', last: 'Before you fight Boomer: Exor comes straight after', how: 'Put Geno in your party first, there’s no chance to swap. Beat one of Exor’s eyes, he can’t be hurt until then. A well-timed Geno Whirl does 9,999.',
       there: 'Beat one of Exor’s eyes, he can’t be hurt until then. Then a well-timed Geno Whirl does 9,999.' },
   ];
-  const NO_END = { 'Right Is Always Right': 'the Bright Card', 'Nothing Can Stop Us Now!': 'the Lazy Shell weapon, Frying Pan, Star Gun, Sonic Cymbal and Drill Claw' };
+  const NO_END = { 'Right Is Always Right': ['Bright Card'], 'Nothing Can Stop Us Now!': ['Lazy Shell weapon', 'Frying Pan', 'Star Gun', 'Sonic Cymbal', 'Drill Claw'] };
+  // The story steps of this game's guide (hunts.json, by name) and the mark the game leaves as each one is done. Every
+  // one was seen to flip in the recorded playthrough, right where the step ends, and to stay. The bosses' are
+  // SMRPG_apworld's too, all but Gunyolk's (the factory); 0x7065 to 0x7068 are the points on the world map. A step without
+  // a mark of its own is done once a later one is.
+  const STORY = {
+    'Opening castle': flag(0x7065, 1), 'Mushroom Way': flag(0x7052, 6), 'Chase the thief': flag(0x704D, 3), 'Free the castle': flag(0x7082, 0),
+    'Kero Sewers': flag(0x7055, 2), 'Tadpole Pond and Rose Way': flag(0x7066, 3), 'Button-locking boss': flag(0x7083, 6),
+    'Moleville mines': flag(0x7056, 3), 'Top of the tower': flag(0x7048, 6), 'Booster Hill and Marrymore': flag(0x705D, 5), 'Star Hill': flag(0x7067, 3),
+    'Seaside Town': flag(0x7067, 5), 'Sunken Ship puzzles': flag(0x7058, 6), 'Sunken Ship bosses': flag(0x7058, 7), 'Back in Seaside Town': flag(0x7086, 0),
+    'Land\'s End and Monstro Town': flag(0x7067, 7), 'Bean Valley': flag(0x708C, 3), 'Nimbus Land': flag(0x705F, 4), 'Barrel Volcano': flag(0x707E, 0), 'The five-colored team': flag(0x707D, 7),
+    'Bowser\'s Keep doors': flag(0x7093, 6), 'The giant sword': flag(0x7093, 7), 'The weapon world': flag(0x7096, 0), 'The factory': flag(0x7091, 4),
+  };
+  // What puts things right in a fight, and what it's for.
+  const HEAL = { HP: ['Mushroom', 'Mid Mushroom', 'Max Mushroom', 'Elixir', 'Megalixir', 'Kerokero Cola'], FP: ['Honey Syrup', 'Maple Syrup', 'Royal Syrup'], Revive: ['Pick Me Up'], Cure: ['Able Juice', 'Freshen Up'] };
   const WHO = ['Mario', 'Toadstool', 'Bowser', 'Geno', 'Mallow'];   // the order the game stores them in
   const STATUS = ['Mute', 'Sleep', 'Poison', 'Fear', 'Berserk', 'Mushroom', 'Scarecrow', 'Invincible'];
   const ELEMENTS = ['Ice', 'Thunder', 'Fire', 'Jump'];
@@ -250,7 +264,7 @@
   // What the saved variables say: the story so far and the boxes. A fight borrows that memory for its own
   // sums and puts it back before it ends, so until then this is what it was before the fight.
   function tale(m, prev, battle, has) {
-    if (battle) { const { opened = null, off = 0, miss = null, boxes = null, jump30 = null, jump100 = null, tip = null, thump = null } = prev || {}; return { opened, off, miss, boxes, jump30, jump100, tip, thump }; }
+    if (battle) { const { opened = null, off = 0, miss = null, boxes = null, jump30 = null, jump100 = null, tip = null, thump = null, story = null } = prev || {}; return { opened, off, miss, boxes, jump30, jump100, tip, thump, story }; }
     const n = m.u8(VAR(0x70C8)), chests = n != null && n <= BOXES.length ? n : null;
     // Which boxes are open. Only believed while the marks add up to the game's own count; opening one
     // changes the two a moment apart, so a short mismatch keeps the last good answer.
@@ -258,7 +272,8 @@
     const agrees = !!list && list.length === chests, off = agrees ? 0 : ((prev && prev.off) || 0) + 1;
     const opened = agrees ? list : list && prev && prev.opened && off < 5 ? prev.opened : null;
     return { opened, off, miss: standing(m, opened, (n) => has.some(x => x.n === n)), boxes: chests,
-      jump30: m.bit(VAR(0x7092), 0), jump100: m.bit(VAR(0x7092), 2), tip: m.bit(VAR(0x7063), 0), thump: m.u8(VAR(0x70EC)) };
+      jump30: m.bit(VAR(0x7092), 0), jump100: m.bit(VAR(0x7092), 2), tip: m.bit(VAR(0x7063), 0), thump: m.u8(VAR(0x70EC)),
+      story: n == null ? null : Object.keys(STORY).filter(k => isSet(m, STORY[k])) };
   }
 
   // The achievements the game keeps a number for, by their exact name on the site.
@@ -287,17 +302,20 @@
   const warn = (s, left) => missables(s, left).filter(x => x.level === 'now' || x.level === 'soon').sort((a, b) => (a.level === 'soon') - (b.level === 'soon'))
     .map(x => ({ a: x.a, t: x.t || x.a, level: x.level, before: here(s, x) ? 'In this fight' : x.level === 'now' ? x.last : x.next, how: (here(s, x) && x.there || x.how) + (x.not && (!left || left.some(a => a.n === x.not)) ? ` One save gets this or ${x.not}, not both.` : ''), maybe: !!x.maybe, fight: here(s, x) }));
 
-  // opts: { esc, left, foes: show enemies, boxes: show the box list, ticked: [box numbers] }
-  function view(s, { esc, left = null, foes = false, boxes = false, ticked = [] }) {
+  // The guide's steps the game itself says are done.
+  const done = (s) => s && s.story || [];
+
+  // opts: { esc, left, foes: show enemies, boxes: show the box list, ticked: [box numbers], next: the guide's next story step }
+  function view(s, { esc, left = null, foes = false, boxes = false, ticked = [], next = '' }) {
     const bar = (at, of, cls = '') => `<div class="bar ${cls}"><i style="width:${of ? Math.max(0, Math.min(100, at / of * 100)) : 0}%"></i></div>`;
     const who = (p) => `<div class="lv-p who${p.down || p.hp === 0 ? ' down' : ''}"><i class="px px${p.i}"></i><p><b>${esc(p.n)}</b> <span>Lv ${p.lv}</span>${p.st && p.st.length ? `<span class="lv-st">${p.st.map(esc).join(', ')}</span>` : ''}<em>${p.hp}/${p.max}</em></p>${bar(p.hp, p.max, p.hp * 4 <= p.max ? 'low' : '')}${
       !s.battle && p.gear.some(Boolean) ? `<p class="lv-gear">${p.gear.filter(Boolean).map(esc).join(' · ')}</p>` : ''}</div>`;
     const inParty = s.party.filter(p => p.in), show = inParty.length ? inParty : s.party.slice(0, 1), rest = s.bench.map(i => s.party[i]).filter(p => !show.includes(p));
-    const purse = `<p class="lv-purse"><span class="fp"><i class="px px7"></i>FP <b>${s.fp}/${s.fpMax}</b></span><span><i class="px px5"></i>Coins <b>${s.coins}</b></span><span><i class="px px6"></i>Frog Coins <b>${s.frog}</b></span></p>`;
+    const purse = `<p class="lv-purse"><span class="fp"><i class="px px7"></i>FP <b>${s.fp}/${s.fpMax}</b></span>${s.battle ? '' : `<span><i class="px px5"></i><u>Coins</u> <b>${s.coins}</b></span><span><i class="px px6"></i><u>Frog Coins</u> <b>${s.frog}</b></span>`}</p>`;
     // FP as a ring, a full circle being the most he has now. The look shows it on the Thor's screen only, and the purse's FP everywhere else.
     const share = s.fpMax ? Math.max(0, Math.min(100, s.fp / s.fpMax * 100)) : 0;
     const dial = `<div class="lv-fp${share <= 25 ? ' low' : ''}" role="img" aria-label="Flower Points: ${s.fp} of ${s.fpMax}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rim" cx="50" cy="50" r="48"/><circle class="track" cx="50" cy="50" r="40"/><circle class="arc" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${+share.toFixed(2)} 100" transform="rotate(-90 50 50)"/></svg><i class="px px7"></i><b>${s.fp}</b><span>/${s.fpMax}</span></div>`;
-    const team = `<div class="lv-team n${show.length}"><div><div class="lv-party">${show.map(who).join('')}</div>${purse}</div>${dial}</div>`;
+    const team = `<div class="lv-team n${show.length}${s.battle ? ' fight' : ''}"><div><div class="lv-party">${show.map(who).join('')}</div>${purse}</div>${dial}</div>`;
     if (boxes) {
       const back = '<button type="button" class="ib" data-live="boxes">← Back</button>', gone = s.miss && s.miss[0] === 'gone', early = (i) => i === 0 && !(s.opened || ticked).includes(1) ? ` <b class="miss">${gone ? 'Gone in this save' : 'Only before the throne room'}</b>` : '';
       const rows = (keep, line) => { let area = ''; return BOXES.map(([a, where], i) => { if (!keep(i + 1)) return ''; const h = a === area ? '' : `<h3 class="lv-area">${esc(a)}</h3>`; area = a; return h + line(where, i); }).join(''); };
@@ -319,11 +337,20 @@
     }
     const tags = (xs) => xs.map(x => `<b class="${x.toLowerCase()}">${x}</b>`).join(' ');
     const elems = (f) => [f.weak.length ? `weak to ${tags(f.weak)}` : 'no weakness', f.blocks.length ? `blocks ${f.blocks.join(', ')}` : ''].filter(Boolean).join(' · ');
-    if (s.battle) return `${s.jumps ? `<div class="lv-jumps"><b>${s.jumps}</b><span>Super Jumps this try${s.best ? `, best ${s.best}` : ''}</span></div>` : ''}
+    if (s.battle) {
+      // Enemies that are the same in every way share a row, with a bar for each.
+      const packs = []; for (const f of s.foes) { const k = [f.n, f.max, f.weak, f.blocks].join('|'), p = packs.find(x => x.k === k); if (p) p.all.push(f); else packs.push({ k, f, all: [f] }); }
+      const foe = ({ f, all }) => { const over = all.every(x => x.down), many = all.length > 1;
+        return `<div class="lv-p foe${over ? ' down' : ''}"><p><b>${esc(f.n)}</b>${many ? `<b class="lv-x">×${all.length}</b>` : ''}${over ? '' : `<span class="lv-weak">${elems(f)}</span>`}<em>${many ? `${f.max}<small>each</small>` : `${f.hp}/${f.max}`}</em></p>${
+          many ? `<div class="lv-pack">${all.map(x => `<span${x.down ? ' class="out"' : ''}>${bar(x.hp, x.max, 'foe')}<em>${x.hp}</em></span>`).join('')}</div>` : bar(f.hp, f.max, 'foe')}</div>`; };
+      const heal = Object.entries(HEAL).map(([k, names]) => [k, s.bag.filter(x => names.includes(x.n))]).filter(([, xs]) => xs.length);
+      return `${s.jumps ? `<div class="lv-jumps"><b>${s.jumps}</b><span>Super Jumps this try${s.best ? `, best ${s.best}` : ''}</span></div>` : ''}
       ${team}
-      ${foes ? `<div class="lv-foes">${s.foes.map(f => `<div class="lv-p foe${f.down ? ' down' : ''}"><p><b>${esc(f.n)}</b>${f.down ? '' : `<span class="lv-weak">${elems(f)}</span>`}<em>${f.hp}/${f.max}</em></p>${bar(f.hp, f.max, 'foe')}</div>`).join('')}</div>` : ''}
-      ${s.foes.length ? `<button type="button" class="ib lv-wide" data-live="foes" aria-pressed="${foes}">${foes ? 'Hide' : 'Show'} enemy HP and weaknesses</button>${foes ? '' : '<p class="lv-note">Off to start with: the game hides them, and RetroAchievements has no written rule either way.</p>'}` : ''}
+      ${foes ? `<div class="lv-foes${packs.length < 4 ? ' few' : ''}">${packs.map(foe).join('')}</div>` : ''}
+      <p class="lv-heal">${heal.length ? heal.map(([k, xs]) => `<span><b class="${k.toLowerCase()}">${k}</b>${xs.map(x => `<span>${esc(x.n)}${x.x > 1 ? ` <b>×${x.x}</b>` : ''}</span>`).join('')}</span>`).join('') : 'No healing items in the bag.'}</p>
+      ${s.foes.length ? `<button type="button" class="ib lv-wide lv-tog" data-live="foes" aria-pressed="${foes}">${foes ? 'Hide' : 'Show'} enemy HP and weaknesses</button>${foes ? '' : '<p class="lv-note">Off to start with: the game hides them, and RetroAchievements has no written rule either way.</p>'}` : ''}
       ${foes && s.foes.length ? '' : `<div class="lv-cast">${show.map(p => `<i class="c${p.i}"></i>`).join('')}</div>`}`;
+    }
     const G = goals(s, left), open = G.filter(g => !g.earned);
     // The achievement's own picture, linked from RetroAchievements like every badge on the page.
     const art = (g) => { const a = (left || []).find(x => x.n === g.a); return a && a.b ? `<img class="bdg" src="https://media.retroachievements.org/Badge/${esc(a.b)}.png" alt="" width="40" height="40" decoding="async" onerror="this.remove()">` : ''; };
@@ -333,20 +360,26 @@
     if (wants('Goomba Thumper') && s.thump != null && s.thump >= 20 && s.thump < 100) tips.push(`Goomba Thumping: ${s.thump} is the score to beat, 35 earns it.`);
     if (wants('Always Tip the Bellhops') && s.tip === false) tips.push('Bellhop tip: not earned yet in this save.');
     const M = missables(s, left), gone = M.filter(x => x.level === 'gone'), later = M.filter(x => x.level === 'later');
-    const missed = !s.miss ? '<p class="lv-note">Can’t read how far the story is, so there are no missable warnings right now.</p>'
-      : (gone.length ? `<p class="lv-note"><b>Too late in this save:</b> ${gone.map(x => esc(x.a) + (x.maybe ? ' (probably)' : '')).join(', ')}. ${gone.length > 1 ? 'They need' : 'It needs'} a new game, or an earlier save.</p>` : '')
-      + (later.length ? `<p class="lv-note"><b>Missable later:</b> ${later.map(x => esc(x.a)).join(', ')}. You’ll get a warning first.</p>` : '')
-      + (left ? Object.keys(NO_END).filter(wants) : []).map(a => `<p class="lv-note"><b>${esc(a)}</b> has no deadline. Just never sell or throw away ${esc(NO_END[a])}: you only get one of each.</p>`).join('');
+    // The two that end only by selling something: said out loud while he has it, with the rest of the small print until then.
+    const own = new Set([...s.bag, ...s.spare, ...s.keys].map(x => x.n).concat(s.party.flatMap(p => p.gear))), hold = (left ? Object.keys(NO_END).filter(wants) : []).map(a => ({ a, on: NO_END[a].some(n => own.has(n.replace(' weapon', ''))), t: `<p class="lv-note"><b>${esc(a)}</b> has no deadline. Just never sell or throw away the ${esc(NO_END[a].join(', ').replace(/, ([^,]*)$/, ' and $1'))}: you only get one of each.</p>` }));
+    const small = (gone.length ? `<p class="lv-note"><b>Too late in this save:</b> ${gone.map(x => esc(x.a) + (x.maybe ? ' (probably)' : '')).join(', ')}. ${gone.length > 1 ? 'They need' : 'It needs'} a new game, or an earlier save.</p>` : '')
+      + (later.length ? `<p class="lv-note"><b>Missable later:</b> ${later.map(x => esc(x.a)).join(', ')}. You’ll get a warning first.</p>` : '') + hold.filter(x => !x.on).map(x => x.t).join('');
+    const missed = (!s.miss ? '<p class="lv-note">Can’t read how far the story is, so there are no missable warnings right now.</p>' : '') + hold.filter(x => x.on).map(x => x.t).join('')
+      + (small ? `<details class="lv-small"><summary>Missables: ${[later.length ? `${later.length} still ahead` : '', gone.length ? `${gone.length} too late` : ''].filter(Boolean).join(', ') || 'what to keep'}</summary>${small}</details>` : '');
+    // Where to go: the guide's next step, which the story moves on by itself, and the first box still shut.
+    const shut = s.opened && wants('Hidden Treasure Hunter') ? BOXES.findIndex((_, i) => !s.opened.includes(i + 1) && !(i === 0 && s.miss && s.miss[0] === 'gone')) : -1;
+    const ahead = [next ? ['Next', next] : null, shut >= 0 ? ['Box', BOXES[shut].slice(0, 2).join(': ')] : null].filter(Boolean);
+    const way = ahead.length ? `<dl class="lv-way">${ahead.map(([k, t]) => `<dt>${k}</dt><dd>${esc(t)}</dd>`).join('')}</dl>` : '';
     const list = (name, xs, extra = '') => xs.length ? `<h3 class="lv-area">${name}${extra}</h3><p class="lv-items">${xs.map(x => `<span>${esc(x.n)}${x.x > 1 ? ` <b>×${x.x}</b>` : ''}</span>`).join('')}</p>` : '';
     // Each member's own numbers, the upper ones on the game's Status page, and what's next: the experience still to go and the pick to take.
     const stats = `<table class="lv-stats"><caption>Stats <small>without gear</small></caption><thead><tr><th></th>${['Atk', 'Def', 'Mg.Atk', 'Mg.Def', 'Speed', 'Next level'].map(n => `<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${
       [...show, ...rest].map(p => `<tr><th scope="row"><i class="px px${p.i}"></i>${esc(p.n)}</th>${p.own.map(v => `<td>${v}</td>`).join('')}<td>${EXP[p.lv - 1] ? `<span>${Math.max(0, EXP[p.lv - 1] - p.exp)} XP</span> <i class="u${turn(p.lv + 1)}">${['POW', 'HP', 'S'][turn(p.lv + 1)]}</i>` : 'Max'}</td></tr>`).join('')}</tbody></table>`;
     // The party first: the game doesn't show anyone's HP on the map.
-    return `${team}${open.length ? `<div class="lv-goals">${open.map(goal).join('')}</div>` : ''}${tips.length ? `<p class="lv-note">${tips.map(esc).join('<br>')}</p>` : ''}${missed}
+    return `${team}${way}${open.length ? `<div class="lv-goals">${open.map(goal).join('')}</div>` : ''}${tips.length ? `<p class="lv-note">${tips.map(esc).join('<br>')}</p>` : ''}${missed}
       ${rest.length ? `<div class="lv-party rest">${rest.map(who).join('')}</div>` : ''}${stats}
       ${list('Items', s.bag, `<small>${s.room} free</small>`)}${list('Spare gear', s.spare)}${list('Key items', s.keys)}`;
   }
 
-  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, BOXES, MISS, ranges, decode, goals, warn, picks, view };
+  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, BOXES, MISS, STORY, ranges, decode, goals, warn, picks, done, view };
   root.GTLive.register(root.GTSmrpg);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

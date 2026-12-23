@@ -1,5 +1,6 @@
 // live-games.js and smrpg.js: reading the bridge's answers, and Super Mario RPG's memory. The
 // memory here is built by hand from the documented layout; nothing comes from the game itself.
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import assert from "node:assert/strict";
@@ -132,6 +133,32 @@ await test("weaknesses: which bit is which element, and only when asked", () => 
   assert.deepEqual(plain(s.foes.map(f => [f.weak, f.blocks])), [[["Ice", "Fire"], ["Jump"]], [["Thunder", "Jump"], []], [[], []], [["Ice"], []]]);
   assert.ok(!/weak to/.test(S.view(s, { esc: String })), "given away without asking");
   assert.deepEqual([...S.view(s, { esc: String, foes: true }).matchAll(/<span class="lv-weak">(.*?)<\/span>/g)].map(x => words(x[1])), ["weak to Ice Fire · blocks Jump", "weak to Thunder Jump", "no weakness"]);   // a beaten one says nothing
+});
+await test("a fight: enemies that are the same share a row, and what's left to heal with shows by what it's for", () => {
+  const v = (o) => S.view(look({ battle: 1, ...o }), { esc: String, foes: true }), words = (x) => x.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), foes = (h) => words(h.split('class="lv-foes')[1].split('<p class="lv-heal"')[0]).replace(/^[^>]*>\s*/, "");
+  assert.equal(foes(v({ foes: [[68, 150, 150, 0, 0x20], [114, 756, 1000], [68, 40, 150, 0, 0x20], [68, 0, 150, 0xC0, 0x20]] })), "Poundette ×3 weak to Thunder 150 each 150 40 0 Director no weakness 756/1000");
+  assert.equal(foes(v({ foes: [[181, 0, 2000, 0xC0], [181, 7000, 8000]] })), "Smithy 0/2000 Smithy no weakness 7000/8000", "two forms are two enemies");
+  assert.match(v({ foes: [[68, 0, 150, 0xC0], [68, 0, 150, 0xC0]] }), /foe down"/);
+  const heal = (o) => words(v({ foes: [[6, 5, 16]], ...o }).split('<p class="lv-heal">')[1].split("</p>")[0]);
+  assert.equal(heal({ bag: [98, 98, 101, 102, 103, 113, 96] }), "HP Max Mushroom ×2 Mushroom FP Royal Syrup Revive Pick Me Up Cure Able Juice", "bombs don't heal");
+  assert.equal(heal({ bag: [] }), "No healing items in the bag.");   // Croco takes them all in Moleville
+  assert.ok(!/Coins/.test(v({ foes: [[6, 5, 16]] })) && /Coins/.test(S.view(look(), { esc: String })));
+});
+await test("the story moves the guide on by itself: every step it names is the guide's, and a fight can't unsettle it", () => {
+  const guide = JSON.parse(readFileSync(new URL("../hunts.json", import.meta.url), "utf8")).hunts.find(h => h.id === S.id), steps = guide.beat.parts.flatMap(p => p.a);
+  assert.deepEqual(Object.keys(S.STORY).filter(n => !steps.some(a => a.n === n)), [], "a step the guide doesn't have");
+  assert.deepEqual(plain(S.done(look())), []); assert.deepEqual(plain(S.done(null)), []);
+  const s = look({ flags: [[0x7065, 1], [0x7052, 6], [0x704D, 3]] }), want = ["Opening castle", "Mushroom Way", "Chase the thief"];
+  assert.deepEqual(plain(S.done(s)), want); assert.deepEqual(plain(S.done(look({ battle: 1, foes: [[6, 5, 16]] }, s))), want, "a fight borrows that memory");
+  const v = (o, x) => S.view(look(o), { esc: String, next: "Beat the boss in the castle", ...x });
+  assert.match(v(), /<dt>Next<\/dt><dd>Beat the boss in the castle<\/dd>/); assert.ok(!/lv-way/.test(S.view(look(), { esc: String })), "an empty panel");
+  assert.ok(!/<dt>Next/.test(v({ battle: 1, foes: [[6, 5, 16]] })));
+});
+await test("the next box is the first one still shut that he can still get", () => {
+  const box = (o, left) => (S.view(look(o), { esc: String, left }).match(/<dt>Box<\/dt><dd>(.*?)<\/dd>/) || [])[1];
+  assert.match(box({ flags: [], boxes: 0, chests: [] }), /^Mushroom Kingdom: Castle hall/);
+  assert.match(box({ flags: [[0x7081, 3]], boxes: 0, chests: [] }), /^Mushroom Kingdom: Item shop basement, left/, "box 1 is gone");
+  assert.equal(box({ flags: [], boxes: 0, chests: [] }, []), undefined, "he has it already");
 });
 await test("enemies that haven't joined the fight yet aren't given away; beaten ones stay", () => {   // Yaridovich, seen on the Thor
   const s = look({ battle: 1, foes: [[165, 557, 800], [146, 180, 180, 0xC0], [146, 0, 180, 0xC0]] });
