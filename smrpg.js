@@ -126,9 +126,9 @@
     { a: 'Sleepy Hero II', soon: flag(0x7086, 0), now: [flag(0x7068, 0), flag(0x7068, 1)], gone: IN_NIMBUS,
       next: 'Before you go on to Nimbus Land', last: 'Before you walk into Nimbus Land', how: 'Samus is asleep in the castle guest room in Mushroom Kingdom. Go and talk to her.' },
     { a: 'Polishing Pecks', soon: flag(0x7068, 0), now: [flag(0x7068, 1), IN_NIMBUS], gone: [flag(0x7090, 1), flag(0x7092, 6), flag(0x705F, 4)], got: flag(0x7093, 1),
-      next: 'Before Nimbus Land', last: 'Before you pose as a statue in Nimbus Castle, or leave that hall without the Feather', how: 'Save first. Stand still, and jump only when he’s about to peck you. One slip is forgiven, the next is a fight. Then pick up the Feather before you leave that hall: walk out to the guards without it and it’s gone.' },
+      next: 'Before Nimbus Land', last: 'Before you leave the statue hall in Nimbus Castle', how: 'Save first. Stand still, and jump only when he’s about to peck you. One slip is forgiven, not two. Pick up the Feather before you leave the hall.' },
     { a: 'GENOcide', soon: flag(0x7070, 2), now: flag(0x7093, 6), gone: flag(0x7093, 7),
-      next: 'Before the top of Bowser’s Keep', last: 'Before you fight Boomer: Exor comes straight after', how: 'Put Geno in your party first, there’s no chance to swap between the two. Exor can’t be hurt until you beat one of his eyes, so do that first. Then a well-timed Geno Whirl on Exor does 9,999.' },
+      next: 'Before the top of Bowser’s Keep', last: 'Before you fight Boomer: Exor comes straight after', how: 'Put Geno in your party first, there’s no chance to swap. Beat one of Exor’s eyes, he can’t be hurt until then. A well-timed Geno Whirl does 9,999.' },
   ];
   const NO_END = ['Right Is Always Right', 'Nothing Can Stop Us Now!'];
   const WHO = ['Mario', 'Toadstool', 'Bowser', 'Geno', 'Mallow'];   // the order the game stores them in

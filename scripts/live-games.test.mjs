@@ -153,7 +153,7 @@ await test("missables: done or dodged ones stop warning, and lost ones are named
   assert.equal(levels(story([[0x7068, 1], [0x7092, 6]]))[PP], undefined, "Dodo found him out");
   // Won the statue game (7092:5), then walked out to the guards (7090:1): the Feather is off the floor for good.
   assert.equal(levels(story([[0x7068, 1], [0x705E, 7], [0x7092, 5]]))[PP], "now", "won, Feather still there");
-  assert.match(S.warn(story([[0x7068, 1], [0x705E, 7], [0x7092, 5]]), null).find(x => x.a === PP).before, /or leave that hall without the Feather/);
+  assert.match(S.warn(story([[0x7068, 1], [0x705E, 7], [0x7092, 5]]), null).find(x => x.a === PP).before, /leave the statue hall/);
   const left = story([[0x7068, 1], [0x705E, 7], [0x7092, 5], [0x7090, 1]]);
   assert.equal(levels(left)[PP], undefined, "left the hall without the Feather");
   assert.match(view(left, [PP]), /Too late in this save:<\/b> Polishing Pecks\./);
@@ -164,7 +164,7 @@ await test("missables: done or dodged ones stop warning, and lost ones are named
 await test("the Feather, Exor's shield and the Pipe Vault boxes say what the game really does", () => {
   const how = (a) => S.MISS.find(x => x.a === a).how;
   assert.match(how(PP), /Feather before you leave/);
-  assert.match(how(GE), /until you beat one of his eyes/);
+  assert.match(how(GE), /Beat one of Exor’s eyes/);
   assert.deepEqual(plain(S.BOXES.filter(b => b[0] === "Pipe Vault").map(b => b[1].split(",")[0])), ["Third room", "Third room"]);
 });
 await test("missables: flags out of reach means no warnings and saying so, never a wrong all-clear", () => {
