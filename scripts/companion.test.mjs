@@ -69,6 +69,11 @@ test("Steam counts only for a game in play, so ASF farming cards never takes the
   assert.equal(C.playingNow(null, D, T), null);
 });
 test("the menu: Now Playing by last played, then Ongoing", () => assert.deepEqual(plain(C.choices(games).map(g => g.id)), [527, 22, 41, 1]));
+test("the menu always has the games with a live view, finished or not, and each only once", () => {
+  ctx.GTLive = { games: [{ id: 13 }, { id: 22 }, { id: 999 }], forRef: () => null };
+  try { assert.deepEqual(plain(C.menu(games).map(g => g.id)), [13, 527, 22, 41, 1]); } finally { delete ctx.GTLive; }
+  assert.deepEqual(plain(C.menu(games).map(g => g.id)), [527, 22, 41, 1]);
+});
 test("a tracked game knows where its achievements live", () => {
   assert.deepEqual(plain(C.refFor(games[0], locked, {})), { src: "ra", ref: 676 });
   assert.deepEqual(plain(C.refFor(games[1], locked, { ra: [{ gameId: 34108, title: "~Hack~ Pokémon Lazarus" }] })), { src: "ra", ref: 34108 });

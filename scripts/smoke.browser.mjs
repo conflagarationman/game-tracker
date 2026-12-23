@@ -2114,6 +2114,21 @@ await test("live tab: never asks before Connect, says what's wrong, works locked
   await ctx.close();
 });
 
+// The first real try on the Thor: Mario RPG is finished in the tracker, so the menu left it out, and
+// with it the only way to the Live tab and its Connect button.
+await test("live tab: a finished game with a live view can be picked from the menu and connected", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: {} };
+  const { page, errors, ctx } = await open("companion.html", 413, { height: 472, routes: (page) => rpgPage(page, state, b) });
+  await page.waitForSelector("#game option:nth-child(2)", { state: "attached" });
+  assert.equal(await page.evaluate(() => D.games.find(g => g.id === 56).s), "done", "this test needs a finished game");
+  assert.equal(await page.isVisible("#t-live"), false);
+  await page.selectOption("#game", { label: "Super Mario RPG" });
+  await page.click("#t-live"); await page.click('[data-live="connect"]');
+  await page.waitForSelector("#live .lv-goals");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 await test("live tab: warns before something is missable, on every tab, and again at the last chance", async () => {
   const state = freshState(), throne = [0x7081, 3], b = { asked: [], ra: RPG, game: { flags: [], boxes: 0, chests: [] } };
   const left = [{ n: "Hidden Treasure Hunter", d: "x", pct: 4, miss: 1, b: "11111" }, { n: "Curtain Sneak", d: "x", pct: 9, miss: 1 }, { n: "Win Her Heart", d: "x", pct: 9, miss: 1 }];

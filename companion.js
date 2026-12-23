@@ -69,6 +69,13 @@
       .sort((a, b) => (a.s === 'playing' ? 0 : 1) - (b.s === 'playing' ? 0 : 1) || String(b.lastPlayed || '').localeCompare(String(a.lastPlayed || '')));
   }
 
+  // The page's menu: those, after any game with a live view that isn't among them. A finished one is
+  // still played for its achievements, and its Live tab is where the bridge app gets connected.
+  function menu(games) {
+    const list = choices(games), mods = (root.GTLive && root.GTLive.games) || [];
+    return [...mods.map(m => games.find(g => g.id === m.id)).filter(g => g && !list.includes(g)), ...list];
+  }
+
   // Easiest = the most players have it. No rarity goes after everything known, one nobody has
   // (usually broken) after that, and "get all the others" is last because it can't be gone after.
   function easiest(left) {
@@ -144,5 +151,5 @@
       .sort((a, b) => !!a.done - !!b.done || String(b.at).localeCompare(String(a.at)));
   }
 
-  root.GTCompanion = { cleanTitle, trackedFor, refFor, viewOf, viewOfLive, playingNow, choices, easiest, listFor, justUnlocked, cardsFor, routeFor, length, notesFor };
+  root.GTCompanion = { cleanTitle, trackedFor, refFor, viewOf, viewOfLive, playingNow, choices, menu, easiest, listFor, justUnlocked, cardsFor, routeFor, length, notesFor };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
