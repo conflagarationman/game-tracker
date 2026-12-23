@@ -2,7 +2,8 @@
 // games that have a live view. Each game is its own file (smrpg.js) that calls GTLive.register().
 //
 // A game module: { ref: RetroAchievements id, id: the tracker's id, title, crc: [ROM checksums],
-//   ranges(prev) -> [[address, bytes], ...], decode(get, prev) -> state or null, view(state, opts) -> HTML }
+//   ranges(prev) -> [[address, bytes], ...], decode(get, prev) -> state or null, view(state, opts) -> HTML,
+//   look: its name in companion-looks.css, optional }
 // Addresses are RetroAchievements ones, the same as on the site: for the SNES, work RAM starts at 0
 // and the cartridge's own RAM at 0x20000.
 //

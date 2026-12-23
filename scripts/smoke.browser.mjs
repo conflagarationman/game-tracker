@@ -2135,9 +2135,10 @@ await test("live tab: never asks before Connect, says what's wrong, works locked
 // with it the only way to the Live tab and its Connect button.
 await test("live tab: a finished game with a live view can be picked from the menu and connected", async () => {
   const state = freshState(), b = { asked: [], ra: RPG, game: {} };
-  const { page, errors, ctx } = await open("companion.html", 413, { height: 472, routes: (page) => rpgPage(page, state, b) });
+  const games = JSON.parse(readFileSync(join(ROOT, "games.json"), "utf8")).map(g => g.id === 56 ? { ...g, s: "done" } : g);
+  const { page, errors, ctx } = await open("companion.html", 413, { height: 472, routes: async (page) => { await rpgPage(page, state, b);
+    await page.route("**/games.json*", r => r.fulfill({ json: games })); } });
   await page.waitForSelector("#game option:nth-child(2)", { state: "attached" });
-  assert.equal(await page.evaluate(() => D.games.find(g => g.id === 56).s), "done", "this test needs a finished game");
   assert.equal(await page.isVisible("#t-live"), false);
   await page.selectOption("#game", { label: "Super Mario RPG" });
   await page.click("#t-live"); await page.click('[data-live="connect"]');
@@ -2194,6 +2195,42 @@ await test("live tab: a game the bridge spots while a check is out gets its own 
   await page.waitForSelector("#live .lv-goals");
   await page.waitForFunction(() => document.querySelector("#ach-text").textContent === "4 left of 99", null, { timeout: 8000 });
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("second screen: a game with a look wears it, any other keeps the plain page", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: { battle: 1 } };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, reducedMotion: "reduce", routes: (page) => rpgPage(page, state, b) });
+  const now = () => page.evaluate(() => ({ look: document.documentElement.dataset.look || "", bg: getComputedStyle(document.body).backgroundImage, bar: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() }));
+  await page.waitForSelector("#live .who .px");
+  const rpg = await now(); assert.equal(rpg.look, "smrpg"); ok(/looks\/smrpg\/bg\.png/.test(rpg.bg), "no background");
+  ok(await page.evaluate(() => [...document.querySelectorAll("#live .who")].every(x => x.offsetHeight <= 40)), "the party got taller in a battle");
+  const other = await page.evaluate(() => [...document.querySelector("#game").options].map(o => o.value).find(v => v && v !== "id:56"));
+  await page.selectOption("#game", other); await page.waitForFunction(() => !document.documentElement.dataset.look);
+  const plain = await now(); assert.equal(plain.bg, "none"); assert.equal(plain.bar, "#4fd1c5");
+  await page.selectOption("#game", "id:56"); await page.waitForFunction(() => document.documentElement.dataset.look === "smrpg");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("second screen: an art pack stays on the device, and only one for this game is taken", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: {} }, dot = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
+  const give = (pack) => page.setInputFiles("#art-file", { name: "a.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)) });
+  const label = () => page.innerText('[data-live="art"]'), worn = () => page.evaluate(() => document.documentElement.dataset.art || "");
+  await page.waitForSelector('[data-live="art"]'); assert.match(await label(), /^Add/);
+  // Another game's, a picture from elsewhere, one that doesn't open, one too big: each is turned away out loud.
+  for (const bad of [{ v: 1, ref: 99, art: { f0: [1, 1, dot] } }, { v: 1, ref: 471, art: { f0: [1, 1, "https://example.com/a.png"] } }, { v: 1, ref: 471, art: { f0: [1, 1, "data:image/png;base64,AAAA"] } }, { v: 1, ref: 471, art: { f0: [1, 1, dot] }, x: "x".repeat(300001) }]) {
+    await page.evaluate(() => { document.querySelector("#toast").className = "toast"; });
+    await give(bad); await page.waitForSelector(".toast.bad.on"); assert.equal(await worn(), "");
+  }
+  await give({ v: 1, ref: 471, x: "junk", art: { f0: [1, 1, dot], bad: [1, 1, dot], b1: [1, 1, "x) url(https://example.com"] } });
+  await page.waitForFunction(() => document.documentElement.dataset.art === "f0"); await page.waitForFunction(() => /^Change/.test(document.querySelector('[data-live="art"]').textContent));
+  assert.deepEqual(await page.evaluate(() => { const p = JSON.parse(localStorage.getItem("gt_look_art")).smrpg; return [Object.keys(p), Object.keys(p.art)]; }), [["v", "ref", "art"], ["f0"]]);
+  await page.reload(); await page.waitForSelector("#live .who .px0");
+  ok(await page.evaluate(() => /^url\("data:image/.test(getComputedStyle(document.querySelector(".who .px0")).backgroundImage)), "the picture isn't worn after a reload");
+  ok(await page.evaluate(() => /icons\.png/.test(getComputedStyle(document.querySelector(".who .px3")).backgroundImage)), "a missing picture lost its drawing");
+  assert.equal(state.writes.length, 0); assert.deepEqual(errors, []);
   await ctx.close();
 });
 

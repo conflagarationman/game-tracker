@@ -22,7 +22,8 @@ export function memory(over = {}) {
   for (let k = 0; k < 12; k++) m[0xFA00 + k * 128] = 0x80;
   const slot = (k, id, hp, max, st = 0, flag = 0) => { const a = 0xFA00 + k * 128; m[a] = flag; m[a + 1] = id; w16(a + 0x11, hp); w16(a + 0x13, max); m[a + 0x40] = st; };
   o.party.forEach((id, k) => slot(k + 1, id, o.slotHp ?? 90, o.max, k ? 0 : 4));
-  o.foes.forEach(([id, hp, max], k) => slot(4 + k, id, hp, max));
+  o.foes.forEach(([id, hp, max, flag], k) => slot(4 + k, id, hp, max, 0, flag));
+  if (o.bag) { m.fill(0xFF, 0x1F882, 0x1F8A0); o.bag.forEach((id, i) => { m[0x1F882 + i] = id; }); }
   m[0x230C8] = o.boxes; m[0x23092] = o.prize30; m[0x230EC] = o.thump;
   for (const [v, b] of o.flags) m[0x23000 + v - 0x7000] |= 1 << b;
   if (o.chests) { m.fill(0xFF, 0x23D80, 0x23D98); for (const n of o.chests) m[0x23D80 + (n >> 3)] &= ~(1 << (n & 7)); }
@@ -57,6 +58,11 @@ await test("a save on the field: party, bag, purse and the counters", () => {
   assert.deepEqual(plain(s.bag), [{ n: "Mushroom", x: 2 }, { n: "Pick Me Up", x: 1 }]);
   assert.deepEqual(plain([s.spare, s.keys]), [[{ n: "Signal Ring", x: 1 }], [{ n: "Room Key", x: 1 }]]);
 });
+await test("a new game's empty bag: the Waste Basket is a button, not an item", () => {   // seen on the Thor
+  const s = look({ bag: [160] });
+  assert.deepEqual(plain([s.bag, s.room]), [[], 29]);
+  assert.deepEqual(plain(look({ bag: [172, 160] }).bag), [{ n: "Fireworks", x: 1 }]);
+});
 await test("title screen, file select and junk are not a game", () => {
   for (const o of [{ music: 0x1D }, { music: 0x36 }, { lv: 0 }, { lv: 0x56 }, { hp: 500 }, { fp: 90 }, { fpMax: 200, fp: 1 }]) assert.equal(look(o), null, JSON.stringify(o));
   const r = S.ranges(null);
@@ -75,6 +81,10 @@ await test("a battle: HP from the fight, status, and enemies only when asked", (
   const opts = { esc: String };
   assert.ok(!/Goomba|4096/.test(S.view(s, opts)), "enemy HP is off to start with");
   assert.match(S.view(s, { ...opts, foes: true }), /Goomba[\s\S]*5\/16/);
+});
+await test("enemies that haven't joined the fight yet aren't given away; beaten ones stay", () => {   // Yaridovich, seen on the Thor
+  const s = look({ battle: 1, foes: [[165, 557, 800], [146, 180, 180, 0xC0], [146, 0, 180, 0xC0]] });
+  assert.deepEqual(plain(s.foes), [{ n: "Yaridovich", hp: 557, max: 800, down: false }, { n: "Drill Bit", hp: 0, max: 180, down: true }]);
 });
 await test("the jump count is only believed while it climbs, and goes when the fight ends", () => {
   let s = null; const step = (o) => { s = look({ battle: 1, ...o }, s); return s.jumps; };
@@ -141,8 +151,24 @@ await test("missables: done or dodged ones stop warning, and lost ones are named
   assert.equal(levels(story([[0x7066, 7], [0x7053, 6], [0x7053, 5]]))[CS], undefined);
   assert.match(view(story([[0x7053, 5], [0x7058, 7]]), [CS, LL, UF]), /Too late in this save:<\/b> Locomotive Loser, Unfair Fighting/);
   assert.equal(levels(story([[0x7068, 1], [0x7092, 6]]))[PP], undefined, "Dodo found him out");
+  // Won the statue game (7092:5), then walked out to the guards (7090:1): the Feather is off the floor for good.
+  assert.equal(levels(story([[0x7068, 1], [0x705E, 7], [0x7092, 5]]))[PP], "now", "won, Feather still there");
+  assert.match(S.warn(story([[0x7068, 1], [0x705E, 7], [0x7092, 5]]), null).find(x => x.a === PP).before, /leave the statue hall/);
+  const left = story([[0x7068, 1], [0x705E, 7], [0x7092, 5], [0x7090, 1]]);
+  assert.equal(levels(left)[PP], undefined, "left the hall without the Feather");
+  assert.match(view(left, [PP]), /Too late in this save:<\/b> Polishing Pecks\./);
+  assert.ok(!/Too late/.test(view(story([[0x7068, 1], [0x705E, 7], [0x7092, 5], [0x7093, 1], [0x7090, 1]]), [PP])), "Feather in hand first: not lost");
   assert.match(view(story([]), [TT]), /Missable later:<\/b> Tickle Torture/);
-  assert.match(view(story([]), ["Right Is Always Right"]), /shows no deadline for it/);
+  assert.match(view(story([]), ["Right Is Always Right"]), /has no deadline\. Just never sell or throw away the Bright Card/);
+  const both = view(story([]), ["Right Is Always Right", "Nothing Can Stop Us Now!"]); assert.match(both, /the Bright Card/); assert.match(both, /Lazy Shell weapon, Frying Pan, Star Gun, Sonic Cymbal and Drill Claw/);
+  assert.ok(!/never sell/.test(view(story([]), [TT])), "only while he still needs them");
+  assert.match(S.MISS.find(x => x.a === CS).how, /reload that save/);
+});
+await test("the Feather, Exor's shield and the Pipe Vault boxes say what the game really does", () => {
+  const how = (a) => S.MISS.find(x => x.a === a).how;
+  assert.match(how(PP), /Feather before you leave/);
+  assert.match(how(GE), /Beat one of Exor’s eyes/);
+  assert.deepEqual(plain(S.BOXES.filter(b => b[0] === "Pipe Vault").map(b => b[1].split(",")[0])), ["Third room", "Third room"]);
 });
 await test("missables: flags out of reach means no warnings and saying so, never a wrong all-clear", () => {
   const r = S.ranges(null), a = answer(memory(), r); a["23040"] = null;
