@@ -104,6 +104,11 @@
 /* Where to go next, on the game's own dark panel. */
 [data-look="smrpg"] .lv-way{gap:2px 9px;margin:0 0 8px;padding:4px 10px 5px;border:2px solid #f4f5ff;border-radius:9px;background:#15131d;box-shadow:0 0 0 1px #120c26;font-size:.95rem;line-height:1.25;}
 [data-look="smrpg"] .lv-way dt{font-family:var(--px);font-weight:500;color:var(--gold);}
+/* A hidden box in this room: its line turns into a gold block, and the edge of the screen lights up so it's seen from the corner of an eye. */
+[data-look="smrpg"] .lv-way .here{gap:0 9px;margin:-4px -10px -2px;padding:4px 10px 2px;border-radius:6px 6px 0 0;background:linear-gradient(#ffe88a,#ffc93c);color:#2a1a02;font-weight:800;}
+[data-look="smrpg"] .lv-way .here:last-child{margin-bottom:-5px;padding-bottom:5px;border-radius:6px;}
+[data-look="smrpg"] .lv-way .here dt{color:#7c1512;}
+[data-look="smrpg"] #live:not([hidden]):has(.here)::after{content:'';position:fixed;inset:0;z-index:9;pointer-events:none;box-shadow:inset 0 0 0 4px #ffd84a,inset 0 0 26px 4px rgba(255,216,74,.6);}
 [data-look="smrpg"] .lv-small summary{padding:6px 0;}
 
 [data-look="smrpg"] .lv-purse{margin-bottom:8px;}
@@ -156,6 +161,9 @@
   @keyframes lv-pop{0%{transform:scale(.72);}60%{transform:scale(1.07);}100%{transform:none;}}
   @keyframes lv-rays{from{transform:rotate(-70deg) scale(.3);}to{transform:none;}}
   [data-look="smrpg"] .lv-picks .new{animation:lv-pop .45s ease-out;}
+  @keyframes lv-glow{0%{opacity:0;}30%{opacity:1;}55%{opacity:.25;}100%{opacity:1;}}
+  [data-look="smrpg"] .lv-way .new{animation:lv-pop .45s ease-out;}
+  [data-look="smrpg"] #live:not([hidden]):has(.new)::after{animation:lv-glow .9s ease-out;}
   [data-look="smrpg"] .lv-picks .new::before{animation:lv-rays .9s cubic-bezier(.2,.8,.3,1);}
 }
 

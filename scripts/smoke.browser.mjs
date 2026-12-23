@@ -2404,6 +2404,22 @@ await test("second screen: FP is a dial on the Thor's screen, and stays with the
   await ctx.close();
 });
 
+await test("second screen: a hidden box in the room lights up its line and the edge of the screen, and nothing moves", async () => {
+  const state = freshState(), at = { flags: [], boxes: 0, chests: [] }, inn = [0x58, 24, 1, 39, 14], b = { asked: [], ra: RPG, game: { ...at, in: [0x58, 0, 0, 20, 20] } };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
+  await page.waitForFunction(() => /Box/.test((document.querySelector("#live .lv-way") || {}).innerText || ""));
+  const glow = () => page.evaluate(() => { const c = getComputedStyle(document.querySelector("#live"), "::after"); return c.content !== "none" && c.position === "fixed" && c.pointerEvents === "none"; });
+  assert.equal(await glow(), false);
+  b.game = { ...at, in: inn }; await page.waitForFunction(() => document.querySelector("#live .lv-way .here")); assert.match(await page.innerText(".lv-way .here"), /Box here!\s+Inn, the regular room/); assert.equal(await glow(), true);
+  // Every box, lit: never taller than its plain line, and dark enough to read.
+  const taller = await page.evaluate(() => { const el = document.createElement("div"); document.querySelector("main").append(el); const h = (x) => { el.innerHTML = `<dl class="lv-way">${x}<dt>Next</dt><dd>x</dd></dl>`; return el.firstChild.offsetHeight; };
+    const out = GTSmrpg.BOXES.filter(([a, w]) => h(`<div class="here"><dt>Box here!</dt><dd>${w}</dd></div>`) > h(`<dt>Box</dt><dd>${a}: ${w}</dd>`)).map(x => x[1]); el.remove(); return out; }); assert.deepEqual(taller, []);
+  ok(await noSideScroll(page), "sideways scroll"); await page.click("[data-live=boxes]"); assert.match(await page.innerText("#live"), /Inn, the regular room In this room/); assert.equal(await glow(), false, "the list has its own mark"); await page.click("[data-live=boxes]");
+  await page.click("#t-todo"); assert.equal(await glow(), false, "another tab glows"); await page.click("#t-live"); assert.equal(await glow(), true);
+  b.game = { ...at, boxes: 1, chests: [0], in: inn }; await page.waitForFunction(() => !document.querySelector("#live .here")); assert.equal(await glow(), false);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
 await test("second screen: where to go next follows the game's own story, on both tabs, and folds stay open", async () => {
   const state = freshState(), won = [[0x7065, 1], [0x7052, 6], [0x704D, 3]], b = { asked: [], ra: RPG, game: { flags: won, boxes: 0, chests: [] } };
   const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
