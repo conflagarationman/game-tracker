@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
+import java.net.PortUnreachableException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -190,6 +191,25 @@ public final class Bridge {
             udp = null;
             return null;
         }
+    }
+
+    static final int CLOSED = 0, ASLEEP = 1, MENU = 2, IN_GAME = 3;
+
+    /**
+     * What RetroArch is up to, for the game shortcuts. A closed one refuses at once; one in the background
+     * still holds its port but says nothing, so silence never counts as closed: a game may be waiting in it.
+     */
+    static int phase(int port) {
+        try (DatagramSocket s = new DatagramSocket(0, loopback())) {
+            byte[] q = "GET_STATUS".getBytes(StandardCharsets.US_ASCII), buf = new byte[2048];
+            s.connect(loopback(), port);
+            s.setSoTimeout(1200);
+            s.send(new DatagramPacket(q, q.length));
+            DatagramPacket p = new DatagramPacket(buf, buf.length);
+            s.receive(p);
+            return new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8).startsWith("GET_STATUS CONTENTLESS") ? MENU : IN_GAME;
+        } catch (PortUnreachableException e) { return CLOSED; }
+        catch (IOException e) { return ASLEEP; }
     }
 
     static String quote(String s) {

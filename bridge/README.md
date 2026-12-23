@@ -19,6 +19,10 @@ same as permission. The page keeps enemy HP off until asked for.
    releases for Android the switch shows but does nothing and its port reads 0 (libretro/RetroArch#19568).
 3. Start the game with achievements on, open `companion.html` on the bottom screen, tap **Connect**.
 
+The **Super Mario RPG** icon does all three in one tap: bridge on, page on the bottom screen, game on the
+top one. It brings a running game back rather than starting it again. It expects RetroArch (AArch64) with
+the game in its own files; each game is one `activity-alias` in the manifest. Not tried on a Thor yet.
+
 Seen on a real Thor (2026-12-23, RetroArch nightly of 2026-12-22 with its Snes9x core):
 
 - Everything on the Live tab matched the game's own menus, twice, with a restart in between, and in a

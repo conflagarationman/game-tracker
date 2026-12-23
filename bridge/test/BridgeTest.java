@@ -126,6 +126,15 @@ public class BridgeTest {
                 eq(false, open);
             }
         });
+        test("a shortcut only starts the game when nothing can be lost", () -> {
+            int at = ra.s.getLocalPort();
+            ra.status = "GET_STATUS CONTENTLESS\n"; eq(Bridge.MENU, Bridge.phase(at));
+            ra.status = "GET_STATUS PLAYING super_nes,Super Mario RPG\n"; eq(Bridge.IN_GAME, Bridge.phase(at));
+            ra.status = "GET_STATUS PAUSED super_nes,Another Game\n"; eq(Bridge.IN_GAME, Bridge.phase(at));
+            ra.silent = true; eq(Bridge.ASLEEP, Bridge.phase(at)); ra.silent = false;
+            DatagramSocket gone = new DatagramSocket(0, Bridge.loopback()); int closed = gone.getLocalPort(); gone.close();
+            long t = System.nanoTime(); eq(Bridge.CLOSED, Bridge.phase(closed)); eq(true, (System.nanoTime() - t) / 1_000_000 < 500);
+        });
         test("everything RetroArch ever heard was a question", () -> {
             eq(true, ra.heard.size() > 5);
             for (String q : ra.heard) eq(true, q.equals("GET_STATUS") || q.startsWith("READ_CORE_RAM "));
