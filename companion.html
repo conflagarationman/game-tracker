@@ -171,14 +171,14 @@ function choose(asked) {
 }
 function relist() {
   const before = list;
-  list = view ? C.listFor(view, live, D.locked) : null;
+  list = view ? C.listFor(view, live, D.locked, D.unlocks) : null;
   const got = C.justUnlocked(before, list);
   if (got.length) toast(`Unlocked: ${got.join(', ')}`);
 }
 
 // ─── Painting ─────────────────────────────────────────────
 function paintHead() {
-  const p = C.playingNow(now, D), games = C.choices(D.games), sel = $('game');
+  const typed = typing(), p = typed ? null : C.playingNow(now, D), games = C.choices(D.games), sel = $('game');
   const auto = p ? `${p.live ? 'Playing now' : 'Last played'}: ${p.view.title}` : view && !mem.pin ? view.title : 'Whatever I’m playing';
   const extra = view && mem.pin && !games.some(g => `id:${g.id}` === view.key) ? [{ key: view.key, t: view.title }] : [];
   const html = `<option value="">${esc(auto)}</option>` + [...extra, ...games.map(g => ({ key: `id:${g.id}`, t: g.t }))].map(o => `<option value="${esc(o.key)}">${esc(o.t)}</option>`).join('');
@@ -264,7 +264,7 @@ async function ask() {
   const failed = r.failed || [], fresh = r.now || {};
   now = { ra: failed.includes('ra') ? now && now.ra : fresh.ra, steam: failed.includes('steam') ? now && now.steam : fresh.steam };
   off = r.off || [];
-  trouble = !!(view && failed.includes(view.src));
+  trouble = !!(view && (r.gameFailed || (!r.game && failed.includes(view.src))));
   // A failed answer keeps the last good list rather than dropping back to this morning's.
   if (r.game && view && r.game.src === view.src && String(r.game.ref) === String(view.ref)) { live = r.game; seen = Date.now(); }
 }
@@ -284,11 +284,19 @@ async function check() {
   timer = setTimeout(check, mine !== turn ? 0 : trouble ? SLOW : EVERY);   // picked another game meanwhile: go again
 }
 // Notes load on their own, so a source being down never hides them.
-let notesBusy = false, notesBad = false;
+let notesBusy = false, notesBad = false, notesAt = 0, writes = 0;
+const NOTES_EVERY = 5 * 60000;
+// A change to the notes. An answer that lands after a lock is dropped.
+async function change(path, body) {
+  writes++;
+  const d = await worker(path, body);
+  if (canUse()) { doc = d; notesAt = Date.now(); }
+}
 async function loadNotes() {
-  if (doc || notesBusy || !canUse()) return;
+  if (notesBusy || !canUse() || (doc && Date.now() - notesAt < NOTES_EVERY)) return;
   notesBusy = true;
-  try { const d = await worker('/companion'); if (canUse() && !doc) doc = d; notesBad = false; }
+  const mark = writes;   // a note saved meanwhile is newer than this read
+  try { const d = await worker('/companion'); if (canUse() && mark === writes) { doc = d; notesAt = Date.now(); } notesBad = false; }
   catch (e) { notesBad = true; console.warn('Notes failed', e.message); }
   notesBusy = false;
   if (D) { paintHead(); paintNotes(); }
@@ -327,7 +335,7 @@ $('note-form').addEventListener('submit', async (e) => {
   $('note-save').disabled = true;
   const { key, title } = view;   // the page may move on while this saves
   try {
-    doc = await worker('/companion/note', { key, t: title, x });
+    await change('/companion/note', { key, t: title, x });
     if ((drafts[key] || '').trim() === x) { delete drafts[key]; keepDrafts(); }
   } catch (err) { toast('Couldn’t save. Your note is still here.', true); }
   $('note-save').disabled = false; paintHead(); paintNotes();
@@ -337,8 +345,8 @@ $('note-list').addEventListener('click', async (e) => {
   const n = C.notesFor(view, doc).find(v => v.id === b.dataset.id); if (!n) return;
   b.disabled = true;
   try {
-    doc = b.dataset.note === 'forget' ? await worker('/companion/forget', { key: n.key, id: n.id })
-      : await worker('/companion/note', { key: n.key, t: view.title, id: n.id, x: n.x, done: !n.done });
+    await (b.dataset.note === 'forget' ? change('/companion/forget', { key: n.key, id: n.id })
+      : change('/companion/note', { key: n.key, t: view.title, id: n.id, x: n.x, done: !n.done }));
   } catch (err) { b.disabled = false; toast('Couldn’t save. Try again?', true); return; }
   paintHead(); paintNotes();
 });
@@ -351,14 +359,16 @@ $('full').hidden = !document.documentElement.requestFullscreen;
 $('full').addEventListener('click', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); stayAwake(); });
 addEventListener('resize', () => { if (D) paintStatus(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); check(); } });
+// Locking in another tab only shows up as a storage change here.
+addEventListener('storage', (e) => { if (e.key === null || e.key === 'fh_session' || e.key === 'fh_sites') document.dispatchEvent(new CustomEvent('familyauth', { detail: canUse() })); });
 document.addEventListener('familyauth', () => { if (!canUse()) { doc = null; live = null; now = null; } if (D) { choose(); relist(); paint(); check(); } });
 
 // ─── Start ────────────────────────────────────────────────
 const load = (file, or) => fetch(`${file}?_=${Date.now()}`).then(r => { if (!r.ok) throw new Error(file); return r.json(); }).catch(e => { if (or === undefined) throw e; return or; });
 async function start() {
   try {
-    const [games, locked, library, hltb, igdb, hunts] = await Promise.all([load('games.json'), load('ach-locked.json', null), load('library.json', {}), load('library-hltb.json', {}), load('igdb.json', {}), load('hunts.json', {})]);
-    D = { games, locked, library, hltb, igdb: igdb.games || {}, hunts: hunts.hunts || [] };
+    const [games, locked, library, hltb, igdb, hunts, log] = await Promise.all([load('games.json'), load('ach-locked.json', null), load('library.json', {}), load('library-hltb.json', {}), load('igdb.json', {}), load('hunts.json', {}), load('achievements-log.json', {})]);
+    D = { games, locked, library, hltb, igdb: igdb.games || {}, hunts: hunts.hunts || [], unlocks: log.unlocks || [] };
   } catch (e) { $('ach-text').textContent = 'Not loaded'; $('status').innerHTML = 'Couldn’t load the tracker. <button type="button" class="ib" onclick="location.reload()">Try again</button>'; return; }
   const asked = /[#&]id=(\d+)/.exec(location.hash);
   if (asked && D.games.some(g => g.id === Number(asked[1]))) { mem.pin = { key: `id:${asked[1]}` }; keep(); history.replaceState(null, '', location.pathname); }

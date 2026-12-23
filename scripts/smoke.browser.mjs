@@ -1917,6 +1917,7 @@ await test("second screen: a failed save keeps the note, a dead Worker keeps the
   state.ra = { ...state.ra, ref: 5, title: "Another Game" };
   await page.evaluate(() => check());
   assert.equal(await page.evaluate(() => view.key), "ra:2816");
+  ok(!/Another Game/.test(await page.innerText("#game option:checked")), "the menu names a game the note won't be saved to");
   await page.evaluate(() => document.activeElement.blur()); await page.evaluate(() => check());
   assert.deepEqual(await page.evaluate(() => [view.key, document.querySelector("#note").value]), ["ra:5", ""]);
   await page.evaluate(() => FamilyAuth.locked());
@@ -1943,9 +1944,10 @@ await test("second screen: locked it still works from the daily lists, and asks 
 });
 
 await test("the game sheet links to the second screen and shows open notes", async () => {
-  const g = JSON.parse(readFileSync(join(ROOT, "games.json"), "utf8")).find(x => x.s === "playing"), state = freshState();
+  const g = { id: 7, t: "Fixture Quest", p: "ayn", s: "playing" }, state = freshState();
   state.doc.games[`id:${g.id}`] = { t: g.t, notes: [{ id: "n00000001", x: "Need the <hookshot>", at: "2026-12-01T00:00:00Z" }, { id: "n00000002", x: "Sorted", at: "2026-12-01T00:00:00Z", done: true }] };
-  const { page, errors, ctx } = await open("index.html#/now", 390, { init: unlockedInit, routes: companionWorker(state) });
+  const { page, errors, ctx } = await open("index.html#/now", 390, { init: unlockedInit, routes: async (page) => {
+    await companionWorker(state)(page); await page.route("**/games.json*", r => r.fulfill({ json: [g] })); } });
   await page.waitForSelector("#now .hero-card");
   await page.evaluate(id => openGame(id), g.id);
   await page.waitForSelector("text=Need the <hookshot>");

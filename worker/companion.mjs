@@ -4,8 +4,10 @@
 // GET  /companion         -> {v, updatedAt, games: {"<key>": {t, notes: [{id, x, at, done?}]}}}
 // POST /companion/note    body: {key, t, x, id?, done?} -> adds a note (no id) or changes that one
 // POST /companion/forget  body: {key, id} -> removes that note. Both answer the whole document.
-// GET  /companion/live    -> {now: {ra, steam}, off: [sources with no key here], failed: [...]}
-//      ?src=ra|steam&ref=N   also answers `game`: counts and the locked list, fresh from the source
+// GET  /companion/live    -> {now: {ra, steam}, off: [sources with no key here], failed: [sources that didn't say]}
+//      ?src=ra|steam&ref=N   also answers `game`: counts and the locked list, fresh from the
+//      source, or null with `gameFailed` true. Kept apart from `failed`: a bad list lookup must not
+//      hide that he has moved on to another game.
 //
 // key: "id:<tracker id>", or "ra:<id>" / "steam:<appid>" for a game the tracker doesn't have.
 //
@@ -163,11 +165,12 @@ export async function readLive(env, params) {
   const src = params.get('src'), ref = Number(params.get('ref'));
   if (src != null && (!(src === 'ra' || src === 'steam') || !Number.isInteger(ref) || ref < 1 || ref > 9999999999)) throw httpError('src must be ra or steam, with a numeric ref', 400);
   const failed = [];
-  const ask = (name, key, get) => has[name] ? once(key, get).catch((e) => { if (!failed.includes(name)) failed.push(name); console.log(`companion live: ${e.message}`); return null; }) : null;
+  let gameFailed = false;
+  const ask = (name, key, get, bad = () => failed.push(name)) => has[name] ? once(key, get).catch((e) => { bad(); console.log(`companion live: ${e.message}`); return null; }) : null;
   const [ra, steam, game] = await Promise.all([
     ask('ra', 'now:ra', () => raNow(env)),
     ask('steam', 'now:steam', () => steamNow(env)),
-    src ? ask(src, `${src}:${ref}`, () => (src === 'ra' ? raGame : steamGame)(env, ref)) : null,
+    src ? ask(src, `${src}:${ref}`, () => (src === 'ra' ? raGame : steamGame)(env, ref), () => { gameFailed = true; }) : null,
   ]);
-  return { now: { ra, steam }, off: Object.keys(has).filter((k) => !has[k]), failed, ...(src ? { game } : {}) };
+  return { now: { ra, steam }, off: Object.keys(has).filter((k) => !has[k]), failed, ...(src ? { game, gameFailed } : {}) };
 }

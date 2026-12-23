@@ -110,12 +110,12 @@ await test('a Steam game with no achievements is an empty list, not a failure', 
   error = 'Profile is not public'; clearLiveCache();
   const log = console.log; console.log = () => {};
   const bad = await (await call(env, '/companion/live?src=steam&ref=5')).json(); console.log = log;
-  assert.deepEqual([bad.game, bad.failed], [null, ['steam']]);
+  assert.deepEqual([bad.game, bad.gameFailed, bad.failed], [null, true, []]);
 });
 await test('no keys set: says so and calls nobody', async () => {
   const env = await setup({ keys: {} });
   const r = await (await call(env, '/companion/live?src=ra&ref=2816')).json();
-  assert.deepEqual(r, { now: { ra: null, steam: null }, off: ['ra', 'steam'], failed: [], game: null });
+  assert.deepEqual(r, { now: { ra: null, steam: null }, off: ['ra', 'steam'], failed: [], game: null, gameFailed: false });
   assert.equal(env.asked.length, 0);
 });
 await test('one source down leaves the other working, and no key ever leaks', async () => {
@@ -126,7 +126,7 @@ await test('one source down leaves the other working, and no key ever leaks', as
     text = await (await call(env, '/companion/live?src=ra&ref=2816')).text();
   } finally { console.log = log; }
   const r = JSON.parse(text);
-  assert.deepEqual(r.failed, ['ra']); assert.equal(r.now.steam.ref, 1634860); assert.equal(r.game, null);
+  assert.deepEqual(r.failed, ['ra']); assert.equal(r.now.steam.ref, 1634860); assert.deepEqual([r.game, r.gameFailed], [null, true]);
   assert.ok(!/hush/.test(text + logs.join())); assert.ok(logs.length);
 });
 await test('quick repeats share one answer, a failure is not remembered', async () => {

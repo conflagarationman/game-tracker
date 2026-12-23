@@ -52,6 +52,8 @@ test("easiest first; unknown rarity, then nobody has it, then the get-them-all o
 test("live list beats the daily one, and an unlock between two looks is named", () => {
   const v = C.viewOf(games[0], locked, {});
   assert.equal(C.listFor(v, null, locked).from, "sync");
+  const old = C.listFor(v, null, locked, [{ id: 13, name: "X", ts: 1 }]);
+  assert.deepEqual(plain([old.left, old.n]), [[], [14, 59]], "an older list never offers something already earned");
   assert.equal(C.listFor(v, { src: "ra", ref: 1, n: [0, 1], left: [] }, locked).from, "sync", "another game's answer is ignored");
   const a = C.listFor(v, { src: "ra", ref: 676, n: [1, 3], left: [{ n: "A", pct: 5 }, { n: "B", pct: 9 }] }, locked);
   const b = C.listFor(v, { src: "ra", ref: 676, n: [2, 3], left: [{ n: "A", pct: 5 }] }, locked);

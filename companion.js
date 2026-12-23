@@ -72,11 +72,15 @@
   }
   // The list to show: live when the source answered, else the daily sync's.
   // A `casual` game keeps its achievements to itself, here as everywhere else.
-  function listFor(view, live, locked) {
+  // The daily list can be older than the unlock log (a failed sync keeps the last good one).
+  function listFor(view, live, locked, unlocks) {
     if (view.g && view.g.casual) return { from: null, n: null, left: [], mins: live && live.src === view.src && String(live.ref) === String(view.ref) ? live.mins : null };
     if (live && live.src === view.src && String(live.ref) === String(view.ref)) return { from: 'live', n: live.n, left: easiest(live.left), mins: live.mins };
     const row = view.g && locked && locked.games && locked.games[view.g.id];
-    if (row) return { from: 'sync', at: row.at, n: row.n, left: easiest(row.left), mins: null };
+    if (row) {
+      const got = H.unlockedBy(view.g.id, unlocks), left = row.left.filter(a => !got[H.norm(a.n)]);
+      return { from: 'sync', at: row.at, n: [Math.min(row.n[1], row.n[0] + row.left.length - left.length), row.n[1]], left: easiest(left), mins: null };
+    }
     return { from: null, n: (view.g && view.g.achCount) || null, left: [], mins: null };
   }
   // What came off the list since the last look at the same game.
