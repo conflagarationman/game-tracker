@@ -1,6 +1,9 @@
 {
- "generated": "2026-12-23T13:20:58+00:00",
+ "generated": "2026-12-23T15:33:20+00:00",
  "inbox": [
+  "page:chronicletwo-dual-screen",
+  "page:omori-dual-space",
+  "page:wiids",
   "page:re2ds",
   "page:rerac-for-android-dual-screen-mod",
   "page:paint-splash",
@@ -119,6 +122,20 @@
    "source": "GAFT",
    "title": "Boxxy",
    "url": "https://andreyvelsk.github.io/GAFT/project/boxxy/"
+  },
+  "page:chronicletwo-dual-screen": {
+   "cat": "game",
+   "date": "2026-12-23",
+   "detail": "Native port of Dark Chronicle (Dark Cloud 2) for the AYN Thor: the game on the top screen, and a live touch panel for items, weapons, party and maps on the bottom.",
+   "first_seen": "2026-12-23",
+   "game": "ChronicleTwo Dual Screen (Dark Chronicle / Dark Cloud 2)",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:chronicletwo dual screen dark chronicle dark cloud 2",
+   "source": "GAFT",
+   "title": "ChronicleTwo Dual Screen (Dark Chronicle / Dark Cloud 2)",
+   "url": "https://andreyvelsk.github.io/GAFT/project/chronicletwo-dual-screen/"
   },
   "page:chronoduo": {
    "cat": "game",
@@ -372,6 +389,20 @@
    "title": "FTLDS",
    "url": "https://andreyvelsk.github.io/GAFT/project/faster-than-light-dual-screen-edition/"
   },
+  "page:ffxii-thor-companion": {
+   "cat": "companion",
+   "date": "2026-10-23",
+   "detail": "A free, open-source live second-screen companion showing your map, party HP/MP, gambits, gear and License Board while playing FFXII The Zodiac Age on the AYN Thor.",
+   "first_seen": "2026-12-23",
+   "game": "FFXII Thor Companion",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:ffxii thor companion",
+   "source": "GAFT",
+   "title": "FFXII Thor Companion",
+   "url": "https://andreyvelsk.github.io/GAFT/project/ffxii-thor-companion/"
+  },
   "page:gba-duo": {
    "cat": "companion",
    "date": "2026-10-16",
@@ -553,6 +584,34 @@
    "source": "GAFT",
    "title": "OpenMW-DS",
    "url": "https://andreyvelsk.github.io/GAFT/project/morrowind/"
+  },
+  "page:multishot": {
+   "cat": "tool",
+   "date": "2026-10-22",
+   "detail": "Screenshots with a floating button for dual-screen devices: capture both AYN Thor screens at once.",
+   "first_seen": "2026-12-23",
+   "game": "MultiShot",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:multishot",
+   "source": "GAFT",
+   "title": "MultiShot",
+   "url": "https://andreyvelsk.github.io/GAFT/project/multishot/"
+  },
+  "page:omori-dual-space": {
+   "cat": "game",
+   "date": "2026-12-23",
+   "detail": "OMORI running natively on the AYN Thor's top screen, with a spoiler-safe companion on the bottom: battles by touch, a map with fog of war, quests, party and pocket.",
+   "first_seen": "2026-12-23",
+   "game": "Omori Dual Space",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:omori dual space",
+   "source": "GAFT",
+   "title": "Omori Dual Space",
+   "url": "https://andreyvelsk.github.io/GAFT/project/omori-dual-space/"
   },
   "page:padport": {
    "cat": "emulator",
@@ -1002,6 +1061,20 @@
    "title": "Wayfinder",
    "url": "https://andreyvelsk.github.io/GAFT/project/wayfinder/"
   },
+  "page:wiids": {
+   "cat": "game",
+   "date": "2026-10-23",
+   "detail": "WiiDS brings Wii games to the AYN Thor and puts the handheld's bottom screen to real use.",
+   "first_seen": "2026-12-23",
+   "game": "WiiDS",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:wiids",
+   "source": "GAFT",
+   "title": "WiiDS",
+   "url": "https://andreyvelsk.github.io/GAFT/project/wiids/"
+  },
   "page:zedex": {
    "cat": "emulator",
    "date": "2026-09-01",
@@ -1326,6 +1399,8 @@
   }
  },
  "more": [
+  "page:ffxii-thor-companion",
+  "page:multishot",
   "page:sephiria-companion",
   "page:square-ds",
   "page:voimathor",
