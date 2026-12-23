@@ -209,7 +209,7 @@ let D = null;                         // the site's own data files
 let mem = { pin: null, tab: 'todo' }; // this device's choices
 let view = null, running = false, list = null, live = null, now = null, off = [], trouble = false, checked = false;
 let drafts = {}, seen = 0;           // unsent notes by game key; when live last answered
-let rt = { ra: undefined, mod: null, state: null, seen: 0, why: '' }, rtTimer = 0, rtBusy = false, rtAsked = 0, wentLive = null, boxesOpen = false, held = 0;   // the bridge
+let rt = { ra: undefined, mod: null, state: null, seen: 0, why: '' }, rtTimer = 0, rtBusy = false, rtAsked = 0, wentLive = null, boxesOpen = false, fighting = false, held = 0;   // the bridge
 let doc = null, only = null, lastTick = null, shown = PAGE,   // only: 0 easiest, 1 missable, 2 on the way, null = the page picks
    timer = 0, busy = false, turn = 0;
 try { mem = { ...mem, ...JSON.parse(localStorage.getItem('gt_companion') || '{}') }; } catch (e) {}
@@ -414,6 +414,8 @@ function paintLive() {
   const ticked = (mem.boxes || {})[m.ref] || [];
   const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, boxes: boxesOpen, ticked }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !rt.state.battle && !boxesOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : liveHelp(m);
   if (el._html !== html) { el.innerHTML = html; el._html = html; }
+  const was = fighting; fighting = !!(liveOn() && rt.state.battle);
+  if (fighting && !was && tab() === 'live') window.scrollTo(0, 0);   // a fight starts at the party, wherever he had read to
 }
 // Warnings for what can be missed for good: { level: 'soon' | 'now', … } from the game's module, most
 // urgent first. One card at a time; `heard` holds the level he tapped Got it at, so it speaks up again

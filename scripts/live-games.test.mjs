@@ -65,6 +65,11 @@ await test("a new game's empty bag: the Waste Basket is a button, not an item", 
   assert.deepEqual(plain([s.bag, s.room]), [[], 29]);
   assert.deepEqual(plain(look({ bag: [172, 160] }).bag), [{ n: "Fireworks", x: 1 }]);
 });
+await test("a new save after the title demo's fight: Mario alone, not the demo's party", () => {   // seen on the Thor's double
+  const names = (o) => plain(look(o).party.filter(p => p.in).map(p => p.n));
+  assert.deepEqual(names({ levels: [1, 9, 8, 6, 2], hp: 20, max: 200, maxes: { 0: 20, 4: 20 }, party: [4, 0] }), []);
+  assert.deepEqual(names({ max: 180, maxes: { 0: 185 }, party: [4, 0] }), ["Mario", "Mallow"], "a level gained since the last fight");
+});
 await test("title screen, file select and junk are not a game", () => {
   for (const o of [{ music: 0x1D }, { music: 0x36 }, { lv: 0 }, { lv: 0x56 }, { hp: 500 }, { fp: 90 }, { fpMax: 200, fp: 1 }]) assert.equal(look(o), null, JSON.stringify(o));
   const r = S.ranges(null);
@@ -152,6 +157,8 @@ await test("a level-up follows the game from member to member", () => {
 await test("stats: everyone's own numbers, and the pick to take next", () => {
   const html = S.view(look({ levels: [2, 9, 8, 6, 30], exps: { 0: 20, 1: 600, 3: 234 } }), { esc: String }), row = (n) => html.split(/<\/?tr>/).find(r => r.includes(`</i>${n}</th>`)).replace(/<[^>]+>/g, " ").trim().split(/\s+/).join(" ");
   assert.equal(row("Mario"), "Mario 20 10 15 10 25 28 XP POW"); assert.equal(row("Bowser"), "Bowser 22 10 15 10 25 538 XP POW"); assert.equal(row("Geno"), "Geno 23 10 15 10 25 56 XP HP"); assert.match(row("Toadstool"), / 100 XP HP$/); assert.match(row("Mallow"), / 25 Max$/);   // 100 is what the game's Status page says for her
+  const left = (lv, exp) => /([\d]+) XP/.exec(S.view(look({ levels: [lv, 1, 1, 1, 1], exps: { 0: exp } }), { esc: String }))[1];
+  assert.deepEqual([left(29, 9998), left(29, 9999), left(1, 0), left(20, 3950)], ["1", "0", "16", "490"]);
   assert.ok(!S.view(look({ party: [0] }), { esc: String }).includes("</i>Geno</th>"), "someone who hasn't joined yet");
 });
 
