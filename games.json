@@ -2399,7 +2399,7 @@
     "id": 56,
     "t": "Super Mario RPG",
     "p": "retro",
-    "s": "done",
+    "s": "playing",
     "r": 10,
     "g": "RPG",
     "y": 1996,
@@ -2408,7 +2408,7 @@
     "cm": 3,
     "gotm": null,
     "gotmFlair": false,
-    "mastery": null,
+    "mastery": "in-progress",
     "diff": 3,
     "achPct": null,
     "achCount": null,
@@ -2416,9 +2416,10 @@
     "lastPlayed": null,
     "casual": false,
     "note": null,
-    "start": null,
+    "start": "2026-12-22",
     "queued": null,
-    "release": null
+    "release": null,
+    "replay": "100pct"
   },
   {
     "id": 57,
