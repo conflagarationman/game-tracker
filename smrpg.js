@@ -349,9 +349,9 @@
     const dial = `<div class="lv-fp${share <= 25 ? ' low' : ''}" role="img" aria-label="Flower Points: ${s.fp} of ${s.fpMax}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rim" cx="50" cy="50" r="48"/><circle class="track" cx="50" cy="50" r="40"/><circle class="arc" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${+share.toFixed(2)} 100" transform="rotate(-90 50 50)"/></svg><i class="px px7"></i><b>${s.fp}</b><span>/${s.fpMax}</span></div>`;
     const team = `<div class="lv-team n${show.length}${s.battle ? ' fight' : ''}"><div><div class="lv-party">${show.map(who).join('')}</div>${purse}</div>${dial}</div>`;
     // The boxes still shut in the room he's in.
-    const near = (s.den ? BOX_ROOMS[s.den.k][0] : []).filter(n => !(s.opened || ticked).includes(n) && !(n === 1 && s.miss && s.miss[0] === 'gone'));
+    const near = (s.den && !s.battle ? BOX_ROOMS[s.den.k][0] : []).filter(n => !(s.opened || ticked).includes(n) && !(n === 1 && (!s.miss || s.miss[0] === 'gone')));   // box 1 only while the story says it's still there
     if (boxes) {
-      const back = '<button type="button" class="ib" data-live="boxes">← Back</button>', gone = s.miss && s.miss[0] === 'gone', early = (i) => i === 0 && !(s.opened || ticked).includes(1) ? ` <b class="miss">${gone ? 'Gone in this save' : 'Only before the throne room'}</b>` : near.includes(i + 1) ? ' <b class="lv-near">In this room</b>' : '';
+      const back = '<button type="button" class="ib" data-live="boxes">← Back</button>', gone = s.miss && s.miss[0] === 'gone', early = (i) => (near.includes(i + 1) ? ' <b class="lv-near">In this room</b>' : '') + (i === 0 && !(s.opened || ticked).includes(1) ? ` <b class="miss">${gone ? 'Gone in this save' : 'Only before the throne room'}</b>` : '');
       const rows = (keep, line) => { let area = ''; return BOXES.map(([a, where], i) => { if (!keep(i + 1)) return ''; const h = a === area ? '' : `<h3 class="lv-area">${esc(a)}</h3>`; area = a; return h + line(where, i); }).join(''); };
       if (s.opened) return `<div class="lv-head">${back}<p><b>${BOXES.length - s.opened.length}</b> left, <b>${s.opened.length}</b> opened. It ticks itself.</p></div>
         ${rows(n => !s.opened.includes(n), (w, i) => `<p class="lv-box">${esc(w)}${early(i)}</p>`)}

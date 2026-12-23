@@ -357,7 +357,7 @@ await test("a hidden box in the room lights its line up, and goes out when it's 
   s = look({ ...at, in: inn }, s); assert.equal(lit(s), "here|Box here!|Inn, the regular room", "it arrives once");
   assert.match(S.view(s, { esc: String, boxes: true }), /Inn, the regular room <b class="lv-near">In this room/); assert.match(lit(s, { left: [] }), /Inn/, "earned already, and the box is still worth having");
   // A fight keeps quiet about it and doesn't ask; the menu borrows the edges for a moment.
-  let f = look({ ...at, battle: 1, foes: [[6, 5, 16]] }, s); assert.equal(lit(f), ""); assert.ok(!S.ranges(f).some(([a]) => a === 0x64)); f = look({ ...at, in: inn }, f); assert.equal(lit(f), "here|Box here!|Inn, the regular room", "back from it, no second entrance");
+  let f = look({ ...at, battle: 1, foes: [[6, 5, 16]] }, s); assert.equal(lit(f), ""); assert.doesNotMatch(S.view(f, { esc: String, boxes: true }), /In this room/); assert.ok(!S.ranges(f).some(([a]) => a === 0x64)); f = look({ ...at, in: inn }, f); assert.equal(lit(f), "here|Box here!|Inn, the regular room", "back from it, no second entrance");
   const menu = [0x58, 9, 9, 2, 2]; let g = s; for (const want of [true, true, false]) { g = look({ ...at, in: menu }, g); assert.equal(!!lit(g), want); }
   assert.equal(lit(look({ ...at, in: [0x58, 0, 0, 20, 20] }, s)), "", "next door goes out at once"); assert.equal(lit(look({ ...at, in: [0x57, 9, 9, 2, 2] }, s)), "", "so does another map");
   assert.equal(lit(look({ ...at, boxes: 1, chests: [0], in: inn }, s)), "", "opened");
@@ -365,6 +365,7 @@ await test("a hidden box in the room lights its line up, and goes out when it's 
   assert.equal(lit(look({ ...at, in: [...maze.slice(0, 5), 0x96C] })), "", "its twin, the room full of chests"); assert.match(lit(look({ ...at, in: pass })), /^here new\|2 boxes here!/);
   assert.equal(lit(look({ ...at, in: [0x5F, 0, 0, 63, 63, 0x61C, 11] })), ""); assert.match(lit(look({ ...at, in: [0x5F, 0, 0, 63, 63, 0x61C, 4] })), /top of the lift/);
   const hall = [0x05, 1, 0, 22, 19]; assert.match(lit(look({ ...at, flags: [[0x7081, 1]], in: hall })), /Toad’s head/); assert.equal(lit(look({ ...at, flags: [[0x7081, 3]], in: hall })), "", "too late for box 1");
+  s = look({ ...at, flags: [[0x7081, 1]], in: hall }); assert.match(S.view(s, { esc: String, boxes: true }), /In this room<\/b> <b class="miss">Only before the throne room/); assert.equal(lit({ ...s, miss: null, opened: null }), "", "can't tell whether box 1 is still there");
   // The marks don't add up: his own ticks decide.
   const odd = look({ boxes: 5, chests: [], flags: [], in: inn }); assert.equal(odd.opened, null); assert.match(lit(odd), /Inn/); assert.equal(lit(odd, { ticked: [22] }), "");
   // Nothing to tell the room by: no cue, and everything else still there.

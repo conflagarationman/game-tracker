@@ -2411,6 +2411,9 @@ await test("second screen: a hidden box in the room lights up its line and the e
   const glow = () => page.evaluate(() => { const c = getComputedStyle(document.querySelector("#live"), "::after"); return c.content !== "none" && c.position === "fixed" && c.pointerEvents === "none"; });
   assert.equal(await glow(), false);
   b.game = { ...at, in: inn }; await page.waitForFunction(() => document.querySelector("#live .lv-way .here")); assert.match(await page.innerText(".lv-way .here"), /Box here!\s+Inn, the regular room/); assert.equal(await glow(), true);
+  // The entrance: one pulse, and none at all for someone who asked for less motion.
+  const moves = () => page.evaluate(() => { const row = document.querySelector("#live .here"); row.classList.add("new"); const x = [getComputedStyle(row), getComputedStyle(document.querySelector("#live"), "::after")].map(c => `${c.animationName} ${c.animationIterationCount}`); row.classList.remove("new"); return x; });
+  await page.emulateMedia({ reducedMotion: "no-preference" }); assert.deepEqual(await moves(), ["lv-pop 1", "lv-glow 1"]); await page.emulateMedia({ reducedMotion: "reduce" }); assert.deepEqual(await moves(), ["none 1", "none 1"]);
   // Every box, lit: never taller than its plain line, and dark enough to read.
   const taller = await page.evaluate(() => { const el = document.createElement("div"); document.querySelector("main").append(el); const h = (x) => { el.innerHTML = `<dl class="lv-way">${x}<dt>Next</dt><dd>x</dd></dl>`; return el.firstChild.offsetHeight; };
     const out = GTSmrpg.BOXES.filter(([a, w]) => h(`<div class="here"><dt>Box here!</dt><dd>${w}</dd></div>`) > h(`<dt>Box</dt><dd>${a}: ${w}</dd>`)).map(x => x[1]); el.remove(); return out; }); assert.deepEqual(taller, []);
