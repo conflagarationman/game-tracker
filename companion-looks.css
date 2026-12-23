@@ -78,6 +78,7 @@
 [data-look="smrpg"] .rest .who .px{border-color:#8a83a8;}
 [data-look="smrpg"] .rest .who em{font-size:.72rem;}
 [data-look="smrpg"] .who p:first-of-type{white-space:nowrap;}
+[data-look="smrpg"] .who span.lv-st{flex:1 1 0;min-width:0;white-space:normal;}
 [data-look="smrpg"] .lv-foes{gap:4px;margin:6px 0 8px;}
 
 [data-look="smrpg"] .lv-purse{margin-bottom:8px;}
@@ -94,8 +95,8 @@
    background and the red frame. */
 [data-look="smrpg"][data-art~="bg"] :is(body,.head){background-image:linear-gradient(rgba(24,22,30,.5),rgba(24,22,30,.5)),var(--art-bg);background-size:auto,var(--art-bg-s);image-rendering:pixelated;}
 [data-look="smrpg"][data-art~="frame"] :is(.lv-g,.next,.ask){border-image:var(--art-frame) 8/8px stretch;}
-[data-look="smrpg"][data-art] .lv-cast{display:flex;justify-content:center;gap:28px;height:78px;margin-top:4px;}
-[data-look="smrpg"] .lv-cast i{display:none;width:66px;height:78px;image-rendering:pixelated;}
+[data-look="smrpg"][data-art] .lv-cast{display:flex;justify-content:center;gap:28px;}
+[data-look="smrpg"] .lv-cast i{display:none;width:66px;height:78px;margin-top:4px;image-rendering:pixelated;}
 [data-look="smrpg"][data-art~="f0"] .who .px0{background:#1a1a1a var(--art-f0) center/43px 43px no-repeat;}
 [data-look="smrpg"][data-art~="b0"] .lv-cast .c0{display:block;background:var(--art-b0) center bottom/var(--art-b0-s) no-repeat;}
 [data-look="smrpg"][data-art~="f1"] .who .px1{background:#1a1a1a var(--art-f1) center/43px 43px no-repeat;}
@@ -128,5 +129,6 @@
 [data-look="smrpg"] .filter button{background:#211f2b;color:var(--muted);font-weight:800;}
 [data-look="smrpg"] .filter button[aria-pressed="true"]{background:var(--tile);color:#fff;border-color:#f4f5ff;}
 [data-look="smrpg"] .toast{border:2px solid #f4f5ff;}
+@media (max-width:430px){[data-look="smrpg"] .who p:first-of-type{flex-wrap:wrap;}[data-look="smrpg"] .who span.lv-st{order:1;flex-basis:100%;}}
 @media (max-width:500px){[data-look="smrpg"] .rest .who p>span{display:none;}[data-look="smrpg"] .rest .who p>b{font-size:.92rem;}[data-look="smrpg"] .rest .who em{font-size:.55rem;}[data-look="smrpg"] .lv-g .bdg{display:none;}[data-look="smrpg"] .lv-g :is(p,.bar){grid-column:1/-1;}[data-look="smrpg"] .lv-g em{font-size:.55rem;}[data-look="smrpg"] .lv-g em b{font-size:.82rem;}}
 @media (max-height:300px){[data-look="smrpg"] .tabs{margin-top:0;}[data-look="smrpg"] main{padding-top:12px;}}

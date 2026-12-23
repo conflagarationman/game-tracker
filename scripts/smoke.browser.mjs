@@ -2217,12 +2217,16 @@ await test("second screen: an art pack stays on the device, and only one for thi
   const state = freshState(), b = { asked: [], ra: RPG, game: {} }, dot = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
   const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
   const give = (pack) => page.setInputFiles("#art-file", { name: "a.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)) });
-  await page.waitForSelector('[data-live="art"]');
-  await give({ v: 1, ref: 99, art: { f0: [1, 1, dot] } }); await page.waitForSelector(".toast.bad.on");
-  await give({ v: 1, ref: 471, art: { f0: [1, 1, "https://example.com/a.png"] } });
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.art || ""), "");
-  await give({ v: 1, ref: 471, art: { f0: [1, 1, dot], bad: [1, 1, "x) url(https://example.com"] } });
-  await page.waitForFunction(() => document.documentElement.dataset.art === "f0"); await page.waitForSelector('[data-live="art"]', { state: "detached" });
+  const label = () => page.innerText('[data-live="art"]'), worn = () => page.evaluate(() => document.documentElement.dataset.art || "");
+  await page.waitForSelector('[data-live="art"]'); assert.match(await label(), /^Add/);
+  // Another game's, a picture from elsewhere, one that doesn't open, one too big: each is turned away out loud.
+  for (const bad of [{ v: 1, ref: 99, art: { f0: [1, 1, dot] } }, { v: 1, ref: 471, art: { f0: [1, 1, "https://example.com/a.png"] } }, { v: 1, ref: 471, art: { f0: [1, 1, "data:image/png;base64,AAAA"] } }, { v: 1, ref: 471, art: { f0: [1, 1, dot] }, x: "x".repeat(300001) }]) {
+    await page.evaluate(() => { document.querySelector("#toast").className = "toast"; });
+    await give(bad); await page.waitForSelector(".toast.bad.on"); assert.equal(await worn(), "");
+  }
+  await give({ v: 1, ref: 471, x: "junk", art: { f0: [1, 1, dot], bad: [1, 1, dot], b1: [1, 1, "x) url(https://example.com"] } });
+  await page.waitForFunction(() => document.documentElement.dataset.art === "f0"); await page.waitForFunction(() => /^Change/.test(document.querySelector('[data-live="art"]').textContent));
+  assert.deepEqual(await page.evaluate(() => { const p = JSON.parse(localStorage.getItem("gt_look_art")).smrpg; return [Object.keys(p), Object.keys(p.art)]; }), [["v", "ref", "art"], ["f0"]]);
   await page.reload(); await page.waitForSelector("#live .who .px0");
   ok(await page.evaluate(() => /^url\("data:image/.test(getComputedStyle(document.querySelector(".who .px0")).backgroundImage)), "the picture isn't worn after a reload");
   ok(await page.evaluate(() => /icons\.png/.test(getComputedStyle(document.querySelector(".who .px3")).backgroundImage)), "a missing picture lost its drawing");
