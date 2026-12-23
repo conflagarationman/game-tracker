@@ -2086,13 +2086,24 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   ok(await noSideScroll(page), "sideways scroll"); await shot(page, "live-field");
   b.game = { battle: 1, slotHp: 30, foes: [[255, 4000, 4096]], jumps: 0 };
   await page.waitForSelector('[data-live="foes"]');
-  ok(!/Culex/.test(await page.innerText("#live")), "enemy HP shown without asking");
+  ok(!/Culex|weak to/.test(await page.innerText("#live")), "enemies given away without asking");
   for (const j of [2, 4, 6, 8]) { b.game = { ...b.game, jumps: j }; await page.waitForTimeout(700); }
   assert.match(await page.innerText(".lv-jumps"), /^8/);
-  await page.click('[data-live="foes"]'); await page.waitForSelector("text=Culex"); await shot(page, "live-battle");
+  // A fight that starts while he's reading further down opens at the party, and lets him scroll after that.
+  b.game = {}; await page.waitForSelector(".lv-stats"); await page.setViewportSize({ width: 413, height: 300 }); await page.evaluate(() => scrollTo(0, 9999)); ok(await page.evaluate(() => scrollY > 100), "nothing to scroll");
+  b.game = { battle: 1, slotHp: 30, foes: [[255, 4000, 4096, 0, 0x90, 0x60], [6, 9, 16, 0, 0xF0], [6, 0, 16, 0xC0, 0x40]], jumps: 0 };
+  await page.waitForSelector('[data-live="foes"]'); assert.equal(await page.evaluate(() => scrollY), 0, "the fight opened below the party");
+  await page.evaluate(() => scrollTo(0, 60)); const low = await page.evaluate(() => scrollY); b.game = { ...b.game, slotHp: 29 }; await page.waitForFunction(() => /29\/180/.test(document.querySelector("#live").innerText)); assert.equal(await page.evaluate(() => scrollY), low, "pulled back up in the middle of a fight");
+  await page.click('[data-live="foes"]'); await page.waitForSelector("text=Culex");
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".lv-weak")].map(x => x.textContent.trim())), ["weak to Ice Jump · blocks Thunder, Fire", "weak to Ice Thunder Fire Jump"], "weaknesses and blocks");
+  for (const width of [360, 413, 538]) { await page.setViewportSize({ width, height: 472 }); ok(await noSideScroll(page), `sideways scroll with weaknesses at ${width}`); }
+  await page.setViewportSize({ width: 413, height: 472 }); await shot(page, "live-battle");
   b.game = {}; await page.waitForSelector('[data-live="boxes"]');
   await page.click('[data-live="boxes"]'); await page.check('[data-box="1"]'); await page.check('[data-box="39"]');
-  await page.waitForFunction(() => /ticked 2/.test(document.querySelector("#live").innerText)); await page.evaluate(() => scrollTo(0, 0)); await shot(page, "live-boxes");
+  await page.waitForFunction(() => /ticked 2/.test(document.querySelector("#live").innerText));
+  await page.evaluate(() => scrollTo(0, 300)); const spot = await page.evaluate(() => scrollY); ok(spot > 100, "the box list is too short to scroll");
+  b.game = { battle: 1, slotHp: 30, foes: [[6, 5, 16]] }; await page.waitForFunction(() => fighting); assert.equal(await page.evaluate(() => scrollY), spot, "a fight lost his place in the box list");
+  b.game = {}; await page.waitForFunction(() => !fighting); await page.evaluate(() => scrollTo(0, 0)); await shot(page, "live-boxes");
   await page.reload(); await page.click('[data-live="boxes"]');
   assert.equal(await page.locator("[data-box]:checked").count(), 2, "ticks were lost");
   await page.click("#t-todo");
@@ -2236,7 +2247,9 @@ await test("second screen: a level-up shows the boosted pick, and the page comes
     ok(await page.evaluate(() => document.querySelector(".lv-picks").getBoundingClientRect().bottom <= innerHeight), `the picks are cut off at ${width}x${height}`); }
   b.game = { ...won, battle: 0, levels: [3, 9, 9, 6, 3] };
   await page.waitForSelector(".lv-stats"); ok(!await page.$(".lv-up"), "the level-up stayed on");
-  for (const width of [360, 538, 1280]) { await page.setViewportSize({ width, height: 700 }); ok(await noSideScroll(page) && await page.evaluate(() => [...document.querySelectorAll(".lv-stats td")].every(x => x.offsetHeight < 32)), `the stats don't fit at ${width}`); } assert.deepEqual(errors, []);
+  for (const width of [360, 538, 1280]) { await page.setViewportSize({ width, height: 700 }); ok(await noSideScroll(page) && await page.evaluate(() => [...document.querySelectorAll(".lv-stats td:not(:last-child)")].every(x => { const r = document.createRange(); r.selectNodeContents(x); return r.getClientRects().length === 1; }) && [...document.querySelectorAll(".lv-stats tr")].every(x => x.offsetHeight < 44)), `the stats don't fit at ${width}`);
+    ok(await page.evaluate(() => { const c = [...document.querySelectorAll(".lv-stats td:last-child")]; return c.length === 5 && c.every(x => /\d XP/.test(x.innerText) && x.scrollWidth <= x.clientWidth && x.querySelector("span").offsetWidth > 0 && x.querySelector("span").getBoundingClientRect().right <= innerWidth); }), `the next level is cut off at ${width}`); }
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
 
