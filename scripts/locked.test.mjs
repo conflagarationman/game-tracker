@@ -28,6 +28,14 @@ await test("RetroAchievements: softcore counts as earned, rarity from players, m
   assert.equal(raLocked({ ...game, NumDistinctPlayers: undefined, NumDistinctPlayersCasual: 100 })[0].pct, 30);
   assert.equal(raLocked({ Achievements: { 1: { Title: "x", NumAwarded: 3 } } })[0].pct, null);
 });
+await test("softcore-only ones ride along beside the list, so the second screen can still count them as to do", async () => {
+  const game = { id: 9, t: "x", achCount: [1, 2] }, row = [{ n: "Left", pct: 5 }], soft = [{ n: "Soft", pct: 9, soft: 1 }];
+  const doc = await buildLocked([game], null, { srcOf: () => ({ src: "ra", ref: 1 }), fetchers: { ra: async () => Object.assign([...row], { soft }) }, today: "2026-12-22" });
+  assert.deepEqual(doc.games[9], { src: "ra", ref: 1, at: "2026-12-22", n: [1, 2], left: row, soft });
+  assert.deepEqual(JSON.parse(formatLocked(doc)), JSON.parse(JSON.stringify(doc)));
+  const none = await buildLocked([game], null, { srcOf: () => ({ src: "ra", ref: 1 }), fetchers: { ra: async () => Object.assign([...row], { soft: [] }) }, today: "2026-12-22" });
+  assert.ok(!("soft" in none.games[9]));
+});
 await test("PSN: the platinum is left out, hidden trophies are marked", () => {
   assert.deepEqual(psnLocked([{ trophyId: 0, trophyType: "platinum", trophyName: "All" }, { trophyId: 1, trophyType: "gold", trophyName: "G", trophyDetail: "d", trophyHidden: true },
     { trophyId: 2, trophyType: "bronze", trophyName: "B" }], [{ trophyId: 1, earned: false, trophyEarnedRate: "4.2" }, { trophyId: 2, earned: true }]),

@@ -6,6 +6,7 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.NetworkInterface;
 import java.net.Socket;
+import java.net.SocketAddress;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -24,7 +25,7 @@ public class BridgeTest {
     static class FakeRetroArch extends Thread {
         final DatagramSocket s; final List<String> heard = new CopyOnWriteArrayList<>();
         volatile String status = "GET_STATUS PLAYING super_nes,Super Mario RPG, The (USA),crc32=1b8a0625\n";
-        volatile boolean silent = false, stale = false;
+        volatile boolean silent = false, stale = false, late = false;
         FakeRetroArch() throws Exception { s = new DatagramSocket(0, Bridge.loopback()); setDaemon(true); start(); }
         public void run() {
             byte[] b = new byte[4096];
@@ -32,6 +33,11 @@ public class BridgeTest {
                 DatagramPacket p = new DatagramPacket(b, b.length); s.receive(p);
                 String q = new String(p.getData(), 0, p.getLength(), "US-ASCII"); heard.add(q);
                 if (silent) continue;
+                if (late) {   // the right address, the wrong moment
+                    byte[] old = "READ_CORE_RAM 10 EE\n".getBytes(); SocketAddress to = p.getSocketAddress();
+                    new Thread(() -> { try { Thread.sleep(500); s.send(new DatagramPacket(old, old.length, to)); } catch (Exception e) { /* closed */ } }).start();
+                    continue;
+                }
                 String r = status;
                 if (q.startsWith("READ_CORE_RAM ")) {
                     String[] w = q.split(" "); int at = Integer.parseInt(w[1], 16), n = Integer.parseInt(w[2]);
@@ -76,6 +82,12 @@ public class BridgeTest {
             ra.stale = true;
             eq("{\"v\":1,\"mem\":{\"10\":\"1011\"}}", http(port, "GET", "/v1/read?r=10:2", SITE, host)[2]);
             ra.stale = false;
+        });
+        test("a late answer about the same address isn't taken for the new one", () -> {
+            ra.late = true;
+            eq("{\"v\":1,\"mem\":{\"10\":null}}", http(port, "GET", "/v1/read?r=10:1", SITE, host)[2]);
+            ra.late = false; Thread.sleep(600);
+            eq("{\"v\":1,\"mem\":{\"10\":\"10\"}}", http(port, "GET", "/v1/read?r=10:1", SITE, host)[2]);
         });
         test("only the tracker's page may ask", () -> {
             int before = ra.heard.size();

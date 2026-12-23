@@ -9,7 +9,6 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
@@ -168,7 +167,7 @@ public final class Bridge {
         return out.append("}}").toString();
     }
 
-    /** One question at a time. Late answers to an earlier one are dropped. Null when RetroArch is silent. */
+    /** One question at a time. Late answers to an earlier one never count. Null when RetroArch is silent. */
     private String ask(String command, String prefix) throws IOException {
         synchronized (asking) {
             if (server == null) return null;
@@ -185,8 +184,10 @@ public final class Bridge {
                     String r = new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8);
                     if (p.getPort() == retroarchPort && r.startsWith(prefix)) return r;
                 }
-            } catch (SocketTimeoutException e) { return null;
-            } catch (IOException e) { if (udp != null) udp.close(); udp = null; return null; }   // nothing listening
+            } catch (IOException e) { /* no answer in time, or nothing listening */ }
+            // A fresh socket next time: a late answer about the same address would look like the new one.
+            if (udp != null) udp.close();
+            udp = null;
             return null;
         }
     }

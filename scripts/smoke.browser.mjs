@@ -2137,10 +2137,24 @@ await test("live tab: warns before something is missable, on every tab, and agai
   b.game = { ...b.game, battle: 1, foes: [[6, 5, 16]] }; await none();
   b.game = { flags: [throne, [0x7053, 6]], boxes: 0, chests: [], battle: 1, foes: [[6, 5, 16]] }; await card("Before the curtain room");
   assert.ok(!/not both/.test(await page.innerText("#warn")), "offers a trade he doesn't need");
+  // Just for fun: no goals, no warnings.
+  await page.evaluate(() => { view.g = { ...view.g, casual: true }; relist(); paint(); }); await none();
+  b.game = { ...b.game, battle: 0 }; await page.waitForFunction(() => !/Missable|goals/.test(document.querySelector("#live").innerHTML) && document.querySelector("#live .lv-purse"));
+  await page.evaluate(() => { view.g = { ...view.g, casual: false }; relist(); paint(); }); await card("Before the curtain room");
   // The box list ticks itself.
   b.game = { flags: [throne], boxes: 2, chests: [1, 10] }; await page.waitForSelector('[data-live="boxes"]'); await page.click('[data-live="boxes"]');
   await page.waitForFunction(() => /37 left, 2 opened/.test(document.querySelector("#live").innerText)); ok(!await page.locator("[data-box]").count(), "still asks for ticks");
   ok(await noSideScroll(page), "sideways scroll"); await shot(page, "live-boxes-auto");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("live tab: a game the bridge spots while a check is out gets its own list at once", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: {} };
+  const { page, errors, ctx } = await open("companion.html", 413, { height: 472, init: connected, routes: async (page) => { await rpgPage(page, state, b);
+    await page.route(/companion\/live/, async route => { if (route.request().method() !== "OPTIONS") await new Promise(r => setTimeout(r, 1200)); return route.fallback(); }); } });
+  await page.waitForSelector("#live .lv-goals");
+  await page.waitForFunction(() => document.querySelector("#ach-text").textContent === "4 left of 99", null, { timeout: 8000 });
   assert.deepEqual(errors, []);
   await ctx.close();
 });

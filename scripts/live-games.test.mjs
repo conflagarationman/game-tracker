@@ -41,6 +41,8 @@ await test("the USA game is recognised by checksum; a hack or another region is 
   assert.equal(st("deadbeef"), null); assert.equal(st("1b8a0625", "x", "CONTENTLESS"), null); assert.equal(L.forStatus(null), null);
   assert.equal(st("", "Super Mario RPG - Legend of the Seven Stars (USA)"), S, "newer RetroArch sends no checksum");
   assert.equal(st("", "Super Metroid"), null);
+  for (const n of ["Super Mario RPG (Japan)", "Super Mario RPG (J) [!]", "Super Mario RPG Randomizer 8.1", "Super Mario RPG Armageddon", "Super Mario RPG (USA) [T+Fre]"]) assert.equal(st("", n), null, n);
+  assert.equal(st("", "Super Mario RPG - Legend of the Seven Stars (USA, Europe) (Virtual Console)"), S);
 });
 await test("every range stays inside what the bridge allows", () => {
   const r = S.ranges(null);
@@ -99,7 +101,7 @@ await test("39 boxes, and names from the game never reach the page unescaped", (
 // The story in order, one flag at a time, and every warning that should be up after it.
 const HTH = "Hidden Treasure Hunter", RF = "Returning Funds", CS = "Curtain Sneak", LL = "Locomotive Loser", WHH = "Win Her Heart", EA = "ENOUGH ALREADY", UN = "The Unmentionable", UF = "Unfair Fighting", TT = "Tickle Torture", TB = "It's Best to Turn Back Now", SH = "Sleepy Hero II", PP = "Polishing Pecks", GE = "GENOcide";
 const STORY = [
-  ["a new game", [], { [HTH]: "soon" }], ["first steps into the castle", [0x7081, 1], { [HTH]: "now" }], ["the throne room", [0x7081, 3], {}],
+  ["a new game", [], { [HTH]: "soon" }], ["first steps into the castle", [0x7081, 1], { [HTH]: "now" }], ["the throne room", [0x7081, 3], {}], ["Croco on the run", [0x7081, 5], { [RF]: "soon" }],
   ["Croco beaten, wallet in the bag", [0x704D, 3], { [RF]: "now" }, { key: 129 }], ["wallet given back", [0x7083, 2], {}],
   ["Booster Pass opens", [0x7066, 7], { [CS]: "soon", [LL]: "soon" }], ["inside Booster Tower", [0x7053, 6], { [CS]: "now", [LL]: "now" }], ["caught, and Booster beaten", [0x7053, 4], { [WHH]: "soon" }],
   ["Marrymore", [0x704D, 7], { [WHH]: "now", [EA]: "soon", [UN]: "soon" }], ["the cake beaten", [0x704C, 6], { [EA]: "now", [UN]: "soon" }], ["back in the castle", [0x705D, 1], { [UN]: "now" }], ["Toadstool rejoins", [0x705D, 5], {}],
@@ -114,19 +116,19 @@ await test("missables: the right warnings at every step of the story, always one
   const seen = {};
   STORY.forEach(([name, , want], n) => {
     const got = levels(at(n)); assert.deepEqual(got, want, name);
-    for (const [a, l] of Object.entries(got)) { if (l === "now" && a !== RF) assert.ok(seen[a], `${a} went straight to its last chance`); seen[a] = l; }
+    for (const [a, l] of Object.entries(got)) { if (l === "now") assert.ok(seen[a], `${a} went straight to its last chance`); seen[a] = l; }
   });
   assert.deepEqual(Object.keys(seen).sort(), [...S.MISS].map(x => x.a).sort(), "one never warned");
   for (const x of S.MISS) assert.equal(seen[x.a], "now", x.a + " never reached its last chance");
 });
 await test("missables: last chances come first, only what he still needs, and every card says what to do", () => {
-  const s = at(8), w = plain(S.warn(s, null));
+  const s = at(9), w = plain(S.warn(s, null));
   assert.deepEqual(w.map(x => x.level), ["now", "soon", "soon"]);
-  for (let n = 0; n < STORY.length; n++) for (const x of S.warn(at(n), null)) { assert.match(x.before, /^(Before|After) /); assert.ok(x.how.length > 20 && x.t); }
-  assert.deepEqual(levels(at(6), [{ n: CS }]), { [CS]: "now" });
-  assert.deepEqual(levels(at(6), []), {});
-  assert.match(S.warn(at(6), null).find(x => x.a === CS).how, /Locomotive Loser, not both/);
-  assert.ok(!/not both/.test(S.warn(at(6), [{ n: CS }])[0].how));
+  for (let n = 0; n < STORY.length; n++) for (const x of S.warn(at(n), null)) { assert.match(x.before, /^Before /); assert.ok(x.how.length > 20 && x.t); }
+  assert.deepEqual(levels(at(7), [{ n: CS }]), { [CS]: "now" });
+  assert.deepEqual(levels(at(7), []), {});
+  assert.match(S.warn(at(7), null).find(x => x.a === CS).how, /Locomotive Loser, not both/);
+  assert.ok(!/not both/.test(S.warn(at(7), [{ n: CS }])[0].how));
 });
 await test("missables: done or dodged ones stop warning, and lost ones are named", () => {
   const story = (flags, over) => look({ boxes: 0, chests: [], flags: [[0x7081, 3], ...flags], ...over }), view = (s, left) => S.view(s, { esc: String, left: left.map(n => ({ n })) });
@@ -177,6 +179,10 @@ await test("hardcore counts by default; softcore only when asked", () => {
   assert.deepEqual(plain(C.listFor(view, live, null, []).n), [84, 99]); assert.equal(C.listFor(view, live, null, []).left.length, 2);
   const soft = C.listFor(view, live, null, [], { hardcore: false });
   assert.deepEqual(plain([soft.n, soft.left.map(a => a.n)]), [[85, 99], ["A"]]);
+  // Without a live answer the daily list says the same thing.
+  const daily = { games: { 56: { src: "ra", ref: 471, at: "2026-12-22", n: [85, 99], left: [{ n: "A", pct: 1 }], soft: [{ n: "B", pct: 9, soft: 1 }] } } }, own = { ...view, g: { id: 56 } };
+  assert.deepEqual(plain([C.listFor(own, null, daily, []).n, C.listFor(own, null, daily, []).left.length]), [[84, 99], 2]);
+  assert.deepEqual(plain([C.listFor(own, null, daily, [], { hardcore: false }).n, C.listFor(own, null, daily, [], { hardcore: false }).left.length]), [[85, 99], 1]);
 });
 console.log(`\n${pass}/${pass + fail} passing`);
 process.exit(fail ? 1 : 0);

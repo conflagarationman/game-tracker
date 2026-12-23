@@ -257,6 +257,8 @@ function relist() {
 const modOf = () => view && GTLive.forRef(view.src, view.ref);
 const liveOn = () => { const m = modOf(); return !!(m && rt.mod === m && rt.state); };
 const tab = () => mem.tab === 'live' && !modOf() ? 'todo' : mem.tab;
+// What a game's module should count and warn about: null when the list isn't known, nothing when it's just for fun.
+const wanted = () => view.g && view.g.casual ? [] : list && list.from ? list.left : null;
 function paintHead() {
   const typed = typing(), p = typed ? null : C.playingNow(seenNow(), D), games = C.choices(D.games), sel = $('game');
   const auto = p ? `${p.live ? 'Playing now' : 'Last played'}: ${p.view.title}` : view && !mem.pin ? view.title : 'Whatever I’m playing';
@@ -353,7 +355,7 @@ function paintNotes() {
 // Why there's nothing to show yet, and the one thing to do about it.
 function liveHelp(m) {
   const say = (t, more = '') => `<div class="empty"><p>${t}</p>${more}</div>`, again = '<p style="margin-top:10px"><button type="button" class="ib" data-live="retry">Try again</button></p>';
-  if (!mem.bridge) return `<div class="setup empty"><p>See ${esc(m.title)}’s party, bag and progress here while you play. On this device:</p><ol><li>Open the Second Screen app and leave it on.</li><li>In RetroArch: Settings, Network, Network Commands: On.</li><li>Start the game, then tap Connect. Say yes if the browser asks to reach apps on this device.</li></ol><button type="button" class="ib go" data-live="connect">Connect</button></div>`;
+  if (!mem.bridge) return `<div class="setup empty"><p>See ${esc(m.title)}’s party, bag and progress here while you play. On this device:</p><ol><li>Open the Second Screen app and leave it on.</li><li>In RetroArch: Settings, Network, Network Commands: On. Turn it off on Wi-Fi you don’t trust, where other devices could reach RetroArch too.</li><li>Start the game, then tap Connect. Say yes if the browser asks to reach apps on this device.</li></ol><button type="button" class="ib go" data-live="connect">Connect</button></div>`;
   if (rt.why === 'bridge') return say('The Second Screen app isn’t answering. Open it on this device and check it says On.', again);
   if (rt.ra === undefined) return say('Connecting…');
   if (rt.ra === null) return say('RetroArch isn’t answering. Start it, and check Settings, Network, Network Commands is On.', again);
@@ -365,7 +367,7 @@ function paintLive() {
   const m = modOf(), el = $('live');
   if (!m || Date.now() - held < 500) return;   // swapping the page under a finger would lose the tap
   const ticked = (mem.boxes || {})[m.ref] || [];
-  const html = liveOn() ? m.view(rt.state, { esc, left: list && list.from ? list.left : null, foes: !!mem.foes, boxes: boxesOpen, ticked }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') : liveHelp(m);
+  const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, boxes: boxesOpen, ticked }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') : liveHelp(m);
   if (el._html !== html) { el.innerHTML = html; el._html = html; }
 }
 // Warnings for what can be missed for good: { level: 'soon' | 'now', … } from the game's module, most
@@ -373,7 +375,7 @@ function paintLive() {
 // when "coming up" turns into "last chance". In a battle only a last chance interrupts.
 function paintWarn() {
   if (Date.now() - held < 500) return;
-  const m = modOf(), s = liveOn() && m.warn ? rt.state : null, all = s ? m.warn(s, list && list.from ? list.left : null) : [], heard = { ...(m && (mem.heard || {})[m.ref]) };
+  const m = modOf(), s = liveOn() && m.warn ? rt.state : null, all = s ? m.warn(s, wanted()) : [], heard = { ...(m && (mem.heard || {})[m.ref]) };
   if (s && s.miss) {   // what's behind him may come round again in another save
     const over = Object.keys(heard).filter(a => !all.some(w => w.a === a));
     if (over.length) { for (const a of over) delete heard[a]; mem.heard = { ...mem.heard, [m.ref]: heard }; keep(); }
@@ -412,7 +414,7 @@ async function bridgeTick() {
     if (Date.now() - rt.seen > 15000) { rt.state = null; rt.mod = null; rt.ra = undefined; }   // a hiccup keeps the last look
   }
   rtBusy = false;
-  if (before !== rt.mod) { if (choose()) { relist(); check(); } paint(); }
+  if (before !== rt.mod) { if (choose()) { turn++; relist(); check(); } paint(); }   // turn: a check already out asked about the old game
   // The first look at a game opens the Live tab; after that the tab is his to pick.
   if (liveOn() && wentLive !== view.key && !typing()) { wentLive = view.key; mem.tab = 'live'; keep(); paintHead(); }
   paintLive(); paintWarn();

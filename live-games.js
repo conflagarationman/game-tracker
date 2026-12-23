@@ -37,10 +37,11 @@
   const read = (ranges) => get('read?r=' + ranges.map(([a, n]) => `${hex(a)}:${n}`).join(',')).then(r => reader(ranges, r.mem));
 
   const forRef = (src, ref) => src === 'ra' ? games.find(m => String(m.ref) === String(ref)) || null : null;
-  // Newer RetroArch builds leave the checksum out of GET_STATUS, so then the file name has to do.
+  // Newer RetroArch builds leave the checksum out of GET_STATUS, so then the file name has to do, and
+  // one that says it's another region or a hack (`not`) is turned away.
   const forStatus = (ra) => {
     if (!ra || !/^(PLAYING|PAUSED)$/.test(ra.state)) return null;
-    return games.find(m => ra.crc ? m.crc.includes(ra.crc) : m.file.test(ra.game || '')) || null;
+    return games.find(m => ra.crc ? m.crc.includes(ra.crc) : m.file.test(ra.game || '') && !(m.not && m.not.test(ra.game))) || null;
   };
   root.GTLive = { games, register: (m) => { games.push(m); }, bytes, reader, status, read, forRef, forStatus };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

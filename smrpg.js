@@ -105,8 +105,8 @@
     { a: 'Hidden Treasure Hunter', t: 'Hidden box 1 of 39', soon: null, now: flag(0x7081, 1), gone: flag(0x7081, 3), box: 1,
       next: 'Before you go into Mushroom Kingdom’s castle', last: 'Before you follow Toad to the throne room', how: 'In the castle’s front hall, jump on Toad’s head and ride it up to the ledge over the door. Missed the jump? Leave by the front door and come back in to try again.' },
     // Once he's talked to the Toad, giving it back and selling it both earn it, so the risk is over.
-    { a: 'Returning Funds', item: 'Wallet', got: [flag(0x7083, 2), flag(0x7083, 3), flag(0x709C, 7)], gone: flag(0x704D, 3),
-      last: 'Before you sell the Wallet', how: 'It belongs to the Toad in Mushroom Kingdom who was robbed. Talk to him with it in your bag. Sell it first and this is gone.' },
+    { a: 'Returning Funds', item: 'Wallet', soon: flag(0x7081, 5), got: [flag(0x7083, 2), flag(0x7083, 3), flag(0x709C, 7)], gone: flag(0x704D, 3),
+      next: 'Before you sell the Wallet Croco drops in Bandit’s Way', last: 'Before you sell the Wallet', how: 'It belongs to the Toad in Mushroom Kingdom who was robbed. Talk to him with it in your bag. Sell it first and this is gone.' },
     { a: 'Curtain Sneak', soon: flag(0x7066, 7), now: flag(0x7053, 6), gone: flag(0x7053, 4), got: flag(0x7053, 5), not: 'Locomotive Loser',
       next: 'Before you go into Booster Tower', last: 'Before the curtain room at the top of Booster Tower', how: 'Save first. Keep moving to a curtain they aren’t about to open. The third time they catch you, you fight Booster and it’s over.' },
     { a: 'Locomotive Loser', soon: flag(0x7066, 7), now: flag(0x7053, 6), gone: flag(0x7053, 5), got: flag(0x7053, 4), not: 'Curtain Sneak',
@@ -114,7 +114,7 @@
     { a: 'Win Her Heart', soon: TOWER_WON, now: MARRYMORE, gone: WEDDING_OVER,
       next: 'Before Marrymore', last: 'Before you break up the wedding', how: 'Save first. In the chapel, collect Toadstool’s four things fast: the best ending needs at least 6 of the 8 candles still lit.' },
     { a: 'ENOUGH ALREADY', soon: MARRYMORE, now: WEDDING_OVER, gone: flag(0x705D, 1),
-      next: 'After the wedding in Marrymore', last: 'Before you take Toadstool back to the castle', how: 'When they ask to go back, say no to every one of them, until you hear “Enough, already!”' },
+      next: 'Before you leave Marrymore', last: 'Before you take Toadstool back to the castle', how: 'When they ask to go back, say no to every one of them, until you hear “Enough, already!”' },
     { a: 'The Unmentionable', soon: MARRYMORE, now: flag(0x705D, 1), gone: flag(0x705D, 5), got: flag(0x7084, 4),
       next: 'Before you leave the castle after Marrymore', last: 'Before Toadstool rejoins you outside the castle', how: 'Search Toadstool’s room in the castle.' },
     { a: 'Unfair Fighting', soon: flag(0x7067, 5), now: [flag(0x7058, 1), flag(0x7058, 2)], gone: flag(0x7058, 7),
@@ -151,7 +151,7 @@
     return MISS.map(x => {
       // With the box marks in doubt it keeps warning, and trusts box 1's own mark only once it's too late to matter.
       if (x.box ? opened ? opened.includes(x.box) : isSet(m, x.gone) && isSet(m, BOXES[x.box - 1].slice(2)) : isSet(m, x.got)) return 'got';
-      if (x.item) return has(x.item) ? 'now' : isSet(m, x.gone) ? 'gone' : 'later';
+      if (x.item) return has(x.item) ? 'now' : isSet(m, x.gone) ? 'gone' : isSet(m, x.soon) ? 'soon' : 'later';
       return isSet(m, x.gone) ? 'gone' : isSet(m, x.now) ? 'now' : x.soon === null || isSet(m, x.soon) ? 'soon' : 'later';
     });
   }
@@ -256,6 +256,6 @@
       ${list('Items', s.bag, `<small>${s.room} free</small>`)}${list('Spare gear', s.spare)}${list('Key items', s.keys)}`;
   }
 
-  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, BOXES, MISS, ranges, decode, goals, warn, view };
+  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|\(j\)|hack|random|translat|armageddon|revolution|\[[tbh]/i, BOXES, MISS, ranges, decode, goals, warn, view };
   root.GTLive.register(root.GTSmrpg);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

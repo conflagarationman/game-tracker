@@ -4,7 +4,8 @@
 //
 //   { games: { "<tracker id>": { src, ref: that source's own id for the game, at: "YYYY-MM-DD", n: [earned, total],
 //       left: [{ n: name, d?: description, pct: % of players who have it | null,
-//                h?: 1 hidden, miss?: 1 missable (RetroAchievements marks these) }] } } }
+//                h?: 1 hidden, miss?: 1 missable (RetroAchievements marks these) }],
+//       soft?: the same rows, for RetroAchievements he has in softcore only. `n` counts them as earned } } }
 //
 // Only games with at least one unlock, not finished, not `casual`, not dropped. A game is asked
 // about again when its count changes, its row is a week old (rarity drifts slowly), or it now points
@@ -67,7 +68,7 @@ export async function buildLocked(games, prevDoc, { srcOf, fetchers, today, log 
         const left = await fetchers[src](g);
         // Rows with no rarity can't be ranked and would hide the game for a week: keep the old list.
         if (left?.length && left.every(x => x.pct == null)) throw new Error(`${src} sent no rarity`);
-        if (left && left.length) { out[g.id] = { src, ref, at: today, n: [...g.achCount], left }; continue; }
+        if (left && left.length) { out[g.id] = { src, ref, at: today, n: [...g.achCount], left: [...left], ...(left.soft?.length ? { soft: left.soft } : {}) }; continue; }
       } catch (e) { failed++; log.push(`Locked list failed for "${g.t}": ${e.message}`); }
     }
     // No answer today: yesterday's row still holds, unless it was another game's.

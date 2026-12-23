@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
             catch (ActivityNotFoundException e) { status.setText("No browser found on this device."); }
         });
         TextView help = text(15);
-        help.setText("In RetroArch: Settings, Network, Network Commands: On.\n\nThis app only reads the game's memory. It has no way to change it, so hardcore stays on.");
+        help.setText("In RetroArch: Settings, Network, Network Commands: On.\n\nThis app only reads the game's memory. It has no way to change it, so it can't turn hardcore off.\n\nRetroArch listens for those commands on your whole Wi-Fi, not only on this device. Turn them off on Wi-Fi you don't trust.");
         col.addView(status); col.addView(toggle); col.addView(open); col.addView(help);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(col);
