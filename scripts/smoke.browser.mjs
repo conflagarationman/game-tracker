@@ -2135,9 +2135,10 @@ await test("live tab: never asks before Connect, says what's wrong, works locked
 // with it the only way to the Live tab and its Connect button.
 await test("live tab: a finished game with a live view can be picked from the menu and connected", async () => {
   const state = freshState(), b = { asked: [], ra: RPG, game: {} };
-  const { page, errors, ctx } = await open("companion.html", 413, { height: 472, routes: (page) => rpgPage(page, state, b) });
+  const games = JSON.parse(readFileSync(join(ROOT, "games.json"), "utf8")).map(g => g.id === 56 ? { ...g, s: "done" } : g);
+  const { page, errors, ctx } = await open("companion.html", 413, { height: 472, routes: async (page) => { await rpgPage(page, state, b);
+    await page.route("**/games.json*", r => r.fulfill({ json: games })); } });
   await page.waitForSelector("#game option:nth-child(2)", { state: "attached" });
-  assert.equal(await page.evaluate(() => D.games.find(g => g.id === 56).s), "done", "this test needs a finished game");
   assert.equal(await page.isVisible("#t-live"), false);
   await page.selectOption("#game", { label: "Super Mario RPG" });
   await page.click("#t-live"); await page.click('[data-live="connect"]');
