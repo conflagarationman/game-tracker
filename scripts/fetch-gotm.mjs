@@ -208,7 +208,8 @@ async function searchPosts(params, label, fetchImpl, { retryDelayMs = 5000 } = {
   url.searchParams.set("sort", "desc");
   url.searchParams.set("limit", "25");
   for (let attempt = 1; ; attempt++) {
-    const res = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT } });
+    const res = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT } })
+      .catch(e => { throw Object.assign(new Error(`arctic shift search ${label}: ${e.message}`), { transient: true }); });
     if (res.ok) {
       const data = await res.json();
       if (data?.error) throw new Error(`arctic shift search ${label}: ${data.error}`);
@@ -220,7 +221,8 @@ async function searchPosts(params, label, fetchImpl, { retryDelayMs = 5000 } = {
     }
     const body = errorBody(await res.text().catch(() => ""));
     const tries = attempt > 1 ? ` (after ${attempt} attempts)` : "";
-    throw new Error(`arctic shift search ${label} -> ${res.status}${tries}${body ? `: ${body}` : ""}`);
+    throw Object.assign(new Error(`arctic shift search ${label} -> ${res.status}${tries}${body ? `: ${body}` : ""}`),
+      { transient: RETRY_STATUSES.has(res.status) });
   }
 }
 
@@ -244,7 +246,7 @@ export async function fetchLatestGotmPost(fetchImpl = fetch, opts = {}) {
   const hostPosts = [];
   for (const author of GOTM_HOSTS) {
     try { hostPosts.push(...await searchPosts({ author, after }, `author=${author}`, fetchImpl, opts)); }
-    catch (e) { errors.push(e.message); }
+    catch (e) { errors.push(e); }
   }
   const fromHost = newestPick(hostPosts);
   if (fromHost) return fromHost;
@@ -254,13 +256,26 @@ export async function fetchLatestGotmPost(fetchImpl = fetch, opts = {}) {
   const titlePosts = [];
   for (const q of TITLE_QUERIES) {
     try { titlePosts.push(...await searchPosts({ title: q }, `"${q}"`, fetchImpl, opts)); }
-    catch (e) { errors.push(e.message); }
+    catch (e) { errors.push(e); }
   }
   const fromTitle = newestPick(titlePosts);
   if (fromTitle) return fromTitle;
 
-  throw new Error(errors.length ? errors.join("; ")
-    : `no post matching a Game of the Month title (${hostPosts.length} host posts, ${titlePosts.length} title-search posts)`);
+  // Only an outage when every search failed, each in a way that passes on its own.
+  const outage = errors.length === GOTM_HOSTS.length + TITLE_QUERIES.length && errors.every(e => e.transient);
+  if (errors.length) throw Object.assign(new Error(errors.map(e => e.message).join("; ")), { outage });
+  throw new Error(`no post matching a Game of the Month title (${hostPosts.length} host posts, ${titlePosts.length} title-search posts)`);
+}
+
+// Someone else's outage isn't worth a failure email until it lasts: the list only changes once a
+// month and the last known picks stay up. Anything else (no post found, a title this can't read) is
+// ours to fix, so it goes red on the first run.
+export const OUTAGE_GRACE_DAYS = 3;
+export function shouldFailRun(error, failingSince, now = new Date()) {
+  if (!error) return false;
+  if (!error.outage) return true;
+  const since = Date.parse(failingSince ?? "");
+  return !Number.isFinite(since) || now.getTime() - since >= OUTAGE_GRACE_DAYS * 86400000;
 }
 
 // A fallback title search can come back without the newest post and land on an older pick.
@@ -279,7 +294,10 @@ export function assertNotBackwards(current, knownPicks, title) {
 export function mergeResult(previousFile, next, nowYm, error) {
   const base = previousFile && Array.isArray(previousFile.picks) ? previousFile : { picks: [], current: null, sourceUrl: null };
   if (error) {
-    return { ...base, fetchedAt: new Date().toISOString(), error: String(error.message || error) };
+    const at = new Date().toISOString();
+    // Counts one unbroken outage. A record from before this field existed starts at its last failed try.
+    const since = !base.error ? at : base.failingSince === undefined ? base.fetchedAt || at : base.failingSince || at;
+    return { ...base, fetchedAt: at, error: String(error.message || error), failingSince: error.outage ? since : null };
   }
   return {
     fetchedAt: new Date().toISOString(),
@@ -288,6 +306,7 @@ export function mergeResult(previousFile, next, nowYm, error) {
     current: next.current ?? null,
     picks: next.picks,
     error: null,
+    failingSince: null,
   };
 }
 
@@ -315,10 +334,11 @@ async function main() {
 
   await fs.writeFile(FILE, JSON.stringify(out, null, 2) + "\n");
 
-  // The error marker is written first, then this exits non-zero so the workflow goes red and
+  // The error marker is written first, then (after shouldFailRun's 3 days for an outage) this exits non-zero so the workflow goes red and
   // GitHub's own failure notification fires. That's the "tell me when the fetch breaks"
   // channel, and it needs no extra service or secret.
-  if (failure) process.exit(1);
+  if (shouldFailRun(failure, out.failingSince)) process.exit(1);
+  if (failure) console.log(`::warning::Game of the Month source is down since ${out.failingSince}; this run goes red after ${OUTAGE_GRACE_DAYS} days.`);
 }
 
 // argv[1] is undefined under `node -e` / `--input-type=module`, and pathToFileURL throws on

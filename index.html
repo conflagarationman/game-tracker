@@ -703,6 +703,37 @@ html body .fh-pill.on::before{content:"\1F513";}
 .hn-subs input{flex:none;width:20px;height:20px;accent-color:var(--accent);margin-top:0.05rem;}
 .hn-subs input:checked + span{color:var(--dim);text-decoration:line-through;}
 .hn-done summary{color:var(--ok);}
+.hn-fold > summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:0.9rem;font-weight:700;color:var(--muted);list-style:none;}
+.hn-fold > summary::-webkit-details-marker{display:none;}
+.hn-fold > summary::before{content:"\25B8";margin-right:0.45rem;}
+.hn-fold[open] > summary::before{content:"\25BE";}
+.hn-fold > summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.hn-fold > .hn-part{border-top:0;padding-top:0;margin-top:0;}
+.hn-with,.hn-from,.hn-short{font-size:0.78rem;color:var(--muted);line-height:1.45;margin-top:0.4rem;}
+.hn-short{color:var(--warn);}
+.hn-from a,.hn-src a,.hn-rates a{color:var(--accent);}
+/* The two routes: which one you're looking at, what 100% would cost, and what's next. */
+.hn-routes{display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-top:0.2rem;}
+.hn-rt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.1rem;min-height:52px;padding:0.4rem;border:1px solid var(--border2);border-radius:10px;background:transparent;color:var(--text);font:inherit;font-weight:700;cursor:pointer;}
+.hn-rt small{font-family:'DM Mono',monospace;font-size:0.72rem;font-weight:400;color:var(--muted);text-align:center;}
+.hn-rt[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 14%, transparent);}
+.hn-goal{font-size:0.8rem;color:var(--muted);min-height:40px;display:flex;align-items:center;}
+.hn-set{min-height:40px;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0;}
+.hn-rates{border-top:1px solid var(--border);padding-top:0.7rem;}
+.hn-rate{display:grid;grid-template-columns:3.2rem 1fr 2.8rem;gap:0.6rem;align-items:center;font-size:0.85rem;margin-top:0.35rem;max-width:26rem;}
+.hn-pips{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden;}
+.hn-pips i{display:block;height:100%;background:var(--accent);}
+.hn-of{font-family:'DM Mono',monospace;font-size:0.8rem;text-align:right;}
+.hn-rates summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:0.8rem;font-weight:700;color:var(--accent);}
+.hn-rates details p{font-size:0.85rem;line-height:1.5;margin-bottom:0.4rem;}
+.hn-before{border:1px solid color-mix(in srgb, var(--warn) 40%, transparent);background:color-mix(in srgb, var(--warn) 8%, transparent);border-radius:10px;padding:0.7rem 0.8rem;margin-top:0.7rem;font-size:0.85rem;line-height:1.5;}
+.hn-before b{color:var(--warn);}
+.hn-before ul{padding-left:1.1rem;margin-top:0.3rem;display:grid;gap:0.25rem;}
+.hn-before .unc{color:var(--muted);font-style:italic;}
+.hn-next{display:grid;gap:0.15rem;width:100%;text-align:left;border:1px solid var(--accent);border-radius:10px;background:transparent;color:var(--text);font:inherit;font-size:0.88rem;line-height:1.45;padding:0.65rem 0.8rem;margin-top:0.7rem;cursor:pointer;}
+.hn-next[hidden]{display:none;}
+.hn-next small{font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--accent);text-transform:uppercase;letter-spacing:0.08em;}
+.hn-rt:focus-visible,.hn-set:focus-visible,.hn-next:focus-visible,.hn-rates summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 .hn-done ul{list-style:none;display:grid;gap:0.3rem;margin-bottom:0.4rem;}
 .hn-done li{display:flex;flex-wrap:wrap;gap:0.1rem 0.6rem;justify-content:space-between;font-size:0.82rem;}
 .hn-cts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:0.5rem;margin-top:0.7rem;}
@@ -1375,7 +1406,7 @@ const RETURN_LABEL={replay:'↻ replay','100pct':'↻ 100% run','1.0':'↻ 1.0 l
 function returnPill(g){ const k=g.replay===true?'replay':g.replay; return RETURN_LABEL[k]?`<span class="replay-pill">${RETURN_LABEL[k]}</span>`:''; }
 function masteryBadge(m){
   if(!m) return '';
-  const map={'in-progress':['mast-progress','RA ★ in progress'],'mastered':['mast-mastered','RA ✓ Mastered'],'platinum':['mast-platinum','🏆 Platinum'],'100pct':['mast-100','✓ 100%']};
+  const map={'in-progress':['mast-progress','🏆 Going for 100%'],'mastered':['mast-mastered','RA ✓ Mastered'],'platinum':['mast-platinum','🏆 Platinum'],'100pct':['mast-100','✓ 100%']};
   const [cls,lbl]=map[m]||['',''];
   return cls?`<span class="mast ${cls}">${lbl}</span>`:'';
 }

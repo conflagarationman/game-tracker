@@ -41,8 +41,8 @@ Bot-written files are overwritten wholesale on each run. Anything a human needs 
 | `deku-check.json` | bot (`deku-watch.mjs`, in the daily sync): whether Jonny's public Deku Deals collection and wishlist still answer as JSON. The list id is the `DEKU_DEALS_ID` repo variable, never in this repo; a broken link becomes a `last-synced.json` warning |
 | `rupees.json` | nobody: a leftover of the removed shop |
 | **The Shelf** (not a file) | **Worker only**, in KV (`worker/shelf.mjs`), behind Face ID even for reads. What Jonny owns: physical and non-Steam digital copies, consoles, accessories. **Never put ownership in this repo** (public); `shelf.js` renders it only for an unlocked device, in its own Shelf tab (`#/shelf`): physical games as spines on a bookcase at real case sizes in mm with the real platform logos from `icons/platforms` (CREDITS.md there; cases on tall shelves, cartridges on short ones, a bookend per platform; tap a spine for a card with the cover, from the copy's optional IGDB cover id `cv`), then the full list. Replaced VideoGameTrackarr in 2026-12. Steam ownership comes from `library.json`, not the Shelf |
+| `hunts.json` | a session PR, or Beast's guide writer (`guide-writer` in Jonny's private notes repo; it can only open a PR that changes this one file): the two-route guides behind the Hunts tab, Beat it and 100% (shape and rules in `hunts.js`). Cards join to `achievements-log.json` by the **exact achievement name**; `scripts/hunts.test.mjs` checks the file. The route he picked is `mastery` on the game: `"in-progress"` = going for 100%, null = just beat it. A guide is public like everything here |
 | **Second-screen notes** (not a file) | **Worker only**, in KV (`worker/companion.mjs`, key `companion`), behind Face ID even for reads. `companion.html` is the AYN Thor's bottom-screen page for the game being played; `companion.js` has its rules. Its live lists come from the Worker asking RetroAchievements and Steam with optional Worker secrets (`RA_USER`, `RA_API_KEY`, `STEAM_ID`, `STEAM_API_KEY`); without them it shows `ach-locked.json`. The Worker bundles `scripts/locked.mjs`, so a change there needs a Worker deploy too |
-| `hunts.json` | you, or a session PR: the achievement guides behind the Hunts tab (shape and rules in `hunts.js`). Cards join to `achievements-log.json` by the **exact achievement name**; `scripts/hunts.test.mjs` checks the file. A guide is public like everything here |
 | `retro-canon.json`, `worker-config.js` | you (hand-curated retro must-plays; the Worker URL) |
 | `worker/` | you, **deployed by hand with wrangler**. The pages must never call something the deployed Worker lacks, so a page change that needs a Worker change waits for the deploy |
 
@@ -110,7 +110,7 @@ One flat array. Every record carries every key, `null` for unset.
   "cm": null,             // completion month, ZERO-INDEXED (0 = January)
   "gotm": null,           // r/SBCGaming Game of the Month tag, "Mon YYYY"
   "gotmFlair": false,     // club flair actually earned. NOT implied by s:"done"
-  "mastery": null,        // in-progress | mastered | platinum | 100pct
+  "mastery": null,        // in-progress (= going for 100%) | mastered | platinum | 100pct
   "diff": null,           // 1-5 (Easy..Brutal)
   "achPct": null,         // bot-owned
   "achCount": null,       // bot-owned, [earned, total]

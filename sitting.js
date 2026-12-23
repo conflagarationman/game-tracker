@@ -19,6 +19,7 @@
 // all. Never word it as how long this achievement takes.
 //
 // Never offered: anything the unlock log already has, achievements nobody has (0%, usually broken),
+// anything beyond the easy grabs in a game whose goal is just to beat it (hunts.js),
 // ones he ticked by hand in a guide, ones with no rarity, "get all the others" capstones, and guide cards marked `long` in hunts.json
 // (a whole run, or many hours). `casual` and dropped games never reach ach-locked.json.
 // Data: ach-locked.json (scripts/locked.mjs, daily sync). Device choices live in `gt_sitting`.
@@ -76,8 +77,10 @@
       const left = entry.left.filter(x => !got[H.norm(x.n)]);
       const need = g.achCount[1] - g.achCount[0];   // a platinum counts too
       const hunt = hunts.find(h => h.id === g.id);
-      const cards = new Map((hunt ? hunt.parts : []).flatMap(p => p.a).map(a => [H.norm(a.n), a]));
-      const offers = left.filter(x => x.pct > 0 && !CAPSTONE.test(x.d || '') && !ticks[H.keyOf(g, x.n)]).map(a => {
+      const cards = new Map(((hunt && hunt.parts) || []).flatMap(p => p.a).map(a => [H.norm(a.n), a]));
+      // Just beating it? Then only what the guide says to grab on the way (hunts.js, goalOf).
+      const only = hunt && (hunt.parts || []).length && H.goalOf(hunt, g) === 'beat' ? new Set((hunt.beat.grab || []).map(H.norm)) : null;
+      const offers = left.filter(x => (!only || only.has(H.norm(x.n))) && x.pct > 0 && !CAPSTONE.test(x.d || '') && !ticks[H.keyOf(g, x.n)]).map(a => {
         const o = odds(bands, a.pct, mins);
         return { g, a, left: need, odds: o, fits: !!o && o.share >= FITS, card: cards.get(H.norm(a.n)) || null };
       }).filter(x => !(x.card && x.card.long));
@@ -105,15 +108,14 @@
   // ─── The card ───────────────────────────────────────────
   if (typeof document === 'undefined') return;
   const STORE = 'gt_sitting', SKIP_DAYS = 90;
-  let mem = { mins: 45, device: 'any', skip: {} }, at = 0, locked = null, loading = null, got = 0;
+  let mem = { mins: 45, device: 'any', skip: {} }, at = 0, locked = null, loading = null;
   try { mem = Object.assign(mem, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
   if (!TIMES[mem.mins]) mem.mins = 45;
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(mem)); } catch (e) {} };
   const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   // Like Hunts.load: a visit more than a few minutes later asks again, and a failed answer keeps the last list.
-  const load = () => loading || (loading = Promise.all([Hunts.load(), locked && Date.now() - got < 5 * 60000 ? null
-    : fresh('ach-locked.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { if (d) { locked = d; got = Date.now(); } })])
-    .finally(() => { loading = null; }));
+  // Hunts already fetches the locked list for its rarity numbers, so both come from one request.
+  const load = () => loading || (loading = Hunts.load().then(() => { locked = Hunts.locked() || locked; }).finally(() => { loading = null; }));
 
   function offerHtml(o, n) {
     const { g, a, card } = o;
