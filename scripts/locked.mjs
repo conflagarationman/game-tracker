@@ -51,6 +51,7 @@ const same = (prev, src, ref) => prev.src === src && String(prev.ref) === String
 export function needsFetch(prev, game, today, src, ref) {
   if (!prev || !Array.isArray(prev.left) || !same(prev, src, ref)) return true;
   if (prev.n?.[0] !== game.achCount[0] || prev.n?.[1] !== game.achCount[1]) return true;
+  if (prev.soft?.length && prev.at !== today) return true;   // earning one again in hardcore doesn't move the count
   return (Date.parse(today) - Date.parse(prev.at)) / 86400000 >= STALE_DAYS;
 }
 

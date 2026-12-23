@@ -87,7 +87,7 @@
     }
     const row = view.g && locked && locked.games && locked.games[view.g.id];
     if (row) {
-      const got = H.unlockedBy(view.g.id, unlocks), left = row.left.filter(a => !got[H.norm(a.n)]), soft = (hardcore && row.soft) || [];
+      const got = H.unlockedBy(view.g.id, hardcore ? (unlocks || []).filter(u => u.hc !== false) : unlocks), left = row.left.filter(a => !got[H.norm(a.n)]), soft = (hardcore && row.soft) || [];
       return { from: 'sync', at: row.at, n: [Math.min(row.n[1], row.n[0] + row.left.length - left.length) - soft.length, row.n[1]], left: easiest([...left, ...soft]), mins: null };
     }
     return { from: null, n: (view.g && view.g.achCount) || null, left: [], mins: null };

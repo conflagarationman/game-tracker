@@ -41,7 +41,7 @@ await test("the USA game is recognised by checksum; a hack or another region is 
   assert.equal(st("deadbeef"), null); assert.equal(st("1b8a0625", "x", "CONTENTLESS"), null); assert.equal(L.forStatus(null), null);
   assert.equal(st("", "Super Mario RPG - Legend of the Seven Stars (USA)"), S, "newer RetroArch sends no checksum");
   assert.equal(st("", "Super Metroid"), null);
-  for (const n of ["Super Mario RPG (Japan)", "Super Mario RPG (J) [!]", "Super Mario RPG Randomizer 8.1", "Super Mario RPG Armageddon", "Super Mario RPG (USA) [T+Fre]"]) assert.equal(st("", n), null, n);
+  for (const n of ["Super Mario RPG (Japan)", "Super Mario RPG (J) [!]", "Super Mario RPG [J]", "Super Mario RPG (Europe)", "Super Mario RPG Randomizer 8.1", "Super Mario RPG Armageddon", "Super Mario RPG (USA) [T+Fre]"]) assert.equal(st("", n), null, n);
   assert.equal(st("", "Super Mario RPG - Legend of the Seven Stars (USA, Europe) (Virtual Console)"), S);
 });
 await test("every range stays inside what the bridge allows", () => {
@@ -179,9 +179,11 @@ await test("hardcore counts by default; softcore only when asked", () => {
   assert.deepEqual(plain(C.listFor(view, live, null, []).n), [84, 99]); assert.equal(C.listFor(view, live, null, []).left.length, 2);
   const soft = C.listFor(view, live, null, [], { hardcore: false });
   assert.deepEqual(plain([soft.n, soft.left.map(a => a.n)]), [[85, 99], ["A"]]);
-  // Without a live answer the daily list says the same thing.
+  // Without a live answer the daily list says the same thing, and a softcore unlock since then changes nothing.
   const daily = { games: { 56: { src: "ra", ref: 471, at: "2026-12-22", n: [85, 99], left: [{ n: "A", pct: 1 }], soft: [{ n: "B", pct: 9, soft: 1 }] } } }, own = { ...view, g: { id: 56 } };
   assert.deepEqual(plain([C.listFor(own, null, daily, []).n, C.listFor(own, null, daily, []).left.length]), [[84, 99], 2]);
+  assert.deepEqual([undefined, { hardcore: false }].map(o => C.listFor(own, null, daily, [{ id: 56, name: "A", ts: 1, hc: false }], o).left.length), [2, 0]);
+  assert.equal(C.listFor(own, null, daily, [{ id: 56, name: "A", ts: 1, hc: true }]).left.length, 1);
   assert.deepEqual(plain([C.listFor(own, null, daily, [], { hardcore: false }).n, C.listFor(own, null, daily, [], { hardcore: false }).left.length]), [[85, 99], 1]);
 });
 console.log(`\n${pass}/${pass + fail} passing`);

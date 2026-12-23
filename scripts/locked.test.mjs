@@ -35,6 +35,7 @@ await test("softcore-only ones ride along beside the list, so the second screen 
   assert.deepEqual(JSON.parse(formatLocked(doc)), JSON.parse(JSON.stringify(doc)));
   const none = await buildLocked([game], null, { srcOf: () => ({ src: "ra", ref: 1 }), fetchers: { ra: async () => Object.assign([...row], { soft: [] }) }, today: "2026-12-22" });
   assert.ok(!("soft" in none.games[9]));
+  assert.deepEqual([needsFetch(doc.games[9], game, "2026-12-22", "ra", 1), needsFetch(doc.games[9], game, "2026-12-23", "ra", 1), needsFetch(none.games[9], game, "2026-12-23", "ra", 1)], [false, true, false]);
 });
 await test("PSN: the platinum is left out, hidden trophies are marked", () => {
   assert.deepEqual(psnLocked([{ trophyId: 0, trophyType: "platinum", trophyName: "All" }, { trophyId: 1, trophyType: "gold", trophyName: "G", trophyDetail: "d", trophyHidden: true },

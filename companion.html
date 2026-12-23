@@ -339,7 +339,7 @@ function row(a, cards, goals) {
 function paintList() {
   const el = $('list');
   if (!view) { el.innerHTML = '<p class="empty">Nothing in Now Playing yet. Start a game in the tracker and it shows up here.</p>'; return; }
-  const hc = view.src === 'ra' && list.from === 'live' ? `<button type="button" data-hc="1" aria-pressed="${!mem.soft}">Hardcore</button>` : '';
+  const hc = view.src === 'ra' && list.from ? `<button type="button" data-hc="1" aria-pressed="${!mem.soft}">Hardcore</button>` : '';
   if (!list.left.length) {
     const done = list.n && list.n[1] && list.n[0] >= list.n[1];
     el.innerHTML = `${hc ? `<div class="filter">${hc}</div>` : ''}<p class="empty">${view.g && view.g.casual ? 'You marked this one just for fun, so its achievements stay out of the way.' : done ? 'Every achievement is yours. Nothing left here.' : list.n && list.n[1] ? 'The list of what’s left comes with the next update.' : view.src ? 'No achievement list to show yet.' : 'No achievement list for this game. Notes and length still work.'}</p>`;
