@@ -131,6 +131,7 @@ button.lv-g{border-color:var(--border2);cursor:pointer;}
 .lv-foes .bar i{background:var(--heart);transition:width .3s;}
 .lv-party.rest{grid-template-columns:1fr 1fr;opacity:.8;}
 .lv-purse{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.88rem;color:var(--muted);margin-bottom:10px;}
+.lv-purse u{text-decoration:none;}
 .lv-purse b{color:var(--text);font-family:'DM Mono',monospace;}
 .lv-jumps{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;color:var(--muted);font-size:.9rem;}
 .lv-jumps b{font-size:3rem;line-height:1;color:var(--done);font-family:'DM Mono',monospace;}
@@ -151,6 +152,18 @@ p.lv-box{display:block;cursor:auto;padding:10px 0;min-height:0;}
 .lv-had summary{cursor:pointer;color:var(--accent);font-weight:600;padding:8px 0;font-size:.9rem;}
 .lv-box .miss{color:var(--warn);font-size:.78rem;white-space:nowrap;}
 .lv-cast,.lv-fp{display:none;}
+  .lv-way{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0 0 10px;font-size:.88rem;line-height:1.35;}
+  .lv-way dt{font-weight:700;color:var(--accent);}
+  .lv-way dd{margin:0;}
+  .lv-pack{display:flex;gap:10px;}
+  .lv-pack>span{flex:1;display:flex;align-items:center;gap:6px;min-width:0;}
+  .lv-pack .bar{flex:1;}
+  .lv-pack em{margin:0;}
+  .lv-pack .out{opacity:.5;}
+  .lv-heal{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.88rem;color:var(--muted);margin:0 0 10px;}
+  .lv-heal>span{display:inline-flex;flex-wrap:wrap;gap:0 9px;align-items:baseline;}
+  .lv-heal>span>span{color:var(--text);}
+  .lv-small summary{cursor:pointer;color:var(--muted);font-size:.88rem;font-weight:600;padding:8px 0;}
 .lv-art{margin-top:14px;}
 .setup ol{padding-left:1.2rem;line-height:1.6;font-size:.92rem;margin:8px 0 12px;}
 @media (max-height:300px){.filter{margin-bottom:2px;}.filter button{height:34px;}.a{padding:7px 0;}.meters{margin-top:5px;}.tabs{margin-top:2px;}.tabs button{height:34px;}main{padding-top:6px;}.status{margin-bottom:4px;}}
@@ -209,7 +222,7 @@ let D = null;                         // the site's own data files
 let mem = { pin: null, tab: 'todo' }; // this device's choices
 let view = null, running = false, list = null, live = null, now = null, off = [], trouble = false, checked = false;
 let drafts = {}, seen = 0;           // unsent notes by game key; when live last answered
-let rt = { ra: undefined, mod: null, state: null, seen: 0, why: '' }, rtTimer = 0, rtBusy = false, rtAsked = 0, wentLive = null, boxesOpen = false, fighting = false, held = 0;   // the bridge
+let rt = { ra: undefined, mod: null, state: null, seen: 0, why: '' }, rtTimer = 0, rtBusy = false, rtAsked = 0, wentLive = null, boxesOpen = false, fighting = false, wasAt = '', held = 0;   // the bridge
 let doc = null, only = null, lastTick = null, shown = PAGE,   // only: 0 easiest, 1 missable, 2 on the way, null = the page picks
    timer = 0, busy = false, turn = 0;
 try { mem = { ...mem, ...JSON.parse(localStorage.getItem('gt_companion') || '{}') }; } catch (e) {}
@@ -324,7 +337,9 @@ const answer = (c) => `<details data-k="h"><summary>Hint</summary><p>${esc(c.hin
     <details data-k="f"><summary>Full answer</summary><ul>${[...(c.full || []), ...(c.list || [])].map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></details>`;
 const flag = (c) => c.flag ? `<p class="miss">⚠ ${esc(c.flag)}</p>` : '';
 const guide = (c) => `<details data-k="g"><summary>Nudge from your guide</summary>${flag(c)}<p>${esc(c.nudge)}</p>${answer(c)}</details>`;
-const route = () => view && list ? C.routeFor(view, D.hunts, D.unlocks, list, Hunts.ticks()) : null;
+// Story steps the running game says are done count as ticked, for as long as this save is the one being played.
+const told = () => { const m = modOf(); return liveOn() && m.done && m.id && rt.state.story ? Object.fromEntries(m.done(rt.state).map(n => [`${m.id}:beat:${GTHunts.norm(n)}`, 1])) : null; };
+const route = (t = told()) => view && list ? C.routeFor(view, D.hunts, D.unlocks, list, { ...Hunts.ticks(), ...t }, t) : null;
 // Folds he opened stay open when a live check repaints them.
 const foldOf = (d) => d.closest('.a').dataset.n + '|' + d.dataset.k;
 function repaint(el, html) {
@@ -412,8 +427,13 @@ function paintLive() {
   const m = modOf(), el = $('live');
   if (!m || Date.now() - held < 500) return;   // swapping the page under a finger would lose the tap
   const ticked = (mem.boxes || {})[m.ref] || [];
-  const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, boxes: boxesOpen, ticked }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !rt.state.battle && !boxesOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : liveHelp(m);
-  if (el._html !== html) { el.innerHTML = html; el._html = html; }
+  const step = liveOn() && !rt.state.battle && (route() || {}).story;
+  const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, boxes: boxesOpen, ticked, next: step ? step.r : '' }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !rt.state.battle && !boxesOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : liveHelp(m);
+  if (el._html !== html) {   // a fold he opened stays open
+    const open = [...el.querySelectorAll('details[open]')].map(d => d.className);
+    el.innerHTML = html; el._html = html; el.querySelectorAll('details').forEach(d => { if (open.includes(d.className)) d.open = true; });
+  }
+  const at = step ? step.n : ''; if (!(liveOn() && rt.state.battle) && at !== wasAt) { wasAt = at; paintNext(); paintList(); }   // the story moved on, or can't be read any more: so does the guide on the other tab
   const was = fighting; fighting = !!(liveOn() && rt.state.battle);
   if (fighting && !was && !boxesOpen && tab() === 'live') window.scrollTo(0, 0);   // a fight starts at the party, wherever he had read to; the box list keeps its place
 }
