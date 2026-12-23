@@ -1539,8 +1539,14 @@ await test("hunts: the real guides render on a small phone; a missing log says s
   for (const h of guides) {
     const head = page.locator(`[data-hunt="${h.id}"] .hn-head`);
     if (await head.getAttribute("aria-expanded") === "false") await head.click();
-    ok(await page.locator(`[data-hunt="${h.id}"] .hn-part`).count() >= h.parts.length, `hunt ${h.id} lost a part`);
-    ok(await noSideScroll(page), `hunt ${h.id} scrolls sideways at 360px`);
+    const one = page.locator(`[data-hunt="${h.id}"]`), both = h.beat && h.parts;
+    for (const [route, parts] of [["beat", h.beat && h.beat.parts], ["full", h.parts]]) {
+      if (!parts) continue;
+      if (both) await one.locator(`[data-route="${route}"]`).click();
+      ok(await one.locator(".hn-part").count() >= parts.length, `hunt ${h.id} lost a part of its ${route} route`);
+      for (const d of await one.locator(".hn-fold > summary").all()) await d.click();
+      ok(await noSideScroll(page), `hunt ${h.id} scrolls sideways at 360px on its ${route} route`);
+    }
   }
   ok(errors.length === 0, errors.join(" | "));
   await ctx.close();
@@ -1582,6 +1588,8 @@ await test("two routes: beat it first, the switch, the rating, what's next, and 
   ok(await hn.getByText("Do Find Them").count() === 0, "the grind shows on the beat-it route");
   ok(!/Find Them/.test(await page.locator("#sitting").innerText()), "One Sitting offers the grind");
   await hn.locator('.hn-card').filter({ hasText: "Do Step three" }).locator(".hn-tick").click();
+  ok(await hn.getByText("Do Step four").isVisible(), "finishing a chapter didn't open the next one");
+  ok(await hn.locator(".hn-bar i").evaluate(i => i.style.width) === "75%", "the bar didn't move");
   ok((await hn.locator(".hn-next").count()) === 0 || await hn.locator(".hn-next").isHidden(), "one step left still says what's next");
   ok(await noSideScroll(page), "sideways scroll");
   ok(await page.locator("#hunts button:visible, #hunts summary:visible").evaluateAll(bs => bs.every(b => b.getBoundingClientRect().height >= 40)), "something is under 40px tall");

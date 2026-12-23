@@ -21,7 +21,8 @@
 //     step = a card, plus `ach?`: the achievement that proves it's done. The main path is a line, so
 //       a done step also ticks every step before it, except in parts marked `any: true` (arcs the
 //       game lets you play in any order), which only tick within themselves until a later part does.
-//       `grab` names cards worth taking on the way.
+//       `grab` names cards worth taking on the way. `opt: true` = a step he can skip: it isn't counted,
+//       isn't next, and never ticks because of a later one.
 //     rate: skill is how hard, grind is how many extra hours after the credits (1-3 under 5, 4-6 up
 //       to 20, 7+ over 20). A missing kind of source shows as "2 of 3 sources", never as a guess.
 //     card = { n (the EXACT achievement name, which is the join), r (requirement), g? (trophy
@@ -97,9 +98,9 @@
   function beatProgress(hunt, game, unlocks, ticks = {}) {
     if (!hunt.beat) return null;
     const got = unlockedBy(hunt.id, unlocks), over = !!game && game.s === 'done';
-    const flat = hunt.beat.parts.flatMap((p, pi) => p.a.map(a => ({ a, pi, any: !!p.any, key: `${hunt.id}:beat:${norm(a.n)}` })));
+    const flat = hunt.beat.parts.flatMap((p, pi) => p.a.map(a => ({ a, pi, any: !!p.any, opt: !!a.opt, key: `${hunt.id}:beat:${norm(a.n)}` })));
     // Is step i done because of a later one? `proof` says which steps count as done by themselves.
-    const after = (i, proof) => flat.some((x, j) => j >= i && proof(x) && (x.pi === flat[i].pi || !(x.any && flat[i].any)));
+    const after = (i, proof) => flat[i].opt ? proof(flat[i]) : flat.some((x, j) => j >= i && proof(x) && (x.pi === flat[i].pi || !(x.any && flat[i].any)));
     const synced = (x) => !!(x.a.ach && got[norm(x.a.ach)]);
     let i = -1, next = null, mine = 0;
     const parts = hunt.beat.parts.map(p => {
@@ -107,16 +108,16 @@
         i++;
         const u = a.ach ? got[norm(a.ach)] : null, key = flat[i].key;
         const state = over || after(i, synced) ? 'done' : after(i, x => synced(x) || ticks[x.key]) ? 'mine' : 'open';
-        if (state === 'mine') mine++;
-        if (state === 'open' && !next) next = a;
+        if (state === 'mine' && !a.opt) mine++;
+        if (state === 'open' && !next && !a.opt) next = a;
         return { a, key, state, ts: u ? u.ts : null, pct: null };
       });
-      return { p, cards, left: cards.filter(c => c.state === 'open').length };
+      return { p, cards, left: cards.filter(c => c.state === 'open' && !c.a.opt).length };
     });
-    const left = parts.reduce((n, p) => n + p.left, 0);
+    const left = parts.reduce((n, p) => n + p.left, 0), total = flat.filter(x => !x.opt).length;
     const want = new Set((hunt.beat.grab || []).map(norm));
     const grab = progress(hunt, game, unlocks, ticks).parts.flatMap(p => p.cards).filter(c => want.has(norm(c.a.n)));
-    return { parts, next, mine, grab, total: flat.length, left, earned: flat.length - left };
+    return { parts, next, mine, grab, total, left, earned: total - left };
   }
 
   // Games he's playing first, then unfinished guides with the closest to done on top; finished ones sink.
@@ -151,7 +152,7 @@
         const r = h.rate, ten = (v) => Number.isInteger(v) && v >= 1 && v <= 10;
         if (!Array.isArray(r.from) || !r.from.length || r.from.some(f => !f || !KINDS[f.k] || !f.s || (f.u != null && !web(f.u)))) out.push(`${at}: the rating's sources aren't right`);
         if (!r.beat) out.push(`${at}: the rating doesn't say how long it takes to beat`);
-        if ((h.parts || []).length && (!ten(r.skill) || !ten(r.grind) || !r.why || !r.why.skill || !r.why.grind)) out.push(`${at}: skill and grind need a score from 1 to 10 and a reason`);
+        if (((h.parts || []).length || r.skill != null || r.grind != null) && (!ten(r.skill) || !ten(r.grind) || !r.why || !r.why.skill || !r.why.grind)) out.push(`${at}: skill and grind need a score from 1 to 10 and a reason`);
       }
       if (h.counters && (!lists(h.counters, 'x') || h.counters.x.some(c => !c.n || !(c.of > 0)))) out.push(`${at}: a counter has no name or total`);
       const beat = h.beat ? h.beat.parts : [];
@@ -164,6 +165,7 @@
           const k = norm(a.n), used = isStep ? steps : names;
           if (!k || used.has(k)) out.push(`${at}: card "${a.n}" is unnamed or repeated`);
           used.add(k);
+          if (Array.isArray(a.list) && new Set(a.list.map(norm)).size !== a.list.length) out.push(`${at}: "${a.n}" lists the same thing twice, so its ticks would move together`);
           for (const w of a.with || []) if (!cardNames.has(norm(w)) || norm(w) === k) out.push(`${at}: "${a.n}" shares a trip with "${w}", which has no card`);
           for (const i of a.src || []) if (!(h.sources || [])[i]) out.push(`${at}: "${a.n}" points at source ${i}, which isn't there`);
           if (a.of != null && !(a.of > 0 && Array.isArray(a.list) && a.list.length <= a.of)) out.push(`${at}: "${a.n}" lists more than there are`);
@@ -194,9 +196,12 @@
     if (loading) return loading;
     if (doc && Date.now() - at < KEEP) return Promise.resolve();
     const get = (f) => fresh(f).then(r => { if (!r.ok) throw new Error(`${f} ${r.status}`); return r.json(); });
-    loading = Promise.all([get('hunts.json'), get('achievements-log.json'), get('ach-locked.json').catch(() => null)])
-      .then(([h, l, k]) => { doc = h; unlocks = l.unlocks || []; locked = k || locked; at = Date.now(); failed = false; })
+    // On its own, so One Sitting still has the locked list when one of the other two fails.
+    const rare = get('ach-locked.json').then(k => { locked = k; }).catch(() => {});
+    loading = Promise.all([get('hunts.json'), get('achievements-log.json')])
+      .then(([h, l]) => { doc = h; unlocks = l.unlocks || []; at = Date.now(); failed = false; })
       .catch(() => { failed = !doc; })   // keep what's already on screen; the next visit tries again
+      .then(() => rare)
       .finally(() => { loading = null; });
     return loading;
   }
@@ -213,7 +218,7 @@
 
   function cardHtml(c, h, rare) {
     const a = c.a, on = c.state !== 'open', pct = rare && rare.get(norm(a.n));
-    const what = `${esc(a.r)}${a.g ? ` · ${esc(a.g)}` : ''}${pct != null ? ` · ${pct}% have it` : ''}`;
+    const what = `${a.opt ? 'Optional · ' : ''}${esc(a.r)}${a.g ? ` · ${esc(a.g)}` : ''}${pct != null ? ` · ${pct}% have it` : ''}`;
     const src = (a.src || []).map(i => h.sources[i]).filter(Boolean);
     return `<article class="hn-card" data-key="${esc(c.key)}" data-state="${c.state}">
       <div class="hn-top"><button type="button" class="hn-tick" role="checkbox" aria-checked="${on}" aria-label="${esc(a.n)}"></button>
@@ -252,20 +257,21 @@
           <span class="hn-count">${countLine(x)}</span></span><span class="hn-arr" aria-hidden="true">${open ? '▼' : '▶'}</span></button>
       <div class="hn-body" id="${id}"${open ? '' : ' hidden'}>${open ? bodyHtml(x) : ''}</div></div>`;
   }
-  const ROUTES = { beat: ['🏁', 'Beat it'], full: ['🏆', '100%'] };
+  // A guide with a goal of its own (Platinum) rates and names that, not every last DLC trophy.
+  const nameOf = (h, k) => k === 'beat' ? 'Beat it' : h.goal || '100%';
   function routeHtml({ h, g, goal, both, v }) {
     if (!both) return '';
-    const btn = (k) => `<button type="button" class="hn-rt" data-route="${k}" aria-pressed="${v === k}"><span>${ROUTES[k][0]} ${ROUTES[k][1]}</span>${h.rate && h.rate[k] ? `<small>${esc(h.rate[k])}</small>` : ''}</button>`;
+    const btn = (k) => `<button type="button" class="hn-rt" data-route="${k}" aria-pressed="${v === k}"><span>${k === 'beat' ? '🏁' : '🏆'} ${esc(nameOf(h, k))}</span>${h.rate && h.rate[k] ? `<small>${esc(h.rate[k])}</small>` : ''}</button>`;
     const done = g.mastery && g.mastery !== 'in-progress';
-    const set = done ? '' : v === goal ? `<span>${ROUTES[goal][1]} is your goal.</span>`
-      : `<button type="button" class="hn-set" data-goal="${v}">Make ${ROUTES[v][1]} my goal</button>`;
+    const set = done ? '' : v === goal ? `<span>${esc(nameOf(h, goal))} is your goal.</span>`
+      : `<button type="button" class="hn-set" data-goal="${v}">Make ${esc(nameOf(h, v))} my goal</button>`;
     return `<div class="hn-routes" role="group" aria-label="Which route">${btn('beat')}${btn('full')}</div>${set ? `<p class="hn-goal">${set}</p>` : ''}`;
   }
-  const bar = (n, v) => `<div class="hn-rate"><b>${n}</b><span class="hn-pips" aria-hidden="true"><i style="width:${v * 10}%"></i></span><span class="hn-of">${v}/10</span></div>`;
+  const bar = (n, v, w = Math.min(10, Math.max(0, Number(v) || 0))) => `<div class="hn-rate"><b>${n}</b><span class="hn-pips" aria-hidden="true"><i style="width:${w * 10}%"></i></span><span class="hn-of">${w}/10</span></div>`;
   function rateHtml({ h }) {
-    const r = h.rate; if (!r || !r.skill) return '';
+    const r = h.rate; if (!r || !r.skill || !r.why) return '';
     const kinds = new Set(r.from.map(f => f.k)).size;
-    return `<div class="hn-rates"><p class="hn-d">How hard is 100%?</p>${bar('Skill', r.skill)}${bar('Grind', r.grind)}
+    return `<div class="hn-rates"><p class="hn-d">How hard is ${esc(h.goal ? `the ${h.goal}` : '100%')}?</p>${bar('Skill', r.skill)}${bar('Grind', r.grind)}
       <details><summary>Why · ${kinds} of 3 sources</summary><p><b>Skill:</b> ${esc(r.why.skill)}</p><p><b>Grind:</b> ${esc(r.why.grind)}</p>
       <ul class="hn-full">${r.from.map(f => `<li><b>${KINDS[f.k]}:</b> ${f.u ? `<a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.s)}</a>` : esc(f.s)}</li>`).join('')}</ul>
       <p class="hn-d">The scores are a reading of these sources, not anyone’s official number.</p></details></div>`;
@@ -276,7 +282,7 @@
     const open = v === 'beat' ? pr.grab.filter(c => c.state !== 'done') : [];
     return open.length ? `<div class="hn-part"><h3>Easy to grab on the way</h3><p class="hn-d">Achievements that cost you almost nothing on this route.</p><div class="hn-grid">${open.map(c => cardHtml(c, h, rare)).join('')}</div></div>` : '';
   }
-  const bodyHtml = (x, h = x.h, rare = rarity(x.h)) => `${routeHtml(x)}${rateHtml(x)}${beforeHtml(x)}${nextHtml(x)}${x.pr.parts.map((p, i) => partHtml(p, h, rare, x.v === 'beat' && i > x.pr.parts.findIndex(q => q.left))).join('')}${grabHtml(x, rare)}
+  const bodyHtml = (x, h = x.h, rare = rarity(x.h)) => `${routeHtml(x)}${rateHtml(x)}${beforeHtml(x)}${nextHtml(x)}${x.pr.parts.map((p, i) => partHtml(p, h, rare, x.v === 'beat' && !!p.left && x.pr.parts.slice(0, i).some(q => q.left))).join('')}${grabHtml(x, rare)}
     ${h.counters && x.v === 'full' ? `<div class="hn-part"><h3>${esc(h.counters.t)}</h3><p class="hn-d">${esc(h.counters.d)}</p><div class="hn-cts">${h.counters.x.map(c => counterHtml(h, c)).join('')}</div></div>` : ''}
     <p class="hn-src">Written ${esc(fmtDate(h.made))} from ${h.sources.map(link).join(', ')}. Grey italic lines are unconfirmed.</p>`;
 
@@ -333,7 +339,7 @@
     const rt = e.target.closest('.hn-rt');
     if (rt) {
       const hn = rt.closest('.hn'), id = Number(hn.dataset.hunt), k = rt.dataset.route;
-      mem.view[id] = k; save(); paint();
+      mem.view[id] = k; mem.open = id; save(); paint();
       const again = el.querySelector(`[data-hunt="${id}"] [data-route="${k}"]`); if (again) again.focus({ preventScroll: true });
       return;
     }
@@ -358,6 +364,8 @@
         el2.dataset.state = on ? 'mine' : 'open'; el2.querySelector('.hn-tick').setAttribute('aria-checked', String(on));
       }
       hn.querySelector('.hn-count').innerHTML = countLine(x);
+      hn.querySelector('.hn-bar i').style.width = `${x.pr.total ? x.pr.earned / x.pr.total * 100 : 0}%`;
+      if (x.v === 'beat' && x.pr.next) { const c = [...hn.querySelectorAll('.hn-card')].find(c2 => c2.dataset.key === `${x.h.id}:beat:${norm(x.pr.next.n)}`); if (c) unfold(c); }
       const nx = hn.querySelector('.hn-next'); if (nx) nx.outerHTML = nextHtml(x) || '<span class="hn-next" hidden></span>';
       return;
     }

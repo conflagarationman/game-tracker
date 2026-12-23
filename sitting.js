@@ -108,15 +108,14 @@
   // ─── The card ───────────────────────────────────────────
   if (typeof document === 'undefined') return;
   const STORE = 'gt_sitting', SKIP_DAYS = 90;
-  let mem = { mins: 45, device: 'any', skip: {} }, at = 0, locked = null, loading = null, got = 0;
+  let mem = { mins: 45, device: 'any', skip: {} }, at = 0, locked = null, loading = null;
   try { mem = Object.assign(mem, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
   if (!TIMES[mem.mins]) mem.mins = 45;
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(mem)); } catch (e) {} };
   const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   // Like Hunts.load: a visit more than a few minutes later asks again, and a failed answer keeps the last list.
-  const load = () => loading || (loading = Promise.all([Hunts.load(), locked && Date.now() - got < 5 * 60000 ? null
-    : fresh('ach-locked.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { if (d) { locked = d; got = Date.now(); } })])
-    .finally(() => { loading = null; }));
+  // Hunts already fetches the locked list for its rarity numbers, so both come from one request.
+  const load = () => loading || (loading = Hunts.load().then(() => { locked = Hunts.locked() || locked; }).finally(() => { loading = null; }));
 
   function offerHtml(o, n) {
     const { g, a, card } = o;

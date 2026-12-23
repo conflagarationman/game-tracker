@@ -95,6 +95,13 @@ test("arcs you can play in any order don't tick each other, but the finale ticks
   assert.equal(at("One"), "1110000");
   assert.equal(at("Fin"), "1111111");
 });
+test("a step he can skip isn't counted, isn't next, and isn't ticked by a later one", () => {
+  const h = { id: 7, beat: { parts: [{ t: "One", a: [card("a"), { ...card("lesson"), opt: true }, { ...card("boss"), ach: "Boss" }, card("end")] }] } };
+  const p = H.beatProgress(h, { s: "playing" }, [u("Boss")]);
+  assert.deepEqual(p.parts[0].cards.map(c => c.state), ["done", "open", "done", "open"]);
+  assert.deepEqual([p.earned, p.total, p.next.n], [2, 3, "end"]);
+  assert.equal(H.beatProgress(h, { s: "playing" }, [], { "7:beat:lesson": 1 }).parts[0].cards[1].state, "mine");
+});
 test("the easy grabs are the real cards, with their real state", () => {
   assert.deepEqual(H.beatProgress(two, null, [u("Jackpot!")]).grab.map(c => [c.a.n, c.state]), [["Jackpot!", "done"]]);
 });
@@ -112,6 +119,9 @@ test("problems() catches bad ratings, links, trips and checklists", () => {
     beat: { ...two.beat, grab: ["Nope"] },
     parts: [{ t: "One", d: "", a: [{ ...card("A"), with: ["Gone"], src: [4], of: 1, list: ["x", "y"] }] }] };
   const p = H.problems({ hunts: [bad] }, [{ id: 7 }]).join("\n");
+  const sly = H.problems({ hunts: [{ id: 7, made: "2026-12-22", sources: ["A"], beat: two.beat && { parts: two.beat.parts }, rate: { beat: "1 hour", skill: "<b>9</b>", from: [{ k: "time", s: "x" }] } }] }, [{ id: 7 }]).join("\n");
+  assert.match(sly, /score from 1 to 10/, "a beat-only guide's rating is checked too");
+  assert.match(H.problems({ hunts: [{ ...two, parts: [{ t: "One", d: "", a: [{ ...card("Jackpot!"), list: ["In a bush", "in a bush"] }] }] }] }, [{ id: 7 }]).join(), /same thing twice/);
   for (const m of [/no https link/, /sources aren't right/, /score from 1 to 10/, /"Nope" is to grab/, /shares a trip with "Gone"/, /source 4/, /more than there are/]) assert.match(p, m);
 });
 test("problems() names what's wrong", () => {
