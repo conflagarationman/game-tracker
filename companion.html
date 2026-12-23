@@ -150,7 +150,7 @@ p.lv-box{display:block;cursor:auto;padding:10px 0;min-height:0;}
 .lv-had{margin-top:14px;}
 .lv-had summary{cursor:pointer;color:var(--accent);font-weight:600;padding:8px 0;font-size:.9rem;}
 .lv-box .miss{color:var(--warn);font-size:.78rem;white-space:nowrap;}
-.lv-cast{display:none;}
+.lv-cast,.lv-fp{display:none;}
 .lv-art{margin-top:14px;}
 .setup ol{padding-left:1.2rem;line-height:1.6;font-size:.92rem;margin:8px 0 12px;}
 @media (max-height:300px){.filter{margin-bottom:2px;}.filter button{height:34px;}.a{padding:7px 0;}.meters{margin-top:5px;}.tabs{margin-top:2px;}.tabs button{height:34px;}main{padding-top:6px;}.status{margin-bottom:4px;}}
@@ -388,7 +388,7 @@ function liveHelp(m) {
   return say('Load your save and it shows up here.');
 }
 // An art pack: { v: 1, ref: the game's RetroAchievements id, art: { name: [width, height, PNG data URL] } }.
-const artOf = (pack, ref) => pack && pack.v === 1 && pack.ref === ref && pack.art && typeof pack.art === 'object' ? Object.entries(pack.art).filter(([k, a]) => /^([fb][0-4]|glove|bg|frame)$/.test(k) && Array.isArray(a) && [a[0], a[1]].every(n => Number.isInteger(n) && n > 0 && n <= 512) && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(a[2])) : [];
+const artOf = (pack, ref) => pack && pack.v === 1 && pack.ref === ref && pack.art && typeof pack.art === 'object' ? Object.entries(pack.art).filter(([k, a]) => /^([fb][0-4]|u[0-2]|glove|bg|frame|logo)$/.test(k) && Array.isArray(a) && [a[0], a[1]].every(n => Number.isInteger(n) && n > 0 && n <= 512) && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(a[2])) : [];
 const packs = () => { try { return JSON.parse(localStorage.getItem('gt_look_art') || '{}') || {}; } catch (e) { return {}; } };
 function wearArt(look) {
   const root = document.documentElement, m = modOf();

@@ -157,13 +157,47 @@
     });
   }
 
+  // The bonus he picks at each level-up. One of the three is worth more than it usually is, and they take
+  // turns: S at level 2, POW at 3, HP at 4, and round again, the same for all five. PICK holds what each is
+  // worth, [usually, on its turn]: max HP to level 20, max HP after it, attack, magic attack. Defense and magic
+  // defense always get 1 with theirs. Read out of the original game and checked against real level-ups.
+  const PICK = [[[3, 4], [1, 2], [1, 2], [1, 3]], [[5, 9], [1, 2], [1, 3], [1, 3]], [[1, 3], [1, 3], [1, 2], [1, 3]], [[5, 6], [1, 2], [1, 3], [1, 3]], [[4, 6], [1, 2], [1, 3], [1, 2]]];
+  const turn = (lv) => lv % 3;          // 0 POW, 1 HP, 2 S: the order they stand in on the game's screen
+  function picks(i, lv) {
+    const [hp, late, pow, s] = PICK[i], t = turn(lv), hpUp = i === 1 && lv === 21 ? 3 : (lv > 20 ? late : hp)[+(t === 1)];
+    return [{ n: 'POW', gain: [['Attack', pow[+(t === 0)]], ['Defense', 1]] }, { n: 'HP', gain: [['Max HP', hpUp]] }, { n: 'S', gain: [['Mg.Attack', s[+(t === 2)]], ['Mg.Defense', 1]] }].map((x, k) => ({ ...x, best: k === t, usual: [pow[0], lv > 20 ? late[0] : hp[0], s[0]][k] }));
+  }
+  // `cap` is max HP as it's stored; in a battle `max` is the fight's own copy, which these screens leave behind.
+  // Whose level-up screen it is: { todo: [{ i, lv, grown }] }, the first one being on now. When a fight is won
+  // every level goes up at once, still inside the battle. Then the game takes one member and one level at a
+  // time: the growth every level brings (defense and magic defense go up together), then the bonus he picks.
+  // Mario comes first, then the two who fought beside him; the bench's order isn't in reach, so a growth we didn't expect moves up.
+  function levelUps(party, battle, active, foes, prev) {
+    if (!battle || !prev || !prev.battle || foes.some(f => !f.down)) return null;
+    let todo = prev.up ? prev.up.todo : [];
+    if (party.some((p, i) => p.lv > prev.party[i].lv)) {
+      const order = [0, ...active.map(s => s.id).reverse(), 1, 2, 3, 4].filter((x, k, xs) => xs.indexOf(x) === k);
+      todo = order.flatMap(i => Array.from({ length: Math.max(0, party[i].lv - prev.party[i].lv) }, (_, k) => ({ i, lv: prev.party[i].lv + k + 1, grown: false })));
+    }
+    if (!todo.length) return null;
+    const was = (i) => prev.party[i], grew = party.findIndex((p, i) => p.own[1] > was(i).own[1] && p.own[3] > was(i).own[3]);
+    if (grew >= 0) {
+      const now = todo.find(x => x.i === grew && !x.grown);
+      if (now) todo = [{ ...now, grown: true }, ...todo.filter(x => x !== now && !x.grown).sort((a, b) => (b.i === grew) - (a.i === grew))];
+    } else if (todo[0].grown && todo.length > 1) {   // the last one stays up until the game leaves the screen
+      const p = party[todo[0].i], w = was(todo[0].i);
+      if (p.cap > w.cap || p.own.some((v, k) => v > w.own[k])) todo = todo.slice(1);
+    }
+    return { todo };
+  }
+
   const ranges = () => [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 2], [SLOTS, 0x600], [VAR(0x7040), 0xC0], [CHESTS, 24]];
 
   // Null unless a save is really being played: before that this memory is junk or the title demo.
   function decode(m, prev) {
     const lv = m.u8(CHAR), fp = m.u8(FP), fpMax = m.u8(FP_MAX), music = m.u8(MUSIC);
     if (lv == null || lv < 1 || lv > 30 || music == null || TITLE_MUSIC.includes(music) || fp > fpMax || fpMax > 99) return null;
-    const party = WHO.map((n, i) => { const a = CHAR + i * STEP; return { n, i, lv: m.u8(a), hp: m.u16(a + 1), max: m.u16(a + 3), exp: m.u16(a + 10), gear: [12, 13, 14].map(o => item(m.u8(a + o))) }; });
+    const party = WHO.map((n, i) => { const a = CHAR + i * STEP; return { n, i, lv: m.u8(a), hp: m.u16(a + 1), max: m.u16(a + 3), exp: m.u16(a + 10), own: [6, 7, 8, 9, 5].map(o => m.u8(a + o)), cap: m.u16(a + 3), gear: [12, 13, 14].map(o => item(m.u8(a + o))) }; });
     if (party[0].hp > party[0].max || party[0].max < 1 || party[0].max > 999) return null;
 
     const battle = m.u8(BATTLE) === 1;
@@ -181,6 +215,7 @@
     const run = !battle ? 0 : climbing ? (was.run && raw > was.run ? was.run : 0) + 1 : (was && was.run) || 0;
     const jumps = !battle ? null : climbing && run >= 3 ? raw : (was && was.jumps) || null;
 
+    const up = levelUps(party, battle, active, foes, prev);
     const best = m.u8(JUMP_BEST), n = m.u8(VAR(0x70C8)), chests = n != null && n <= BOXES.length ? n : null;
     // Which boxes are open. Only believed while the marks add up to the game's own count; opening one
     // changes the two a moment apart, so a short mismatch keeps the last good answer.
@@ -188,7 +223,7 @@
     const agrees = !!list && list.length === chests, off = agrees ? 0 : ((prev && prev.off) || 0) + 1;
     const opened = agrees ? list : list && prev && prev.opened && off < 5 ? prev.opened : null;
     const keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
-    return { opened, off, miss: standing(m, opened, (n) => [...keys, ...items].some(x => x.n === n)), battle, party, foes, raw, run, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
+    return { opened, off, miss: standing(m, opened, (n) => [...keys, ...items].some(x => x.n === n)), battle, party, foes, up, raw, run, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
       best: best != null && best <= 250 ? best : null, boxes: chests,
       bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
       jump30: m.bit(VAR(0x7092), 0), jump100: m.bit(VAR(0x7092), 2), tip: m.bit(VAR(0x7063), 0), thump: m.u8(VAR(0x70EC)) };
@@ -225,7 +260,11 @@
     const who = (p) => `<div class="lv-p who${p.down || p.hp === 0 ? ' down' : ''}"><i class="px px${p.i}"></i><p><b>${esc(p.n)}</b> <span>Lv ${p.lv}</span>${p.st && p.st.length ? `<span class="lv-st">${p.st.map(esc).join(', ')}</span>` : ''}<em>${p.hp}/${p.max}</em></p>${bar(p.hp, p.max, p.hp * 4 <= p.max ? 'low' : '')}${
       !s.battle && p.gear.some(Boolean) ? `<p class="lv-gear">${p.gear.filter(Boolean).map(esc).join(' · ')}</p>` : ''}</div>`;
     const inParty = s.party.filter(p => p.in), show = inParty.length ? inParty : s.party.slice(0, 1), rest = s.party.filter(p => !show.includes(p) && p.lv > 0 && inParty.length === 3);
-    const purse = `<p class="lv-purse"><span><i class="px px7"></i>FP <b>${s.fp}/${s.fpMax}</b></span><span><i class="px px5"></i>Coins <b>${s.coins}</b></span><span><i class="px px6"></i>Frog Coins <b>${s.frog}</b></span></p>`;
+    const purse = `<p class="lv-purse"><span class="fp"><i class="px px7"></i>FP <b>${s.fp}/${s.fpMax}</b></span><span><i class="px px5"></i>Coins <b>${s.coins}</b></span><span><i class="px px6"></i>Frog Coins <b>${s.frog}</b></span></p>`;
+    // FP as a ring, a full circle being the most he has now. The look shows it on the Thor's screen only, and the purse's FP everywhere else.
+    const share = s.fpMax ? Math.max(0, Math.min(100, s.fp / s.fpMax * 100)) : 0;
+    const dial = `<div class="lv-fp${share <= 25 ? ' low' : ''}" role="img" aria-label="Flower Points: ${s.fp} of ${s.fpMax}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rim" cx="50" cy="50" r="48"/><circle class="track" cx="50" cy="50" r="40"/><circle class="arc" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${+share.toFixed(2)} 100" transform="rotate(-90 50 50)"/></svg><i class="px px7"></i><b>${s.fp}</b><span>/${s.fpMax}</span></div>`;
+    const team = `<div class="lv-team n${show.length}"><div><div class="lv-party">${show.map(who).join('')}</div>${purse}</div>${dial}</div>`;
     if (boxes) {
       const back = '<button type="button" class="ib" data-live="boxes">← Back</button>', gone = s.miss && s.miss[0] === 'gone', early = (i) => i === 0 && !(s.opened || ticked).includes(1) ? ` <b class="miss">${gone ? 'Gone in this save' : 'Only before the throne room'}</b>` : '';
       const rows = (keep, line) => { let area = ''; return BOXES.map(([a, where], i) => { if (!keep(i + 1)) return ''; const h = a === area ? '' : `<h3 class="lv-area">${esc(a)}</h3>`; area = a; return h + line(where, i); }).join(''); };
@@ -236,8 +275,17 @@
         <p class="lv-note">The game’s marks for each box don’t add up to its count here, so tick them as you go. Ticks stay on this device.</p>
         ${rows(() => true, (w, i) => `<label class="lv-box"><input type="checkbox" data-box="${i + 1}"${ticked.includes(i + 1) ? ' checked' : ''}><span>${esc(w)}${early(i)}</span></label>`)}`;
     }
+    // Level-up: the three picks as they stand on the game's screen, the one on its turn picked out.
+    if (s.up) {
+      const [now, ...then] = s.up.todo, p = s.party[now.i], P = picks(now.i, now.lv), best = P.find(x => x.best);
+      const stat = (n, v) => { const g = best.gain.find(([k]) => k === n); return `<div${g ? ' class="on"' : ''}><dt>${n}</dt><dd>${v}${g ? `<b>+${g[1]}</b>` : ''}</dd></div>`; };
+      return `<div class="lv-up"><div class="lv-rise"><i class="px px${now.i}"></i><p><b>${esc(p.n)}</b><span>reaches level <b>${now.lv}</b></span></p><i class="logo"></i></div>
+        <div class="lv-picks">${P.map((x, k) => `<div class="${x.best ? 'best' : ''}"><i class="u${k}">${x.n}</i><p>${x.gain.map(([n, v]) => `<span>${n} <b>+${v}</b></span>`).join('')}</p>${x.best ? `<em>Boosted from +${x.usual}</em>` : ''}</div>`).join('')}</div>
+        <dl class="lv-own">${[['Max HP', p.cap], ['Attack', p.own[0]], ['Defense', p.own[1]], ['Mg.Attack', p.own[2]], ['Mg.Defense', p.own[3]]].map(([n, v]) => stat(n, v)).join('')}</dl>
+        ${then.length ? `<p class="lv-then">Then ${then.map(x => `<span>${esc(s.party[x.i].n)} Lv ${x.lv} <b>${picks(x.i, x.lv).find(y => y.best).n}</b></span>`).join('')}</p>` : ''}</div>`;
+    }
     if (s.battle) return `${s.jumps ? `<div class="lv-jumps"><b>${s.jumps}</b><span>Super Jumps this try${s.best ? `, best ${s.best}` : ''}</span></div>` : ''}
-      <div class="lv-party">${show.map(who).join('')}</div>${purse}
+      ${team}
       ${foes ? `<div class="lv-foes">${s.foes.map(f => `<div class="lv-p foe${f.down ? ' down' : ''}"><p><b>${esc(f.n)}</b><em>${f.hp}/${f.max}</em></p>${bar(f.hp, f.max, 'foe')}</div>`).join('')}</div>` : ''}
       <button type="button" class="ib lv-wide" data-live="foes" aria-pressed="${foes}">${foes ? 'Hide enemy HP' : 'Show enemy HP'}</button>
       ${foes ? '' : '<p class="lv-note">Off to start with: the game hides it, and RetroAchievements has no written rule either way.</p>'}${foes ? '' : `<div class="lv-cast">${show.map(p => `<i class="c${p.i}"></i>`).join('')}</div>`}`;
@@ -255,11 +303,14 @@
       + (later.length ? `<p class="lv-note"><b>Missable later:</b> ${later.map(x => esc(x.a)).join(', ')}. You’ll get a warning first.</p>` : '')
       + ((xs) => xs.length ? `<p class="lv-note">The site also marks ${xs.map(esc).join(' and ')} missable. The game shows no deadline for ${xs.length > 1 ? 'them' : 'it'}, so there’s no warning.</p>` : '')(left ? NO_END.filter(wants) : []);
     const list = (name, xs, extra = '') => xs.length ? `<h3 class="lv-area">${name}${extra}</h3><p class="lv-items">${xs.map(x => `<span>${esc(x.n)}${x.x > 1 ? ` <b>×${x.x}</b>` : ''}</span>`).join('')}</p>` : '';
+    // Each member's own numbers, the upper ones on the game's Status page, and the pick to take at the next level.
+    const stats = `<table class="lv-stats"><caption>Stats <small>without gear</small></caption><thead><tr><th></th>${['Atk', 'Def', 'Mg.Atk', 'Mg.Def', 'Speed', 'Next bonus'].map(n => `<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${
+      [...show, ...rest].map(p => `<tr><th scope="row"><i class="px px${p.i}"></i>${esc(p.n)}</th>${p.own.map(v => `<td>${v}</td>`).join('')}<td>${p.lv < 30 ? `<i class="u${turn(p.lv + 1)}">${['POW', 'HP', 'S'][turn(p.lv + 1)]}</i>` : 'Max'}</td></tr>`).join('')}</tbody></table>`;
     return `${open.length ? `<div class="lv-goals">${open.map(goal).join('')}</div>` : ''}${tips.length ? `<p class="lv-note">${tips.map(esc).join('<br>')}</p>` : ''}${missed}
-      <div class="lv-party">${show.map(who).join('')}</div>${purse}${rest.length ? `<div class="lv-party rest">${rest.map(who).join('')}</div>` : ''}
+      ${team}${rest.length ? `<div class="lv-party rest">${rest.map(who).join('')}</div>` : ''}${stats}
       ${list('Items', s.bag, `<small>${s.room} free</small>`)}${list('Spare gear', s.spare)}${list('Key items', s.keys)}`;
   }
 
-  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, BOXES, MISS, ranges, decode, goals, warn, view };
+  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, BOXES, MISS, ranges, decode, goals, warn, picks, view };
   root.GTLive.register(root.GTSmrpg);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

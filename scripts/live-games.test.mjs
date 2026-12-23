@@ -14,7 +14,8 @@ export function memory(over = {}) {
   const o = { lv: 20, hp: 150, max: 180, fp: 40, fpMax: 80, coins: 512, frog: 64, music: 0x10, battle: 0, boxes: 31, best: 42, party: [0, 4, 3], foes: [], jumps: 0, thump: 24, prize30: 1, key: 140,
     flags: [[0x7081, 3]], chests: null, ...over };   // flags: the story so far. chests: treasure boxes opened, by the game's own number
   const w16 = (a, v) => { m[a] = v & 255; m[a + 1] = v >> 8; };
-  for (let i = 0; i < 5; i++) { const a = 0x1F800 + i * 20; m[a] = o.lv - i; w16(a + 1, o.hp - i); w16(a + 3, o.max); m[a + 12] = [5, 25, 13, 31, 32][i]; m[a + 13] = 0xFF; m[a + 14] = i ? 0xFF : 76; }
+  for (let i = 0; i < 5; i++) { const a = 0x1F800 + i * 20; m[a] = o.lv - i; w16(a + 1, o.hp - i); w16(a + 3, o.max); m[a + 12] = [5, 25, 13, 31, 32][i]; m[a + 13] = 0xFF; m[a + 14] = i ? 0xFF : 76;
+    if (o.levels) m[a] = o.levels[i]; const own = (o.own || {})[i] || [20 + i, 10, 15, 10, 25]; [6, 7, 8, 9, 5].forEach((at, k) => { m[a + at] = own[k]; }); if ((o.maxes || {})[i]) w16(a + 3, o.maxes[i]); }
   m.fill(0xFF, 0x1F864, 0x1F8AF);
   [96, 96, 102].forEach((id, i) => { m[0x1F882 + i] = id; }); m[0x1F864] = 93; m[0x1F8A0] = o.key;
   w16(0x1F8AF, o.coins); m[0x1F8B1] = o.fp; m[0x1F8B2] = o.fpMax; w16(0x1F8B3, o.frog); m[0x1F8C0] = o.best;
@@ -54,7 +55,7 @@ await test("a save on the field: party, bag, purse and the counters", () => {
   const s = look();
   assert.deepEqual([s.battle, s.coins, s.frog, s.fp, s.fpMax, s.boxes, s.best, s.room, s.thump, s.jump30, s.jump100, s.tip], [false, 512, 64, 40, 80, 31, 42, 26, 24, true, false, false]);
   assert.deepEqual(plain(s.party.filter(p => p.in).map(p => p.n)), ["Mario", "Geno", "Mallow"]);
-  assert.deepEqual(plain(s.party[0]), { n: "Mario", i: 0, lv: 20, hp: 150, max: 180, exp: 0, gear: ["Hammer", null, "Jump Shoes"], in: true });
+  assert.deepEqual(plain(s.party[0]), { n: "Mario", i: 0, lv: 20, hp: 150, max: 180, exp: 0, own: [20, 10, 15, 10, 25], cap: 180, gear: ["Hammer", null, "Jump Shoes"], in: true });
   assert.deepEqual(plain(s.bag), [{ n: "Mushroom", x: 2 }, { n: "Pick Me Up", x: 1 }]);
   assert.deepEqual(plain([s.spare, s.keys]), [[{ n: "Signal Ring", x: 1 }], [{ n: "Room Key", x: 1 }]]);
 });
@@ -76,7 +77,7 @@ await test("save flags out of reach: the rest still shows", () => {
 });
 await test("a battle: HP from the fight, status, and enemies only when asked", () => {
   const s = look({ battle: 1, slotHp: 30, foes: [[6, 5, 16], [255, 4096, 4096]] });
-  assert.deepEqual(plain(s.party[0]), { n: "Mario", i: 0, lv: 20, hp: 30, max: 180, exp: 0, gear: ["Hammer", null, "Jump Shoes"], in: true, down: false, st: ["Poison"] });
+  assert.deepEqual(plain(s.party[0]), { n: "Mario", i: 0, lv: 20, hp: 30, max: 180, exp: 0, own: [20, 10, 15, 10, 25], cap: 180, gear: ["Hammer", null, "Jump Shoes"], in: true, down: false, st: ["Poison"] });
   assert.deepEqual(plain(s.foes), [{ n: "Goomba", hp: 5, max: 16, down: false }, { n: "Culex", hp: 4096, max: 4096, down: false }]);
   const opts = { esc: String };
   assert.ok(!/Goomba|4096/.test(S.view(s, opts)), "enemy HP is off to start with");
@@ -108,6 +109,40 @@ await test("39 boxes, and names from the game never reach the page unescaped", (
   assert.ok(!S.view(s, { esc: (x) => String(x).replace(/</g, "&lt;") }).includes("<img>"));
   assert.equal((S.view(s, { esc: String, boxes: true, ticked: [2] }).match(/ checked/g) || []).length, 1);
 });
+// Level-up screens. The amounts are ones seen on real level-up screens.
+await test("each level favours one of the three picks, in turn", () => {
+  const p = (i, lv) => S.picks(i, lv).map(x => `${x.n}${x.best ? "*" : ""} ${x.gain.map(g => g[1]).join("/")}`).join(", ");
+  assert.equal(p(0, 3), "POW* 2/1, HP 3, S 1/1"); assert.equal(p(0, 4), "POW 1/1, HP* 4, S 1/1"); assert.equal(p(0, 5), "POW 1/1, HP 3, S* 3/1");
+  assert.equal(p(2, 9), "POW* 2/1, HP 1, S 1/1"); assert.equal(p(4, 3), "POW* 3/1, HP 4, S 1/1"); assert.equal(p(4, 5), "POW 1/1, HP 4, S* 2/1");
+  assert.equal(p(3, 7), "POW 1/1, HP* 6, S 1/1"); assert.equal(p(1, 10), "POW 1/1, HP* 9, S 1/1");
+  for (let i = 0; i < 5; i++) for (let lv = 2; lv <= 30; lv++) { const x = S.picks(i, lv), b = x.filter(y => y.best); assert.equal(b.length, 1); assert.ok(b[0].gain[0][1] > b[0].usual, `${i} at ${lv}`); }
+});
+await test("a level-up follows the game from member to member", () => {
+  const won = { battle: 1, party: [4, 2, 0], foes: [[6, 0, 16, 0xC0]] }, up = (s) => s.up && s.up.todo.map(x => `${x.i}:${x.lv}${x.grown ? "*" : ""}`).join(" ");
+  const before = [2, 9, 8, 6, 3], after = [4, 10, 9, 6, 3], own = (d) => [20 + d, 10 + d, 15 + d, 10 + d, 25];
+  let s = look({ ...won, foes: [[6, 5, 16]], levels: before }); const next = (over) => { s = look({ ...won, levels: after, ...over }, s); return up(s); };
+  assert.equal(up(s), null); assert.equal(next({ levels: before }), null);
+  assert.equal(next({}), "0:3 0:4 2:9 1:10");                                  // Mario, who fought, the bench
+  assert.equal(next({ own: { 0: own(2) } }), "0:3* 0:4 2:9 1:10");
+  assert.match(S.view(s, { esc: String }), /class="best"><i class="u0">POW<\/i>/);
+  assert.equal(next({ own: { 0: own(2) }, maxes: { 0: 183 } }), "0:4 2:9 1:10");   // picked HP
+  // Two screens between looks: his pick and the growth after it land together.
+  assert.equal(next({ own: { 0: own(5) }, maxes: { 0: 190 } }), "0:4* 2:9 1:10");
+  const m = { 0: 190 }, bench = [24, 14, 18, 13, 25];                          // the bench came before Bowser, which we couldn't know
+  assert.equal(next({ own: { 0: own(5), 1: bench }, maxes: m }), "1:10* 2:9");
+  assert.equal(next({ own: { 0: own(5), 1: [25, 15, 18, 13, 25] }, maxes: m }), "2:9");
+  const last = { own: { 0: own(5), 1: [25, 15, 18, 13, 25], 2: own(9) }, maxes: m };
+  assert.equal(next(last), "2:9*"); assert.equal(next({ ...last, maxes: { ...m, 2: 200 } }), "2:9*");   // the last stays up
+  assert.equal(next({ ...last, battle: 0 }), null);
+  // A saved state loaded in the middle of another fight isn't a level-up.
+  assert.equal(up(look({ battle: 1, party: [4, 2, 0], foes: [[6, 5, 16]], levels: after }, look({ battle: 1, party: [4, 2, 0], foes: [[6, 5, 16]], levels: before }))), null);
+});
+await test("stats: everyone's own numbers, and the pick to take next", () => {
+  const html = S.view(look({ levels: [2, 9, 8, 6, 30] }), { esc: String }), row = (n) => html.split(/<\/?tr>/).find(r => r.includes(`</i>${n}</th>`)).replace(/<[^>]+>/g, " ").trim().split(/\s+/).join(" ");
+  assert.equal(row("Mario"), "Mario 20 10 15 10 25 POW"); assert.equal(row("Bowser"), "Bowser 22 10 15 10 25 POW"); assert.equal(row("Geno"), "Geno 23 10 15 10 25 HP"); assert.match(row("Mallow"), /Max$/);
+  assert.ok(!S.view(look({ party: [0] }), { esc: String }).includes("</i>Geno</th>"), "someone who hasn't joined yet");
+});
+
 // The story in order, one flag at a time, and every warning that should be up after it.
 const HTH = "Hidden Treasure Hunter", RF = "Returning Funds", CS = "Curtain Sneak", LL = "Locomotive Loser", WHH = "Win Her Heart", EA = "ENOUGH ALREADY", UN = "The Unmentionable", UF = "Unfair Fighting", TT = "Tickle Torture", TB = "It's Best to Turn Back Now", SH = "Sleepy Hero II", PP = "Polishing Pecks", GE = "GENOcide";
 const STORY = [
