@@ -72,6 +72,7 @@ await test("who has joined: the game's own list, checked against experience and 
   assert.equal(names({ joined: [0, 2, 1, 4, 3], party: [0, 2, 1] }), "Mario+Toadstool+Bowser / Mallow+Geno", "the bench in the menu's order");
   assert.equal(names({ joined: [0, 4, 3], party: [0, 4, 2], with: [4, 3] }), "Mario+Bowser+Mallow / Geno", "Bowser just joined, and the list doesn't know yet");
   assert.equal(names({ joined: [0], party: [0], with: [4] }), "Mario+Mallow / ", "Mallow's first fight");
+  assert.equal(names({ joined: [0, 4], party: [0, 3], with: [4] }), "Mario+Geno+Mallow / ", "someone in the party who hasn't fought yet");
   // Just loaded: the places are junk and the list is empty, so with more than three it can't tell who is active.
   assert.equal(names({ joined: [], party: [], with: [4, 3] }), "Mario+Geno+Mallow / "); assert.equal(names({ joined: [], party: [] }), "Mario / Toadstool+Bowser+Geno+Mallow");
   // The title screen's demo leaves Mario, Mallow and Geno behind, with 200 HP each.
@@ -108,7 +109,8 @@ await test("title screen, file select and junk are not a game", () => {
 });
 await test("half an answer in a fight changes nothing: without the battle flag it can't be read", () => {
   const field = look({ flags: [[0x7081, 3], [0x7066, 7]] }), o = { battle: 1, foes: [[6, 5, 16]] }, s = look(o, field), r = S.ranges(s), a = answer(memory(o), r); a["3021"] = null;
-  assert.equal(S.decode(L.reader(r, a), s), s); assert.equal(S.decode(L.reader(r, a), null), null);
+  let t = s; const half = () => { t = S.decode(L.reader(r, a), t); return t; };
+  assert.deepEqual(plain({ ...half(), half: undefined }), plain(s)); for (let i = 0; i < 4; i++) assert.ok(half()); assert.equal(half(), null, "old numbers can't stay up for good"); assert.equal(half(), null);
 });
 await test("save flags out of reach: the rest still shows", () => {
   const r = S.ranges(null), a = answer(memory(), r); a["23040"] = null;
@@ -191,6 +193,7 @@ await test("a level-up follows the game from member to member", () => {
   // A saved state loaded in the middle of another fight isn't a level-up, not even once that fight is won.
   assert.equal(up(look({ battle: 1, party: [4, 2, 0], foes: [[6, 5, 16]], levels: after }, look({ battle: 1, party: [4, 2, 0], foes: [[6, 5, 16]], levels: before }))), null);
   s = look({ ...won, foes: [[6, 5, 16]], levels: before }); assert.equal(next({ foes: [[6, 5, 16]] }), null); assert.equal(next({}), null);
+  s = look({ ...won, foes: [], battle: 0, levels: before }); assert.equal(next({ foes: [[6, 5, 16]] }), null); assert.equal(next({}), null, "or loaded from the map into a fight");
 });
 await test("levels won with a star get their cards when the game shows them", () => {
   const up = (s) => s.up && s.up.todo.map(x => `${x.i}:${x.lv}${x.done ? "!" : x.grown ? "*" : ""}`).join(" "), own = [22, 12, 17, 12, 25], was = [2, 9, 8, 6, 3], now = [3, 9, 8, 6, 5];
@@ -272,6 +275,7 @@ await test("missables: done or dodged ones stop warning, and lost ones are named
 await test("a last chance speaks up in the one fight that decides it", () => {
   const field = look({ boxes: 0, chests: [], flags: [[0x7081, 3], [0x7053, 6], [0x7058, 1], [0x7093, 6]] }), inside = (id, down) => plain(S.warn(look({ battle: 1, foes: [[id, down ? 0 : 800, 800, down ? 0xC0 : 0]] }, field), null).filter(w => w.fight).map(w => [w.a, w.before]));
   assert.ok(!S.warn(field, null).some(w => w.fight));
+  const cold = look({ battle: 1, foes: [[249, 820, 820]] }); assert.deepEqual(plain(S.warn(cold, null).map(w => [w.a, w.level])), [[UF, "now"]], "the page was opened in the middle of it"); assert.deepEqual(plain(S.warn(cold, [])), []);
   assert.deepEqual([inside(6), inside(249), inside(233)], [[], [[UF, "In this fight"]], [[GE, "In this fight"]]]); assert.deepEqual(inside(233, true), [], "he's beaten");
   assert.ok(!/in your party first/.test(S.warn(look({ battle: 1, foes: [[233, 1800, 1800]] }, field), null).find(w => w.a === GE).how), "too late to swap by then");
 });

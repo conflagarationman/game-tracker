@@ -191,7 +191,7 @@
     const side = active.map(s => s.id), listed = joined && side.every(i => joined.slice(0, 3).includes(i));
     const order = [0, ...listed ? [] : side.reverse(), ...joined || [], 1, 2, 3, 4].filter((x, k, xs) => xs.indexOf(x) === k);
     const rise = order.flatMap(i => Array.from({ length: gains[i][6] }, (_, k) => ({ i, lv: was(i).lv + k + 1, grown: false })));
-    if (rise.length && battle && prev.battle && foes.some(f => !f.down)) return { up: null, owed: [] };   // levels don't go up in the middle of a fight
+    if (rise.length && battle && foes.some(f => !f.down)) return { up: null, owed: [] };   // levels don't go up while an enemy stands: a state was loaded
     const owed = order.flatMap(i => [...prev.owed, ...rise].filter(x => x.i === i));
     if (!battle || foes.some(f => !f.down) || !prev.battle && foes.length) return { up: null, owed };
     let todo = owed.length ? owed : prev.up ? prev.up.todo : [];
@@ -214,7 +214,8 @@
     const party = WHO.map((n, i) => { const a = CHAR + i * STEP; return { n, i, lv: m.u8(a), hp: m.u16(a + 1), max: m.u16(a + 3), exp: m.u16(a + 10), own: [6, 7, 8, 9, 5].map(o => m.u8(a + o)), cap: m.u16(a + 3), gear: [12, 13, 14].map(o => item(m.u8(a + o))) }; });
     if (party[0].hp > party[0].max || party[0].max < 1 || party[0].max > 999) return null;
 
-    if (m.u8(BATTLE) == null) return prev || null;   // half an answer: not knowing whether it's a fight, the rest can't be read right
+    // Half an answer: not knowing whether it's a fight, the rest can't be read right. The last good one stands for a few looks.
+    if (m.u8(BATTLE) == null) return prev && (prev.half || 0) < 5 ? { ...prev, half: (prev.half || 0) + 1 } : null;
     const battle = m.u8(BATTLE) === 1, begun = m.u8(VAR(0x70C8));
     if (!battle && begun != null && begun > BOXES.length) return null;   // a new cartridge's saved variables, before the story sets them up
     // The three battle places ($7EFA80, FB00, FB80; enemies from FC00), filled at the first fight and kept after it: who is in the active party.
@@ -226,7 +227,7 @@
     // Who has joined, the active three first and the bench in the menu's order, as places in the records above. The game
     // writes it as each fight ends, so until the first one it's empty or the demo's. Two things tell: experience, which
     // moves only for people who have joined, and the places above, which the menu keeps up to date.
-    const joined = Array.from({ length: Math.min(5, m.u8(JOINED) || 0) }, (_, k) => (m.u16(ORDER + 2 * k) ?? 1) / STEP), have = party.filter(p => p.i === 0 || p.exp > START[p.i]);
+    const joined = Array.from({ length: Math.min(5, m.u8(JOINED) || 0) }, (_, k) => (m.u16(ORDER + 2 * k) ?? 1) / STEP), have = party.filter(p => p.i === 0 || p.exp > START[p.i] || active.some(s => s.id === p.i));
     const known = !demo && joined[0] === 0 && new Set(joined).size === joined.length && joined.every(i => have.includes(party[i])) && active.every(s => joined.includes(s.id)) ? joined : null;
     if (!battle && active.length < Math.min(3, have.length) && (have.length <= 3 || known)) for (const p of have.length <= 3 ? have : known.slice(0, 3).map(i => party[i])) p.in = true;
     else for (const s of active) { const p = party[s.id]; p.in = true; if (battle) Object.assign(p, { hp: s.hp, max: s.max, down: s.down, st: s.st }); }
@@ -278,8 +279,8 @@
   // The missables he still needs, most urgent first: { a, t: what to call it, level: now|soon, before, how, maybe }.
   // `left` null (list unknown) warns about all of them.
   function missables(s, left) {
-    if (!s || !s.miss) return [];
     const wants = (n) => !left || left.some(a => a.n === n);
+    if (!s || !s.miss) return s && s.battle ? MISS.filter(x => here(s, x) && wants(x.a)).map(x => ({ ...x, level: 'now' })) : [];   // opened mid-fight: the enemy says enough
     return MISS.map((x, i) => ({ ...x, level: s.miss[i] })).filter(x => x.level !== 'got' && wants(x.a));
   }
   const here = (s, x) => !!x.fight && s.battle && s.foes.some(f => f.n === x.fight && !f.down);
