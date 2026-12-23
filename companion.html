@@ -15,6 +15,11 @@
     there and again at the last chance. Got it folds it to a line he can open again (paintWarn).
   - Art is linked from RetroAchievements (badges, the box), never copied here: this repo is public. A picture
     that doesn't load takes itself away and the page reads the same.
+  - Looks: a game's module can name one (`look: 'smrpg'`) and the page dresses as that game while it follows
+    it. All of it is in companion-looks.css; every other game keeps the tracker's own look.
+  - The game's real pictures never go in this repo or on the site. A look can wear an art pack: one small file,
+    cut from his own copy of the game, that he picks once in the Live tab. It stays in this device's localStorage
+    (`gt_look_art`) and is never sent anywhere. Without it the look uses the drawings in looks/.
   - Hidden achievements stay folded. Guide cards from hunts.json open in place, nudge first. A game with
     a guide starts with its next step; just beating it, the list starts with what's worth grabbing on the way.
   - companion.html#id=13 opens one tracked game (the game sheet's "Second screen" button).
@@ -30,8 +35,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Second screen</title>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Nunito:wght@600;800&family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="companion-looks.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-180.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -144,6 +150,8 @@ p.lv-box{display:block;cursor:auto;padding:10px 0;min-height:0;}
 .lv-had{margin-top:14px;}
 .lv-had summary{cursor:pointer;color:var(--accent);font-weight:600;padding:8px 0;font-size:.9rem;}
 .lv-box .miss{color:var(--warn);font-size:.78rem;white-space:nowrap;}
+.lv-cast{display:none;}
+.lv-art{margin-top:14px;}
 .setup ol{padding-left:1.2rem;line-height:1.6;font-size:.92rem;margin:8px 0 12px;}
 @media (max-height:300px){.filter{margin-bottom:2px;}.filter button{height:34px;}.a{padding:7px 0;}.meters{margin-top:5px;}.tabs{margin-top:2px;}.tabs button{height:34px;}main{padding-top:6px;}.status{margin-bottom:4px;}}
 @media (min-width:820px){.head,main{padding-left:max(24px,calc(50vw - 420px));padding-right:max(24px,calc(50vw - 420px));}}
@@ -183,6 +191,7 @@ p.lv-box{display:block;cursor:auto;padding:10px 0;min-height:0;}
     <div id="note-list"></div>
   </section>
 </main>
+<input type="file" id="art-file" accept=".json,application/json" hidden aria-label="Art pack">
 <div class="toast" id="toast" role="status"></div>
 
 <script src="family-auth.js"></script>
@@ -287,6 +296,9 @@ function paintHead() {
   $('t-live').hidden = !modOf();
   for (const t of ['live', 'todo', 'notes']) { $('t-' + t).setAttribute('aria-selected', String(tab() === t)); $(t).hidden = tab() !== t; }
   document.body.dataset.tab = tab();
+  // The followed game's own look (companion-looks.css); a game without one keeps the tracker's.
+  const look = (modOf() || {}).look || '';
+  if ((document.documentElement.dataset.look || '') !== look) { if (look) document.documentElement.dataset.look = look; else delete document.documentElement.dataset.look; wearArt(look); }
   // The game's own box behind the header, dimmed enough to read over. No box, or no network: plain.
   const box = view && list && /^\/Images\/\d+\.png$/.test(list.box) ? `url(https://media.retroachievements.org${list.box})` : '';
   if (document.body._box !== box) { document.body._box = box; document.querySelector('.head').style.setProperty('--box', box || 'none'); }
@@ -375,11 +387,32 @@ function liveHelp(m) {
   if (rt.why === 'memory') return say('RetroArch is running the game but not sharing its memory. Close the game and start it again with the Snes9x core.', again);
   return say('Load your save and it shows up here.');
 }
+// An art pack: { v: 1, ref: the game's RetroAchievements id, art: { name: [width, height, PNG data URL] } }.
+const artOf = (pack, ref) => pack && pack.v === 1 && pack.ref === ref && pack.art && typeof pack.art === 'object' ? Object.entries(pack.art).filter(([k, a]) => /^([fb][0-4]|glove|bg|frame)$/.test(k) && Array.isArray(a) && [a[0], a[1]].every(n => Number.isInteger(n) && n > 0 && n <= 512) && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(a[2])) : [];
+const packs = () => { try { return JSON.parse(localStorage.getItem('gt_look_art') || '{}') || {}; } catch (e) { return {}; } };
+function wearArt(look) {
+  const root = document.documentElement, m = modOf();
+  for (const k of (root.dataset.art || '').split(' ').filter(Boolean)) for (const v of [`--art-${k}`, `--art-${k}-s`]) root.style.removeProperty(v);
+  const art = look && m ? artOf(packs()[look], m.ref) : [];
+  for (const [k, [w, h, src]] of art) { root.style.setProperty(`--art-${k}`, `url(${src})`); root.style.setProperty(`--art-${k}-s`, `${w * 2}px ${h * 2}px`); }
+  if (art.length) root.dataset.art = art.map(([k]) => k).join(' '); else delete root.dataset.art;
+}
+async function pickArt(file) {
+  const m = modOf(); if (!file || !m || !m.look) return;
+  try {
+    if (file.size > 300000) throw new Error('too big');
+    const good = artOf(JSON.parse(await file.text()), m.ref);
+    if (!good.length) throw new Error('not a pack for this game');
+    await Promise.all(good.map(([, a]) => Object.assign(new Image(), { src: a[2] }).decode()));   // every picture has to open
+    localStorage.setItem('gt_look_art', JSON.stringify({ ...packs(), [m.look]: { v: 1, ref: m.ref, art: Object.fromEntries(good) } }));
+    wearArt(m.look); paintLive(); toast('The game’s own pictures are on.');
+  } catch (e) { toast(`That file isn’t an art pack for ${m.title}.`, true); }
+}
 function paintLive() {
   const m = modOf(), el = $('live');
   if (!m || Date.now() - held < 500) return;   // swapping the page under a finger would lose the tap
   const ticked = (mem.boxes || {})[m.ref] || [];
-  const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, boxes: boxesOpen, ticked }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') : liveHelp(m);
+  const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, boxes: boxesOpen, ticked }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !rt.state.battle && !boxesOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : liveHelp(m);
   if (el._html !== html) { el.innerHTML = html; el._html = html; }
 }
 // Warnings for what can be missed for good: { level: 'soon' | 'now', … } from the game's module, most
@@ -500,10 +533,12 @@ $('live').addEventListener('click', (e) => {
   held = 0;
   if (b.dataset.live === 'connect') { mem.bridge = true; keep(); }
   if (b.dataset.live === 'connect' || b.dataset.live === 'retry') { rt.why = ''; rt.ra = undefined; rtAsked = 0; bridgeTick(); }
+  if (b.dataset.live === 'art') $('art-file').click();
   if (b.dataset.live === 'foes') { mem.foes = !mem.foes; keep(); }
   if (b.dataset.live === 'boxes') { boxesOpen = !boxesOpen; window.scrollTo(0, 0); }
   paintLive();
 });
+$('art-file').addEventListener('change', (e) => { pickArt(e.target.files[0]); e.target.value = ''; });
 $('live').addEventListener('change', (e) => {
   const n = Number(e.target.dataset.box), m = modOf(); if (!n || !m) return;
   held = 0;
