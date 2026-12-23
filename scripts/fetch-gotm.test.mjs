@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import {
   parseTitle, parsePreviousList, buildPicks, monthsLeft, monthIndex, toTag, mergeResult,
-  fetchLatestGotmPost, assertNotBackwards, GOTM_HOSTS, ELIGIBLE_MONTHS,
+  fetchLatestGotmPost, assertNotBackwards, GOTM_HOSTS, ELIGIBLE_MONTHS, shouldFailRun,
 } from "./fetch-gotm.mjs";
 
 let pass = 0, fail = 0;
@@ -174,6 +174,29 @@ await test("a successful fetch clears a previously recorded error", () => {
   assert.equal(merged.picks.length, 1);
 });
 
+await test("an outage is stamped once, survives more failures, and clears on success", () => {
+  const down = Object.assign(new Error("500"), { outage: true }), t = "2026-12-21T00:00:00.000Z";
+  assert.ok(Date.parse(mergeResult({ picks: [], error: null }, null, "2026-12", down).failingSince));
+  const later = mergeResult({ picks: [], error: "500", failingSince: t }, null, "2026-12", down);
+  assert.equal(later.failingSince, t);
+  assert.equal(mergeResult(later, { current: null, picks: [] }, "2026-12", null).failingSince, null);
+  assert.notEqual(mergeResult({ picks: [], error: null, failingSince: t }, null, "2026-12", down).failingSince, t, "an ended outage must not count");
+  assert.equal(mergeResult({ picks: [], error: "500", fetchedAt: t }, null, "2026-12", down).failingSince, t, "a record from before this field");
+  const ours = mergeResult(later, null, "2026-12", new Error("could not parse"));
+  assert.equal(ours.failingSince, null, "our own failure is not an outage");
+  assert.notEqual(mergeResult({ ...ours, fetchedAt: t }, null, "2026-12", down).failingSince, t, "a new outage starts now");
+});
+
+await test("only a short outage at the source keeps the run green", () => {
+  const down = Object.assign(new Error("500"), { outage: true });
+  const now = new Date("2026-12-24T00:00:00Z");
+  assert.equal(shouldFailRun(null, null, now), false);
+  assert.equal(shouldFailRun(down, "2026-12-22T00:00:00Z", now), false);
+  assert.equal(shouldFailRun(down, "2026-12-21T00:00:00Z", now), true, "three days is long enough to say so");
+  assert.equal(shouldFailRun(down, undefined, now), true, "no start date: say so rather than stay quiet for good");
+  assert.equal(shouldFailRun(new Error("could not parse a pick"), "2026-12-24T00:00:00Z", now), true);
+});
+
 // Arctic Shift stub: answers each title search from `byTitle`, recording what was asked.
 const arcticStub = (byTitle, calls = []) => async (url) => {
   const u = new URL(String(url));
@@ -187,6 +210,22 @@ const arcticStub = (byTitle, calls = []) => async (url) => {
   if (r instanceof Response) return r;
   return new Response(JSON.stringify({ data: r || [] }), { status: 200 });
 };
+
+await test("an outage means every search failed in a way that passes, and nothing came back", async () => {
+  const fails = (status) => () => new Response("{}", { status });
+  const run = (byTitle, dflt) => fetchLatestGotmPost(async (url) => {
+    const u = new URL(String(url)), key = u.searchParams.get("title") ?? `author:${u.searchParams.get("author")}`;
+    return (byTitle[key] || dflt)();
+  }, { retryDelayMs: 0 });
+  await assert.rejects(run({}, fails(500)), e => e.outage === true);
+  await assert.rejects(run({}, () => { throw new TypeError("fetch failed"); }), e => e.outage === true);
+  await assert.rejects(run({}, fails(404)), e => e.outage === false, "a dead address is ours to fix");
+  const odd = () => new Response(JSON.stringify({ data: [{ id: "x", title: "A format this can't read" }] }), { status: 200 });
+  await assert.rejects(run({ "GotM": odd }, fails(500)), e => e.outage === false, "posts came back, unreadable");
+  const none = () => new Response(JSON.stringify({ data: [] }), { status: 200 });
+  await assert.rejects(run({ "GotM": none }, fails(500)), e => e.outage === false, "one search worked and found nothing");
+  await assert.rejects(fetchLatestGotmPost(arcticStub({})), e => !e.outage);
+});
 
 await test("fetchLatestGotmPost needs no credentials and skips posts that aren't a pick", async () => {
   const calls = [];
