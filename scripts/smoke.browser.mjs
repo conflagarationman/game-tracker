@@ -1384,7 +1384,8 @@ for (const width of [390, 1280]) {
     ok(asked.length === 0, "the guides were fetched before the tab opened");
     await page.click("#tb-hunts");
     await page.waitForSelector("#hunts .hn-card");
-    ok((await page.locator("#hunts .hn-title").allInnerTexts()).join() === "Duck Test,Mountain Test", "closest to done isn't first");
+    ok((await page.locator("#hunts .hn-title").allInnerTexts()).join() === "Mountain Test,Duck Test", "the game in play isn't first");
+    await page.locator('[data-hunt="9101"] .hn-head').click();
     const duck = page.locator('[data-hunt="9101"]');
     ok(/5 of 9 · 4 left/.test(await duck.locator(".hn-count").innerText()), "count: " + await duck.locator(".hn-count").innerText());
     ok(await duck.locator(".hn-card").count() === 2, "the synced card should have left the open cards");
@@ -1488,6 +1489,7 @@ await test("one sitting: without the unlock log it suggests nothing, and a hand 
   await page.click("#tb-now"); await page.click("#tb-hunts");
   await box.locator(".st-pick").waitFor();
   ok(await box.locator("h3").innerText() === "Jackpot!", "first pick: " + await box.locator("h3").innerText());
+  await page.locator('[data-hunt="9101"] .hn-head').click();
   await page.locator('[data-hunt="9101"] .hn-card').filter({ hasText: "Jackpot!" }).locator(".hn-tick").click();
   await page.click("#tb-now"); await page.click("#tb-hunts");
   await page.waitForFunction(() => document.querySelector("#sitting h3") && document.querySelector("#sitting h3").textContent !== "Jackpot!", null, { timeout: 5000 });
@@ -1511,6 +1513,7 @@ await test("hunts: coming back to the tab later picks up a new sync, and a faile
   } });
   const duck = page.locator('[data-hunt="9101"]');
   await page.waitForSelector("#hunts .hn-card");
+  await duck.locator(".hn-head").click();
   const revisit = async () => { await page.click("#tb-now"); await page.click("#tb-hunts"); };
   await revisit();
   ok(asked === 1, "a quick return asked for the log again");
@@ -1536,8 +1539,14 @@ await test("hunts: the real guides render on a small phone; a missing log says s
   for (const h of guides) {
     const head = page.locator(`[data-hunt="${h.id}"] .hn-head`);
     if (await head.getAttribute("aria-expanded") === "false") await head.click();
-    ok(await page.locator(`[data-hunt="${h.id}"] .hn-part`).count() >= h.parts.length, `hunt ${h.id} lost a part`);
-    ok(await noSideScroll(page), `hunt ${h.id} scrolls sideways at 360px`);
+    const one = page.locator(`[data-hunt="${h.id}"]`), both = h.beat && h.parts;
+    for (const [route, parts] of [["beat", h.beat && h.beat.parts], ["full", h.parts]]) {
+      if (!parts) continue;
+      if (both) await one.locator(`[data-route="${route}"]`).click();
+      ok(await one.locator(".hn-part").count() >= parts.length, `hunt ${h.id} lost a part of its ${route} route`);
+      for (const d of await one.locator(".hn-fold > summary").all()) await d.click();
+      ok(await noSideScroll(page), `hunt ${h.id} scrolls sideways at 360px on its ${route} route`);
+    }
   }
   ok(errors.length === 0, errors.join(" | "));
   await ctx.close();
@@ -1545,6 +1554,82 @@ await test("hunts: the real guides render on a small phone; a missing log says s
   await none.page.waitForSelector("#hunts .empty");
   ok(await none.page.locator("#hunts .hn").count() === 0, "guides shown without the log");
   await none.ctx.close();
+});
+
+// Two routes: the switch, the rating, what's next, the easy grabs, and saving the goal.
+const ROUTE_GAMES = [{ id: 9103, t: "Route Test", p: "steam", s: "playing", achCount: [1, 5], achPct: 20, casual: false, mastery: null }];
+const C = (n, over = {}) => ({ n, r: "Do " + n, nudge: "Nudge " + n, hint: "Hint " + n, full: ["Full " + n], ...over });
+const ROUTE_DOC = { hunts: [{ id: 9103, made: "2026-12-22", sources: [{ n: "Guide A", u: "https://a.example/guide" }, "Guide B"],
+  before: ["Pick the hard mode first.", "Unconfirmed: it can lock you out"],
+  rate: { skill: 6, grind: 4, beat: "7 to 8 hours", full: "12 to 15 hours", why: { skill: "One mode is hard.", grind: "A few hours of collecting." },
+    from: [{ k: "guide", s: "A says 6/10", u: "https://a.example/guide" }, { k: "players", s: "17% finish on hard" }] },
+  beat: { grab: ["Quick One"], parts: [{ t: "Early", d: "First.", a: [C("Step one"), C("Step two", { ach: "Boss Down" }), C("Step three")] }, { t: "Late", d: "Then.", a: [C("Step four")] }] },
+  parts: [{ t: "Missable", d: "Now.", a: [C("Quick One"), C("Find Them", { list: ["On the hill"], of: 3, src: [0], with: ["Quick One"] })] }, { t: "Boss", d: "Later.", a: [C("Boss Down")] }] }] };
+await test("two routes: beat it first, the switch, the rating, what's next, and the goal saved with Face ID", async () => {
+  const edits = []; let broken = false;
+  const { page, errors, ctx } = await open("index.html#/hunts", 390, { routes: async p => {
+    await p.route("**/games.json*", r => r.fulfill({ json: ROUTE_GAMES }));
+    await p.route("**/hunts.json*", r => r.fulfill({ json: ROUTE_DOC }));
+    await p.route("**/achievements-log.json*", r => r.fulfill({ json: { unlocks: [{ src: "steam", id: 9103, key: "b", ts: 1797907013, name: "Boss Down", game: "Route Test", pct: 60 }] } }));
+    await p.route("**/ach-locked.json*", r => r.fulfill({ json: { games: { 9103: { src: "steam", at: "2026-12-22", n: [1, 5], left: [{ n: "Quick One", d: "q", pct: 74 }, { n: "Find Them", d: "f", pct: 21.7 }] } } } }));
+    await p.route("**/games/edit", r => { edits.push(r.request().postDataJSON()); return r.fulfill(broken ? { status: 500, json: { error: "no" } } : { json: {} }); });
+  } });
+  const hn = page.locator('[data-hunt="9103"]'), count = () => hn.locator(".hn-count").innerText();
+  await hn.locator(".hn-card").first().waitFor();
+  ok(/Beat it · 2 of 4 steps/.test(await count()), "count: " + await count());
+  ok(await hn.locator('[data-route="beat"]').getAttribute("aria-pressed") === "true", "beat it isn't the default");
+  ok(/Beat it is your goal/.test(await hn.innerText()), "the goal isn't named");
+  ok((await hn.locator(".hn-next b").innerText()) === "Step three", "next: " + await hn.locator(".hn-next").innerText());
+  ok(/6\/10/.test(await hn.locator(".hn-rates").innerText()) && /4\/10/.test(await hn.locator(".hn-rates").innerText()) && /2 of 3 sources/.test(await hn.locator(".hn-rates").innerText()), "the rating is wrong");
+  ok(await hn.getByText("One mode is hard.").isHidden(), "the reasons aren't folded");
+  ok(/Before anything/.test(await hn.locator(".hn-before").innerText()) && await hn.locator(".hn-before .unc").count() === 1, "the warnings are missing");
+  ok(/74% have it/.test(await hn.locator(".hn-card").filter({ hasText: "Do Quick One" }).innerText()), "no rarity on an easy grab");
+  ok(await hn.getByText("Do Step four").isHidden() && await hn.getByRole("heading", { name: "Late" }).isHidden(), "a later chapter gives itself away");
+  ok(await hn.getByText("Do Find Them").count() === 0, "the grind shows on the beat-it route");
+  ok(!/Find Them/.test(await page.locator("#sitting").innerText()), "One Sitting offers the grind");
+  await hn.locator('.hn-card').filter({ hasText: "Do Step three" }).locator(".hn-tick").click();
+  ok(await hn.getByText("Do Step four").isVisible(), "finishing a chapter didn't open the next one");
+  ok(await hn.locator(".hn-bar i").evaluate(i => i.style.width) === "75%", "the bar didn't move");
+  const step = (n) => hn.locator(".hn-card").filter({ hasText: "Do Step " + n }), on = (n) => step(n).locator(".hn-tick").getAttribute("aria-checked");
+  await step("four").locator(".hn-tick").click(); await step("three").locator(".hn-tick").click();
+  ok(await on("three") === "false" && await on("four") === "false", "taking back a step left a later one ticked");
+  ok(await hn.locator(".hn-next").isVisible(), "what's next didn't come back");
+  await step("three").locator(".hn-tick").click();
+  ok(await on("three") === "true" && await on("four") === "false" && /3 of 4 steps · 1 ticked by you/.test(await count()), "ticking it again: " + await count());
+  ok((await hn.locator(".hn-next").count()) === 0 || await hn.locator(".hn-next").isHidden(), "one step left still says what's next");
+  ok(await noSideScroll(page), "sideways scroll");
+  ok(await page.locator("#hunts button:visible, #hunts summary:visible").evaluateAll(bs => bs.every(b => b.getBoundingClientRect().height >= 40)), "something is under 40px tall");
+  await hn.locator('[data-route="full"]').click();
+  ok(/1 of 5 · 4 left/.test(await count()), "100% count: " + await count());
+  const find = hn.locator(".hn-card").filter({ hasText: "Do Find Them" });
+  ok(/Same trip: Quick One/.test(await find.innerText()), "no same-trip line");
+  await find.getByText("Full answer").click();
+  ok(/1 of 3 found so far/.test(await find.innerText()), "a short checklist doesn't say so");
+  ok(await find.locator(".hn-from a").getAttribute("href") === "https://a.example/guide", "no source link");
+  ok(edits.length === 0, "looking at a route saved something");
+  ok(await page.locator('#sitting [data-st="next"]').count() === 0, "One Sitting has more than the easy grab");
+  const make = hn.getByRole("button", { name: "Make 100% my goal" });
+  await page.evaluate(() => { FamilyAuth.canWrite = () => false; FamilyAuth.unlock = async () => { window.asked = 1; return false; }; });
+  await make.click(); await page.waitForFunction(() => window.asked);
+  ok(edits.length === 0 && await make.isVisible(), "a cancelled Face ID saved the goal");
+  await page.evaluate(() => { FamilyAuth.canWrite = () => true; });
+  broken = true; const refused = page.waitForResponse("**/games/edit");
+  await make.click(); await refused; await page.waitForTimeout(300);
+  ok(await make.isVisible(), "a failed save still changed the goal");
+  broken = false; edits.length = 0;
+  await make.click();
+  await hn.getByText("100% is your goal.").waitFor();
+  ok(JSON.stringify(edits) === JSON.stringify([{ id: 9103, mastery: "in-progress" }]), "saved: " + JSON.stringify(edits));
+  await page.locator('#sitting [data-st="next"]').click();   // the grind is on offer now too
+  await page.waitForFunction(() => /Find Them/.test(document.querySelector("#sitting").textContent));
+  await hn.locator('[data-route="beat"]').click(); edits.length = 0;
+  await hn.getByRole("button", { name: "Make Beat it my goal" }).click();
+  await hn.getByText("Beat it is your goal.").waitFor();
+  ok(JSON.stringify(edits) === JSON.stringify([{ id: 9103, mastery: null }]), "going back saved: " + JSON.stringify(edits));
+  await page.waitForFunction(() => !/Find Them/.test(document.querySelector("#sitting").textContent) && !document.querySelector('#sitting [data-st="next"]'));
+  ok(errors.some(e => /Couldn't save/.test(e)), "the failed save said nothing");
+  ok(errors.filter(e => !/500|Couldn't save/.test(e)).length === 0, errors.join(" | "));
+  await ctx.close();
 });
 
 await test("apple arcade: a deal on Arcade is tagged, the game sheet says so, add.html warns before a rebuy", async () => {
