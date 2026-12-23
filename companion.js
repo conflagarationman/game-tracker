@@ -23,6 +23,9 @@
     const rows = (locked && locked.games) || {};
     const hit = games.find(g => rows[g.id] && rows[g.id].src === src && String(rows[g.id].ref) === String(ref));
     if (hit) return hit;
+    // A game with a live view names its tracker record outright: the site's title is often longer.
+    const mod = root.GTLive && root.GTLive.forRef(src, ref), named = mod && games.find(g => g.id === mod.id);
+    if (named) return named;
     const plats = src === 'ra' ? RA_PLATS : STEAM_PLATS, want = norm(title);
     const same = want ? games.filter(g => plats.includes(g.p) && norm(g.t) === want) : [];
     return same.find(g => IN_PLAY.includes(g.s)) || same[0] || null;
@@ -30,6 +33,8 @@
   function refFor(g, locked, library) {
     const row = locked && locked.games && locked.games[g.id];
     if (row) return { src: row.src, ref: row.ref };
+    const mod = root.GTLive && root.GTLive.games.find(m => m.id === g.id);
+    if (mod) return { src: 'ra', ref: mod.ref };
     const lib = library || {}, want = norm(g.t);
     if (RA_PLATS.includes(g.p)) {
       const all = lib.ra || [], r = all.find(x => P.normTitle(x.title) === want) || all.find(x => norm(x.title) === want);
@@ -73,9 +78,13 @@
   // The list to show: live when the source answered, else the daily sync's.
   // A `casual` game keeps its achievements to itself, here as everywhere else.
   // The daily list can be older than the unlock log (a failed sync keeps the last good one).
-  function listFor(view, live, locked, unlocks) {
+  // RetroAchievements lists count hardcore unlocks unless `hardcore` is off: softcore-only ones are still to do.
+  function listFor(view, live, locked, unlocks, { hardcore = true } = {}) {
     if (view.g && view.g.casual) return { from: null, n: null, left: [], mins: live && live.src === view.src && String(live.ref) === String(view.ref) ? live.mins : null };
-    if (live && live.src === view.src && String(live.ref) === String(view.ref)) return { from: 'live', n: live.n, left: easiest(live.left), mins: live.mins };
+    if (live && live.src === view.src && String(live.ref) === String(view.ref)) {
+      const left = hardcore ? live.left : live.left.filter(a => !a.soft);
+      return { from: 'live', n: [live.n[0] + live.left.length - left.length, live.n[1]], left: easiest(left), mins: live.mins };
+    }
     const row = view.g && locked && locked.games && locked.games[view.g.id];
     if (row) {
       const got = H.unlockedBy(view.g.id, unlocks), left = row.left.filter(a => !got[H.norm(a.n)]);

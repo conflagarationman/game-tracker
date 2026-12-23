@@ -18,7 +18,7 @@ export const STALE_DAYS = 7;
 // 0, which means nobody has it. The same rule as fillRaPcts in sync-apis.mjs.
 const round1 = (x) => x >= 0.05 || x <= 0 ? Math.round(x * 10) / 10 : Math.max(0.01, Math.round(x * 100) / 100);
 const pctOf = (x) => { const n = Number(x); return x != null && x !== "" && Number.isFinite(n) ? round1(n) : null; };
-const row = (n, d, pct, { hidden = false, missable = false } = {}) => ({ n, ...(d ? { d } : {}), pct, ...(hidden ? { h: 1 } : {}), ...(missable ? { miss: 1 } : {}) });
+const row = (n, d, pct, { hidden = false, missable = false, soft = false } = {}) => ({ n, ...(d ? { d } : {}), pct, ...(hidden ? { h: 1 } : {}), ...(missable ? { miss: 1 } : {}), ...(soft ? { soft: 1 } : {}) });
 
 export function eligible(g) {
   return Array.isArray(g.achCount) && !g.casual && g.s !== "dropped" && g.achCount[0] >= 1 && g.achCount[0] < g.achCount[1];
@@ -30,11 +30,12 @@ export function steamLocked(achievements, pcts) {
     .map(a => row(a.name || a.apiname, a.description, pcts.has(a.apiname) ? pctOf(pcts.get(a.apiname)) : null, { hidden: !a.description }));
 }
 
-// Softcore counts as earned, the same as everywhere else in the tracker.
-export function raLocked(game) {
+// Softcore counts as earned, the same as everywhere else in the tracker. With `hardcore` (the second
+// screen's live list) only a hardcore unlock does, and one he has in softcore alone is marked `soft`.
+export function raLocked(game, { hardcore = false } = {}) {
   const players = Number(game.NumDistinctPlayers ?? game.NumDistinctPlayersCasual) || 0;
-  return Object.values(game.Achievements || {}).filter(a => !a.DateEarned && !a.DateEarnedHardcore)
-    .map(a => row(a.Title, a.Description, players ? pctOf(Number(a.NumAwarded) / players * 100) : null, { missable: a.type === "missable" }));
+  return Object.values(game.Achievements || {}).filter(a => !a.DateEarnedHardcore && (hardcore || !a.DateEarned))
+    .map(a => row(a.Title, a.Description, players ? pctOf(Number(a.NumAwarded) / players * 100) : null, { missable: a.type === "missable", soft: !!a.DateEarned }));
 }
 
 // The platinum is the reward for the rest, never something to go and do.

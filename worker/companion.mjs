@@ -5,7 +5,8 @@
 // POST /companion/note    body: {key, t, x, id?, done?} -> adds a note (no id) or changes that one
 // POST /companion/forget  body: {key, id} -> removes that note. Both answer the whole document.
 // GET  /companion/live    -> {now: {ra, steam}, off: [sources with no key here], failed: [sources that didn't say]}
-//      ?src=ra|steam&ref=N   also answers `game`: counts and the locked list, fresh from the
+//      ?src=ra|steam&ref=N   also answers `game`: counts (hardcore ones for ra, with softcore-only
+//      unlocks still listed and marked `soft`) and the locked list, fresh from the
 //      source, or null with `gameFailed` true. Kept apart from `failed`: a bad list lookup must not
 //      hide that he has moved on to another game.
 //
@@ -138,7 +139,7 @@ async function steamNow(env) {
 async function raGame(env, ref) {
   const g = await raGet(env, 'API_GetGameInfoAndUserProgress', { g: ref });
   if (!g || Number(g.ID) !== ref) throw httpError('RetroAchievements has no such game', 404);
-  const all = Object.values(g.Achievements || {}), left = raLocked(g);
+  const all = Object.values(g.Achievements || {}), left = raLocked(g, { hardcore: true });   // the page can count softcore too
   const secs = Number(g.UserTotalPlaytime);
   return { src: 'ra', ref, title: String(g.Title || ''), n: [all.length - left.length, all.length], left,
     mins: secs > 0 ? Math.round(secs / 60) : null };

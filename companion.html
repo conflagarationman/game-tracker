@@ -7,6 +7,10 @@
     30 seconds while the page is on screen. Picking a game in the menu pins it on this device.
   - Live and notes need Face ID (worker/companion.mjs is private). Locked, or with the Worker out of
     reach, it still shows the daily sync's list and says how old it is.
+  - RetroAchievements lists count hardcore unlocks; the Hardcore button turns that off on this device.
+  - Live tab: for a game with its own module (smrpg.js), stats read from RetroArch through the bridge
+    app on the same device (bridge/, live-games.js). Read only, works locked, and nothing asks for it
+    until Connect is tapped once, so no other device sees the browser's permission prompt.
   - Hidden achievements stay folded. Guide cards from hunts.json open in place, nudge first.
   - companion.html#id=13 opens one tracked game (the game sheet's "Second screen" button).
   - Laid out for the Thor's bottom screen: 3.92 inches, 1240x1080 pixels, which is 413 to 620 layout
@@ -76,6 +80,41 @@ textarea::placeholder{color:var(--dim);}
 .toast{position:fixed;left:12px;right:12px;bottom:12px;z-index:3;background:var(--playing-bg);color:var(--playing);border-radius:12px;padding:12px 14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;}
 .toast.on{opacity:1;}
 .toast.bad{background:var(--dropped-bg);color:var(--dropped);}
+body[data-tab="live"] .meters{display:none;}
+.lv-goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:10px;}
+.lv-g{display:block;text-align:left;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:8px 10px;}
+.lv-g p,.lv-p p{display:flex;gap:6px;align-items:baseline;font-size:.88rem;line-height:1.35;}
+.lv-g em,.lv-p em{margin-left:auto;font-style:normal;font-family:'DM Mono',monospace;color:var(--muted);white-space:nowrap;}
+.lv-g em b{color:var(--done);font-size:1.15rem;}
+button.lv-g{border-color:var(--border2);cursor:pointer;}
+.lv-party{display:grid;gap:8px;margin-bottom:8px;}
+.lv-party .bar{height:8px;border-radius:4px;}
+.lv-party .bar i{background:var(--ok);transition:width .3s;}
+.lv-party .bar.low i{background:var(--bad);}
+.lv-p span{color:var(--muted);font-size:.8rem;}
+.lv-p.down{opacity:.55;}
+.lv-p .lv-gear{color:var(--muted);font-size:.78rem;}
+.lv-p .lv-st{color:var(--warn);font-size:.8rem;font-weight:600;}
+.lv-foes{display:grid;gap:8px;margin:10px 0;}
+.lv-foes .bar i{background:var(--heart);transition:width .3s;}
+.lv-party.rest{grid-template-columns:1fr 1fr;opacity:.8;}
+.lv-purse{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.88rem;color:var(--muted);margin-bottom:10px;}
+.lv-purse b{color:var(--text);font-family:'DM Mono',monospace;}
+.lv-jumps{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;color:var(--muted);font-size:.9rem;}
+.lv-jumps b{font-size:3rem;line-height:1;color:var(--done);font-family:'DM Mono',monospace;}
+.lv-area{font-size:.88rem;font-weight:700;margin:12px 0 4px;}
+.lv-area small{color:var(--muted);font-weight:400;margin-left:8px;}
+.lv-items{display:flex;flex-wrap:wrap;gap:6px;}
+.lv-items span{border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:3px 8px;font-size:.82rem;}
+.lv-items b{color:var(--accent);}
+.lv-note{font-size:.8rem;color:var(--muted);line-height:1.45;margin:6px 0 10px;}
+.lv-wide{width:100%;}
+.lv-head{display:flex;gap:12px;align-items:center;font-size:.88rem;}
+.lv-box{display:flex;gap:10px;align-items:center;min-height:40px;padding:4px 0;border-bottom:1px solid var(--border);font-size:.9rem;line-height:1.35;cursor:pointer;}
+.lv-box input{width:22px;height:22px;flex:none;accent-color:var(--accent);}
+.lv-box input:checked+span{color:var(--dim);text-decoration:line-through;}
+.lv-box .miss{color:var(--warn);font-size:.78rem;white-space:nowrap;}
+.setup ol{padding-left:1.2rem;line-height:1.6;font-size:.92rem;margin:8px 0 12px;}
 @media (max-height:300px){.filter{margin-bottom:2px;}.filter button{height:34px;}.a{padding:7px 0;}.meters{margin-top:5px;}.tabs{margin-top:2px;}.tabs button{height:34px;}main{padding-top:6px;}.status{margin-bottom:4px;}}
 @media (min-width:820px){.head,main{padding-left:max(24px,calc(50vw - 420px));padding-right:max(24px,calc(50vw - 420px));}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none;}}
@@ -94,11 +133,13 @@ textarea::placeholder{color:var(--dim);}
     <div class="m"><p id="len-text">&nbsp;</p><div class="bar" id="len-wrap"><i id="len-bar"></i></div></div>
   </div>
   <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="t-live" data-tab="live" aria-controls="live" hidden>Live</button>
     <button type="button" role="tab" id="t-todo" data-tab="todo" aria-controls="todo">Achievements</button>
     <button type="button" role="tab" id="t-notes" data-tab="notes" aria-controls="notes">Notes</button>
   </div>
 </header>
 <main>
+  <section id="live" role="tabpanel" aria-labelledby="t-live" hidden></section>
   <section id="todo" role="tabpanel" aria-labelledby="t-todo">
     <p class="status" id="status"></p>
     <div id="ask"></div>
@@ -115,6 +156,8 @@ textarea::placeholder{color:var(--dim);}
 <script src="worker-config.js"></script>
 <script src="pick.js"></script>
 <script src="hunts.js"></script>
+<script src="live-games.js"></script>
+<script src="smrpg.js"></script>
 <script src="companion.js"></script>
 <script>
 const C = GTCompanion, $ = (id) => document.getElementById(id);
@@ -124,6 +167,7 @@ let D = null;                         // the site's own data files
 let mem = { pin: null, tab: 'todo' }; // this device's choices
 let view = null, running = false, list = null, live = null, now = null, off = [], trouble = false, checked = false;
 let drafts = {}, seen = 0;           // unsent notes by game key; when live last answered
+let rt = { ra: undefined, mod: null, state: null, seen: 0, why: '' }, rtTimer = 0, rtBusy = false, rtAsked = 0, wentLive = null, boxesOpen = false, held = 0;   // the bridge
 let doc = null, only = false, shown = PAGE, timer = 0, busy = false, turn = 0;
 try { mem = { ...mem, ...JSON.parse(localStorage.getItem('gt_companion') || '{}') }; } catch (e) {}
 try { drafts = JSON.parse(sessionStorage.getItem('gt_companion_drafts') || '{}') || {}; } catch (e) {}
@@ -153,11 +197,17 @@ function pinned() {
   }
   return C.viewOfLive(mem.pin.src, mem.pin, D.games, D.locked);
 }
+// RetroArch on this device knows what's running before RetroAchievements hears about it.
+function seenNow() {
+  if (!rt.mod) return now;
+  const same = now && now.ra && Number(now.ra.ref) === rt.mod.ref;
+  return { ...now, ra: { ...(same ? now.ra : {}), ref: rt.mod.ref, title: rt.mod.title, at: new Date().toISOString() } };
+}
 const typing = () => document.activeElement === $('note') && $('note').value.trim() !== '';
 function choose(asked) {
   if (view && typing() && !asked) return false;   // never swap games under a half-typed note
   const was = view;
-  const p = C.playingNow(now, D), pin = pinned(), first = C.choices(D.games).find(g => g.s === 'playing') || C.choices(D.games)[0];
+  const p = C.playingNow(seenNow(), D), pin = pinned(), first = C.choices(D.games).find(g => g.s === 'playing') || C.choices(D.games)[0];
   const next = pin || (p && p.view) || (first ? C.viewOf(first, D.locked, D.library) : null);
   running = !!(p && p.live && next && p.view.key === next.key);
   // A pinned game keeps its own source, but the running copy knows it for sure.
@@ -167,18 +217,22 @@ function choose(asked) {
   view = next;
   // Added to the tracker just now: the same game under its new key keeps its unsent note.
   if (was && view && was.key !== view.key && was.src && was.src === view.src && String(was.ref) === String(view.ref) && drafts[was.key]) { drafts[view.key] = drafts[was.key]; delete drafts[was.key]; keepDrafts(); }
+  if (changed) relist();   // never without a list: the bridge can repaint while a check is out
   return changed;
 }
 function relist() {
   const before = list;
-  list = view ? C.listFor(view, live, D.locked, D.unlocks) : null;
+  list = view ? C.listFor(view, live, D.locked, D.unlocks, { hardcore: !mem.soft }) : null;
   const got = C.justUnlocked(before, list);
   if (got.length) toast(`Unlocked: ${got.join(', ')}`);
 }
 
 // ─── Painting ─────────────────────────────────────────────
+const modOf = () => view && GTLive.forRef(view.src, view.ref);
+const liveOn = () => { const m = modOf(); return !!(m && rt.mod === m && rt.state); };
+const tab = () => mem.tab === 'live' && !modOf() ? 'todo' : mem.tab;
 function paintHead() {
-  const typed = typing(), p = typed ? null : C.playingNow(now, D), games = C.choices(D.games), sel = $('game');
+  const typed = typing(), p = typed ? null : C.playingNow(seenNow(), D), games = C.choices(D.games), sel = $('game');
   const auto = p ? `${p.live ? 'Playing now' : 'Last played'}: ${p.view.title}` : view && !mem.pin ? view.title : 'Whatever I’m playing';
   const extra = view && mem.pin && !games.some(g => `id:${g.id}` === view.key) ? [{ key: view.key, t: view.title }] : [];
   const html = `<option value="">${esc(auto)}</option>` + [...extra, ...games.map(g => ({ key: `id:${g.id}`, t: g.t }))].map(o => `<option value="${esc(o.key)}">${esc(o.t)}</option>`).join('');
@@ -194,7 +248,9 @@ function paintHead() {
   $('len-wrap').classList.toggle('over', len.over);
   const open = view ? C.notesFor(view, doc).filter(x => !x.done).length : 0;
   $('t-notes').textContent = open ? `Notes (${open})` : 'Notes';
-  for (const t of ['todo', 'notes']) { $('t-' + t).setAttribute('aria-selected', String(mem.tab === t)); $(t).hidden = mem.tab !== t; }
+  $('t-live').hidden = !modOf();
+  for (const t of ['live', 'todo', 'notes']) { $('t-' + t).setAttribute('aria-selected', String(tab() === t)); $(t).hidden = tab() !== t; }
+  document.body.dataset.tab = tab();
 }
 function paintStatus() {
   let s = '';
@@ -216,28 +272,31 @@ function guide(c) {
   return `<details data-k="g"><summary>Nudge from your guide</summary><p>${esc(c.nudge)}</p><details data-k="h"><summary>Hint</summary><p>${esc(c.hint)}</p>
     <details data-k="f"><summary>Full answer</summary><ul>${[...(c.full || []), ...(c.list || [])].map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></details></details>`;
 }
-function row(a, cards) {
+function row(a, cards, goals) {
+  const goal = goals.find(g => g.a === a.n);
   const c = cards.get(GTHunts.norm(a.n)), what = a.d || (c && c.r);
   const look = `<a href="https://duckduckgo.com/?q=${encodeURIComponent(`${view.title} "${a.n}" achievement`)}" target="_blank" rel="noopener">Look it up ↗</a>`;
   return `<article class="a" data-n="${esc(a.n)}"><h3>${esc(a.n)}</h3><span class="pct" title="Players who have it">${pctText(a)}</span>
-    ${a.miss ? '<p class="miss">⚠ Can be missed for good</p>' : ''}
+    ${a.miss ? '<p class="miss">⚠ Can be missed for good</p>' : ''}${a.soft ? '<p class="miss">Only in softcore so far</p>' : ''}${goal ? `<p class="d"><b>${goal.at} of ${goal.of}</b> right now</p>` : ''}
     ${a.h && what ? `<details data-k="s"><summary>Hidden: show what it asks</summary><p>${esc(what)}</p></details>` : `<p class="d">${what ? esc(what) : 'Hidden: the game doesn’t say how.'} ${c ? '' : look}</p>`}
     ${c ? guide(c) : ''}</article>`;
 }
 function paintList() {
   const el = $('list');
   if (!view) { el.innerHTML = '<p class="empty">Nothing in Now Playing yet. Start a game in the tracker and it shows up here.</p>'; return; }
+  const hc = view.src === 'ra' && list.from === 'live' ? `<button type="button" data-hc="1" aria-pressed="${!mem.soft}">Hardcore</button>` : '';
   if (!list.left.length) {
     const done = list.n && list.n[1] && list.n[0] >= list.n[1];
-    el.innerHTML = `<p class="empty">${view.g && view.g.casual ? 'You marked this one just for fun, so its achievements stay out of the way.' : done ? 'Every achievement is yours. Nothing left here.' : list.n && list.n[1] ? 'The list of what’s left comes with the next update.' : view.src ? 'No achievement list to show yet.' : 'No achievement list for this game. Notes and length still work.'}</p>`;
+    el.innerHTML = `${hc ? `<div class="filter">${hc}</div>` : ''}<p class="empty">${view.g && view.g.casual ? 'You marked this one just for fun, so its achievements stay out of the way.' : done ? 'Every achievement is yours. Nothing left here.' : list.n && list.n[1] ? 'The list of what’s left comes with the next update.' : view.src ? 'No achievement list to show yet.' : 'No achievement list for this game. Notes and length still work.'}</p>`;
     return;
   }
-  const miss = list.left.filter(a => a.miss).length, rows = only && miss ? list.left.filter(a => a.miss) : list.left, cards = C.cardsFor(view, D.hunts);
+  const miss = list.left.filter(a => a.miss).length, rows = only && miss ? list.left.filter(a => a.miss) : list.left, cards = C.cardsFor(view, D.hunts), goals = liveOn() ? modOf().goals(rt.state, list.left) : [];
   // Folds he opened stay open when a live check repaints the list.
   const path = (d) => d.closest('.a').dataset.n + '|' + d.dataset.k;
   const open = new Set([...el.querySelectorAll('details[open]')].map(path));
-  el.innerHTML = (miss ? `<div class="filter"><button type="button" data-only="0" aria-pressed="${!only}">Easiest first</button><button type="button" data-only="1" aria-pressed="${only}">Missable (${miss})</button></div>` : '')
-    + rows.slice(0, shown).map(a => row(a, cards)).join('')
+  const pick = miss ? `<button type="button" data-only="0" aria-pressed="${!only}">Easiest first</button><button type="button" data-only="1" aria-pressed="${only}">Missable (${miss})</button>` : '';
+  el.innerHTML = (pick || hc ? `<div class="filter">${pick}${hc}</div>` : '')
+    + rows.slice(0, shown).map(a => row(a, cards, goals)).join('')
     + (rows.length > shown ? `<button type="button" class="ib more" id="more">Show ${Math.min(PAGE, rows.length - shown)} more</button>` : '');
   el.querySelectorAll('details').forEach(d => { if (open.has(path(d))) d.open = true; });
 }
@@ -253,7 +312,58 @@ function paintNotes() {
         ${n.done ? `<button type="button" class="ib" data-note="forget" data-id="${esc(n.id)}" aria-label="Delete note">✕</button>` : ''}</div>`).join('')
     : '<p class="empty">No notes for this game yet. Jot down where you’re stuck and it’s here next time.</p>';
 }
-function paint() { paintHead(); paintStatus(); paintList(); paintNotes(); }
+// Why there's nothing to show yet, and the one thing to do about it.
+function liveHelp(m) {
+  const say = (t, more = '') => `<div class="empty"><p>${t}</p>${more}</div>`, again = '<p style="margin-top:10px"><button type="button" class="ib" data-live="retry">Try again</button></p>';
+  if (!mem.bridge) return `<div class="setup empty"><p>See ${esc(m.title)}’s party, bag and progress here while you play. On this device:</p><ol><li>Open the Second Screen app and leave it on.</li><li>In RetroArch: Settings, Network, Network Commands: On.</li><li>Start the game, then tap Connect. Say yes if the browser asks to reach apps on this device.</li></ol><button type="button" class="ib go" data-live="connect">Connect</button></div>`;
+  if (rt.why === 'bridge') return say('The Second Screen app isn’t answering. Open it on this device and check it says On.', again);
+  if (rt.ra === undefined) return say('Connecting…');
+  if (rt.ra === null) return say('RetroArch isn’t answering. Start it, and check Settings, Network, Network Commands is On.', again);
+  if (rt.mod !== m) return say(m.file.test(rt.ra.game || '') ? 'This copy of the game isn’t the USA version, so its numbers can’t be read.' : `Start ${esc(m.title)} in RetroArch and it shows up here.`);
+  if (rt.why === 'memory') return say('RetroArch is running the game but not sharing its memory. Sign in to RetroAchievements in RetroArch, then restart the game.', again);
+  return say('Load your save and it shows up here.');
+}
+function paintLive() {
+  const m = modOf(), el = $('live');
+  if (!m || Date.now() - held < 500) return;   // swapping the page under a finger would lose the tap
+  const ticked = (mem.boxes || {})[m.ref] || [];
+  const html = liveOn() ? m.view(rt.state, { esc, left: list && list.from ? list.left : null, foes: !!mem.foes, boxes: boxesOpen, ticked }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') : liveHelp(m);
+  if (el._html !== html) { el.innerHTML = html; el._html = html; }
+}
+function paint() { paintHead(); paintStatus(); paintList(); paintNotes(); paintLive(); }
+
+// ─── The bridge ───────────────────────────────────────────
+// Asks the app on this device what RetroArch is running every few seconds, and reads the game's
+// memory about once a second while it's one with a live view, twice in a battle.
+async function bridgeTick() {
+  clearTimeout(rtTimer);
+  if (!D || document.hidden || !mem.bridge || rtBusy) return;
+  rtBusy = true;
+  let wait = 5000;
+  const before = rt.mod;
+  try {
+    if (Date.now() - rtAsked > 4000 || !rt.mod) {
+      rt.ra = await GTLive.status(); rtAsked = Date.now(); rt.why = '';
+      rt.mod = GTLive.forStatus(rt.ra);
+      if (!rt.mod) rt.state = null;
+    }
+    if (rt.mod) {
+      const ranges = rt.mod.ranges(rt.state), mem1 = await GTLive.read(ranges);
+      if (ranges.some(([a]) => mem1.u8(a) != null)) { rt.state = rt.mod.decode(mem1, rt.state); rt.seen = Date.now(); rt.why = ''; }
+      else if (Date.now() - rt.seen > 15000) { rt.state = null; rt.why = 'memory'; }
+      wait = !rt.state ? 2000 : rt.state.battle ? 500 : 1000;
+    }
+  } catch (e) {
+    rt.why = 'bridge'; rtAsked = 0;
+    if (Date.now() - rt.seen > 15000) { rt.state = null; rt.mod = null; rt.ra = undefined; }   // a hiccup keeps the last look
+  }
+  rtBusy = false;
+  if (before !== rt.mod) { if (choose()) { relist(); check(); } paint(); }
+  // The first look at a game opens the Live tab; after that the tab is his to pick.
+  if (liveOn() && wentLive !== view.key && !typing()) { wentLive = view.key; mem.tab = 'live'; keep(); paintHead(); }
+  paintLive();
+  rtTimer = setTimeout(bridgeTick, wait);
+}
 
 // ─── Live ─────────────────────────────────────────────────
 async function ask() {
@@ -308,11 +418,29 @@ $('game').addEventListener('change', (e) => {
   mem.pin = v ? (v.startsWith('id:') ? { key: v } : { key: v, src: view.src, ref: view.ref, title: view.title }) : null;
   keep(); turn++; choose(true); relist(); paint(); window.scrollTo(0, 0); check();
 });
-document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { mem.tab = b.dataset.tab; keep(); paintHead(); window.scrollTo(0, 0); } });
+document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { mem.tab = b.dataset.tab; keep(); paintHead(); paintLive(); if (mem.tab === 'todo') paintList(); window.scrollTo(0, 0); } });
+$('live').addEventListener('pointerdown', () => { held = Date.now(); });
+$('live').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-live]'); if (!b) return;
+  held = 0;
+  if (b.dataset.live === 'connect') { mem.bridge = true; keep(); }
+  if (b.dataset.live === 'connect' || b.dataset.live === 'retry') { rt.why = ''; rt.ra = undefined; rtAsked = 0; bridgeTick(); }
+  if (b.dataset.live === 'foes') { mem.foes = !mem.foes; keep(); }
+  if (b.dataset.live === 'boxes') { boxesOpen = !boxesOpen; window.scrollTo(0, 0); }
+  paintLive();
+});
+$('live').addEventListener('change', (e) => {
+  const n = Number(e.target.dataset.box), m = modOf(); if (!n || !m) return;
+  held = 0;
+  const had = ((mem.boxes || {})[m.ref] || []).filter(x => x !== n);
+  mem.boxes = { ...mem.boxes, [m.ref]: e.target.checked ? [...had, n].sort((a, b) => a - b) : had };
+  keep(); paintLive();
+});
 $('unlock').addEventListener('click', () => FamilyAuth.unlock());
 $('list').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'more') shown += PAGE;
+  if (b.dataset.hc) { mem.soft = !mem.soft; keep(); list = null; relist(); paintHead(); }   // a fresh list, so nothing reads as just unlocked
   if (b.dataset.only) { only = b.dataset.only === '1'; shown = PAGE; }
   paintList();
 });
@@ -358,7 +486,7 @@ async function stayAwake() { try { if (navigator.wakeLock && !document.hidden &&
 $('full').hidden = !document.documentElement.requestFullscreen;
 $('full').addEventListener('click', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); stayAwake(); });
 addEventListener('resize', () => { if (D) paintStatus(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); check(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); check(); bridgeTick(); } });
 // Locking in another tab only shows up as a storage change here.
 addEventListener('storage', (e) => { if (e.key === null || e.key === 'fh_session' || e.key === 'fh_sites') document.dispatchEvent(new CustomEvent('familyauth', { detail: canUse() })); });
 document.addEventListener('familyauth', () => { if (!canUse()) { doc = null; live = null; now = null; } if (D) { choose(); relist(); paint(); check(); } });
@@ -372,7 +500,7 @@ async function start() {
   } catch (e) { $('ach-text').textContent = 'Not loaded'; $('status').innerHTML = 'Couldn’t load the tracker. <button type="button" class="ib" onclick="location.reload()">Try again</button>'; return; }
   const asked = /[#&]id=(\d+)/.exec(location.hash);
   if (asked && D.games.some(g => g.id === Number(asked[1]))) { mem.pin = { key: `id:${asked[1]}` }; keep(); history.replaceState(null, '', location.pathname); }
-  choose(); relist(); paint(); stayAwake(); check();
+  choose(); relist(); paint(); stayAwake(); check(); bridgeTick();
 }
 start();
 </script>

@@ -1943,6 +1943,102 @@ await test("second screen: locked it still works from the daily lists, and asks 
   assert.deepEqual(state.asked, []);
 });
 
+// The Live tab with a pretend bridge app: the same made-up memory as live-games.test.mjs, served the
+// way bridge/ does. Mario RPG is the first game with one.
+const smrpg = (() => {
+  const src = readFileSync(join(ROOT, "scripts/live-games.test.mjs"), "utf8"), at = src.indexOf("export function memory");
+  return new Function(src.slice(at, src.indexOf("const look =")).replace(/export /g, "") + "return { memory, answer };")();
+})();
+function fakeBridge(b) {
+  return (page) => page.route("http://127.0.0.1:55380/**", route => {
+    const url = new URL(route.request().url()); b.asked.push(url.pathname + url.search);
+    if (b.down) return route.abort();
+    const send = (json) => route.fulfill({ json, headers: { "Access-Control-Allow-Origin": "*" } });
+    if (url.pathname === "/v1/status") return send({ v: 1, ra: b.ra });
+    const ranges = url.searchParams.get("r").split(",").map(x => x.split(":")).map(([a, n]) => [parseInt(a, 16), Number(n)]);
+    return send({ v: 1, mem: b.dark ? Object.fromEntries(ranges.map(([a]) => [a.toString(16), null])) : smrpg.answer(smrpg.memory(b.game), ranges) });
+  });
+}
+const RPG = { state: "PLAYING", system: "super_nes", game: "Super Mario RPG (USA)", crc: "1b8a0625" };
+const rpgLeft = [{ n: "Hidden Treasure Hunter", d: "Take the contents of every Surprise Box", pct: 4, miss: 1 }, { n: "Frog Coin Collector", d: "Acquire 100 Frog Coins", pct: 6 }, { n: "Where's My Super Suit", d: "Perform 100 consecutive Super Jumps", pct: 3 }, { n: "Goomba Thumper", d: "Score 35", pct: 9, soft: 1 }];
+const rpgPage = async (page, state, b) => { await companionWorker(state)(page); await fakeBridge(b)(page);
+  await page.route(/workers\.dev\/companion\/live/, route => { const ref = new URL(route.request().url()).searchParams.get("ref");
+    return route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { now: { ra: null, steam: null }, off: [], failed: [], game: ref === "471" ? { src: "ra", ref: 471, title: "x", n: [95, 99], left: rpgLeft, mins: 60 } : null } }); }); };
+const connected = () => { localStorage.setItem("fh_session", "t"); localStorage.setItem("fh_sites", '["games"]'); if (!localStorage.getItem("gt_companion")) localStorage.setItem("gt_companion", '{"bridge":true,"tab":"todo"}'); };
+
+await test("live tab: Mario RPG opens by itself, follows a battle, and counts hardcore", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: {} };
+  const { page, errors, ctx } = await open("companion.html", 470, { init: connected, routes: (page) => rpgPage(page, state, b) });
+  await page.setViewportSize({ width: 413, height: 472 });
+  await page.waitForSelector("#live .lv-goals");
+  assert.match(await page.innerText("#game option:checked"), /Playing now: Super Mario RPG$/);
+  ok(!await page.isVisible("#add"), "offers to add a game the tracker already has");
+  assert.match(await page.innerText(".lv-goals"), /Hidden boxes ›\s*31\/39/);
+  assert.match(await page.innerText(".lv-party"), /Mario\s*Lv 20\s*150\/180/);
+  assert.match(await page.innerText("#live"), /Goomba Thumping: 24 is the score to beat/);
+  await page.waitForFunction(() => document.querySelector("#ach-text").textContent === "4 left of 99");
+  ok(!/Max FP/.test(await page.innerText(".lv-goals")), "shows a goal he already has");
+  ok(await noSideScroll(page), "sideways scroll"); await shot(page, "live-field");
+  b.game = { battle: 1, slotHp: 30, foes: [[255, 4000, 4096]], jumps: 0 };
+  await page.waitForSelector('[data-live="foes"]');
+  ok(!/Culex/.test(await page.innerText("#live")), "enemy HP shown without asking");
+  for (const j of [2, 4, 6, 8]) { b.game = { ...b.game, jumps: j }; await page.waitForTimeout(700); }
+  assert.match(await page.innerText(".lv-jumps"), /^8/);
+  await page.click('[data-live="foes"]'); await page.waitForSelector("text=Culex"); await shot(page, "live-battle");
+  b.game = {}; await page.waitForSelector('[data-live="boxes"]');
+  await page.click('[data-live="boxes"]'); await page.check('[data-box="1"]'); await page.check('[data-box="39"]');
+  await page.waitForFunction(() => /ticked 2/.test(document.querySelector("#live").innerText)); await page.evaluate(() => scrollTo(0, 0)); await shot(page, "live-boxes");
+  await page.reload(); await page.click('[data-live="boxes"]');
+  assert.equal(await page.locator("[data-box]:checked").count(), 2, "ticks were lost");
+  await page.click("#t-todo");
+  assert.match(await page.innerText('[data-n="Hidden Treasure Hunter"]'), /31 of 39 right now/);
+  assert.match(await page.innerText('[data-n="Goomba Thumper"]'), /Only in softcore/);
+  await shot(page, "live-todo");
+  await page.click("[data-hc]");
+  assert.deepEqual([await page.innerText("#ach-text"), await page.locator("#todo .a").count()], ["3 left of 99", 3]);
+  ok(!await page.locator("#toast.on").count(), "changing the count read as an unlock");
+  await page.waitForTimeout(1500);
+  assert.equal(await page.getAttribute("#t-todo", "aria-selected"), "true", "the page took him off the tab he picked");
+  ok(b.asked.every(q => /^\/v1\/(status$|read\?r=)/.test(q)), "asked the bridge for something else");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("live tab: never asks before Connect, says what's wrong, works locked", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: {}, down: true };
+  const { page, errors, ctx } = await open("companion.html#id=56", 413, { height: 360, init: () => { if (!localStorage.getItem("gt_companion")) localStorage.setItem("gt_companion", '{"tab":"live"}'); }, routes: (page) => rpgPage(page, state, b) });
+  await page.waitForSelector('[data-live="connect"]'); await page.waitForTimeout(600);
+  assert.deepEqual(b.asked, [], "a device that never tapped Connect gets a permission prompt");
+  await shot(page, "live-connect");
+  const says = (t) => page.waitForFunction(t => document.querySelector("#live").innerText.includes(t), t);
+  await page.click('[data-live="connect"]'); await says("Second Screen app isn’t answering");
+  b.down = false; b.ra = null; await page.click('[data-live="retry"]'); await says("RetroArch isn’t answering");
+  b.ra = { ...RPG, crc: "deadbeef" }; await page.click('[data-live="retry"]'); await says("isn’t the USA version");
+  b.ra = { state: "CONTENTLESS", system: "", game: "", crc: "" }; await page.evaluate(() => { rtAsked = 0; bridgeTick(); }); await says("Start Super Mario RPG");
+  b.ra = RPG; b.dark = true; await page.evaluate(() => { rtAsked = 0; bridgeTick(); }); await says("not sharing its memory");
+  b.dark = false; b.game = { music: 0x36 }; await page.click('[data-live="retry"]'); await says("Load your save");
+  b.game = {}; await page.evaluate(() => bridgeTick()); await page.waitForSelector(".lv-goals");
+  assert.equal(await page.locator(".lv-g").count(), 4, "locked, every goal shows");
+  assert.deepEqual(errors.filter(e => !/ERR_FAILED/.test(e)), []); assert.deepEqual(state.asked, []);
+  await ctx.close();
+});
+
+await test("live tab: fits the Thor's bottom screen in the field and in a battle", async () => {
+  for (const dsf of [2, 2.625, 3]) for (const [w, h] of [[1240, 1080], [1080, 1240]]) for (const game of [{}, { battle: 1, foes: [[6, 5, 16], [6, 9, 16], [255, 4000, 4096]] }]) {
+    const state = freshState(), b = { asked: [], ra: RPG, game }, width = Math.floor(w / dsf), height = Math.floor(h / dsf), at = `${w}x${h} at ${dsf}x${game.battle ? ", battle" : ""}`;
+    const { page, errors, ctx } = await open("companion.html", width, { height, dsf, init: connected, routes: (page) => rpgPage(page, state, b) });
+    await page.waitForSelector("#live .lv-p");
+    ok(await noSideScroll(page), `sideways scroll at ${at}`);
+    const fit = await page.evaluate(() => ({ h: innerHeight, party: Math.max(...[...document.querySelectorAll(".lv-party:not(.rest) .lv-p")].map(x => x.getBoundingClientRect().bottom)), goal: (document.querySelector(".lv-g .bar") || document.querySelector(".lv-p")).getBoundingClientRect().bottom,
+      small: [...document.querySelectorAll("#live button")].filter(x => x.offsetHeight < 34).length }));
+    ok(fit.goal <= fit.h, `the first goal is cut off at ${at}`); assert.equal(fit.small, 0, `tiny buttons at ${at}`);
+    if (game.battle) ok(fit.party <= fit.h, `the party is cut off in a battle at ${at} (${Math.round(fit.party)} of ${fit.h})`);
+    if (dsf === 2.625) await shot(page, `live-${w}x${h}${game.battle ? "-battle" : ""}`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
 await test("the game sheet links to the second screen and shows open notes", async () => {
   const g = { id: 7, t: "Fixture Quest", p: "ayn", s: "playing" }, state = freshState();
   state.doc.games[`id:${g.id}`] = { t: g.t, notes: [{ id: "n00000001", x: "Need the <hookshot>", at: "2026-12-01T00:00:00Z" }, { id: "n00000002", x: "Sorted", at: "2026-12-01T00:00:00Z", done: true }] };
