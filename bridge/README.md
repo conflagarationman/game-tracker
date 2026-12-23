@@ -19,6 +19,16 @@ same as permission. The page keeps enemy HP off until asked for.
    releases for Android the switch shows but does nothing and its port reads 0 (libretro/RetroArch#19568).
 3. Start the game with achievements on, open `companion.html` on the bottom screen, tap **Connect**.
 
+Seen on a real Thor (2026-12-23, RetroArch nightly of 2026-12-22 with its Snes9x core):
+
+- Everything on the Live tab matched the game's own menus, twice, with a restart in between, and in a
+  boss fight. RetroAchievements doesn't have to be signed in for the memory to be readable.
+- That RetroArch draws its touch controls on the bottom screen, over the page. Turn off **Display
+  Overlay** (On-Screen Overlay settings).
+- Touching the bottom screen doesn't pause the game, but the Thor then sends its buttons to the bottom
+  screen until the top one is touched. Its own Focus Mode set to Top screen fixes that.
+- The page keeps the bottom screen awake.
+
 RetroArch's command port listens on the whole network, not just the device, and anything that can
 reach it could also write. That is RetroArch's own behaviour; turn Network Commands off on Wi-Fi you
 don't trust.

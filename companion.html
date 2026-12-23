@@ -372,7 +372,7 @@ function liveHelp(m) {
   if (rt.ra === undefined) return say('Connecting…');
   if (rt.ra === null) return say('RetroArch isn’t answering. Start it, and check Settings, Network, Network Commands is On. If the port there shows 0, this RetroArch can’t do it: on Android it needs one newer than 1.22.2.', again);
   if (rt.mod !== m) return say(m.file.test(rt.ra.game || '') ? 'This copy of the game isn’t the USA version, so its numbers can’t be read.' : `Start ${esc(m.title)} in RetroArch and it shows up here.`);
-  if (rt.why === 'memory') return say('RetroArch is running the game but not sharing its memory. Sign in to RetroAchievements in RetroArch, then restart the game.', again);
+  if (rt.why === 'memory') return say('RetroArch is running the game but not sharing its memory. Close the game and start it again with the Snes9x core.', again);
   return say('Load your save and it shows up here.');
 }
 function paintLive() {
