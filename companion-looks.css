@@ -154,32 +154,35 @@
 [data-look="smrpg"] .lv-rise .px3{background-position-x:-216px;}
 [data-look="smrpg"] .lv-rise .px4{background-position-x:-288px;}
 [data-look="smrpg"] .lv-rise .logo{display:none;width:106px;height:73px;margin:-4px 4px -8px 0;image-rendering:pixelated;}
+[data-look="smrpg"] .lv-up .g0{--pick:#ffa59c;--deep:#6b100e;--rim:#d8231c;--ray:rgba(255,120,90,.2);}
+[data-look="smrpg"] .lv-up .g1{--pick:#7fe39a;--deep:#0d4a1c;--rim:#1f9a3a;--ray:rgba(150,255,150,.24);}
+[data-look="smrpg"] .lv-up .g2{--pick:#8fc6ff;--deep:#123c73;--rim:#2f7fd6;--ray:rgba(140,205,255,.26);}
 [data-look="smrpg"] .lv-picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:start;margin:6px 0 8px;}
 [data-look="smrpg"] .lv-picks>div{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 4px 8px;}
 [data-look="smrpg"] .lv-picks p{display:flex;flex-direction:column;align-items:center;line-height:1.3;font-size:.9rem;}
 [data-look="smrpg"] .lv-picks p span{display:flex;align-items:center;gap:6px;}
-[data-look="smrpg"] .lv-picks p b{font-family:var(--num);font-weight:400;font-size:.8rem;}
+[data-look="smrpg"] .lv-picks p b{font-family:var(--num);font-weight:400;font-size:.8rem;color:var(--pick);}
 [data-look="smrpg"] :is(.lv-picks,.lv-stats) i[class^="u"]{display:grid;place-items:center;font:400 1rem/1 var(--num);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.55);background:#b3201a;border:3px solid #f4f5ff;border-radius:7px;image-rendering:pixelated;}
 [data-look="smrpg"] :is(.lv-picks,.lv-stats) i.u1{background:#1a7a2a;}
 [data-look="smrpg"] :is(.lv-picks,.lv-stats) i.u2{background:#1c62ad;}
 [data-look="smrpg"] .lv-picks i{width:64px;height:64px;}
-[data-look="smrpg"] .lv-picks .best{overflow:hidden;padding-top:12px;border:3px solid #ffe14a;border-radius:14px;background:#7c1512;color:#fff;box-shadow:inset 0 0 0 3px #d8231c,0 0 0 2px #3d0503,0 0 16px rgba(255,210,87,.55);}
-[data-look="smrpg"] .lv-picks .best::before{content:'';position:absolute;left:50%;top:44px;width:360px;height:360px;margin:-180px;background:repeating-conic-gradient(rgba(255,225,74,.34) 0 11.25deg,transparent 0 22.5deg);-webkit-mask:radial-gradient(#000 12%,transparent 46%);mask:radial-gradient(#000 12%,transparent 46%);}
+[data-look="smrpg"] .lv-picks .best{overflow:hidden;padding-top:12px;border:3px solid #ffe14a;border-radius:14px;background:var(--deep);color:#fff;box-shadow:inset 0 0 0 3px var(--rim),0 0 0 2px #0b0910,0 0 16px rgba(255,210,87,.55);}
+[data-look="smrpg"] .lv-picks .best::before{content:'';position:absolute;left:50%;top:44px;width:360px;height:360px;margin:-180px;background:repeating-conic-gradient(var(--ray) 0 11.25deg,transparent 0 22.5deg);-webkit-mask:radial-gradient(#000 12%,transparent 46%);mask:radial-gradient(#000 12%,transparent 46%);}
 [data-look="smrpg"] .lv-picks .best>*{position:relative;}
 [data-look="smrpg"] .lv-picks .best p{font-weight:800;}
-[data-look="smrpg"] .lv-picks .best p b{color:#ffe14a;}
+[data-look="smrpg"] .lv-picks .best p b{text-shadow:0 2px 0 rgba(0,0,0,.6);}
 [data-look="smrpg"] .lv-picks .best span:first-child b{font-size:1.15rem;}
 [data-look="smrpg"] .lv-picks em{font-style:normal;font-weight:800;font-size:.8rem;line-height:1.2;padding:3px 8px;border-radius:9px;text-align:center;background:#ffd84a;color:#2a1a02;}
 [data-look="smrpg"] .lv-own{display:grid;grid-template-columns:repeat(6,1fr);margin:0 0 6px;padding:6px 4px;border:2px solid #f4f5ff;border-radius:9px;background:#15131d;text-align:center;}
-[data-look="smrpg"] .lv-own dt{font-size:.78rem;color:var(--muted);}
+[data-look="smrpg"] .lv-own dt{font-size:.78rem;line-height:1.35;color:var(--pick);opacity:.85;}
 [data-look="smrpg"] .lv-own dd{margin:2px 0 0;font-family:var(--num);font-size:.86rem;line-height:1.2;}
-[data-look="smrpg"] .lv-own dd b{font-weight:400;font-size:.68rem;color:#7fe39a;margin-left:3px;}
+[data-look="smrpg"] .lv-own dd b{font-weight:400;font-size:.68rem;line-height:0;color:var(--pick);margin-left:3px;}
 [data-look="smrpg"] .lv-own .g1{grid-column:span 2;}
-@media (max-width:480px){[data-look="smrpg"] .lv-own dt{font-size:.7rem;} [data-look="smrpg"] .lv-own dd{font-size:.76rem;} [data-look="smrpg"] .lv-own dd b{font-size:.6rem;margin-left:1px;}}
-[data-look="smrpg"] .lv-own .on dt{color:var(--gold);font-weight:800;}
-[data-look="smrpg"] .lv-own .on b{color:var(--gold);}
+[data-look="smrpg"] .lv-own .on dt{font-weight:800;font-size:.86rem;line-height:1.22;opacity:1;}
+[data-look="smrpg"] .lv-own .on b{font-size:1rem;}
+@media (max-width:480px){[data-look="smrpg"] .lv-own dt{font-size:.66rem;} [data-look="smrpg"] .lv-own .on dt{font-size:.7rem;letter-spacing:-.02em;} [data-look="smrpg"] .lv-own dd{font-size:.7rem;} [data-look="smrpg"] .lv-own dd b{font-size:.56rem;margin-left:1px;} [data-look="smrpg"] .lv-own .on b{font-size:.76rem;}}
 [data-look="smrpg"] .lv-then{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:.88rem;color:var(--muted);}
-[data-look="smrpg"] .lv-then b{color:var(--gold);}
+[data-look="smrpg"] .lv-then b{color:var(--pick);}
 @media (prefers-reduced-motion:no-preference){
   @keyframes lv-pop{0%{transform:scale(.72);}60%{transform:scale(1.07);}100%{transform:none;}}
   @keyframes lv-rays{from{transform:rotate(-70deg) scale(.3);}to{transform:none;}}

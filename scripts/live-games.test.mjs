@@ -304,9 +304,9 @@ await test("a level-up follows the game from member to member", () => {
   const before = [2, 9, 8, 6, 3], after = [4, 10, 9, 6, 3], own = (d) => [20 + d, 10 + d, 15 + d, 10 + d, 25];
   let s = look({ ...won, foes: [[6, 5, 16]], levels: before }); const next = (over) => { s = look({ ...won, levels: after, ...over }, s); return up(s); };
   assert.equal(up(s), null); assert.equal(next({ levels: before }), null);
-  assert.equal(next({}), "0:3 0:4 2:9 1:10"); assert.match(S.view(s, { esc: String }), /class="best new"/);   // Mario, who fought, the bench
+  assert.equal(next({}), "0:3 0:4 2:9 1:10"); assert.match(S.view(s, { esc: String }), /class="g0 best new"/);   // Mario, who fought, the bench
   assert.equal(next({ own: { 0: own(2) } }), "0:3* 0:4 2:9 1:10");
-  assert.match(S.view(s, { esc: String }), /class="best"><i class="u0">POW<\/i>/);
+  assert.match(S.view(s, { esc: String }), /class="g0 best"><i class="u0">POW<\/i>/);
   assert.equal(next({ own: { 0: own(2) }, maxes: { 0: 183 } }), "0:4 2:9 1:10");   // picked HP
   // Two screens between looks: his pick and the growth after it land together.
   assert.equal(next({ own: { 0: own(5) }, maxes: { 0: 190 } }), "0:4* 2:9 1:10");
