@@ -77,7 +77,7 @@
   const WORTH = { coin: 1, q: 1, icoin: 1, bcoin: 1, ten: 10 }, FIRST = ['one', 'sky', 'big', 'switch', 'star', 'leaf', 'flower', 'vine', 'way', 'note', 'ten', 'icoin'];
   // The pipes and doors he can go in, the way the game itself tells them apart. Two tile sets have a few of their own.
   const way = (v, ts, up) => v === 0xAF ? 'big' : v === 0xAD || v === 0xB5 || v === 0x43 || !up && v === 0xB3 || v === 0x42 && ts === 2 || v === 0xBD && [3, 8, 11, 13, 14].includes(ts) || v === 0xBF && [8, 9, 11, 13].includes(ts) || up && (v === 0x91 || v === 0x9E) ? 'way' : null;
-  const HOW = { way: 'You can go in this pipe.', big: 'This pipe goes to a giant ? Block.' };
+  const HOW = { way: 'You can go in this pipe.', big: 'This pipe goes to a giant ? Block.' }, ICED = 'A giant ? Block is down this pipe, under the frozen Munchers. Fireballs thaw them, and a P-Switch makes them coins.';
 
   const n2 = (a, b) => a << 8 | b, off = (a, b) => (n2(a, b) << 16 >> 16) / 16;   // off the top or the left counts below nothing
   const ranges = (prev) => {
@@ -112,9 +112,10 @@
     if (ts === 17 || ts === 15 && m.u8(BONUS) === 2) { const cards = m.list(CARDS, 18); return { ...s, c, r, kind: 'cards', cards: ts === 17 && cards.some(v => v) && cards.every(v => (v & 127) < 6) ? cards : null }; }   // 15 is the talk before it
     if (ts === 7 || ts >= 15) return { ...s, c, r, kind: ts === 7 ? 'house' : 'spade', box: ts === 7 && BOX[m.u8(BOXES)] || null };
     const wide = m.u8(0x22); if (wide > 14) return hold(prev);   // the game has room for 15 screens
-    s.kind = 'level'; s.quick = true; s.time = m.list(CLOCK, 3).some(d => d == null) ? prev && prev.kind === 'level' ? prev.time : null : m.list(CLOCK, 3).reduce((n, d) => n * 10 + digit(d), 0);
-    s.got = m.u8(0x7967); s.need = m.u8(0x7965) === 1 ? m.u8(0x7966) : 0; s.on = m.u8(PSWITCH) == null ? !!(prev && prev.on) : m.u8(PSWITCH) > 0;
-    const up = !!m.u8(VERT), key = [w, c, r, ts, wide, up, ...m.list(0x7EB9, 4)].join(), same = prev && prev.kind === 'level' && prev.area && prev.key === key, stay = prev && prev.kind === 'level' && prev.world === w && prev.at === s.at && prev.who === s.who;
+    const stay = prev && prev.kind === 'level' && prev.world === w && prev.at === s.at && prev.who === s.who;   // still in the level the last look was in
+    s.kind = 'level'; s.quick = true; s.time = m.list(CLOCK, 3).some(d => d == null) ? stay ? prev.time : null : m.list(CLOCK, 3).reduce((n, d) => n * 10 + digit(d), 0);
+    s.got = m.u8(0x7967); s.need = m.u8(0x7965) === 1 ? m.u8(0x7966) : 0; s.on = m.u8(PSWITCH) == null ? !!(stay && prev.on) : m.u8(PSWITCH) > 0;
+    const up = !!m.u8(VERT), key = [w, c, r, ts, wide, up, ...m.list(0x7EB9, 4)].join(), same = prev && prev.kind === 'level' && prev.area && prev.key === key;
     s.key = key; s.x = off(m.u8(0x75), m.u8(0x90)); s.y = off(m.u8(0x87), m.u8(0xA2)); s.small = s.suit === 0;
     // Coins taken while a P-Switch is on, this one or the last: counted from the look before it was hit.
     s.run = !stay ? null : s.on ? { from: prev.on && prev.run ? prev.run.from : prev.got, n: 0 } : prev.run; if (s.on && s.run) s.run = { from: s.run.from, n: s.got - s.run.from & 255 };
@@ -142,7 +143,8 @@
     const W = up ? 16 : (wide + 1) * 16, H = up ? (wide + 1) * 15 : 27, at = up ? (x, y) => tiles[y * 16 + x] : (x, y) => tiles[(x >> 4) * SCREEN + y * 16 + (x & 15)], marks = []; let high = H;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const v = at(x, y), t = THINGS[v], go = way(v, ts, up), door = v === 0x42 || v === 0x43;
-      if (t) marks.push({ ...t, x, y }); else if (go && !(door && y && at(x, y - 1) === v)) marks.push({ k: go, hid: !door, how: door ? 'A door: press Up.' : HOW[go], x: door || v === 0xB5 || v === 0xBF || v === 0x9E ? x : x + .5, y });
+      // A door that hangs in the air only lets him out: he has to stand to go in.
+      if (t) marks.push({ ...t, x, y }); else if (go && !(door && (y && at(x, y - 1) === v || y < H - 2 && !kindOf(at(x, y + 2), ts, attr)))) marks.push({ k: go, hid: !door, how: door ? 'A door: press Up.' : ts === 12 && y && at(x, y - 1) === 0x56 ? ICED : HOW[go], x: door || v === 0xB5 || v === 0xBF || v === 0x9E ? x : x + .5, y });
       if (t || y < H - 2 && kindOf(v, ts, attr)) high = Math.min(high, y);
     }
     return { W, H, marks, high };
@@ -268,6 +270,6 @@
     return `<div class="s3">${s.board && s.c != null && s.kind !== 'warp' ? stage('world', `Map of World ${s.world + 1}`, ` data-goals="${aims}"`) : ''}${top(title, s.kind === 'map' || s.kind === 'warp' ? tally : '')}${s.box ? `<p class="s3-tip">${item(s.box[0])}<span><b>In every box</b> ${s.box.length > 1 ? `${s.box.slice(0, -1).map(v => ITEMS[v]).join(', ')} or ${ITEMS[s.box[s.box.length - 1]]}, by luck. It doesn’t matter which you open.` : `${ITEMS[s.box[0]]}.`}</span></p>` : ''}${bros ? `<p class="s3-row"><i>On the map</i>${bros}</p>` : ''}${bag ? `<p class="s3-row"><i>In the bag</i>${bag}</p>` : ''}${s.kind === 'map' ? toot(`${s.world}*`) + spade : ''}${bars}${s.kind === 'map' && todo.length ? `<dl class="lv-way">${todo.map(([at, a]) => `<dt>${esc(at)}</dt><dd><b>${esc(a.n)}</b> ${esc(a.d || '')}</dd>`).join('')}</dl>` : ''}</div>`;
   }
 
-  root.GTSmb3 = { ref: 1995, id: 0, title: 'Super Mario Bros. 3', shows: 'level map, what’s hidden and what’s left in the world', look: 'smb3', core: 'FCEUmm', crc: ['0b742b33', '2e6301ed'], file: /(super mario bros\.? ?3|smb ?3)\b/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|mix|random|translat|kaizo|advance|all.?stars|\[[tbh]/i, pack: /^(chr|lay|ic)$/, wear: (art, done) => root.GTSmb3Stage && root.GTSmb3Stage.wear(art, done), paint: (el, s) => root.GTSmb3Stage && root.GTSmb3Stage.paint(el, s), PIC, SPOT, kindOf, mapKind, SPOTS, HERE, ranges, decode, goals, treasure, view };
+  root.GTSmb3 = { ref: 1995, id: 0, title: 'Super Mario Bros. 3', shows: 'level map, what’s hidden and what’s left in the world', look: 'smb3', core: 'FCEUmm', crc: ['0b742b33', '2e6301ed'], file: /(super mario bros\.? ?3|smb ?3)\b/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|mix|random|translat|kaizo|advance|all.?stars|\[[tbh]/i, pack: /^(chr|lay|ic)$/, whole: () => root.GTSmb3Stage && root.GTSmb3Stage.SIZE, wear: (art, done) => root.GTSmb3Stage && root.GTSmb3Stage.wear(art, done), paint: (el, s) => root.GTSmb3Stage && root.GTSmb3Stage.paint(el, s), PIC, SPOT, kindOf, mapKind, SPOTS, HERE, ranges, decode, goals, treasure, view };
   root.GTLive.register(root.GTSmb3);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

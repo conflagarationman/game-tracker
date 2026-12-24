@@ -106,12 +106,12 @@
     const from = near.getBoundingClientRect().top + scrollY, room = innerHeight - Math.min(150, from) - (all ? 46 : 0) - 86;   // the strip and a line of help stay in sight
     const high = Math.max(9, Math.min(27, Math.floor(room * d / T + .15), Math.round(innerHeight * .52 * d / T))) * T;   // in whole tiles
     const at = a.up ? (x, y) => a.tiles[y * 16 + x] : (x, y) => a.tiles[(x >> 4) * 0x1B0 + y * 16 + (x & 15)], pic = sheet('level', a.W, a.H, at, a.ts, s.gfx, (x, y) => root.GTSmb3.kindOf(at(x, y), a.ts, a.attr));
-    const x = fitTo(near, high), vw = near.width / k, vh = high / k, span = a.up ? 256 : Math.min(vw, W), left = a.up ? Math.round((near.width * .27 - 128 * k) / k) : Math.max(0, (vw - W) / 2), roof = a.up ? 0 : Math.max(0, Math.min((a.top - 1) * 16, H - vh));
+    const x = fitTo(near, high), vw = near.width / k, vh = high / k, span = a.up ? 256 : Math.min(vw, W), left = a.up ? Math.max(0, Math.round((near.width * .27 - 128 * k) / k)) : Math.max(0, (vw - W) / 2), roof = a.up ? 0 : Math.max(0, Math.min((a.top - 1) * 16, H - vh));
     // The camera: level with him along the way, and still while he only jumps.
     const hx = s.x * 16 + 8, hy = s.y * 16 + 16, clamp = (v, lo, hi) => Math.max(lo, Math.min(Math.max(lo, hi), v)), tx = a.up ? 0 : clamp(hx - vw * .42, 0, W - vw); let ty = cam.key === s.key ? cam.ty : hy - vh * .62;
     const fall = cam.key === s.key ? hy - cam.hy : 0; if (fall > 40) ty = hy - vh * .35;   // on the way down: what's under him
     if (hy < ty + vh * .3) ty = hy - vh * .3; if (hy > ty + vh * .8) ty = hy - vh * .8; const court = s.at === 'k' && a.ts === 2, gy = s.gfx.cam[1]; if (gy >= 0 && gy <= H) ty = clamp(ty, Math.min(gy, gy + 192 - vh), Math.max(gy, gy + 192 - vh));   // as high or low as the top screen, which shows 192 lines
-    ty = clamp(court ? H : ty, a.up ? 0 : roof, H - vh);   // the king's room keeps still
+    ty = clamp(court ? H : ty, a.up ? 0 : Math.max(0, Math.min(roof, Math.max(gy, hy - vh * .3))), H - vh);   // the king's room keeps still; the empty sky over a level only shows when he flies there
     const far = court || cam.key !== s.key || Math.hypot(tx - cam.x, ty - cam.y) > 400 || still();
     // It starts as far along as it takes to have him in the picture, never past where it's going.
     const on = (was, to, lo, hi) => clamp(clamp(was, lo, hi), Math.min(was, to), Math.max(was, to));
@@ -183,5 +183,5 @@
     job = s && s.gfx && s.kind === 'level' ? level(el, s) : s && s.board ? world(el, s) : null; if (job) run();
   }
 
-  root.GTSmb3Stage = { wear, paint, ICONS };
+  root.GTSmb3Stage = { SIZE, wear, paint, ICONS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

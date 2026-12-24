@@ -30,6 +30,7 @@ export function smb3Memory(over = {}) {
   }
   m[0x7976 + me] = (o.spot[1] + 2) * 16; m[0x7978 + me] = o.spot[0] >> 4; m[0x797A + me] = (o.spot[0] & 15) * 16;
   m[0x22] = o.wide; m[0x3EF] = o.up ? 1 : 0; m[0x75] = o.him[0] >> 4; m[0x90] = (o.him[0] & 15) * 16; m[0x87] = o.him[1] >> 4; m[0xA2] = (o.him[1] & 15) * 16;
+  const cam = Math.max(0, Math.min((o.up ? (o.wide + 1) * 240 : 431) - 192, o.him[1] * 16 - 96)); m[0x13] = Math.floor(cam / 240); m[0xFC] = cam % 240; const left = Math.max(0, o.him[0] * 16 - 120); if (!o.up) { m[0x12] = left >> 8; m[0xFD] = left & 255; }   // the game's own camera, on him
   const W = o.up ? 16 : (o.wide + 1) * 16, H = o.up ? (o.wide + 1) * 15 : 27, put = (x, y, v) => { m[0x6000 + (o.up ? y * 16 + x : (x >> 4) * 0x1B0 + y * 16 + (x & 15))] = v; };
   for (let x = 0; x < W; x++) put(x, H - 1, 0xFF); for (const [x, y, v] of o.tiles) put(x, y, v);
   return m;
@@ -98,9 +99,11 @@ await test("a shaft: rows run on through the screens, and he's where he stands",
   assert.equal(s.name, "7-1"); assert.deepEqual([s.area.W, s.area.H, s.y], [16, 120, 113]); assert.equal(s.area.up, true); assert.equal(s.x, 2); assert.match(h, /data-s3="near"/);
 });
 await test("pipes and doors: the ones that go somewhere, the way each set of tiles has them", () => {
-  const ways = (ts, up, v) => look({ ts, up, tiles: [[8, 10, v]] }).area.marks.filter(p => p.k === "way" || p.k === "big").length;
+  const ways = (ts, up, v) => look({ ts, up, tiles: [[8, 10, v], [8, 12, 0xFF]] }).area.marks.filter(p => p.k === "way" || p.k === "big").length;
   for (const [ts, up, v, n] of [[1, false, 0xAD, 1], [1, false, 0xAF, 1], [1, false, 0xB3, 1], [1, true, 0xB3, 0], [1, false, 0xB1, 0], [2, false, 0x42, 1], [1, false, 0x42, 0], [3, false, 0xBD, 1], [1, false, 0xBD, 0], [1, true, 0x91, 1], [1, false, 0x91, 0]]) assert.equal(ways(ts, up, v), n, `tile ${v.toString(16)} in set ${ts}${up ? ", a shaft" : ""}`);
-  assert.equal(look({ ts: 2, tiles: [[8, 10, 0x43], [8, 11, 0x43]] }).area.marks.length, 1, "a door is two tiles high, and one door");
+  assert.equal(look({ ts: 2, tiles: [[8, 10, 0x43], [8, 11, 0x43], [8, 12, 0xFF]] }).area.marks.length, 1, "a door is two tiles high, and one door");
+  assert.equal(look({ ts: 2, tiles: [[8, 10, 0x43], [8, 11, 0x43]] }).area.marks.length, 0, "one that hangs in the air only lets him out");
+  const iced = (above) => look({ ts: 12, world: 5, spot: [36, 6], tiles: [[8, 9, above], [8, 10, 0xAF], [9, 10, 0xB0]] }).area.marks.find(p => p.k === "big").how; assert.match(iced(0x56), /frozen Munchers/); assert.equal(iced(0x80), "This pipe goes to a giant ? Block.");
 });
 await test("White Mushroom House: the level's own number, and only while it's still to do", () => {
   const o = { ts: 4, spot: [10, 2], need: 44, got: 31 }, s = look(o), mine = [{ n: "White Mushroom 1", d: "Make the white mushroom spawn in World 1" }];
@@ -139,11 +142,12 @@ await test("achievements: named for their spot, gone from the page when he has t
 });
 await test("the stage gets what it paints from: the picture banks, the colours, and where the screen is", () => {
   const s = look({ ts: 1 }), w = look({}); for (const g of [s.gfx, w.board.gfx]) { assert.equal(g.bank.length, 6); assert.equal(g.bank[1], 0x3C); assert.equal(g.pal.length, 32); assert.equal(g.pal[0], 0x21); }
-  assert.equal(s.gfx.oam.length, 256); assert.deepEqual(plain(s.gfx.cam), [0, 0]); assert.equal(once({ ts: 1 }, s, a => a === 0x200).kind, "level", "nothing known about who stands where: the level still shows");
+  assert.equal(s.gfx.oam.length, 256); assert.deepEqual(plain(s.gfx.cam), [0, 239]); assert.equal(once({ ts: 1 }, s, a => a === 0x200).kind, "level", "nothing known about who stands where: the level still shows");
   assert.equal(S.kindOf(0xAD, 1, s.area.attr), "pipe"); assert.equal(S.kindOf(0xFF, 1, s.area.attr), "ground"); assert.equal(S.kindOf(0x6E, 1, s.area.attr), "brick"); assert.equal(S.mapKind(0x45), "road"); assert.equal(S.mapKind(0x46), "roadup");
 });
 await test("a piece that didn't come is no news: the clock and the P-Switch stay as they were", () => {
   const o = { ts: 4, world: 2, spot: [8, 0], time: 290, pswitch: 90 }, s = look(o), t = once(o, s, a => a === 0x5EE || a === 0x567); assert.equal(s.time, 290); assert.equal(s.on, true); assert.equal(t.time, 290); assert.equal(t.on, true);
+  const next = { ...o, spot: [16, 0], layout: 9, wide: 14, time: 200, pswitch: 0 }, u = once(next, once(next, s), a => a === 0x5EE || a === 0x567); assert.equal(u.name, "3-6"); assert.equal(u.time, null, "not the last level's clock"); assert.equal(u.on, false);
   const rush = [{ n: "Hurry, He's Hungry", d: "x" }], first = once(o, null, a => a === 0x5EE); assert.equal(first.time, null); assert.ok(!/Too late|spare/.test(html(first, rush))); assert.match(html(s, rush), /10s spare/);
 });
 await test("small pictures: every one the pack can bring has a drawing of ours or a name beside it", () => {
