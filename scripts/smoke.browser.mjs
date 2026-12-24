@@ -2420,11 +2420,25 @@ await test("second screen: time and battery sit in the corner, follow the device
   const set = (level, charging, ev) => page.evaluate(([l, c, e]) => { Object.assign(cell_, { level: l, charging: c }); cell_.dispatchEvent(new Event(e)); return document.querySelector("#clock").innerHTML; }, [level, charging, ev]);
   assert.match(await set(0.15, false, "levelchange"), /class="low".*<b>15</); assert.match(await set(0.15, true, "chargingchange"), /class="bolt"/);
   await set(1, false, "levelchange");
-  for (const [width, height, shown] of [[538, 468, true], [538, 412, true], [620, 540, true], [413, 472, false], [360, 640, false]]) {
+  for (const [width, height, shown] of [[538, 468, true], [538, 412, true], [520, 468, true], [620, 540, true], [519, 468, false], [413, 472, false], [360, 640, false]]) {
     await page.setViewportSize({ width, height });
     const x = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return { shown: r("#clock").width > 0, title: r("#game").width, row: r(".row1").height, right: r("#clock").right }; });
     assert.equal(x.shown, shown, `clock at ${width}`); assert.equal(x.row, 40, `header row at ${width}`); ok(x.title >= 200, `title ${x.title} at ${width}`); ok(x.right <= width, `off the edge at ${width}`); ok(await noSideScroll(page), `sideways scroll at ${width}`);
   }
+  // Full screen: its button goes, the title gets the room, and both come back after.
+  await page.setViewportSize({ width: 538, height: 468 });
+  const bar = () => page.evaluate(() => [document.querySelector("#full").offsetWidth > 0, document.querySelector("#game").offsetWidth]), full = (on) => page.waitForFunction((on) => matchMedia("(display-mode: fullscreen)").matches === on, on);
+  const [btn, narrow] = await bar(); await page.click("#full"); await full(true); const [gone, wide] = await bar();
+  assert.deepEqual([btn, gone], [true, false]); ok(wide > narrow, "the title didn't get the button's room");
+  await page.evaluate(() => document.exitFullscreen()); await full(false); assert.deepEqual(await bar(), [true, narrow]);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+await test("second screen: an older companion.js still in the cache costs the clock, not the page", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: {} };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: async (page) => { await rpgPage(page, state, b); await page.route("**/companion.js", async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace("{ clock, ", "{ ") }); }); } });
+  await page.waitForSelector("#live .lv-party");
+  assert.deepEqual(await page.evaluate(() => [typeof GTCompanion.clock, document.querySelector("#clock").offsetWidth]), ["undefined", 0]);
   assert.deepEqual(errors, []); await ctx.close();
 });
 
