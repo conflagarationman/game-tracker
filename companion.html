@@ -560,7 +560,7 @@ function tally(was) {
 const READ = 90000;
 function paintWarn() {
   if (Date.now() - held < 500) return;
-  const m = modOf(), s = liveOn() && m.warn ? rt.state : null, all = s ? m.warn(s, wanted()) : [], heard = { ...(m && (mem.heard || {})[m.ref]) }, read = { ...(m && (mem.read || {})[m.ref]) };
+  const m = modOf(), s = liveOn() && m.warn && !(view.g && view.g.casual) ? rt.state : null, all = s ? m.warn(s, wanted()) : [], heard = { ...(m && (mem.heard || {})[m.ref]) }, read = { ...(m && (mem.read || {})[m.ref]) };
   if (s && s.miss) {   // what's behind him may come round again in another save
     const over = [...Object.keys(heard), ...Object.keys(read)].filter(a => !all.some(w => w.a === a));
     if (over.length) { for (const a of over) { delete heard[a]; delete read[a]; } mem.heard = { ...mem.heard, [m.ref]: heard }; mem.read = { ...mem.read, [m.ref]: read }; keep(); }

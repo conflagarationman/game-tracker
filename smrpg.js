@@ -140,7 +140,7 @@
       next: 'Before you leave Marrymore', last: 'Before you take Toadstool back to the castle', how: 'When they ask to go back, say no to every one of them, until you hear “Enough, already!”' },
     { a: 'The Unmentionable', soon: MARRYMORE, now: flag(0x705D, 1), gone: flag(0x705D, 5), got: flag(0x7084, 4),
       next: 'Before you leave the castle after Marrymore', last: 'Before Toadstool rejoins you outside the castle', how: 'Search Toadstool’s room in the castle.' },
-    { a: 'Unfair Fighting', fight: 'Johnny', soon: flag(0x7067, 5), now: [flag(0x7058, 1), flag(0x7058, 2)], gone: flag(0x7058, 7),
+    { a: 'Unfair Fighting', fight: 'Johnny', always: true, soon: flag(0x7067, 5), now: [flag(0x7058, 1), flag(0x7058, 2)], gone: flag(0x7058, 7),
       next: 'Before you reach Johnny in the Sunken Ship', last: 'Before you fight Johnny', how: 'Beat Johnny without fighting him one on one.',
       // Both played on a real Thor, 2026-12-24. With Mario down he calls no duel either.
       ways: [[1, 'Crew fight', 'beat Johnny while any of his crew still stands.'], [0, 'Duel', 'once the crew is beaten and he’s under 400 HP.']] },
@@ -389,13 +389,15 @@
 
   // The missables he still needs, most urgent first: { a, t: what to call it, level: now|soon, before, how, maybe }.
   // `left` null (list unknown) warns about all of them.
-  function missables(s, left) {
-    const wants = (n) => !left || left.some(a => a.n === n);
+  // `extra` adds the ones he wants to be told about even once they're earned.
+  function missables(s, left, extra) {
+    const wants = (n) => !left || left.some(a => a.n === n) || !!extra && MISS.some(x => x.a === n && x.always);
     if (!s || !s.miss) return s && s.battle ? MISS.filter(x => here(s, x) && wants(x.a)).map(x => ({ ...x, level: 'now' })) : [];   // opened mid-fight: the enemy says enough
     return MISS.map((x, i) => ({ ...x, level: here(s, x) && /soon|later/.test(s.miss[i]) ? 'now' : s.miss[i] })).filter(x => x.level !== 'got' && wants(x.a));
   }
   const here = (s, x) => !!x.fight && s.battle && s.foes.some(f => f.n === x.fight && !f.down);
-  const warn = (s, left) => missables(s, left).filter(x => x.level === 'now' || x.level === 'soon').sort((a, b) => (a.level === 'soon') - (b.level === 'soon'))
+  const had = (x, left) => !!left && !left.some(a => a.n === x.a);   // earned already: after the ones he still needs
+  const warn = (s, left) => missables(s, left, true).filter(x => x.level === 'now' || x.level === 'soon').sort((a, b) => had(a, left) - had(b, left) || (a.level === 'soon') - (b.level === 'soon'))
     .map(x => ({ a: x.a, t: x.t || x.a, level: x.level, before: here(s, x) ? 'In this fight' : x.level === 'now' ? x.last : x.next, how: (here(s, x) && x.there || x.how) + (x.not && (!left || left.some(a => a.n === x.not)) ? ` One save gets this or ${x.not}, not both.` : ''), maybe: !!x.maybe, fight: here(s, x), ways: x.ways || null }));
 
   // The guide's steps the game itself says are done.
