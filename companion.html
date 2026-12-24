@@ -499,7 +499,8 @@ function liveHelp(m) {
   if (rt.ra === null) return say('RetroArch isn’t answering. Start it, and check Settings, Network, Network Commands is On. If the port there shows 0, this RetroArch can’t do it: on Android it needs one newer than 1.22.2.', again);
   if (rt.mod !== m) return say(m.file.test(rt.ra.game || '') ? 'This copy of the game isn’t the USA version, so its numbers can’t be read.' : `Start ${esc(m.title)} in RetroArch and it shows up here.`);
   if (rt.why === 'memory') return say('RetroArch is running the game but not sharing its memory. Close the game and start it again with the ' + (m.core || 'Snes9x') + ' core.', again);
-  return say('Load your save and it shows up here.');
+  if (rt.part && Date.now() - rt.part > 8000) return say(m.part, again);
+  return say(m.begin || 'Load your save and it shows up here.');
 }
 // An art pack: { v: 1, ref: the game's RetroAchievements id, art: { name: [width, height, PNG data URL] } }.
 const artOf = (pack, ref, names = /^([fb][0-4]|u[0-2]|glove|bg|frame|logo)$/) => pack && pack.v === 1 && pack.ref === ref && pack.art && typeof pack.art === 'object' ? Object.entries(pack.art).filter(([k, a]) => names.test(k) && Array.isArray(a) && [a[0], a[1]].every(n => Number.isInteger(n) && n > 0 && n <= 512) && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(a[2])) : [];
@@ -583,8 +584,22 @@ function paintWarn() {
 function paint() { paintHead(); paintStatus(); paintNext(); paintList(); paintNotes(); paintLive(); paintWarn(); }
 
 // ─── The bridge ───────────────────────────────────────────
+// A game he picked, or whose icon he tapped, stays up until another one starts: that one is what he's playing now.
+// over: the running game his pick was made over, kept through a reload; -1 for the first one seen after a link or an icon. offAt: when it stopped.
+let over = null, offAt = 0;
+try { over = Number(sessionStorage.getItem('gt_companion_over')) || null; } catch (e) {}
+const setOver = (ref) => { over = ref; offAt = 0; try { sessionStorage.setItem('gt_companion_over', ref || ''); } catch (e) {} };
+function follow() {
+  if (!rt.mod) { offAt = offAt || Date.now(); return; }
+  if (over === -1) return setOver(rt.mod.ref);
+  const began = rt.mod.ref !== over || (offAt && Date.now() - offAt > 15000);   // shorter is a missed answer
+  if (began || offAt) setOver(rt.mod.ref);
+  if (!began || !mem.pin) return;
+  const pin = pinned(), on = C.viewOfLive('ra', { ref: rt.mod.ref, title: rt.mod.title }, D.games, D.locked);
+  if (!pin || pin.key !== on.key) { mem.pin = null; keep(); }
+}
 // Asks the app on this device what RetroArch is running every few seconds, and reads the game's
-// memory about once a second while it's one with a live view, twice in a battle.
+// memory about once a second while it's one with a live view, twice in a battle and more on a map.
 async function bridgeTick() {
   clearTimeout(rtTimer);
   if (!D || document.hidden || !mem.bridge || rtBusy) return;
@@ -595,13 +610,14 @@ async function bridgeTick() {
     if (Date.now() - rtAsked > 4000 || !rt.mod) {
       rt.ra = await GTLive.status(); rtAsked = Date.now(); rt.why = '';
       const was = rt.mod; rt.mod = GTLive.forStatus(rt.ra);
-      if (!rt.mod || rt.mod !== was) rt.state = null;   // another game starts from nothing
+      if (!rt.mod || rt.mod !== was) { rt.state = null; rt.part = 0; }   // another game starts from nothing
+      follow();
     }
     if (rt.mod) {
       const ranges = rt.mod.ranges(rt.state), mem1 = await GTLive.read(ranges);
-      if (ranges.some(([a]) => mem1.u8(a) != null)) { const was = rt.state; rt.state = rt.mod.decode(mem1, was); rt.seen = Date.now(); rt.why = ''; tally(was); }
+      if (ranges.some(([a]) => mem1.u8(a) != null)) { const was = rt.state; rt.state = rt.mod.decode(mem1, was); rt.seen = Date.now(); rt.why = ''; rt.part = !rt.state && rt.mod.lacks && rt.mod.lacks(mem1) ? rt.part || Date.now() : 0; tally(was); }
       else if (Date.now() - rt.seen > 15000) { rt.state = null; rt.why = 'memory'; }
-      wait = !rt.state ? 2000 : rt.state.battle || rt.state.quick ? 500 : 1000;   // quick: a game where he's on a map
+      wait = !rt.state ? 2000 : rt.state.quick ? 250 : rt.state.battle ? 500 : 1000;   // quick: a game where he's on a map
     }
   } catch (e) {
     rt.why = 'bridge'; rtAsked = 0;
@@ -666,7 +682,7 @@ async function loadNotes() {
 $('game').addEventListener('change', (e) => {
   const v = e.target.value;
   mem.pin = v ? (v.startsWith('id:') ? { key: v } : { key: v, src: view.src, ref: view.ref, title: view.title }) : null;
-  keep(); turn++; choose(true); relist(); paint(); window.scrollTo(0, 0); check();
+  setOver(rt.mod ? rt.mod.ref : null); keep(); turn++; choose(true); relist(); paint(); window.scrollTo(0, 0); check();
 });
 document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { mem.tab = b.dataset.tab; keep(); paintHead(); paintLive(); if (mem.tab === 'todo') paintList(); window.scrollTo(0, 0); } });
 for (const id of ['live', 'warn', 'heard']) $(id).addEventListener('pointerdown', () => { held = Date.now(); });
@@ -797,7 +813,7 @@ async function start() {
     D = { games, locked, library, hltb, igdb: igdb.games || {}, hunts: hunts.hunts || [], unlocks: log.unlocks || [] };
   } catch (e) { $('ach-text').textContent = 'Not loaded'; $('status').innerHTML = 'Couldn’t load the tracker. <button type="button" class="ib" onclick="location.reload()">Try again</button>'; return; }
   const asked = /[#&]id=(\d+)/.exec(location.hash);
-  if (asked && D.games.some(g => g.id === Number(asked[1]))) { mem.pin = { key: `id:${asked[1]}` }; keep(); history.replaceState(null, '', location.pathname); }
+  if (asked && D.games.some(g => g.id === Number(asked[1]))) { mem.pin = { key: `id:${asked[1]}` }; setOver(-1); keep(); history.replaceState(null, '', location.pathname); }
   choose(); relist(); paint(); stayAwake(); check(); bridgeTick();
 }
 start();

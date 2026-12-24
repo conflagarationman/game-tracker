@@ -3,7 +3,8 @@
 //
 // A game module: { ref: RetroAchievements id, id: the tracker's id, title, crc: [ROM checksums],
 //   ranges(prev) -> [[address, bytes], ...], decode(get, prev) -> state or null, view(state, opts) -> HTML,
-//   look: its name in companion-looks.css, optional }
+//   look: its name in companion-looks.css, optional,
+//   begin: what to say before a game is started, lacks(get) -> only some of the memory came, part: what to say then, optional }
 // Addresses are RetroAchievements ones, the same as on the site: for the SNES, work RAM starts at 0
 // and the cartridge's own RAM at 0x20000.
 //
@@ -34,8 +35,30 @@
       return await res.json();
     } finally { clearTimeout(t); }
   }
-  const status = () => get('status').then(r => r.ra || null);
-  const read = (ranges) => get('read?r=' + ranges.map(([a, n]) => `${hex(a)}:${n}`).join(',')).then(r => reader(ranges, r.mem));
+  let playing = '';
+  const status = () => get('status').then(r => { const g = r.ra ? r.ra.game : playing; if (g !== playing) { playing = g; apart.clear(); } return r.ra || null; });
+  // RetroArch answers one question per frame of the game, so what lies close together is asked for in one piece:
+  // up to 2048 bytes, the bridge's most, and never across a multiple of 8 KB, where one kind of memory can end.
+  const apart = new Map(), alone = (a) => apart.get(a) > 2;   // how often a piece only came by itself in this game: once can be a lost answer
+  function joined(ranges) {
+    const out = [];
+    for (const r of [...ranges].sort((a, b) => a[0] - b[0])) {
+      const [at, n] = r, last = out[out.length - 1], end = last && Math.max(last.at + last.n, at + n);
+      if (last && !alone(at) && !alone(last.at) && end - last.at <= 2048 && last.at >> 13 === end - 1 >> 13) { last.n = end - last.at; last.of.push(r); }
+      else out.push({ at, n, of: [r] });
+    }
+    return out;
+  }
+  const ask = (ranges) => get('read?r=' + ranges.map(([a, n]) => `${hex(a)}:${n}`).join(',')).then(r => r.mem || {});
+  async function read(ranges) {
+    const big = joined(ranges), whole = big.map(b => [b.at, b.n]), mem = await ask(whole);
+    // A piece that didn't come: maybe something in between can't be read. Its parts, then.
+    const lost = big.filter(b => b.of.length > 1 && mem[hex(b.at)] == null).flatMap(b => b.of);
+    for (const b of big) if (b.of.length > 1 && mem[hex(b.at)] != null) for (const [a] of b.of) apart.delete(a);
+    if (!lost.length) return reader(whole, mem);
+    const more = await ask(lost).catch(() => ({})); for (const [a] of lost) if (more[hex(a)] != null) apart.set(a, (apart.get(a) || 0) + 1);
+    return reader([...lost, ...whole], { ...mem, ...more });
+  }
 
   const forRef = (src, ref) => src === 'ra' ? games.find(m => String(m.ref) === String(ref)) || null : null;
   // Newer RetroArch builds leave the checksum out of GET_STATUS, so then the file name has to do, and
@@ -44,5 +67,5 @@
     if (!ra || !/^(PLAYING|PAUSED)$/.test(ra.state)) return null;
     return games.find(m => ra.crc ? m.crc.includes(ra.crc) : m.file.test(ra.game || '') && !(m.not && m.not.test(ra.game))) || null;
   };
-  root.GTLive = { games, register: (m) => { games.push(m); }, bytes, reader, status, read, forRef, forStatus };
+  root.GTLive = { games, register: (m) => { games.push(m); }, bytes, reader, joined, status, read, forRef, forStatus };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
