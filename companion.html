@@ -264,6 +264,8 @@ body.typing .head{position:relative;}   /* a keyboard is up: stuck to the top it
 <script src="live-games.js"></script>
 <script src="smrpg.js"></script>
 <script src="yoshi.js"></script>
+<script src="smb3.js"></script>
+<script src="smb3-stage.js"></script>
 <script src="companion.js"></script>
 <script>
 const C = GTCompanion, $ = (id) => document.getElementById(id);
@@ -496,26 +498,28 @@ function liveHelp(m) {
   if (rt.ra === undefined) return say('Connecting…');
   if (rt.ra === null) return say('RetroArch isn’t answering. Start it, and check Settings, Network, Network Commands is On. If the port there shows 0, this RetroArch can’t do it: on Android it needs one newer than 1.22.2.', again);
   if (rt.mod !== m) return say(m.file.test(rt.ra.game || '') ? 'This copy of the game isn’t the USA version, so its numbers can’t be read.' : `Start ${esc(m.title)} in RetroArch and it shows up here.`);
-  if (rt.why === 'memory') return say('RetroArch is running the game but not sharing its memory. Close the game and start it again with the Snes9x core.', again);
+  if (rt.why === 'memory') return say('RetroArch is running the game but not sharing its memory. Close the game and start it again with the ' + (m.core || 'Snes9x') + ' core.', again);
   return say('Load your save and it shows up here.');
 }
 // An art pack: { v: 1, ref: the game's RetroAchievements id, art: { name: [width, height, PNG data URL] } }.
-const artOf = (pack, ref) => pack && pack.v === 1 && pack.ref === ref && pack.art && typeof pack.art === 'object' ? Object.entries(pack.art).filter(([k, a]) => /^([fb][0-4]|u[0-2]|glove|bg|frame|logo)$/.test(k) && Array.isArray(a) && [a[0], a[1]].every(n => Number.isInteger(n) && n > 0 && n <= 512) && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(a[2])) : [];
+const artOf = (pack, ref, names = /^([fb][0-4]|u[0-2]|glove|bg|frame|logo)$/) => pack && pack.v === 1 && pack.ref === ref && pack.art && typeof pack.art === 'object' ? Object.entries(pack.art).filter(([k, a]) => names.test(k) && Array.isArray(a) && [a[0], a[1]].every(n => Number.isInteger(n) && n > 0 && n <= 512) && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(a[2])) : [];
 const packs = () => { try { return JSON.parse(localStorage.getItem('gt_look_art') || '{}') || {}; } catch (e) { return {}; } };
 function wearArt(look) {
   const root = document.documentElement, m = modOf();
   for (const k of (root.dataset.art || '').split(' ').filter(Boolean)) for (const v of [`--art-${k}`, `--art-${k}-s`]) root.style.removeProperty(v);
-  const art = look && m ? artOf(packs()[look], m.ref) : [];
+  const art = look && m ? artOf(packs()[look], m.ref, m.pack) : [];
   for (const [k, [w, h, src]] of art) { root.style.setProperty(`--art-${k}`, `url(${src})`); root.style.setProperty(`--art-${k}-s`, `${w * 2}px ${h * 2}px`); }
   if (art.length) root.dataset.art = art.map(([k]) => k).join(' '); else delete root.dataset.art;
+  if (look && m && m.wear) m.wear(Object.fromEntries(art), paintLive);   // a module that paints for itself gets them as they are
 }
 async function pickArt(file) {
   const m = modOf(); if (!file || !m || !m.look) return;
   try {
     if (file.size > 300000) throw new Error('too big');
-    const good = artOf(JSON.parse(await file.text()), m.ref);
+    const good = artOf(JSON.parse(await file.text()), m.ref, m.pack);
     if (!good.length) throw new Error('not a pack for this game');
-    await Promise.all(good.map(([, a]) => Object.assign(new Image(), { src: a[2] }).decode()));   // every picture has to open
+    const whole = m.whole ? m.whole() || { none: [] } : {}, got = Object.fromEntries(good); if (!Object.entries(whole).every(([k, [w, h]]) => got[k] && got[k][0] === w && got[k][1] === h)) throw new Error('not all of it is in there');   // a game that paints from its pack needs every piece
+    await Promise.all(good.map(async ([, a]) => { const i = Object.assign(new Image(), { src: a[2] }); await i.decode(); if (i.naturalWidth !== a[0] || i.naturalHeight !== a[1]) throw new Error('not the size it says'); }));   // every picture has to open
     localStorage.setItem('gt_look_art', JSON.stringify({ ...packs(), [m.look]: { v: 1, ref: m.ref, art: Object.fromEntries(good) } }));
     wearArt(m.look); paintLive(); toast('The game’s own pictures are on.');
   } catch (e) { toast(`That file isn’t an art pack for ${m.title}.`, true); }
@@ -530,6 +534,7 @@ function paintLive() {
     const open = [...el.querySelectorAll('details[open]')].map(d => d.className);
     el.innerHTML = html; el._html = html; el.querySelectorAll('details').forEach(d => { if (open.includes(d.className)) d.open = true; });
   }
+  if (liveOn() && m.paint) m.paint(el, rt.state);
   const at = step ? step.n : ''; if (!(liveOn() && rt.state.battle) && at !== wasAt) { wasAt = at; paintNext(); paintList(); }   // the story moved on, or can't be read any more: so does the guide on the other tab
   const was = fighting; fighting = !!(liveOn() && rt.state.battle);
   if (fighting && !was && !boxesOpen && tab() === 'live') window.scrollTo(0, 0);   // a fight starts at the party, wherever he had read to; the box list keeps its place
@@ -589,8 +594,8 @@ async function bridgeTick() {
   try {
     if (Date.now() - rtAsked > 4000 || !rt.mod) {
       rt.ra = await GTLive.status(); rtAsked = Date.now(); rt.why = '';
-      rt.mod = GTLive.forStatus(rt.ra);
-      if (!rt.mod) rt.state = null;
+      const was = rt.mod; rt.mod = GTLive.forStatus(rt.ra);
+      if (!rt.mod || rt.mod !== was) rt.state = null;   // another game starts from nothing
     }
     if (rt.mod) {
       const ranges = rt.mod.ranges(rt.state), mem1 = await GTLive.read(ranges);

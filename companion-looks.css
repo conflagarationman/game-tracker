@@ -411,3 +411,65 @@
 .yi-isle .full{background:#d8f0c8;} .yi-isle .none{opacity:.6;}
 [data-look="yoshi"] .lv-way{gap:5px 10px;margin-top:8px;}
 [data-look="yoshi"] .lv-way dt{align-self:start;padding:1px 8px;border-radius:9px;background:var(--accent);color:#fff;text-align:center;}
+
+/* ─── Super Mario Bros. 3 ───────────────────────────────────────────────────────────────────
+   Built like the game's own screen: the red curtain, the stage right under it, then the strip with the counters.
+   The stage is painted by smb3-stage.js; the rest is blocks with a screw in each corner. */
+:root[data-look="smb3"]{
+  --bg:#000000;--surface:#1c1c24;--surface2:#2e2e3a;
+  --border:#55556a;--border2:#9a9ab4;
+  --text:#ffffff;--muted:#d0d0de;--dim:#b4b4c6;
+  --accent:#ffcf4a;--on-accent:#000000;--info:#8fd6ff;--fairy:#ffb0dc;--rupee:#8be08f;
+  --playing:#a9f0c4;--playing-bg:#17402c;--done:#ffd968;--done-bg:#4a3708;--dropped-bg:#5a1c20;--ok:#8be08f;--warn:#ffb054;--bad:#ff8f86;--dropped:#ffb3ac;--heart:#ff8f86;
+  --panel:#b6e1ff;--ink:#000000;--red:#c42408;--pink:#ff2f92;
+  --chip:'Press Start 2P',monospace;
+  --screws:linear-gradient(#000,#000) 4px 4px/3px 3px no-repeat,linear-gradient(#000,#000) calc(100% - 4px) 4px/3px 3px no-repeat,linear-gradient(#000,#000) 4px calc(100% - 4px)/3px 3px no-repeat,linear-gradient(#000,#000) calc(100% - 4px) calc(100% - 4px)/3px 3px no-repeat;
+}
+[data-look="smb3"] body{font-family:'Nunito',sans-serif;font-weight:600;}
+[data-look="smb3"] .head{border-bottom:0;padding-bottom:4px;background:var(--red) repeating-linear-gradient(90deg,#000 0 2px,#8c1402 2px 7px,transparent 7px 17px,#e8583a 17px 21px,transparent 21px 31px,#8c1402 31px 34px,#000 34px 36px);background-size:36px 100%;}
+[data-look="smb3"] .head::before{opacity:0;}
+/* the hem: scallops in steps of two pixels, hanging over the top of the stage */
+[data-look="smb3"] .head::after{content:'';position:absolute;left:0;right:0;top:100%;height:12px;background:url(looks/smb3/hem.svg) 0 0/36px 12px repeat-x;pointer-events:none;}
+[data-look="smb3"] main{padding-top:18px;}
+[data-look="smb3"] main:has(#live:not([hidden]) .s3>.s3-stage:first-child){padding-top:0;}
+[data-look="smb3"] :is(.ib,.row1 select,.clock){border:2px solid #000;border-radius:0;background:var(--screws),var(--panel);color:#000;font-weight:800;}
+[data-look="smb3"] .row1 select{padding:0 14px;} [data-look="smb3"] .row1 select option{background:#fff;color:#000;}
+[data-look="smb3"] .clock{padding:0 14px;font-family:'Nunito',sans-serif;font-size:1.1rem;--ok:#1b7a35;--bad:#a5121c;--text:#000000;--surface:#b6e1ff;}
+[data-look="smb3"] .go{background:var(--screws),var(--accent);color:#000;}
+[data-look="smb3"] .tabs{gap:6px;} [data-look="smb3"] .tabs button{border:2px solid #000;color:#fff;font-weight:800;font-size:1.05rem;background:#7a1002;}
+[data-look="smb3"] .tabs button[aria-selected="true"]{color:#000;background:var(--screws),var(--accent);border-color:#000;}
+[data-look="smb3"] .meters{padding:3px 10px 5px;border:2px solid #000;background:#7a1002;}
+[data-look="smb3"] .bar{height:8px;border-radius:0;background:#fff;border:2px solid #000;}
+[data-look="smb3"] .bar i{border-radius:0;background:var(--red);}
+[data-look="smb3"] .lv-g{border:2px solid #000;border-radius:0;background:var(--screws),var(--bar,var(--panel));color:#000;padding:6px 13px 8px;} [data-look="smb3"] .lv-g p{font-weight:800;} [data-look="smb3"] .lv-g em{color:#000;font-family:var(--chip);font-size:.68rem;} [data-look="smb3"] .lv-g em b{font-weight:400;font-size:.9rem;color:#000;}
+[data-look="smb3"] :is(.next,.ask){border:2px solid var(--border);border-radius:0;background:var(--surface);}
+[data-look="smb3"] .warn{background:#ffcf4a;color:#000000;border:2px solid #000;border-radius:0;}
+[data-look="smb3"] .warn.now{background:#a5121c;color:#ffffff;}
+[data-look="smb3"] .win{border:3px solid var(--accent);border-radius:0;background:#000;}
+[data-look="smb3"] .win i{background:var(--accent);color:#000;}
+[data-look="smb3"] .lv-way{gap:6px 10px;margin:8px 0;font-size:.95rem;}
+[data-look="smb3"] .lv-way dt{align-self:start;padding:1px 8px;background:var(--bar,var(--panel));color:#000;font-weight:800;text-align:center;}
+[data-look="smb3"] .lv-way dd b{color:var(--accent);}
+.s3-stage{margin:0 -12px;} .s3-stage canvas{display:block;width:100%;} .s3-stage canvas[hidden]{display:none;} .s3-stage canvas+canvas{border-top:2px solid #000;}
+@media (min-width:820px){.s3-stage{margin:0;}}
+/* the strip under the stage, in the colour the game gives its own at that moment */
+.s3-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px;margin:0 -12px 6px;padding:2px 14px;min-height:42px;border-block:2px solid #000;background:var(--screws,none),var(--bar,var(--panel,var(--surface)));color:var(--ink,var(--text));box-shadow:0 2px 0 var(--bar,var(--panel,transparent)),0 4px 0 #000;}
+.s3-bar>b{margin-right:auto;font:400 1.05rem/1.2 var(--chip,inherit);text-transform:uppercase;word-spacing:-.45em;} .s3-bar .n{display:inline-flex;border:0;align-items:center;gap:6px;font:400 .95rem/1 var(--chip,inherit);white-space:nowrap;} .s3-bar .none{opacity:.45;}
+.s3-bar .n i{font-style:normal;} .s3-bar .n i.w{font:800 1rem/1 'Nunito',sans-serif;} .s3-bar .hid i{display:grid;place-items:center;width:24px;height:24px;padding-left:1px;border:3px solid #ff2f92;background:#fff;font-size:.8rem;}
+@media (max-width:430px){.s3-bar{gap:4px 10px;padding-inline:12px;} .s3-bar>b{font-size:.8rem;} .s3-bar .n{font-size:.72rem;gap:4px;} .s3-bar .n i.w{font-size:.9rem;}}
+.s3-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 9px;border:2px solid #000;background:#fff;color:#000;font-weight:800;font-size:.95rem;white-space:nowrap;}
+.s3-chip small{font-size:.82rem;font-weight:700;} .s3-chip.off{background:#ffb3ac;} .s3-chip.ok{background:#a9f0c4;} .s3-chip.on{background:#53aeff;}
+/* small pictures: 16 by 16 out of the pack at twice the size, or ours */
+.s3-i{display:inline-block;width:1.5em;height:1.5em;flex:none;} .s3-i svg{display:block;width:100%;height:100%;overflow:visible;} .s3-i.only{display:none;}
+[data-art~="ic"] .s3-i.real{display:inline-block;width:32px;height:32px;background:var(--art-ic) calc(var(--n)*-32px) 0/var(--art-ic-s) no-repeat;image-rendering:pixelated;} [data-art~="ic"] .s3-i.real svg{display:none;}
+/* on the black page a white rim, as on the stage */
+[data-art~="ic"] :is(.s3-row,.s3-tip,.s3-ship,.s3-chip) .s3-i.real{filter:drop-shadow(2px 0 #fff) drop-shadow(-2px 0 #fff) drop-shadow(0 2px #fff) drop-shadow(0 -2px #fff);}
+[data-art~="ic"] .s3-bar .s3-i.real{margin:-4px 0;}
+.s3 .red{fill:#e0333a;} .s3 .green{fill:#3fae49;} .s3 .gold{fill:#fbb01f;} .s3 .w{fill:#fff;} .s3 .ink{fill:#000;} .s3 .skin{fill:#fcd8a8;} .s3 .leaf{fill:#e08a2a;} .s3 .blue{fill:#3f7fe0;} .s3 .wood{fill:#b06a34;} .s3 .grey{fill:#a9b4c0;} .s3 .stone{fill:#efe8d8;} .s3 .sand{fill:#fbb562;} .s3 .sand2{fill:#c9843a;} .s3 .rock{fill:#d98a4e;}
+.s3 .line{fill:none;stroke:#000;stroke-width:.13;stroke-linecap:round;} .s3 .vine{fill:none;stroke:#3fae49;stroke-width:.2;stroke-linecap:round;} .s3 .edge{stroke:#000;stroke-width:.1;}
+.s3-i :is(.red,.green,.gold,.w,.skin,.leaf,.blue,.wood,.grey,.stone,.sand,.rock){stroke:#000;stroke-width:.1;stroke-linejoin:round;}
+.s3-i.dark .ink{fill:currentColor;}
+.s3-tip,.s3-ship{display:flex;gap:12px;align-items:center;margin:9px 2px;font-size:1rem;line-height:1.3;} :is(.s3-tip,.s3-ship)>.s3-i:not(.real){width:28px;height:28px;} .s3-tip b,.s3-ship b{color:var(--accent);}
+.s3-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:9px 2px;font-size:1rem;line-height:1.35;} .s3-row i{font-style:normal;color:var(--muted);} .s3-row span:not(.s3-i){display:inline-flex;align-items:center;gap:9px;white-space:nowrap;}
+.s3-cards summary{cursor:pointer;height:44px;display:grid;place-items:center;border:2px solid #000;background:var(--screws,none),var(--accent);color:#000;font-weight:800;list-style:none;} .s3-cards summary::-webkit-details-marker{display:none;}
+.s3-cards ol{list-style:none;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:9px 0;} .s3-cards li{position:relative;display:grid;place-items:center;height:min(80px,14.2vh);width:100%;background:#fff;color:#000;font-size:2rem;} .s3-cards li small{position:absolute;right:4px;bottom:2px;font:400 .6rem/1 var(--chip,inherit);} .s3-cards li.gone{opacity:.3;} [data-art~="ic"] .s3-cards .s3-i.real{transform:scale(1.5);}
