@@ -54,8 +54,9 @@
     const big = joined(ranges), whole = big.map(b => [b.at, b.n]), mem = await ask(whole);
     // A piece that didn't come: maybe something in between can't be read. Its parts, then.
     const lost = big.filter(b => b.of.length > 1 && mem[hex(b.at)] == null).flatMap(b => b.of);
+    for (const b of big) if (b.of.length > 1 && mem[hex(b.at)] != null) for (const [a] of b.of) apart.delete(a);
     if (!lost.length) return reader(whole, mem);
-    const more = await ask(lost); for (const [a] of lost) if (more[hex(a)] != null) apart.set(a, (apart.get(a) || 0) + 1);
+    const more = await ask(lost).catch(() => ({})); for (const [a] of lost) if (more[hex(a)] != null) apart.set(a, (apart.get(a) || 0) + 1);
     return reader([...lost, ...whole], { ...mem, ...more });
   }
 

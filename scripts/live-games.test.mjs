@@ -517,6 +517,8 @@ await test("reading: what lies close together goes in one piece, and in its own 
   asked.length = 0; dead = (a, n) => a <= 0x4080 && a + n > 0x4080; same(await L.read(want)); assert.deepEqual(plain(asked[1]), [[0x4000, 8], [0x4100, 8]], "a gap in the middle");
   asked.length = 0; for (let k = 0; k < 5; k++) same(await L.read(want)); assert.equal(asked.length, 7, "known after the third time; once can be a lost answer"); assert.equal(asked[6].length, 3);
   const all = ctx.fetch; ctx.fetch = async () => ({ ok: true, json: async () => ({ v: 1, ra: { state: "PLAYING", game: "Another" } }) }); await L.status(); ctx.fetch = all; asked.length = 0; dead = () => false; same(await L.read(want)); assert.equal(asked[0].length, 2, "another game starts over");
+  for (let k = 0; k < 5; k++) { dead = (a, n) => a === 0x4000 && n > 8; await L.read(want); dead = () => false; asked.length = 0; await L.read(want); assert.equal(asked[0].length, 2, "a lost answer now and then changes nothing"); }
+  let go = 0; dead = (a, n) => a === 0x4000 && n > 8; ctx.fetch = async (u) => { if (go++) throw new Error("gone"); return all(u); }; same(await L.read(want), [0x4000, 0x4100]); ctx.fetch = all;
   delete ctx.fetch;
 });
 console.log(`\n${pass}/${pass + fail} passing`);

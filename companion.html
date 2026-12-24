@@ -585,12 +585,13 @@ function paint() { paintHead(); paintStatus(); paintNext(); paintList(); paintNo
 
 // ─── The bridge ───────────────────────────────────────────
 // A game he picked, or whose icon he tapped, stays up until another one starts: that one is what he's playing now.
-// over: the running game his pick was made over, kept through a reload. offAt: when it stopped.
+// over: the running game his pick was made over, kept through a reload; -1 for the first one seen after a link or an icon. offAt: when it stopped.
 let over = null, offAt = 0;
 try { over = Number(sessionStorage.getItem('gt_companion_over')) || null; } catch (e) {}
 const setOver = (ref) => { over = ref; offAt = 0; try { sessionStorage.setItem('gt_companion_over', ref || ''); } catch (e) {} };
 function follow() {
   if (!rt.mod) { offAt = offAt || Date.now(); return; }
+  if (over === -1) return setOver(rt.mod.ref);
   const began = rt.mod.ref !== over || (offAt && Date.now() - offAt > 15000);   // shorter is a missed answer
   if (began || offAt) setOver(rt.mod.ref);
   if (!began || !mem.pin) return;
@@ -812,7 +813,7 @@ async function start() {
     D = { games, locked, library, hltb, igdb: igdb.games || {}, hunts: hunts.hunts || [], unlocks: log.unlocks || [] };
   } catch (e) { $('ach-text').textContent = 'Not loaded'; $('status').innerHTML = 'Couldn’t load the tracker. <button type="button" class="ib" onclick="location.reload()">Try again</button>'; return; }
   const asked = /[#&]id=(\d+)/.exec(location.hash);
-  if (asked && D.games.some(g => g.id === Number(asked[1]))) { mem.pin = { key: `id:${asked[1]}` }; setOver(null); keep(); history.replaceState(null, '', location.pathname); }
+  if (asked && D.games.some(g => g.id === Number(asked[1]))) { mem.pin = { key: `id:${asked[1]}` }; setOver(-1); keep(); history.replaceState(null, '', location.pathname); }
   choose(); relist(); paint(); stayAwake(); check(); bridgeTick();
 }
 start();
