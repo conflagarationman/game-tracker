@@ -2551,8 +2551,11 @@ await test("second screen: a level-up shows the boosted pick, and the page comes
   await page.waitForSelector("#live .lv-party"); b.game = { ...won, levels: [3, 9, 9, 6, 3] };
   await page.waitForSelector(".lv-up"); const best = await page.innerText(".lv-picks .best");
   assert.match(best, /POW\s+Attack\s*\+2\s+Defense\s*\+1\s+Boosted from \+1/); assert.match(await page.innerText(".lv-rise"), /Mario\s+reaches level\s*3/); assert.match(await page.innerText(".lv-then"), /Bowser Lv 9 POW/);
-  for (const [width, height] of [[538, 412], [413, 360], [620, 540]]) { await page.setViewportSize({ width, height }); ok(await noSideScroll(page), `sideways scroll at ${width}`);
-    ok(await page.evaluate(() => document.querySelector(".lv-picks").getBoundingClientRect().bottom <= innerHeight), `the picks are cut off at ${width}x${height}`); }
+  const own = () => page.evaluate(() => [...document.querySelectorAll(".lv-own div")].map(x => x.innerText.replace(/\s+/g, " ").trim() + (x.className.includes("on") ? "!" : "")));
+  assert.deepEqual((await own()).map(x => x.replace(/ \d+ ?/, " ")), ["Attack +2!", "Defense +1!", "Max HP +3", "Mg.Attack +1", "Mg.Defense +1"], "what the other two picks would change");
+  const lines = () => page.evaluate(() => { const P = [...document.querySelectorAll(".lv-picks>div")].map(x => x.getBoundingClientRect()), O = [...document.querySelectorAll(".lv-own div")]; for (const d of O) d.querySelector("dd").firstChild.data = "255"; return O.every((d, i) => { const r = d.getBoundingClientRect(), p = P[[0, 0, 1, 2, 2][i]], c = (r.left + r.right) / 2; return c > p.left - 4 && c < p.right + 4 && d.scrollWidth <= d.clientWidth && d.querySelector("dd").offsetHeight < 24; }); });
+  for (const [width, height] of [[538, 412], [538, 468], [413, 360], [620, 540]]) { await page.setViewportSize({ width, height }); ok(await noSideScroll(page), `sideways scroll at ${width}`);
+    ok(await page.evaluate(() => document.querySelector(".lv-picks").getBoundingClientRect().bottom <= innerHeight), `the picks are cut off at ${width}x${height}`); ok(await lines(), `a stat isn't under its pick, or doesn't fit, at ${width}`); }
   b.game = { ...won, battle: 0, levels: [3, 9, 9, 6, 3] };
   await page.waitForSelector(".lv-stats"); ok(!await page.$(".lv-up"), "the level-up stayed on");
   for (const width of [360, 538, 1280]) { await page.setViewportSize({ width, height: 700 }); ok(await noSideScroll(page) && await page.evaluate(() => [...document.querySelectorAll(".lv-stats td:not(:last-child)")].every(x => { const r = document.createRange(); r.selectNodeContents(x); return r.getClientRects().length === 1; }) && [...document.querySelectorAll(".lv-stats tr")].every(x => x.offsetHeight < 44)), `the stats don't fit at ${width}`);
