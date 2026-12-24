@@ -20,6 +20,7 @@ export function smb3Memory(over = {}) {
   o.objs.forEach(([id, c, r, item = 0], i) => { m[0x7F15 + i] = id; m[0x7F07 + i] = c >> 4; m[0x7EF9 + i] = (c & 15) * 16; m[0x7EEB + i] = (r + 2) * 16; if (i < 13) m[0x7956 + i] = item; });
   m.set([0x0E, 0x40, 0xC0, 0xC0, 0x26, 0x51, 0xA2, 0xE2], 0x7E94); m[0x7EB9] = o.layout;
   m.set([0x08, 0x3C, 0x00, 0x01, 0x02, 0x03], 0x719); m.set([0x21, 0x0F, 0x30, 0x31, 0x21, 0x0F, 0x36, 0x27, 0x21, 0x0F, 0x36, 0x16, 0x21, 0x0F, 0x30, 0x29, 0x21, 0x16, 0x36, 0x0F, 0x21, 0x0F, 0x30, 0x16, 0x21, 0x0F, 0x30, 0x2A, 0x21, 0x0F, 0x36, 0x27], 0x7DDE); m.fill(0xF8, 0x200, 0x300);   // pictures and colours in use, nothing standing about
+  m[0x1C] = o.off ? 0 : 1; m[0x100] = o.show ?? 0xC0;
   if (o.blank) return m;
   if (!o.ts) {
     const put = (c, r, v) => { m[0x6000 + (c >> 4) * 0x1B0 + 0x110 + r * 16 + (c & 15)] = v; };
@@ -103,7 +104,7 @@ await test("pipes and doors: the ones that go somewhere, the way each set of til
 });
 await test("White Mushroom House: the level's own number, and only while it's still to do", () => {
   const o = { ts: 4, spot: [10, 2], need: 44, got: 31 }, s = look(o), mine = [{ n: "White Mushroom 1", d: "Make the white mushroom spawn in World 1" }];
-  assert.deepEqual(plain(S.goals(s, mine)).map(g => [g.a, g.at, g.of]), [["White Mushroom 1", 31, 44]]); assert.match(text(html(s, mine)), /White Mushroom House 31\/44/); assert.deepEqual(plain(S.goals(s, [])), []);
+  assert.deepEqual(plain(S.goals(s, mine)).map(g => [g.a, g.at, g.of]), [["White Mushroom 1", 31, 44]]); assert.match(text(html(s, mine)), /White house 31\/44/); assert.deepEqual(plain(S.goals(s, [])), []);
   assert.deepEqual(plain(S.goals(look({ ...o, white: 1 }), mine)), [], "one a world");
 });
 await test("coins taken with the P-Switch on are counted from the moment it's hit", () => {
@@ -153,6 +154,44 @@ await test("any memory at all gives a page or nothing, never a crash", () => {
   let seed = 7; const rnd = () => (seed = seed * 1103515245 + 12345 & 0x7FFFFFFF) >> 16 & 255;
   for (let k = 0; k < 300; k++) { const m = new Uint8Array(0x8000).map(rnd); if (k % 3) { m[0x70A] = k % 19; m[0x727] = k % 9; m[0x22] = k % 16; } let s = null; for (let j = 0; j < 3; j++) { const r = S.ranges(s); assert.ok(r.length <= 24); s = S.decode(L.reader(r, answer(m, r)), s); if (s) { const h = html(s); assert.ok(!/NaN|undefined/.test(h), `try ${k}: ${(h.match(/.{40}(NaN|undefined)/) || [])[0]}`); } } }
 });
+
+// What a whole recorded game, from the first level to The End, showed was wrong.
+await test("while the game lays out a room the picture is off, and the last page stays", () => {
+  const a = look({ ts: 1, tiles: [[10, 20, 0x40]] }), b = once({ ts: 1, layout: 9, off: true, tiles: [[5, 5, 0x40], [6, 5, 0x40]] }, a); assert.equal(b.key, a.key); assert.equal(b.area.marks.length, 1);
+  assert.equal(once({ off: true, ts: 1 }), null); let s = a; for (let k = 0; k < 12 && s; k++) s = once({ off: true, ts: 1 }, s); assert.equal(s, null, "but not for ever");
+});
+await test("through a door: the last room stays up for the one look it takes to ask for the new one", () => {
+  const a = look({ ts: 1 }), next = { ts: 1, layout: 9, wide: 0, tiles: [[5, 5, 0x40]] }, b = once(next, a, at => at === 0x6000 + 1728); assert.equal(b.key, a.key); assert.equal(b.fresh, true);
+  assert.equal(S.ranges(b).filter(([at]) => at >= 0x6000 && at < 0x7950).length, 4, "all of it is asked for"); const c = once(next, b); assert.equal(c.area.W, 16); assert.equal(c.area.marks.length, 1); assert.equal(c.fresh, undefined);
+});
+await test("The End: its own page, and a lost piece doesn't turn it back into the castle", () => {
+  const o = { ts: 2, world: 7, spot: [42, 4], score: 123456 }, s = look({ ...o, show: 0x20 }), t = text(html(s)); assert.equal(s.kind, "end"); assert.match(t, /The End Score ?1,234,560/); assert.match(t, /Press Start here/); assert.ok(!/Castle/.test(t));
+  assert.equal(once({ ...o, show: 0x20 }, s, a => a === 0x100).kind, "end"); assert.equal(look(o).kind, "level"); assert.equal(once(o, look(o), a => a === 0x100).kind, "level"); assert.equal(look({ ...o, world: 3, show: 0x20 }).kind, "level");
+});
+await test("one N-Spade at a time: nothing about the next while one is out", () => {
+  assert.match(text(html(look({ objs: [[9, 4, 2]] }))), /N-Spade on the map\. No other one comes until it’s played\./); assert.ok(!/Next N-Spade/.test(html(look({ objs: [[9, 4, 2]] })))); assert.match(text(html(look({}))), /Next N-Spade at 80,000 points/);
+});
+await test("World 8 counts its tanks and ships, which leave the map when they're beaten", () => {
+  const all = [[14, 4, 0], [13, 8, 0], [15, 12, 0], [14, 16, 0]], t = (objs, done = []) => text(html(look({ world: 7, objs, done }))).match(/Levels (\d+\/\d+)/)[1];
+  assert.equal(t(all), "0/11"); assert.equal(t(all.slice(1)), "1/11"); assert.equal(t([]), "4/11");
+  const mine = [{ n: "Headaches for Sprained Ankles", d: "x" }]; assert.match(text(html(look({ world: 7, objs: all }), mine)), /8-Airship Headaches/); assert.ok(!/Headaches/.test(html(look({ world: 7, objs: all.slice(0, 2) }), mine)), "beaten already");
+});
+await test("the treasure ship is only told of in a level that can bring it", () => {
+  const o = { ts: 1, coins: 11, score: 31, got: 3, objs: [[3, 20, 6, 9]] }, has = (x) => /Treasure Ship/.test(html(look({ ...o, ...x })));
+  assert.equal(has({ spot: [4, 0] }), true); assert.equal(has({ spot: [20, 6], ts: 3 }), false, "in a fight on the map"); assert.equal(has({ spot: [31, 1], ts: 10 }), false, "on the airship");
+});
+await test("in front of the king: the castle, not the airship that stood there", () => {
+  const k = S.SPOTS[0].find(p => p.l === "k"), o = { spot: [k.c, k.r], objs: [[2, k.c, k.r]] }, s = look({ ...o, ts: 2 }), t = text(html(s)); assert.equal(s.name, "Castle"); assert.equal(s.at, "k"); assert.ok(!/1-Ups left/.test(html(s)), "nothing to count there");
+  assert.equal(look({ ...o, ts: 10 }).name, "Airship"); assert.match(t, /Castle/);
+});
+await test("an airship's goal goes by the suit he has on", () => {
+  const mine = [{ n: "So Long, Brittle Koopaling!", d: "x" }, { n: "Yo Waddup, I'm a Frog", d: "y" }], t = (suit, world = 0) => text(html(look({ ts: 10, spot: [30, 1], suit, world }), mine));
+  assert.match(t(2), /Goal here So Long/); assert.match(t(4), /Goal here Yo Waddup/); assert.ok(!/Goal here/.test(t(0))); assert.ok(!/Goal here/.test(t(2, 7)));
+});
+await test("the tower keeps its name when the game lets go of its spot halfway", () => {
+  const w = S.SPOTS[4].find(p => p.l === "w"), a = look({ ts: 2, world: 4, spot: [w.c, w.r] }), b = look({ ts: 2, world: 4, spot: [w.c, w.r + 1], layout: 5 }, a); assert.equal(a.name, "5-Tower"); assert.equal(b.name, "5-Tower");
+});
+await test("above the top of the level he's above it, not at the bottom", () => { const s = look({ ts: 1, him: [6, 0xFFF] }); assert.equal(s.y, -1); assert.ok(!/NaN/.test(html(s))); });
 
 console.log(`\n${pass}/${pass + fail} passing`);
 if (fail) process.exit(1);

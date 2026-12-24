@@ -94,7 +94,7 @@
   }
 
   const BIG = 2, PINK = '#ff2f92', isSmall = (p) => /^(coin|pcoin|bcoin|q)$/.test(p.k);
-  const cam = { key: '', x: 0, y: 0, tx: 0, ty: 0, fx: 0, fy: 0, t: 0 };
+  const cam = { key: '', x: 0, y: 0, tx: 0, ty: 0, fx: 0, fy: 0, hy: 0, t: 0 };
   let job = null, frame = 0;
   const still = () => root.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -104,13 +104,18 @@
     const near = el.querySelector('[data-s3="near"]'), a = s.area; if (!near || !a || !a.tiles) return null; const d = root.devicePixelRatio || 1, wide = near.parentElement.clientWidth * d, k = Math.max(1, Math.round(wide / 412)), T = 16 * k, W = a.W * 16, H = a.H * 16;
     const film = el.querySelector('[data-s3="all"]'), all = a.up || W * k <= wide ? null : film; film.hidden = !all;   // a shaft is shown beside the stage instead, a small room is all there already
     const from = near.getBoundingClientRect().top + scrollY, room = innerHeight - Math.min(150, from) - (all ? 46 : 0) - 86;   // the strip and a line of help stay in sight
-    const high = Math.max(9, Math.min(27,  Math.round(Math.min(room, innerHeight * .52) * d / T))) * T;   // in whole tiles
+    const high = Math.max(9, Math.min(27, Math.floor(room * d / T + .15), Math.round(innerHeight * .52 * d / T))) * T;   // in whole tiles
     const at = a.up ? (x, y) => a.tiles[y * 16 + x] : (x, y) => a.tiles[(x >> 4) * 0x1B0 + y * 16 + (x & 15)], pic = sheet('level', a.W, a.H, at, a.ts, s.gfx, (x, y) => root.GTSmb3.kindOf(at(x, y), a.ts, a.attr));
     const x = fitTo(near, high), vw = near.width / k, vh = high / k, span = a.up ? 256 : Math.min(vw, W), left = a.up ? Math.round((near.width * .27 - 128 * k) / k) : Math.max(0, (vw - W) / 2), roof = a.up ? 0 : Math.max(0, Math.min((a.top - 1) * 16, H - vh));
     // The camera: level with him along the way, and still while he only jumps.
     const hx = s.x * 16 + 8, hy = s.y * 16 + 16, clamp = (v, lo, hi) => Math.max(lo, Math.min(Math.max(lo, hi), v)), tx = a.up ? 0 : clamp(hx - vw * .42, 0, W - vw); let ty = cam.key === s.key ? cam.ty : hy - vh * .62;
-    if (hy < ty + vh * .3) ty = hy - vh * .3; if (hy > ty + vh * .8) ty = hy - vh * .8; ty = clamp(ty, a.up ? 0 : roof, H - vh);
-    const far = cam.key !== s.key || Math.hypot(tx - cam.x, ty - cam.y) > 400 || still(); Object.assign(cam, { key: s.key, tx, ty, fx: far ? tx : cam.x, fy: far ? ty : cam.y, t: performance.now() });
+    const fall = cam.key === s.key ? hy - cam.hy : 0; if (fall > 40) ty = hy - vh * .35;   // on the way down: what's under him
+    if (hy < ty + vh * .3) ty = hy - vh * .3; if (hy > ty + vh * .8) ty = hy - vh * .8; const court = s.at === 'k' && a.ts === 2, gy = s.gfx.cam[1]; if (gy >= 0 && gy <= H) ty = clamp(ty, Math.min(gy, gy + 192 - vh), Math.max(gy, gy + 192 - vh));   // as high or low as the top screen, which shows 192 lines
+    ty = clamp(court ? H : ty, a.up ? 0 : roof, H - vh);   // the king's room keeps still
+    const far = court || cam.key !== s.key || Math.hypot(tx - cam.x, ty - cam.y) > 400 || still();
+    // It starts as far along as it takes to have him in the picture, never past where it's going.
+    const on = (was, to, lo, hi) => clamp(clamp(was, lo, hi), Math.min(was, to), Math.max(was, to));
+    Object.assign(cam, { key: s.key, hy, tx, ty, fx: far ? tx : on(cam.x, tx, hx - vw * .9, hx - vw * .1), fy: far ? ty : on(cam.y, ty, hy - vh * .85, hy - vh * .15), t: performance.now() });
     const moving = pack && s.gfx.oam && s.gfx.oam[0] != null ? cast(s.gfx) : null, [ox, oy] = s.gfx.cam;
     const strip = all && (() => { const rows = a.H * 16 - roof, sx = Math.min(near.width / W, 46 * d / rows), y = fitTo(all, Math.round(rows * sx)); y.imageSmoothingQuality = 'high'; return { y, sx, w: Math.round(W * sx), x0: Math.round((near.width - W * sx) / 2), rows }; })();
     const shaft = a.up && H > vh ? (() => { const room = near.width - (left + 256) * k - 16 * d, n = Math.max(1, Math.min(3, Math.floor(Math.sqrt(room * .9 / (256 * high / H))))), sc = n * high / H; return { n, sc, w: 256 * sc, x0: (left + 256) * k + 8 * d + (room - n * 256 * sc - (n - 1) * 6 * d) / 2, gap: 6 * d }; })() : null;
@@ -126,7 +131,9 @@
         else if (p.k === 'pcoin') { if (!pack) icon(x, 'icoin', X + T / 2, Y + T / 2, T * .8); }
         else if (p.k === 'bcoin') icon(x, 'icoin', X + T / 2, Y + T / 2, 12 * k);
         else if (p.hid && !isSmall(p) && p.k !== 'way' && p.k !== 'big') { x.lineWidth = k * 2; x.strokeStyle = PINK; x.strokeRect(X - k, Y - k, T + 2 * k, T + 2 * k); } }
-      for (const p of inside) { if (isSmall(p)) continue; const X = px(p.x * 16) + T / 2, Y = py(p.y * 16);
+      // A row of the same thing gets one picture, over its middle.
+      const row = (p, d) => { let n = 0; while (a.marks.some(q => q.k === p.k && q.y === p.y && q.x === p.x + d * (n + 1))) n++; return n; };
+      for (const p of inside) { if (isSmall(p)) continue; const before = p.k === 'note' ? row(p, -1) : 0, after = p.k === 'note' ? row(p, 1) : 0; if (before - after > 1 || after - before > 0) continue; const X = px(p.x * 16) + T / 2, Y = py(p.y * 16);
         if (p.k === 'way' || p.k === 'big') { const roofed = !/door/.test(p.how) && root.GTSmb3.kindOf(at(Math.floor(p.x), Math.max(0, p.y - 1)), a.ts, a.attr) === 'pipe'; arrow(x, X, roofed ? Y + T * 1.9 : Y - T * .9, Math.round(k * 1.5), !roofed, p.k === 'big' ? '#fbb01f' : '#35d04a'); if (p.k === 'big') icon(x, 'big', X, Y - T * 2.4, T * 1.25); continue; }
         icon(x, p.k === 'ten' ? 'icoin' : p.k, X, p.k === 'icoin' ? Y + T / 2 : Y - T * .95, T * (p.k === 'icoin' ? 1 : BIG)); if (p.k === 'ten') tag(x, X + T * .7, Y - T * .3, '×10', d); }
       const mx = px(hx), my = py(s.y * 16 + (s.small ? 16 : 0)); if (!moving) icon(x, 'me', mx, my + T * (s.small ? .5 : 1), T * 1.5); arrow(x, mx, my - T * .75, Math.max(1, Math.round(k * .9)), true, '#ff3b30'); x.restore();
