@@ -2210,6 +2210,11 @@ const smrpg = (() => {
   return new Function(src.slice(at, src.indexOf("const look =")).replace(/export /g, "") + "return { memory, answer };")();
 })();
 // Yoshi's Island the same way, with the module's own list of rooms.
+const smb3 = (() => {
+  const ctx = vm.createContext({}); for (const f of ["live-games.js", "smb3.js"]) vm.runInContext(readFileSync(join(ROOT, f), "utf8"), ctx);
+  const src = readFileSync(join(ROOT, "scripts/smb3.test.mjs"), "utf8");
+  return new Function("S", src.slice(src.indexOf("const MAPTILE ="), src.indexOf("const answer =")).replace(/export /g, "") + "return { memory: smb3Memory };")(ctx.GTSmb3);
+})();
 const yoshi = (() => {
   const ctx = vm.createContext({}); for (const f of ["live-games.js", "yoshi.js"]) vm.runInContext(readFileSync(join(ROOT, f), "utf8"), ctx);
   const src = readFileSync(join(ROOT, "scripts/yoshi.test.mjs"), "utf8"), plain = (x) => JSON.parse(JSON.stringify(x));
@@ -2312,6 +2317,27 @@ await test("live tab: Yoshi's Island in its own look, with what the room still h
   b.game = { at, red: 1, marks: [[0, coin.x, coin.y]] }; await page.waitForFunction(n => new RegExp(`Here\\s*${n}\\b`).test(document.querySelector(".yi-where").innerText), reds - 1);
   assert.match(await page.innerText(".yi-pts .red"), /1\s*\/20/);
   b.game = { mode: 0x22, scores: { 0: 100, 1: 88 } }; await page.waitForSelector(".yi-isle"); assert.match(await page.innerText("#live"), /1-2, Watch Out Below!: 12 to go/); await shot(page, "live-yoshi-island");
+  ok(!/art|picture/i.test(await page.innerText("#live")), "asks for pictures this look doesn't use");
+  ok(b.asked.every(q => /^\/v1\/(status$|read\?r=)/.test(q)), "asked the bridge for something else"); assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("live tab: Super Mario Bros. 3 in its own look, level, shaft, world map and cards, at the Thor's sizes", async () => {
+  const coin = [20, 20, 0x40], tiles = [coin, [21, 20, 0x40], [24, 18, 0x6E], [30, 19, 0x69], [90, 20, 0xAD]], level = { ts: 4, spot: [10, 2], him: [18, 23], need: 44, got: 3, tiles };
+  const state = freshState(), b = { asked: [], memory: smb3.memory, game: level, ra: { state: "PLAYING", system: "nes", game: "Super Mario Bros. 3 (USA) (Rev 1)", crc: "0b742b33" } };
+  const { page, errors, ctx } = await open("companion.html", 470, { init: connected, routes: (page) => rpgPage(page, state, b) });
+  await page.setViewportSize({ width: 538, height: 468 });
+  await page.waitForSelector("#live .s3-near .ground"); assert.equal(await page.getAttribute("html", "data-look"), "smb3");
+  const says = async (re) => { await page.waitForFunction(([r]) => new RegExp(r).test(document.querySelector("#live").innerText.replace(/\s+/g, " ")), [re.source]); };
+  const sizes = async (what, sel) => { for (const [width, height] of [[538, 468], [538, 412], [413, 360], [360, 560]]) {
+    await page.setViewportSize({ width, height }); ok(await noSideScroll(page), `${what}: sideways scroll at ${width}`);
+    const low = await page.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().bottom), sel); ok(low <= height, `${what}: the map ends at ${low}, the screen at ${height}`); } await page.setViewportSize({ width: 538, height: 468 }); };
+  await says(/1-4 .*2 1 Hidden 1 A 1-Up inside a brick/); await sizes("level", ".s3-map"); await shot(page, "live-smb3");
+  b.game = { ...level, got: 4, tiles: tiles.slice(1) }; await says(/1-4 .*1 1 Hidden 1/);
+  b.game = { ts: 1, world: 6, spot: [2, 3], up: true, him: [2, 113], tiles: [[4, 100, 0x40], [5, 60, 0x6E]] }; await page.waitForSelector(".s3-near.up .shaft"); await sizes("shaft", ".s3-map"); await shot(page, "live-smb3-shaft");
+  b.game = { world: 2, at: [2, 6], done: ["4,6"], objs: [[3, 14, 2, 11]], bag: [12, 3] }; await says(/World 3 .*Levels 1\/11/); await sizes("world", ".s3-map"); await shot(page, "live-smb3-world");
+  b.game = { ts: 17, world: 2, spot: [6, 4], cards: [129, 5, 0, 2, 3, 1, 3, 1, 4, 0, 5, 2, 0, 4, 2, 0, 1, 2] }; await page.waitForSelector(".s3-cards"); ok(!await page.isVisible(".s3-cards li"), "the cards show before he asks");
+  await page.click(".s3-cards summary"); await page.waitForTimeout(1500); ok(await page.isVisible(".s3-cards li"), "the cards folded away again by themselves"); await shot(page, "live-smb3-cards");
   ok(!/art|picture/i.test(await page.innerText("#live")), "asks for pictures this look doesn't use");
   ok(b.asked.every(q => /^\/v1\/(status$|read\?r=)/.test(q)), "asked the bridge for something else"); assert.deepEqual(errors, []);
   await ctx.close();
