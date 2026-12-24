@@ -2331,7 +2331,7 @@ await test("live tab: warns before something is missable, on every tab, and agai
   const card = (t) => page.waitForFunction(t => document.querySelector("#warn").innerText.includes(t), t), none = () => page.waitForFunction(() => !document.querySelector("#warn .warn"));
   await page.waitForFunction(() => document.querySelector("#ach-text").textContent === "3 left of 99");
   await card("Before you go into Mushroom Kingdom’s castle");
-  assert.match(await page.innerText("#warn .warn.soon"), /COMING UP[\s\S]*Hidden box 1 of 39[\s\S]*gone for this save/i);
+  assert.match(await page.innerText("#warn .warn.soon"), /COMING UP, then gone for this save[\s\S]*Hidden box 1 of 39/i);
   ok(await page.locator("#warn .bdg").count(), "no badge on the warning"); await shot(page, "warn-soon");
   for (const t of ["todo", "notes", "live"]) { await page.click("#t-" + t); ok(await page.isVisible("#warn .warn"), "no warning on the tab " + t); }
   await page.click("#warn [data-heard]"); await none();
@@ -2344,7 +2344,7 @@ await test("live tab: warns before something is missable, on every tab, and agai
   // One step closer: it speaks up again by itself, even after a reload and a Got it.
   await page.reload(); await page.waitForSelector("#heard button"); ok(!await page.locator("#warn .warn").count(), "a reload forgot Got it");
   b.game = { ...b.game, flags: [[0x7081, 1]] }; await card("Before you follow Toad to the throne room");
-  ok(await page.locator("#warn .warn.now").count() && !await page.locator("#heard button").count(), "the last chance isn't its own card");
+  ok(await page.locator("#warn .warn.now").count() && !await page.locator("#heard button").count(), "the last chance isn't its own card"); assert.match(await page.innerText("#warn .warn.now"), /LAST CHANCE or it’s gone for this save/i);
   await page.click("#t-todo"); await page.evaluate(() => scrollTo(0, 9999)); await page.waitForTimeout(100);
   ok(await page.evaluate(() => { const r = document.querySelector("#warn .warn").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), "the warning scrolls away"); await shot(page, "warn-now");
   // Got the box: gone from the page. Missing it: named once, not nagged about.
@@ -2509,6 +2509,45 @@ await test("second screen: an art pack stays on the device, and only one for thi
   await ctx.close();
 });
 
+// `left`: what he still needs, for a page that follows Mario RPG. Everything from 95 of 99 up.
+const rpgNeeds = (state, b, left) => async (page) => { await rpgPage(page, state, b); await page.route(/companion\/live\?/, route => route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { now: { ra: null, steam: null }, off: [], failed: [], game: { src: "ra", ref: 471, title: "x", n: [99 - left.length, 99], left: [...left], mins: 60 } } })); };
+const need = (n, b) => ({ n, d: "x", pct: 9, miss: 1, ...(b ? { b } : {}) });
+const hide = (page, on) => page.evaluate(on => { Object.defineProperty(document, "hidden", { configurable: true, get: () => on }); document.dispatchEvent(new Event("visibilitychange")); }, on);
+
+await test("live tab: a coming-up warning folds itself once he's had time to see it, and comes back for the last chance", async () => {
+  const state = freshState(), HTH = "Hidden Treasure Hunter", b = { asked: [], ra: RPG, game: { flags: [], boxes: 0, chests: [] } };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: rpgNeeds(state, b, [need(HTH, "11111"), need("Curtain Sneak"), need("Win Her Heart")]) });
+  const card = (t) => page.waitForFunction(t => document.querySelector("#warn").innerText.includes(t), t), folded = () => page.waitForFunction(() => !document.querySelector("#warn .warn") && document.querySelector("#heard button"));
+  const spent = (a = HTH) => page.evaluate(a => ((mem.read || {})[471] || {})[a] || 0, a), near = (ms, a = HTH) => page.evaluate(([ms, a]) => { mem.read = { 471: { [a]: READ - ms } }; }, [ms, a]);
+  await card("Before you go into Mushroom Kingdom’s castle");
+  assert.equal(await page.evaluate(() => READ), 90000); await page.waitForTimeout(2500); let n = await spent(); ok(n > 1000 && n < 5000, `2.5 seconds counted as ${n}`);
+  // Only what he could have seen counts: not a fight, a paused game, a page that's off, or a game that stopped answering.
+  const still = async (why) => { await page.waitForTimeout(400); const was = await spent(); await page.waitForTimeout(2300); assert.equal(await spent(), was, "counted " + why); };
+  b.game = { ...b.game, battle: 1, foes: [[6, 5, 16]] }; await page.waitForFunction(() => fighting); await still("a fight"); b.game = { ...b.game, battle: 0 }; await page.waitForFunction(() => !fighting);
+  b.ra = { ...RPG, state: "PAUSED" }; await page.waitForFunction(() => rt.ra.state === "PAUSED"); await still("while paused"); b.ra = RPG; await page.waitForFunction(() => rt.ra.state === "PLAYING");
+  await hide(page, true); await still("while the page was off"); const off = await spent(); await hide(page, false); await page.waitForTimeout(300); ok(await spent() - off < 600, "the time away counted");
+  // A reload goes on where it was.
+  await near(4000); await hide(page, true); await hide(page, false); await page.reload(); await card("Before you go into"); ok(await spent() >= 86000, "a reload started it over");
+  await folded(); assert.equal(await page.innerText("#heard"), "⚠ Coming up: Hidden box 1 of 39"); await shot(page, "warn-folded");
+  await page.waitForTimeout(1300); ok(!await page.locator("#warn .warn").count(), "it came back"); await page.reload(); await page.waitForSelector("#heard button"); await page.waitForTimeout(1200); ok(!await page.locator("#warn .warn").count(), "a reload opened it again");
+  // He can open it, and it has its full time once more. Got it still works at once.
+  await page.click("#heard button"); await card("Before you go into"); ok(await spent() < 3000, "opened with no time left"); await page.click("#warn [data-heard]"); await folded(); await page.click("#heard button"); await card("Before you go into");
+  await near(1500); await folded();
+  // The last chance is a card again by itself, and never folds.
+  b.game = { ...b.game, flags: [[0x7081, 1]] }; await card("Before you follow Toad to the throne room"); await near(-50000); await page.waitForTimeout(2300); ok(await page.locator("#warn .warn.now").count(), "a last chance folded itself");
+  // An earlier state of the same save: seen before, so just the line. Done, and coming up in another save: the card.
+  b.game = { ...b.game, flags: [] }; await folded();
+  b.game = { ...b.game, boxes: 1, chests: [1] }; await page.waitForFunction(() => !document.querySelector("#heard button")); assert.equal(await spent(), 0); b.game = { ...b.game, boxes: 0, chests: [] }; await card("Before you go into Mushroom Kingdom’s castle");
+  // One that folded itself stays out of the way while another card is up. One he tapped away stays as a line.
+  const gone = [0x7081, 3], two = { flags: [gone, [0x7066, 7], [0x7053, 6]], boxes: 0, chests: [] };
+  b.game = { ...two, flags: [gone, [0x7066, 7]] }; await card("Before you go into Booster Tower"); await near(1500, "Curtain Sneak"); await folded();
+  b.game = { ...two, flags: [gone, [0x7066, 7], [0x7053, 4]] }; await card("Before Marrymore"); await near(0, "Win Her Heart"); await folded();
+  await page.evaluate(() => { const was = GTSmrpg.warn; GTSmrpg.warn = (s, left) => [{ a: "New", t: "New", level: "now", before: "Before this", how: "x" }, ...was(s, left)]; }); await card("Before this"); ok(!await page.locator("#heard button").count(), "a line under a card");
+  await page.evaluate(() => { mem.heard = { 471: { "Win Her Heart": "soon" } }; }); await page.waitForSelector("#heard button"); await page.reload(); await folded();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 await test("live tab: every warning fits the Thor's bottom screen with room to spare", async () => {
   for (const dsf of [2, 2.625, 3]) for (const [w, h] of [[1240, 1080], [1080, 1240]]) {
     const state = freshState(), b = { asked: [], ra: RPG, game: { flags: [], boxes: 0, chests: [] } }, width = Math.floor(w / dsf), height = Math.floor(h / dsf), at = `${w}x${h} at ${dsf}x`;
@@ -2518,7 +2557,7 @@ await test("live tab: every warning fits the Thor's bottom screen with room to s
     const worst = await page.evaluate(() => { let most = 0; const el = document.querySelector("#warn"), was = GTSmrpg.warn;
       for (const x of GTSmrpg.MISS) for (const level of ["soon", "now"]) { GTSmrpg.warn = () => [{ a: "x" + level, t: x.t || x.a, level, before: level === "now" ? x.last : x.next || x.last, how: x.how + (x.not ? ` One save gets this or ${x.not}, not both.` : ""), maybe: true }, { a: "y", t: "y", level, before: "y", how: "y" }]; paintWarn(); most = Math.max(most, el.querySelector(".warn").getBoundingClientRect().bottom); }
       GTSmrpg.warn = was; return { most, h: innerHeight, wide: document.documentElement.scrollWidth > innerWidth }; });
-    ok(worst.most <= worst.h * 0.92 && !worst.wide, `a warning fills the screen at ${at} (${Math.round(worst.most)} of ${worst.h})`);
+    ok(worst.most <= worst.h * 0.85 && !worst.wide, `a warning fills the screen at ${at} (${Math.round(worst.most)} of ${worst.h})`);
     if (dsf !== 2) await shot(page, `warn-${w}x${h}-${dsf}`);
     assert.deepEqual(errors, []);
     await ctx.close();
