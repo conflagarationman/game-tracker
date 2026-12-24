@@ -2236,7 +2236,8 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   assert.match(await page.innerText("#game option:checked"), /Playing now: Super Mario RPG$/);
   ok(!await page.isVisible("#add"), "offers to add a game the tracker already has");
   assert.match(await page.innerText(".lv-goals"), /Hidden boxes ›\s*31\/39/);
-  assert.match(await page.innerText(".lv-party"), /Mario\s*Lv 20\s*150\/180/);
+  assert.match(await page.innerText(".lv-party"), /Mario\s*Lv 20\s*150\/180/, "the words for experience have no room at this width");
+  await page.setViewportSize({ width: 538, height: 468 }); assert.match(await page.innerText(".lv-party"), /Mario\s*Lv 20\s*4440 XP to go\s*150\/180/); await page.setViewportSize({ width: 413, height: 472 });
   assert.match(await page.innerText("#live"), /Goomba Thumping: 24 is the score to beat/);
   await page.waitForFunction(() => document.querySelector("#ach-text").textContent === "4 left of 99");
   ok(!/Max FP/.test(await page.innerText(".lv-goals")), "shows a goal he already has");
@@ -2250,6 +2251,7 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   b.game = {}; await page.waitForSelector(".lv-stats"); await page.setViewportSize({ width: 413, height: 300 }); await page.evaluate(() => scrollTo(0, 9999)); ok(await page.evaluate(() => scrollY > 100), "nothing to scroll");
   b.game = { battle: 1, slotHp: 30, foes: [[255, 4000, 4096, 0, 0x90, 0x60], [6, 9, 16, 0, 0xF0], [6, 0, 16, 0xC0, 0x40]], jumps: 0 };
   await page.waitForSelector('[data-live="foes"]'); assert.equal(await page.evaluate(() => scrollY), 0, "the fight opened below the party");
+  ok(await page.locator(".lv-party .lv-xp").count() === 0 && await page.isVisible(".lv-party .bar.xp"), "a fight shows the experience line without the words");
   await page.evaluate(() => scrollTo(0, 60)); const low = await page.evaluate(() => scrollY); b.game = { ...b.game, slotHp: 29 }; await page.waitForFunction(() => /29\/180/.test(document.querySelector("#live").innerText)); assert.equal(await page.evaluate(() => scrollY), low, "pulled back up in the middle of a fight");
   await page.click('[data-live="foes"]'); await page.waitForSelector("text=Culex");
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".lv-weak")].map(x => x.textContent.trim())), ["weak to Ice Jump · blocks Thunder, Fire", "weak to Ice Thunder Fire Jump"], "weaknesses and blocks");

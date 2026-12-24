@@ -72,7 +72,7 @@
   };
   const CHAR = 0x1F800, STEP = 20, ORDER = 0x820, JOINED = 0x830, GEAR = 0x1F864, BAG = 0x1F882, KEYS = 0x1F8A0;
   const COINS = 0x1F8AF, FP = 0x1F8B1, FP_MAX = 0x1F8B2, FROG = 0x1F8B3, JUMP_POWER = 0x1F8BD, JUMP_BEST = 0x1F8C0;
-  const MUSIC = 0x1D04, BATTLE = 0x3021, JUMPS = 0xE013, SLOTS = 0xFA00, SLOT = 0x80, CHESTS = 0x23D80;
+  const MUSIC = 0x1D04, BATTLE = 0x3021, JUMPS = 0xE013, SLOTS = 0xFA00, SLOT = 0x80, FP_NOW = 0xFA0C, CHESTS = 0x23D80;
   const VAR = (v) => 0x23000 + (v - 0x7000);   // the game's own names for its saved variables
   // A saved yes/no as [address, bit, the value that means yes].
   const flag = (v, b) => [VAR(v), b, true];
@@ -269,6 +269,10 @@
     // game's unnamed helpers, like the one that keeps time in the first Bowser fight.
     const foes = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).filter(s => FOES[s.id]).map(s => ({ n: FOES[s.id], hp: s.hp, max: s.max, down: s.down || s.hp === 0, weak: s.weak, blocks: s.blocks })) : [];
 
+    // A fight spends FP in its own copy and writes it to the record above only as it ends, so the copy is what the game
+    // shows. Until an enemy stands it still holds the last fight's number (after a Star none ever does); its own max has to agree too.
+    const paid = battle && (foes.some(f => !f.down) || !!(prev && prev.battle && prev.paid)), now = m.u8(FP_NOW), left = paid && now != null && now <= fpMax && m.u8(FP_NOW + 1) === fpMax ? now : fp;
+
     // How many Super Jumps this try has landed. The number stays from one fight to the next until the next try starts
     // it over, so it counts once it moves; a leap is another state being loaded.
     const was = prev && prev.battle ? prev : null, raw = m.u8(JUMPS) ?? (was && was.raw), moved = was && was.raw != null && raw !== was.raw;
@@ -276,7 +280,7 @@
 
     const { up, owed } = levelUps(party, battle, active, known, foes, prev);
     const best = m.u8(JUMP_BEST), keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
-    return { ...tale(m, prev, battle, [...keys, ...items]), den: den(m, prev, battle), battle, party, bench, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp, fpMax, power: m.u8(JUMP_POWER),
+    return { ...tale(m, prev, battle, [...keys, ...items]), den: den(m, prev, battle), battle, party, bench, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, fpMax, power: m.u8(JUMP_POWER),
       best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
       held: [...m.list(GEAR, 30), ...m.list(BAG, 29), ...m.list(KEYS, 15), ...WHO.flatMap((_, i) => [12, 13, 14].map(o => m.u8(CHAR + i * STEP + o)))] };
   }
@@ -340,8 +344,10 @@
   // opts: { esc, left, foes: show enemies, boxes: show the box list, ticked: [box numbers], next: the guide's next story step }
   function view(s, { esc, left = null, foes = false, boxes = false, ticked = [], next = '' }) {
     const bar = (at, of, cls = '') => `<div class="bar ${cls}"><i style="width:${of ? Math.max(0, Math.min(100, at / of * 100)) : 0}%"></i></div>`;
-    const who = (p) => `<div class="lv-p who${p.down || p.hp === 0 ? ' down' : ''}"><i class="px px${p.i}"></i><p><b>${esc(p.n)}</b> <span>Lv ${p.lv}</span>${p.st && p.st.length ? `<span class="lv-st">${p.st.map(esc).join(', ')}</span>` : ''}<em>${p.hp}/${p.max}</em></p>${bar(p.hp, p.max, p.hp * 4 <= p.max ? 'low' : '')}${
-      !s.battle && p.gear.some(Boolean) ? `<p class="lv-gear">${p.gear.filter(Boolean).map(esc).join(' · ')}</p>` : ''}</div>`;
+    // Experience: a thin line for how far along this level is, and what's still to go in words. In a fight only the line, to keep it calm.
+    const xp = (p) => { const to = EXP[p.lv - 1], from = EXP[p.lv - 2] || 0; return to && p.exp != null ? { left: Math.max(0, to - p.exp), at: p.exp - from, of: to - from } : null; };
+    const who = (p) => { const x = xp(p); return `<div class="lv-p who${p.down || p.hp === 0 ? ' down' : ''}"><i class="px px${p.i}"></i><p><b>${esc(p.n)}</b> <span>Lv ${p.lv}</span>${x && !s.battle ? `<span class="lv-xp">${x.left} XP to go</span>` : ''}${p.st && p.st.length ? `<span class="lv-st">${p.st.map(esc).join(', ')}</span>` : ''}<em>${p.hp}/${p.max}</em></p>${bar(p.hp, p.max, p.hp * 4 <= p.max ? 'low' : '')}${
+      !s.battle && p.gear.some(Boolean) ? `<p class="lv-gear">${p.gear.filter(Boolean).map(esc).join(' · ')}</p>` : ''}${x ? bar(x.at, x.of, 'xp') : ''}</div>`; };
     const inParty = s.party.filter(p => p.in), show = inParty.length ? inParty : s.party.slice(0, 1), rest = s.bench.map(i => s.party[i]).filter(p => !show.includes(p));
     const purse = `<p class="lv-purse"><span class="fp"><i class="px px7"></i>FP <b>${s.fp}/${s.fpMax}</b></span>${s.battle ? '' : `<span><i class="px px5"></i><u>Coins</u> <b>${s.coins}</b></span><span><i class="px px6"></i><u>Frog Coins</u> <b>${s.frog}</b></span>`}</p>`;
     // FP as a ring, a full circle being the most he has now. The look shows it on the Thor's screen only, and the purse's FP everywhere else.

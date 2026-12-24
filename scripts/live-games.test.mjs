@@ -23,6 +23,7 @@ export function memory(over = {}) {
   if (o.joined) { m.fill(0xFF, 0x820, 0x82A); o.joined.forEach((id, k) => w16(0x820 + 2 * k, id * 20)); m[0x830] = o.joined.length; }   // the game's own list of who has joined
   m[0x1D04] = o.music; m[0x3021] = o.battle; m[0xE013] = o.jumps;
   for (let k = 0; k < 12; k++) m[0xFA00 + k * 128] = 0x80;
+  m[0xFA0C] = o.fpNow ?? o.fp; m[0xFA0D] = o.fpNowMax ?? o.fpMax;   // a fight's own FP
   const slot = (k, id, hp, max, st = 0, flag = 0) => { const a = 0xFA00 + k * 128; m[a] = flag; m[a + 1] = id; w16(a + 0x11, hp); w16(a + 0x13, max); m[a + 0x40] = st; m[a + 0x4C] = m[a + 0x4D] = 0; };
   o.party.forEach((id, k) => slot(k + 1, id, o.slotHp ?? 90, o.max, k ? 0 : 4));
   o.foes.forEach(([id, hp, max, flag, weak = 0, blocks = 0], k) => { slot(4 + k, id, hp, max, 0, flag); m[0xFA00 + (4 + k) * 128 + 0x4D] = weak; m[0xFA00 + (4 + k) * 128 + 0x4C] = blocks; });
@@ -64,6 +65,26 @@ await test("a save on the field: party, bag, purse and the counters", () => {
   assert.deepEqual(plain(s.party[0]), { n: "Mario", i: 0, lv: 20, hp: 150, max: 180, exp: 0, own: [20, 10, 15, 10, 25], cap: 180, gear: ["Hammer", null, "Jump Shoes"], in: true });
   assert.deepEqual(plain(s.bag), [{ n: "Mushroom", x: 2 }, { n: "Pick Me Up", x: 1 }]);
   assert.deepEqual(plain([s.spare, s.keys]), [[{ n: "Signal Ring", x: 1 }], [{ n: "Room Key", x: 1 }]]);
+});
+await test("FP goes down with each spell: a fight's own number, not the one saved as it ends", () => {
+  const foe = [6, 9, 16], gone = [6, 0, 16, 0xC0], f = { battle: 1, fp: 40 };
+  assert.equal(look({ fp: 40, fpNow: 4 }).fp, 40, "the last fight's number on the field");
+  let s = look({ ...f, fpNow: 4, foes: [gone] }); assert.equal(s.fp, 40, "the last fight's number before this one is set up, or after a Star");
+  s = look({ ...f, fpNow: 40, foes: [foe] }, s); assert.equal(s.fp, 40);
+  s = look({ ...f, fpNow: 37, foes: [foe] }, s); assert.equal(s.fp, 37, "late");
+  s = look({ ...f, fpNow: 34, foes: [gone] }, s); assert.equal(s.fp, 34, "back up when the last enemy falls");
+  s = look({ ...f, fp: 34, fpNow: 34, foes: [gone] }, s); assert.equal(s.fp, 34);
+  s = look({ fp: 34, fpNow: 34 }, s); assert.equal(s.fp, 34);
+  assert.equal(look({ ...f, fpNow: 4, foes: [gone] }, s).fp, 40, "trusted from one fight to the next");
+  assert.equal(look({ ...f, fpNow: 99, foes: [foe] }).fp, 40, "more than he can have"); assert.equal(look({ ...f, fpNow: 4, fpNowMax: 70, foes: [foe] }).fp, 40, "a number from when his max was another");
+});
+await test("experience: what's left for the next level in words on the field, only the line in a fight, nothing at the top level", () => {
+  const xp = (o) => { const html = S.view(look(o), { esc: x => x }).split("lv-party rest")[0].split("lv-stats")[0]; return [[...html.matchAll(/lv-xp">([^<]*)</g)].map(m => m[1]), [...html.matchAll(/class="bar xp"><i style="width:([\d.]+)%/g)].map(m => Math.round(m[1]))]; };
+  const o = { joined: [0, 4, 3], levels: [17, 16, 14, 13, 1], exps: { 0: 2785, 3: 1500, 4: 8 } };   // Mario is between 2660 and 3060, Geno 1360 and 1640, Mallow 0 and 16
+  assert.deepEqual(xp(o), [["275 XP to go", "140 XP to go", "8 XP to go"], [31, 50, 50]]);
+  assert.deepEqual(xp({ ...o, battle: 1, foes: [[6, 9, 16]] }), [[], [31, 50, 50]], "words in a fight");
+  assert.deepEqual(xp({ ...o, levels: [30, 16, 14, 13, 1], exps: { ...o.exps, 0: 9999 } }), [["140 XP to go", "8 XP to go"], [50, 50]], "a next level after the last");
+  assert.deepEqual(xp({ ...o, exps: { ...o.exps, 0: 3100 } })[0][0], "0 XP to go", "a level he's about to get");
 });
 await test("who has joined: the game's own list, checked against experience and the menu", () => {   // each case seen in a whole recorded game, or in the emulator
   const NEW = [0, 600, 470, 234, 30], part = (tag, html) => [...new Set((html.split(tag)[1] || "").split("lv-purse")[0].split("lv-stats")[0].match(/Mario|Toadstool|Bowser|Geno|Mallow/g) || [])].join("+");
