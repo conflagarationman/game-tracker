@@ -1,13 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.holocron.secondscreen" android:versionCode="1" android:versionName="1.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.holocron.secondscreen" android:versionCode="3" android:versionName="1.2">
   <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="33"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <application android:label="Second Screen" android:icon="@drawable/icon" android:allowBackup="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
-    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true">
+    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|touchscreen|uiMode">
+      <!-- INFO first: a launcher that only knows the app's name (Cocoon's Companion App) opens this one, never a game's icon. -->
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.INFO"/></intent-filter>
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
+    <!-- One tap: the game on the top screen, its page on the bottom one. One alias per game. -->
+    <activity android:name=".PlayActivity" android:exported="false" android:taskAffinity="" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+    <activity-alias android:name=".SuperMarioRpg" android:targetActivity=".PlayActivity" android:exported="true" android:label="Super Mario RPG" android:icon="@drawable/play_smrpg">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <meta-data android:name="rom" android:value="Super Mario RPG - Legend of the Seven Stars (USA).zip"/>
+      <meta-data android:name="core" android:value="snes9x"/>
+      <meta-data android:name="page" android:value="#id=56"/>
+    </activity-alias>
     <service android:name=".BridgeService" android:exported="false"/>
   </application>
 </manifest>

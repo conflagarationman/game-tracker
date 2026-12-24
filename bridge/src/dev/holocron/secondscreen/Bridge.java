@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
+import java.net.PortUnreachableException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -190,6 +191,38 @@ public final class Bridge {
             udp = null;
             return null;
         }
+    }
+
+    static final int CLOSED = 0, ASLEEP = 1, MENU = 2, IN_GAME = 3;
+
+    /**
+     * What RetroArch is up to, for the game shortcuts. A closed one refuses at once; one in the background
+     * still holds its port but says nothing, so silence never counts as closed: a game may be waiting in it.
+     */
+    static int phase(int port) { return phase(status(port)); }
+    static int phase(String status) { return status == null ? CLOSED : status.isEmpty() ? ASLEEP : status.startsWith("GET_STATUS CONTENTLESS") ? MENU : IN_GAME; }
+
+    /**
+     * May a shortcut hand RetroArch a game to load? Only when RetroArch says it's in its menu: it quits on the spot
+     * when asked for another game, and one with Network Commands off refuses just like a closed one, game and all.
+     */
+    static boolean mayLoad(int phase) { return phase == MENU; }
+
+    /** The loaded game's file name, and maybe what follows it: "GET_STATUS PLAYING super_nes,Super Mario RPG (USA),crc32=1b8a0625". */
+    static String game(String status) { return phase(status) == IN_GAME ? status.substring(status.indexOf(',') + 1).trim() : ""; }
+
+    /** RetroArch's own words; null when it's closed, empty when it's silent. */
+    static String status(int port) {
+        try (DatagramSocket s = new DatagramSocket(0, loopback())) {
+            byte[] q = "GET_STATUS".getBytes(StandardCharsets.US_ASCII), buf = new byte[2048];
+            s.connect(loopback(), port);
+            s.setSoTimeout(1200);
+            s.send(new DatagramPacket(q, q.length));
+            DatagramPacket p = new DatagramPacket(buf, buf.length);
+            s.receive(p);
+            return new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8);
+        } catch (PortUnreachableException e) { return null; }
+        catch (IOException e) { return ""; }
     }
 
     static String quote(String s) {

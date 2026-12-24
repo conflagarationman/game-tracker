@@ -126,6 +126,26 @@ public class BridgeTest {
                 eq(false, open);
             }
         });
+        test("closed, silent, in the menu and in a game are told apart", () -> {
+            int at = ra.s.getLocalPort();
+            ra.status = "GET_STATUS CONTENTLESS\n"; eq(Bridge.MENU, Bridge.phase(at));
+            ra.status = "GET_STATUS PLAYING super_nes,Super Mario RPG\n"; eq(Bridge.IN_GAME, Bridge.phase(at));
+            ra.status = "GET_STATUS PAUSED super_nes,Another Game\n"; eq(Bridge.IN_GAME, Bridge.phase(at));
+            ra.silent = true; eq(Bridge.ASLEEP, Bridge.phase(at)); ra.silent = false;
+            DatagramSocket gone = new DatagramSocket(0, Bridge.loopback()); int closed = gone.getLocalPort(); gone.close();
+            long t = System.nanoTime(); eq(Bridge.CLOSED, Bridge.phase(closed)); eq(true, (System.nanoTime() - t) / 1_000_000 < 500);
+        });
+        test("a game is only loaded when RetroArch says none is running", () -> {
+            eq(true, Bridge.mayLoad(Bridge.MENU));   // closed may just mean Network Commands is off
+            for (int phase : new int[] {Bridge.CLOSED, Bridge.ASLEEP, Bridge.IN_GAME}) eq(false, Bridge.mayLoad(phase));
+        });
+        test("the running game's name is read off the status, and only while one is in", () -> {
+            int at = ra.s.getLocalPort();
+            ra.status = "GET_STATUS PLAYING super_nes,Super Mario RPG - Legend of the Seven Stars (USA),crc32=1b8a0625\n";
+            eq(true, Bridge.game(Bridge.status(at)).startsWith("Super Mario RPG - Legend of the Seven Stars (USA)"));
+            eq("", Bridge.game("GET_STATUS CONTENTLESS\n")); eq("", Bridge.game("")); eq("", Bridge.game(null));
+            eq(Bridge.CLOSED, Bridge.phase((String) null)); eq(Bridge.ASLEEP, Bridge.phase(""));
+        });
         test("everything RetroArch ever heard was a question", () -> {
             eq(true, ra.heard.size() > 5);
             for (String q : ra.heard) eq(true, q.equals("GET_STATUS") || q.startsWith("READ_CORE_RAM "));
