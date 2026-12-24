@@ -2486,7 +2486,10 @@ await test("second screen: the browser hands an unlock back to the app on one ta
   await page.evaluate(() => { localStorage.setItem("fh_session", "a.B;end/ =&"); localStorage.setItem("fh_sites", '["games"]'); document.dispatchEvent(new CustomEvent("familyauth", { detail: true })); });
   assert.equal(await page.innerText("#app-in-go"), "Back to the app"); ok(!/a\.B/.test(await page.content()), "the session is in the page"); ok(await noSideScroll(page), "sideways scroll");
   assert.equal(await page.evaluate((c) => appLink(c), code), `intent://signed-in#Intent;scheme=secondscreen;package=dev.holocron.secondscreen;S.code=${code};S.session=a.B%3Bend%2F%20%3D%26;S.sites=%5B%22games%22%5D;end`);
-  for (const bad of ["", "#app=", "#app=xyz", "#app=" + code + "0", "#app=" + code + "&x=1", "#id=56"]) { await page.evaluate((h) => { history.replaceState(null, "", location.pathname + h); paintAppIn(); }, bad); assert.equal(await page.isVisible("#app-in"), false, bad); }
+  assert.deepEqual(await page.evaluate(() => [document.activeElement.id, document.querySelector("main").inert]), ["app-in-go", true]);
+  const went = await page.evaluate(() => new Promise(r => { navigation.addEventListener("navigate", (e) => { r(e.destination.url); if (e.cancelable) e.preventDefault(); }, { once: true }); setTimeout(() => r("nowhere"), 2000); document.querySelector("#app-in-go").click(); }));
+  assert.equal(went, await page.evaluate((c) => appLink(c), code)); ok(await page.isVisible("#app-in"), "left the page");
+  for (const bad of ["", "#app=", "#app=xyz", "#app=" + code + "0", "#app=" + code + "&x=1", "#id=56&app=" + code, "#id=56"]) { await page.evaluate((h) => { history.replaceState(null, "", location.pathname + h); paintAppIn(); }, bad); assert.equal(await page.isVisible("#app-in"), false, bad); } assert.equal(await page.evaluate(() => document.querySelector("main").inert), false);
   assert.deepEqual(errors, []); await ctx.close();
 });
 

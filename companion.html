@@ -765,10 +765,11 @@ paintClock();
 const appLink = (code) => { const put = (k, v) => `S.${k}=${encodeURIComponent(v)};`;
   return `intent://signed-in#Intent;scheme=secondscreen;package=dev.holocron.secondscreen;${put('code', code)}${put('session', localStorage.getItem('fh_session'))}${put('sites', localStorage.getItem('fh_sites'))}end`; };
 function paintAppIn() {
-  const code = !inApp && (/[#&]app=([0-9a-f]{32})$/.exec(location.hash) || [])[1]; $('app-in').hidden = !code;
+  const code = !inApp && (/^#app=([0-9a-f]{32})$/.exec(location.hash) || [])[1]; $('app-in').hidden = !code; document.querySelector('main').inert = !!code;
   if (!code) return;
   const yes = canUse(); $('app-in-say').textContent = yes ? 'This browser is unlocked. Take it back to the app.' : 'Unlock here once, and the app on your second screen is unlocked too.';
   $('app-in-go').textContent = yes ? 'Back to the app' : 'Unlock';
+  $('app-in-go').focus();
   $('app-in-go').onclick = () => { if (canUse()) location.href = appLink(code); else FamilyAuth.unlock(); };
 }
 document.addEventListener('familyauth', paintAppIn); addEventListener('hashchange', paintAppIn); paintAppIn();
