@@ -42,6 +42,12 @@
 [data-look="smrpg"] .tabs button[hidden]{display:none;}
 [data-look="smrpg"] .tabs button[aria-selected="true"]{color:#fff;}
 [data-look="smrpg"] .tabs button[aria-selected="true"]::before{content:'';width:24px;height:24px;flex:none;background:url(looks/smrpg/icons.png) -288px 0/360px 24px no-repeat;image-rendering:pixelated;}
+/* Time and battery: the title's own bar once more, with numbers like the coins' */
+[data-look="smrpg"] .clock{padding:0 14px;border:2px solid #f4f5ff;border-radius:20px;background:#15131d;box-shadow:0 0 0 1px #120c26;color:#f4f5ff;font-family:var(--num);font-size:.82rem;}
+[data-look="smrpg"] .clock b{font-weight:400;padding-top:2px;}   /* the pixel font sits high in its line */
+[data-look="smrpg"] .clock svg{width:27px;height:15px;}
+[data-look="smrpg"] .clock .bolt{fill:var(--gold);}
+[data-look="smrpg"] .clock .low{color:var(--bad);}
 [data-look="smrpg"] .m p{color:var(--text);text-shadow:var(--edge);}
 [data-look="smrpg"] .m b{color:var(--gold);}
 [data-look="smrpg"] .bar{background:#100e17;box-shadow:0 0 0 1px #5d5874;}

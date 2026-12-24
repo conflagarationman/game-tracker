@@ -2101,7 +2101,7 @@ await test("second screen: follows the running game, easiest first, notes, unloc
   const { page, errors, ctx } = await open("companion.html", 470, { init: unlockedInit, routes: companionWorker(state) });
   await page.setViewportSize(THOR);
   await liveNow(page);
-  assert.match(await page.innerText("#game option:checked"), /Playing now: Pokémon Mystery Dungeon/);
+  assert.match(await page.innerText("#game option:checked"), /^▶ Pokémon Mystery Dungeon/);
   assert.equal(await page.innerText("#ach-text"), "4 left of 127");
   assert.match(await page.innerText("#len-text"), /^2\.2h/);
   assert.deepEqual(await page.locator("#todo h3").allInnerTexts(), ["First Rescue", "Secret", "Gone for good", "Rare <b>One</b>"]);
@@ -2233,7 +2233,7 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   const { page, errors, ctx } = await open("companion.html", 470, { init: connected, routes: (page) => rpgPage(page, state, b) });
   await page.setViewportSize({ width: 413, height: 472 });
   await page.waitForSelector("#live .lv-goals");
-  assert.match(await page.innerText("#game option:checked"), /Playing now: Super Mario RPG$/);
+  assert.match(await page.innerText("#game option:checked"), /^▶ Super Mario RPG$/);
   ok(!await page.isVisible("#add"), "offers to add a game the tracker already has");
   assert.match(await page.innerText(".lv-goals"), /Hidden boxes ›\s*31\/39/);
   assert.match(await page.innerText(".lv-party"), /Mario\s*Lv 20\s*150\/180/, "the words for experience have no room at this width");
@@ -2410,6 +2410,22 @@ await test("second screen: FP is a dial on the Thor's screen, and stays with the
   for (const [width, height] of [[413, 360], [620, 540], [1280, 800]]) { await page.setViewportSize({ width, height }); const x = await seen(); ok(!x.dial && x.purse, `FP isn't with the coins at ${width}x${height}`); ok(await noSideScroll(page), `sideways scroll at ${width}`); }
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+await test("second screen: time and battery sit in the corner, follow the device, and never push the title or the page", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: {} }, power = () => { const c = new EventTarget(); Object.assign(c, { level: 0.84, charging: false }); window.cell_ = c; navigator.getBattery = () => Promise.resolve(c); };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: async (page) => { await page.addInitScript(power); await rpgPage(page, state, b); } });
+  await page.waitForSelector("#live .lv-party"); await page.waitForSelector("#clock svg");
+  assert.match(await page.innerText("#clock"), /^\d{1,2}:\d\d\s*84$/);
+  const set = (level, charging, ev) => page.evaluate(([l, c, e]) => { Object.assign(cell_, { level: l, charging: c }); cell_.dispatchEvent(new Event(e)); return document.querySelector("#clock").innerHTML; }, [level, charging, ev]);
+  assert.match(await set(0.15, false, "levelchange"), /class="low".*<b>15</); assert.match(await set(0.15, true, "chargingchange"), /class="bolt"/);
+  await set(1, false, "levelchange");
+  for (const [width, height, shown] of [[538, 468, true], [538, 412, true], [620, 540, true], [413, 472, false], [360, 640, false]]) {
+    await page.setViewportSize({ width, height });
+    const x = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return { shown: r("#clock").width > 0, title: r("#game").width, row: r(".row1").height, right: r("#clock").right }; });
+    assert.equal(x.shown, shown, `clock at ${width}`); assert.equal(x.row, 40, `header row at ${width}`); ok(x.title >= 200, `title ${x.title} at ${width}`); ok(x.right <= width, `off the edge at ${width}`); ok(await noSideScroll(page), `sideways scroll at ${width}`);
+  }
+  assert.deepEqual(errors, []); await ctx.close();
 });
 
 await test("second screen: a hidden box in the room lights up its line and the edge of the screen, and nothing moves", async () => {
