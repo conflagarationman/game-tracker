@@ -76,6 +76,7 @@ await test("FP goes down with each spell: a fight's own number, not the one save
   s = look({ ...f, fp: 34, fpNow: 34, foes: [gone] }, s); assert.equal(s.fp, 34);
   s = look({ fp: 34, fpNow: 34 }, s); assert.equal(s.fp, 34);
   assert.equal(look({ ...f, fpNow: 4, foes: [gone] }, s).fp, 40, "trusted from one fight to the next");
+  s = look({ ...f, fpNow: 37, foes: [foe] }); assert.equal(look({ ...f, fp: 30, fpNow: 37, foes: [gone] }, s).fp, 30, "another fight with no look at the field between, or another state loaded");
   assert.equal(look({ ...f, fpNow: 99, foes: [foe] }).fp, 40, "more than he can have"); assert.equal(look({ ...f, fpNow: 4, fpNowMax: 70, foes: [foe] }).fp, 40, "a number from when his max was another");
 });
 await test("experience: what's left for the next level in words on the field, only the line in a fight, nothing at the top level", () => {

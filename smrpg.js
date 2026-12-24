@@ -270,8 +270,8 @@
     const foes = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).filter(s => FOES[s.id]).map(s => ({ n: FOES[s.id], hp: s.hp, max: s.max, down: s.down || s.hp === 0, weak: s.weak, blocks: s.blocks })) : [];
 
     // A fight spends FP in its own copy and writes it to the record above only as it ends, so the copy is what the game
-    // shows. Until an enemy stands it still holds the last fight's number (after a Star none ever does); its own max has to agree too.
-    const paid = battle && (foes.some(f => !f.down) || !!(prev && prev.battle && prev.paid)), now = m.u8(FP_NOW), left = paid && now != null && now <= fpMax && m.u8(FP_NOW + 1) === fpMax ? now : fp;
+    // shows. Until an enemy stands it still holds the last fight's number (after a Star none ever does), and once the record moves, that's the one to go by. Its own max has to agree too.
+    const paid = battle && (foes.some(f => !f.down) || !!(prev && prev.battle && prev.paid && prev.saved === fp)), now = m.u8(FP_NOW), left = paid && now != null && now <= fpMax && m.u8(FP_NOW + 1) === fpMax ? now : fp;
 
     // How many Super Jumps this try has landed. The number stays from one fight to the next until the next try starts
     // it over, so it counts once it moves; a leap is another state being loaded.
@@ -280,7 +280,7 @@
 
     const { up, owed } = levelUps(party, battle, active, known, foes, prev);
     const best = m.u8(JUMP_BEST), keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
-    return { ...tale(m, prev, battle, [...keys, ...items]), den: den(m, prev, battle), battle, party, bench, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, fpMax, power: m.u8(JUMP_POWER),
+    return { ...tale(m, prev, battle, [...keys, ...items]), den: den(m, prev, battle), battle, party, bench, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, saved: fp, fpMax, power: m.u8(JUMP_POWER),
       best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
       held: [...m.list(GEAR, 30), ...m.list(BAG, 29), ...m.list(KEYS, 15), ...WHO.flatMap((_, i) => [12, 13, 14].map(o => m.u8(CHAR + i * STEP + o)))] };
   }

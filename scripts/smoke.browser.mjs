@@ -2229,7 +2229,7 @@ const rpgArt = (page) => page.route("https://media.retroachievements.org/**", r 
 const connected = () => { localStorage.setItem("fh_session", "t"); localStorage.setItem("fh_sites", '["games"]'); if (!localStorage.getItem("gt_companion")) localStorage.setItem("gt_companion", '{"bridge":true,"tab":"todo"}'); };
 
 await test("live tab: Mario RPG opens by itself, follows a battle, and counts hardcore", async () => {
-  const state = freshState(), b = { asked: [], ra: RPG, game: {} };
+  const state = freshState(), b = { asked: [], ra: RPG, game: { exps: { 0: 4195 } } };
   const { page, errors, ctx } = await open("companion.html", 470, { init: connected, routes: (page) => rpgPage(page, state, b) });
   await page.setViewportSize({ width: 413, height: 472 });
   await page.waitForSelector("#live .lv-goals");
@@ -2237,7 +2237,9 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   ok(!await page.isVisible("#add"), "offers to add a game the tracker already has");
   assert.match(await page.innerText(".lv-goals"), /Hidden boxes ›\s*31\/39/);
   assert.match(await page.innerText(".lv-party"), /Mario\s*Lv 20\s*150\/180/, "the words for experience have no room at this width");
-  await page.setViewportSize({ width: 538, height: 468 }); assert.match(await page.innerText(".lv-party"), /Mario\s*Lv 20\s*4440 XP to go\s*150\/180/); await page.setViewportSize({ width: 413, height: 472 });
+  await page.setViewportSize({ width: 538, height: 468 }); assert.match(await page.innerText(".lv-party"), /Mario\s*Lv 20\s*245 XP to go\s*150\/180/);
+  assert.equal(await page.evaluate(() => { const b = document.querySelector(".lv-party .bar.xp"); return Math.round(b.firstChild.getBoundingClientRect().width / b.getBoundingClientRect().width * 100); }), 50, "the line is half way from 3950 to 4440");
+  await page.setViewportSize({ width: 413, height: 472 });
   assert.match(await page.innerText("#live"), /Goomba Thumping: 24 is the score to beat/);
   await page.waitForFunction(() => document.querySelector("#ach-text").textContent === "4 left of 99");
   ok(!/Max FP/.test(await page.innerText(".lv-goals")), "shows a goal he already has");
