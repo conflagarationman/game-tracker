@@ -6,7 +6,7 @@
 // and a block's tile says what's in it. Only the names of the spots on the eight world maps are written down here (SPOTS).
 // Checked in the FCEUmm core on 2026-12-24 with the USA Rev 1 cartridge.
 (function (root) {
-  const FAST = 0x12, KEYS = 0xE4, BOXES = 0x3EB, VERT = 0x3EF, BONUS = 0x442, PSWITCH = 0x567, CLOCK = 0x5EE, TILESET = 0x70A, WORLD = 0x727;   // FAST: zero page, where he is and how wide the level is
+  const FAST = 0x12, KEYS = 0xEE, SPRITES = 0x200, BANKS = 0x719, COLOURS = 0x7DDE, BOXES = 0x3EB, VERT = 0x3EF, BONUS = 0x442, PSWITCH = 0x567, CLOCK = 0x5EE, TILESET = 0x70A, WORLD = 0x727;   // FAST: zero page, where he is and how wide the level is
   const TILES = 0x6000, MAPVARS = 0x7956, BAG = 0x7D80, CARDS = 0x7E82, OBJECTS = 0x7EEB, SCORES = 0x7F46;
   const SCREEN = 0x1B0, FOUR = 1728, PARTS = [1728, 1728, 1728, 1296];   // a screen is 16 by 27 tiles; the bridge reads up to 2048 bytes in one piece, so four screens at a time
 
@@ -78,7 +78,7 @@
 
   const n2 = (a, b) => a << 8 | b;
   const ranges = (prev) => {
-    const out = [[FAST, KEYS], [BOXES, 5], [BONUS, 1], [PSWITCH, 1], [CLOCK, 3], [TILESET, 0x30], [MAPVARS, 0x30], [BAG, 0x47], [CARDS, 0x3C], [OBJECTS, 0x38], [SCORES, 13]];
+    const out = [[FAST, KEYS], [SPRITES, 0x100], [BOXES, 5], [BONUS, 1], [PSWITCH, 1], [CLOCK, 3], [TILESET, 0x30], [MAPVARS, 0x30], [BAG, 0x7E], [CARDS, 0x3C], [OBJECTS, 0x38], [SCORES, 13]];
     const a = prev && prev.area;
     // Just in, all of it, a few looks in a row while the game is still laying it out; then what's around him and one more part by turns.
     if (!a || a.looks < 4) for (let k = 0; k < 4; k++) out.push([TILES + k * FOUR, PARTS[k]]);
@@ -97,6 +97,8 @@
     const score = m.u8(0x715) << 16 | n2(m.u8(0x716), m.u8(0x717)), next = m.u8(0x7968) << 16 | n2(m.u8(0x7969), m.u8(0x796A));   // both leave the last zero out
     const objs = Array.from({ length: 14 }, (_, i) => ({ id: m.u8(0x7F15 + i), item: i < 13 ? m.u8(MAPVARS + i) : 0, c: m.u8(0x7F07 + i) * 16 + (m.u8(0x7EF9 + i) >> 4), r: (m.u8(OBJECTS + i) >> 4) - 2 })).filter(o => o.id && o.id < 17 && o.r >= 0 && o.r < 9);
     const s = { world: w, score, nspade: next, lives: m.u8(0x736 + me), coins: m.u8(BAG + 0x22 + me * 0x23), objs, bag: m.list(BAG + me * 0x23, 28).filter(v => v && v < ITEMS.length), ship: !!m.u8(0x7972), house: !!m.u8(0x7971), battle: false, board: prev && prev.board && prev.world === w ? prev.board : null };
+    // For the stage: which pictures and colours are in use, what stands on the screen, and where the screen is in the level.
+    s.gfx = { bank: m.list(BANKS, 6), pal: m.list(COLOURS, 32), oam: m.list(SPRITES, 256), cam: [n2(m.u8(0x12), m.u8(0xFD)), m.u8(0x13) * 240 + m.u8(0xFC)] };
     if (ts === 0) return worldMap(m, s, me, prev);
     // The spot he went in at, so the level keeps its name in every room.
     const c = m.u8(0x7978 + me) * 16 + (m.u8(0x797A + me) >> 4), r = (m.u8(0x7976 + me) >> 4) - 2, spot = (SPOTS[w] || []).find(p => p.c === c && p.r === r), who = objs.find(o => WALKERS[o.id] && o.c === c && o.r === r);
@@ -114,25 +116,29 @@
     const tiles = a.tiles ? a.tiles.slice() : new Uint8Array(6480); let all = true;
     for (let k = 0; k < 4; k++) if (m.u8(TILES + k * FOUR) != null) tiles.set(m.list(TILES + k * FOUR, PARTS[k]), k * FOUR); else all = false;
     if (!a.tiles && !all) { a.looks = 0; s.area = a; return s; }   // nothing drawn until every part of it is in
-    a.tiles = tiles; Object.assign(a, chart(tiles, m.list(0x7E94, 8), a)); if (a.looks <= 4 || a.top == null) a.top = a.high; s.area = a;
+    a.tiles = tiles; a.attr = m.list(0x7E94, 8); Object.assign(a, chart(tiles, a.attr, a)); if (a.looks <= 4 || a.top == null) a.top = a.high; s.area = a;
     return s;
   }
 
-  // The level out of its tiles: ground, ledges and bricks as drawings, a tile a unit, and everything worth going for.
+  // What a tile is to stand on or go through; '' for scenery and air.
+  function kindOf(v, ts, attr) {
+    const t = THINGS[v], q = v >> 6;
+    if (v === 0x67 || t && t.hid && v >= 0x68 && v <= 0x70) return 'brick';
+    if (t) return v === 0x40 ? 'coin' : v >= 0x60 && v <= 0x65 ? 'q' : v >= 0x2F && v <= 0x31 || v >= 0x71 && v <= 0x75 ? 'box' : '';
+    if (v === 0x42 && ts === 2 || v === 0x43) return 'door';
+    if (v >= 0xAD && v <= 0xBB || (v === 0xBD || v === 0xBE) && way(0xBD, ts)) return 'pipe';
+    return v >= attr[q + 4] ? 'ground' : v >= attr[q] ? 'ledge' : '';
+  }
+  const mapKind = (v) => ACROSS.has(v) ? 'road' : DOWN.has(v) ? 'roadup' : '';
+  // Everything in the level worth going for, a tile a unit.
   function chart(tiles, attr, { up, wide, ts }) {
-    const W = up ? 16 : (wide + 1) * 16, H = up ? (wide + 1) * 15 : 27, at = up ? (x, y) => tiles[y * 16 + x] : (x, y) => tiles[(x >> 4) * SCREEN + y * 16 + (x & 15)];
-    const d = { ground: '', ledge: '', brick: '', pipe: '' }, marks = []; let high = H;
-    const kind = (x, y) => { const v = at(x, y), q = v >> 6; if (v === 0x67 || THINGS[v] && THINGS[v].hid && v >= 0x68 && v <= 0x70) return 'brick'; if (THINGS[v]) return ''; if (v >= 0xAD && v <= 0xBB || (v === 0xBD || v === 0xBE) && way(0xBD, ts)) return 'pipe'; return v >= attr[q + 4] ? 'ground' : v >= attr[q] ? 'ledge' : ''; };
+    const W = up ? 16 : (wide + 1) * 16, H = up ? (wide + 1) * 15 : 27, at = up ? (x, y) => tiles[y * 16 + x] : (x, y) => tiles[(x >> 4) * SCREEN + y * 16 + (x & 15)], marks = []; let high = H;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const v = at(x, y), t = THINGS[v], go = way(v, ts, up);
-      if (t) marks.push({ ...t, x, y }); else if (go && !((v === 0x42 || v === 0x43) && y && at(x, y - 1) === v)) marks.push({ k: go, hid: v !== 0x42 && v !== 0x43, how: v === 0x42 || v === 0x43 ? 'A door: press Up.' : HOW[go], x: v === 0x42 || v === 0x43 || v === 0xB5 || v === 0xBF || v === 0x9E ? x : x + .5, y });
-      if (t || kind(x, y) && y < H - 2) high = Math.min(high, y);
-      const k = kind(x, y); if (!k) continue;
-      if (x && kind(x - 1, y) === k) continue;
-      let e = x + 1; while (e < W && kind(e, y) === k) e++;
-      d[k] += `M${x} ${y}h${e - x}v${k === 'ledge' ? '.4' : 1}h-${e - x}z`;
+      const v = at(x, y), t = THINGS[v], go = way(v, ts, up), door = v === 0x42 || v === 0x43;
+      if (t) marks.push({ ...t, x, y }); else if (go && !(door && y && at(x, y - 1) === v)) marks.push({ k: go, hid: !door, how: door ? 'A door: press Up.' : HOW[go], x: door || v === 0xB5 || v === 0xBF || v === 0x9E ? x : x + .5, y });
+      if (t || y < H - 2 && kindOf(v, ts, attr)) high = Math.min(high, y);
     }
-    return { W, H, d, marks, high };
+    return { W, H, marks, high };
   }
 
   function worldMap(m, s, me, prev) {
@@ -142,7 +148,7 @@
     const spots = SPOTS[s.world].map(p => { const v = t[p.r][p.c], base = GRADE[p.l] || Number(p.l) + 2; return { ...p, done: isRock(p.l) ? v === 0x45 || v === 0x46 : CLEARED.has(v), fits: (ALSO[v] || v) === base }; });
     s.c = m.u8(0x77 + me) * 16 + (m.u8(0x79 + me) >> 4); s.r = (m.u8(0x75 + me) >> 4) - 2;
     if (s.r < 0 || s.r > 8 || s.c > 63 || !t.some(row => row.some(v => ACROSS.has(v))) || spots.filter(p => p.fits || p.done).length < spots.length * .8) return null;   // the title screen, or the map isn't laid out yet
-    s.board = { t, spots };
+    s.board = { t, spots, gfx: { bank: s.gfx.bank, pal: s.gfx.pal } };
     return { ...s, kind: 'map' };
   }
 
@@ -190,8 +196,9 @@
     sky: '<path class="w" d="M-.6.2a.35.35 0 0 1 .1-.68.5.5 0 0 1 .9-.1.4.4 0 0 1 .3.78z"/><path class="gold" d="M-.13.35h.26v.2h.25L0 .9-.38.55h.25z" transform="matrix(1 0 0 -1 0 1.25)"/>',
     note: '<path class="ink" d="M-.35.5V-.6l.8-.2v1.1h-.2v-.75l-.4.1V.5z"/><circle class="ink" cx="-.45" cy=".5" r=".22"/><circle class="ink" cx=".25" cy=".32" r=".22"/>',
     ten: '<ellipse class="gold" cx="-.32" rx=".42" ry=".62"/><ellipse class="gold edge" cx=".28" rx=".42" ry=".62"/>',
+    goal: '<path class="gold" d="M0-.9l.28.58.64.08-.47.45.12.63L0 .54l-.57.3.12-.63-.47-.45.64-.08z"/>', me: '<path class="red" d="M-.72.2Q-.7-.62.08-.62.62-.6.66-.12H.95q.12.32-.3.32z"/><circle class="w" cx=".2" cy="-.24" r=".2"/>',
     icoin: '<ellipse class="gold" rx=".5" ry=".7"/><ellipse class="edge" rx=".18" ry=".42"/>',
-    way: '<path class="w" d="M-.3-.75h.6v.7h.5L0 .8-.8-.05h.5z"/>',
+    way: '<path class="green" d="M-.3-.75h.6v.7h.5L0 .8-.8-.05h.5z"/>',
     big: '<rect class="gold" x="-.8" y="-.8" width="1.6" height="1.6" rx=".2"/><path class="ink" d="M-.45-.3q0-.4.45-.4t.45.4q0 .25-.3.38v.17h-.3v-.35q.25-.1.25-.2 0-.12-.1-.12t-.13.14zM-.15.42h.3v.28h-.3z"/>',
     whistle: '<path class="gold" d="M-.8.15L.55-.7l.25.4L-.5.6q-.3.1-.3-.45z"/><circle class="ink" cx="-.05" cy="-.13" r=".1"/><circle class="ink" cx=".28" cy="-.35" r=".1"/>',
     hammer: '<path class="wood" d="M-.1-.2h.25V.85h-.25z"/><path class="grey" d="M-.65-.75h1.2l.2.55h-1.4z"/>',
@@ -210,57 +217,17 @@
     plant: `<circle class="red" cy="-.3" r=".5"/><path class="w" d="M-.45-.45L0-.2l.45-.25-.1-.2L0-.45l-.35-.2z"/><path class="green" d="M-.4.25h.8v.55h-.8z"/>`,
     tank: '<path class="wood" d="M-.85.1h1.7v.4h-1.7zM-.3-.35h.6v.45h-.6zM.3-.25h.55v.18H.3z"/><circle class="ink" cx="-.5" cy=".6" r=".22"/><circle class="ink" cy=".6" r=".22"/><circle class="ink" cx=".5" cy=".6" r=".22"/>',
   };
-  const svg = (k, cls = '') => `<svg class="s3-i ${cls}" viewBox="-1 -1 2 2" aria-hidden="true">${PIC[k] || ''}</svg>`;
-  const put = (k, x, y, size, cls = '') => `<g class="${cls}" transform="translate(${x} ${y}) scale(${size})">${PIC[k] || ''}</g>`;
-  // His spot on both maps: a red cap.
-  const ME = '<circle class="halo" r="1"/><path class="red" d="M-.72.2Q-.7-.62.08-.62.62-.6.66-.12H.95q.12.32-.3.32z"/><circle class="w" cx=".2" cy="-.24" r=".2"/>';
-  const PICK = { 0x01: 'mushroom', 0x02: 'flower', 0x03: 'leaf', 0x09: 'star', 0x0B: 'hammer', 0x0C: 'whistle' };
+  // A small picture in a line of text: the cartridge's own when this device has the pack, else ours.
+  const svg = (k, cls = '') => { const n = root.GTSmb3Stage ? root.GTSmb3Stage.ICONS.indexOf(k) : -1; return `<span class="s3-i ${cls}${n >= 0 ? ' real' : ''}"${n >= 0 ? ` style="--n:${n}"` : ''} aria-hidden="true">${PIC[k] ? `<svg viewBox="-1 -1 2 2">${PIC[k]}</svg>` : ''}</span>`; };
+  const PICK = { 1: 'mushroom', 2: 'flower', 3: 'leaf', 9: 'star', 11: 'hammer', 12: 'whistle' };
+  const item = (v) => { const own = PIC[PICK[v]]; return `<span class="s3-i real${own ? '' : ' only'}" style="--n:${13 + v}" aria-hidden="true">${own ? `<svg viewBox="-1 -1 2 2">${own}</svg>` : ''}</span>`; };
   const SPOT = { A: 'fort', B: 'fort', C: 'fort', h: 'house', s: 'spade', w: 'tower', d: 'sun', p: 'pyramid', t: 'hand', k: 'castle', b: 'castle', '-': 'rock', '|': 'rock' };
-  const WALK = { 2: 'ship', 3: 'bro', 4: 'bro', 5: 'bro', 6: 'bro', 7: 'plant', 9: 'spade', 10: 'house', 11: 'ship', 13: 'ship', 14: 'tank', 15: 'ship' };
-  const FACE = ['mushroom', 'flower', 'star', 'one', 'icoin', 'ten'];
-  const WIDE = 48, HIGH = 19, FULL = 27;   // tiles in the window: three of the game's screens wide; and how high a level gets
+  const WALK = { 3: 'bro', 4: 'bro', 5: 'bro', 6: 'bro', 7: 'plant' };
+  const FACE = ['mushroom', 'flower', 'star', 'one', 'icoin', 'ten'], small = (p) => /coin$|^q$/.test(p.k);
 
-  // One thing on the level's map. Coins stay small; the rest sit on a disc, ringed when it's hidden on the top screen.
-  function mark(p, on) {
-    const x = p.x + .5, y = p.y + .5;
-    if (p.k === 'coin') return `<ellipse class="c" cx="${x}" cy="${y}" rx=".34" ry=".46"/>`;
-    if (p.k === 'pcoin') return `<ellipse class="${on ? 'c' : 'pc'}" cx="${x}" cy="${y}" rx=".32" ry=".44"/>`;
-    if (p.k === 'q') return `<rect class="q" x="${p.x + .06}" y="${p.y + .06}" width=".88" height=".88" rx=".15"/>`;
-    if (p.k === 'bcoin') return `<ellipse class="c" cx="${x}" cy="${y}" rx=".3" ry=".4"/>`;
-    return `<g class="t ${p.k}${p.hid ? ' hid' : ''}" transform="translate(${x} ${y})"><circle r="1.25"/>${PIC[p.k]}</g>`;
-  }
-  function levelMap(s, esc) {
-    const a = s.area, top = a.up ? 0 : Math.max(0, Math.min(a.top - 1, FULL - HIGH)), tall = (a.up ? a.H : FULL) - top;
-    const fit = (at, size, all, share) => all <= size ? (all - size) / 2 : Math.max(0, Math.min(all - size, Math.round((at - size * share) / 4) * 4));   // it moves in steps, so the picture isn't always sliding
-    // A shaft is one screen wide: the part around him on the left, all of it in small on the right.
-    const x = a.up ? 0 : fit(s.x, WIDE, a.W, .4), y = top + fit(s.y - top, HIGH, tall, .55), inside = (p) => p.x >= x - 1 && p.x < x + WIDE && p.y >= y - 1 && p.y < y + HIGH;
-    const small = (p) => /coin$|^q$/.test(p.k), seen = a.marks.filter(p => !(p.k === 'q' || p.k === 'coin') || inside(p)), near = seen.filter(inside), me = `translate(${(s.x + .5).toFixed(1)} ${(s.y + (s.small ? 1.5 : 1)).toFixed(1)})`;
-    const land = `<path class="ground" d="${a.d.ground}"/><path class="ledge" d="${a.d.ledge}"/><path class="pipe" d="${a.d.pipe}"/><path class="brick" d="${a.d.brick}"/>`;
-    const k = HIGH / a.H, dot = (c, px, py, d) => `<circle class="dot ${c}" cx="${(px * .75).toFixed(2)}" cy="${(py * k).toFixed(2)}" r="${d}"/>`;
-    const shaft = a.up && a.H > HIGH ? `<svg class="shaft" x="29" y="0" width="12" height="${HIGH}"><g transform="scale(.75 ${k})"><rect class="air" width="16" height="${a.H}"/>${land}</g><rect class="frame" x=".15" y="${(y * k + .15).toFixed(2)}" width="11.7" height="${(HIGH * k - .3).toFixed(2)}"/>${a.marks.filter(p => !small(p) && p.k !== 'way').map(p => dot(`${p.k}${p.hid ? ' hid' : ''}`, p.x + .5, p.y + .5, .5)).join('')}${dot('me', s.x + .5, s.y + 1, .65)}</svg>` : '';
-    const big = a.up ? `<svg class="s3-near up" viewBox="0 0 ${WIDE} ${HIGH}" role="img" aria-label="Map of the shaft around Mario"><svg x="8" y="0" width="16" height="${HIGH}" viewBox="0 ${y} 16 ${HIGH}"><rect class="air" y="${y}" width="16" height="${HIGH}"/>${land}${near.filter(small).map(p => mark(p, s.on)).join('')}${near.filter(p => !small(p)).map(p => mark(p, s.on)).join('')}<g class="me" transform="${me} scale(1.25)">${ME}</g></svg>${shaft}</svg>` : `<svg class="s3-near" viewBox="${x} ${y} ${WIDE} ${HIGH}" role="img" aria-label="Map of the level around Mario">${land}${near.filter(small).map(p => mark(p, s.on)).join('')}${near.filter(p => !small(p)).map(p => mark(p, s.on)).join('')}<g class="me" transform="${me} scale(1.25)">${ME}</g></svg>`;
-    // All of it in small, with the window marked on it.
-    const whole = !a.up && a.W > WIDE + 8 ? `<svg class="s3-all" viewBox="0 ${top} ${a.W} ${tall}" aria-hidden="true"><path class="ground" d="${a.d.ground}"/><path class="ledge" d="${a.d.ledge}"/><path class="pipe" d="${a.d.pipe}"/><rect class="frame" x="${x}" y="${y}" width="${WIDE}" height="${HIGH}" rx="2"/>${a.marks.filter(p => !small(p)).map(p => `<circle class="${p.k}${p.hid ? ' hid' : ''}" cx="${p.x + .5}" cy="${p.y + .5}" r="2"/>`).join('')}<circle class="me" cx="${(s.x + .5).toFixed(1)}" cy="${(s.y + 1).toFixed(1)}" r="2.6"/></svg>` : '';
-    const n = (f) => a.marks.reduce((t, p) => t + f(p), 0), coins = n(p => WORTH[p.k] || 0), more = n(p => p.k === 'pcoin'), ups = n(p => p.k === 'one'), hid = n(p => p.hid && !small(p) && !/^(one|way|big)$/.test(p.k) ? 1 : 0);
-    const has = (k, v, say) => `<span${v ? '' : ' class="none"'} aria-label="${say}">${svg(k)}<b>${v}</b></span>`;
-    const foot = `<div class="s3-foot${whole ? ' two' : ''}"><p class="s3-left">${has('icoin', coins, `${coins} coins left here`)}${has('one', ups, `${ups} 1-Ups left here`)}<span${hid ? '' : ' class="none"'}><i>Hidden</i><b>${hid}</b></span>${more ? `<span><i>P-Switch coins</i><b>${more}</b></span>` : ''}</p>${whole}</div>`;
-    // The nearest thing worth a word, better ones first when they're about as close.
-    const tip = a.marks.filter(p => p.how).map(p => ({ p, far: Math.hypot(p.x - s.x, p.y - s.y) + FIRST.indexOf(p.k) * 1.5 })).filter(o => o.far < 34).sort((o, b) => o.far - b.far)[0];
-    return `<div class="s3-map">${big}</div>${foot}${tip ? `<p class="s3-tip">${svg(tip.p.k)}<span>${esc(tip.p.how)}</span></p>` : ''}`;
-  }
-
-  const ACROSS = new Set([0x45, 0xB2, 0xB3, 0xAC, 0xB7, 0xB8, 0xB9, 0xDA, 0xE6, 0x51, 0x56]), DOWN = new Set([0x46, 0xB1, 0xAA, 0xAB, 0xB0, 0xBA, 0xDB, 0x52, 0x54, 0xE4]), LOCKS = new Set([0x54, 0x56, 0xE4]);
-  function board(s) {
-    const { t, spots } = s.board, last = Math.max(...spots.map(p => p.c)) + 2, wide = Math.min(32, Math.max(16, last)), dark = s.world === 7;
-    const x = dark ? (s.c >> 4) * 16 : Math.max(0, Math.min(last - wide, Math.round((s.c - wide / 2) / 4) * 4)), w = dark ? 16 : wide;
-    let road = '', locks = '', pipes = '';
-    for (let r = 0; r < 9; r++) for (let c = x; c < x + w; c++) { const v = t[r][c]; if (ACROSS.has(v)) road += `M${c - .5} ${r + .5}h2`; if (DOWN.has(v)) road += `M${c + .5} ${r - .5}v2`; if (LOCKS.has(v)) locks += put('lock', c + .5, r + .5, .48); if (v === 0xBC) pipes += `<path class="pipe" d="M${c + .1} ${r + .15}h.8v.3h-.8zM${c + .2} ${r + .45}h.6v.45h-.6z"/>`; }
-    const inside = (p) => p.c >= x && p.c < x + w, at = (p) => [p.c + .5, p.r + .5];
-    const spot = (p) => { const [a, b] = at(p); if (p.done) return isRock(p.l) ? '' : `<circle class="done" cx="${a}" cy="${b}" r=".3"/>`; const k = SPOT[p.l]; return k ? put(k, a, b, isRock(p.l) ? .5 : .56, `spot ${k}`) : `<rect class="lvl" x="${a - .5}" y="${b - .5}" width="1" height="1" rx=".14"/><text x="${a}" y="${b + .29}">${p.l === 'T' ? '10' : p.l}</text>`; };
-    const walk = s.objs.filter(o => WALK[o.id] && inside(o)).map(o => put(WALK[o.id], o.c + .5, o.r + .5, .56, `walk${o.id === 10 || o.id === 11 ? ' white' : ''}`)).join('');
-    const off = spots.filter(p => !p.done && !isRock(p.l) && !inside(p)), l = off.filter(p => p.c < x).length, r = off.length - l;
-    return `<div class="s3-map world"><svg class="s3-near" viewBox="${x} -.2 ${w} 9.4" role="img" aria-label="Map of World ${s.world + 1}"><path class="road" d="${road}"/><path class="road in" d="${road}"/>${pipes}${locks}${spots.filter(inside).map(spot).join('')}${walk}<g class="me" transform="translate(${s.c + .5} ${s.r + .5}) scale(.62)">${ME}</g></svg>${l ? `<span class="s3-edge left"><i></i>${l}</span>` : ''}${r ? `<span class="s3-edge right"><i></i>${r}</span>` : ''}</div>`;
-  }
+  const ACROSS = new Set([0x45, 0xB2, 0xB3, 0xAC, 0xB7, 0xB8, 0xB9, 0xDA, 0xE6, 0x51, 0x56]), DOWN = new Set([0x46, 0xB1, 0xAA, 0xAB, 0xB0, 0xBA, 0xDB, 0x52, 0x54, 0xE4]);
+  // The stage is painted on these by smb3-stage.js once they're on the page.
+  const stage = (what, say, more = '') => `<div class="s3-stage"><canvas data-s3="${what}" role="img" aria-label="${say}"${more}></canvas>${what === 'near' ? '<canvas data-s3="all" aria-hidden="true"></canvas>' : ''}</div>`;
 
   const thousands = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
   // opts: { esc, left }
@@ -268,26 +235,31 @@
     const bar = (at, of) => `<div class="bar"><i style="width:${of ? Math.max(0, Math.min(100, at / of * 100)) : 0}%"></i></div>`;
     const G = goals(s, left), goal = (g) => `<div class="lv-g${g.at >= g.of ? ' full' : ''}"><p>${esc(g.n)}<em><b>${g.at}</b>/${g.of}</em></p>${bar(g.at, g.of)}</div>`, bars = G.length ? `<div class="lv-goals">${G.map(goal).join('')}</div>` : '';
     const wants = (n) => !left || left.some(a => a.n === n), find = (n) => (left || []).find(a => a.n === n), here = HERE[s.world] || {};
-    const top = (name, right = '') => `<div class="s3-top"><p><b>${esc(name)}</b></p>${right}</div>`;
+    const top = (name, right = '') => `<div class="s3-bar"><b>${esc(name)}</b>${right}</div>`, num = (k, v, say, hot) => `<span class="n${v || hot ? '' : ' none'}" aria-label="${say}">${svg(k)}${v}</span>`;
     const ship = () => { const t = wants('Coin Ship') && treasure(s); return t ? `<p class="s3-ship${t.more ? '' : ' near'}">${svg('ship')}<span><b>Treasure Ship</b> ${t.more ? `${t.more} more coin${t.more > 1 ? 's' : ''} for ${t.to}, then the score.` : `Coins ${s.coins < 10 ? '00' : s.coins} fit. ${t.bricks ? `Break ${t.bricks} brick${t.bricks > 1 ? 's' : ''}, then finish` : 'Now finish'} on an ${t.end} second.`}</span></p>` : ''; };
-    const toot = (id) => WHISTLES[id] && TOOTS.some(wants) ? `<p class="s3-tip">${svg('whistle')}<span><b>Warp Whistle</b> ${WHISTLES[id]}</span></p>` : '';
+    const toot = (id) => WHISTLES[id] && TOOTS.some(wants) ? `<p class="s3-tip">${item(WHISTLE)}<span><b>Warp Whistle</b> ${WHISTLES[id]}</span></p>` : '';
     if (s.kind === 'level') {
       const id = `${s.world}${s.at}`, rush = RUSH[id], hurry = rush && wants(rush[0]) ? `<span class="s3-chip${s.time < rush[1] ? ' off' : ' ok'}">${s.time < rush[1] ? 'Too late' : `${s.time - rush[1]}s spare`}<small>${rush[1]} ${rush[2]}</small></span>` : '';
       const chase = G.map(g => `<span class="s3-chip${g.at >= g.of ? ' ok' : ''}">${esc(g.n)} <b>${g.at}/${g.of}</b></span>`).join('');
       const extra = s.who ? [] : (here[s.at] || []).map(find).filter(Boolean).map(a => `<dt>Goal here</dt><dd><b>${esc(a.n)}</b> ${esc(a.d || '')}</dd>`).join('');
-      return `<div class="s3">${top(s.name, `${chase}${hurry}${s.on && !chase ? '<span class="s3-chip on">P-Switch on</span>' : ''}${ITEMS[s.has] ? `<span class="s3-chip">Has a ${ITEMS[s.has]}</span>` : ''}`)}${s.area && s.area.tiles ? levelMap(s, esc) : ''}${s.who ? '' : toot(id)}${ship()}${extra ? `<dl class="lv-way">${extra}</dl>` : ''}</div>`;
+      const a = s.area && s.area.tiles ? s.area : null, n = (f) => a.marks.reduce((t, p) => t + f(p), 0), coins = a && n(p => WORTH[p.k] || 0), more = a && n(p => p.k === 'pcoin'), ups = a && n(p => p.k === 'one'), hid = a && n(p => p.hid && !small(p) && !/^(one|way|big)$/.test(p.k) ? 1 : 0);
+      const left = a && !s.who ? `${num('icoin', coins, `${coins} coins left here`)}${num('one', ups, `${ups} 1-Ups left here`)}${hid ? `<span class="n hid" aria-label="${hid} more hidden things here"><i>?</i>${hid}</span>` : ''}${more ? `<span class="n" aria-label="${more} coins behind a P-Switch">${svg('switch')}${more}</span>` : ''}` : '';
+      // The nearest thing worth a word, better ones first when they're about as close.
+      const near = a && a.marks.filter(p => p.how).map(p => ({ p, far: Math.hypot(p.x - s.x, p.y - s.y) + FIRST.indexOf(p.k) * 1.5 })).filter(o => o.far < 34).sort((o, b) => o.far - b.far)[0];
+      return `<div class="s3">${a ? stage('near', 'The level around Mario') : ''}${top(s.name, `${left}${chase}${hurry}${s.on && !chase ? '<span class="s3-chip on">P-Switch on</span>' : ''}${ITEMS[s.has] ? `<span class="s3-chip">${item(s.has)}Has a ${ITEMS[s.has]}</span>` : ''}`)}${near ? `<p class="s3-tip">${svg(near.p.k)}<span>${esc(near.p.how)}</span></p>` : ''}${s.who ? '' : toot(id)}${ship()}${extra ? `<dl class="lv-way">${extra}</dl>` : ''}</div>`;
     }
-    if (s.kind === 'cards') return `<div class="s3">${top('N-Spade')}${s.cards ? `<details class="s3-cards"><summary>Show me the cards</summary><ol>${s.cards.map(v => `<li class="${v & 128 ? 'gone' : ''}" aria-label="${FACES[v & 127] || ''}">${svg(FACE[v & 127])}${(v & 127) > 2 ? `<small>${['1UP', 10, 20][(v & 127) - 3]}</small>` : ''}</li>`).join('')}</ol></details>` : ''}${s.board ? board(s) : ''}</div>`;
-    const open = s.board ? s.board.spots.filter(p => !p.done) : [], count = (f) => { const all = s.board ? s.board.spots.filter(p => f(p.l)) : []; return `<b>${all.filter(p => p.done).length}</b>/${all.length}`; };
-    const name = s.world > 7 ? 'Warp Zone' : `World ${s.world + 1}`, tally = s.board ? `<p class="s3-count"><span>Levels ${count(isLevel)}</span><span>Spades ${count(l => l === 's')}</span><span>Houses ${count(l => l === 'h')}</span></p>` : '';
-    const bros = s.objs.filter(o => o.id >= 3 && o.id <= 7 && ITEMS[o.item]).map(o => `<span>${svg(WALK[o.id])}${WALKERS[o.id]}: <b>${ITEMS[o.item]}</b></span>`).join('');
-    const bag = [...new Set(s.bag)].sort((a, b) => b - a).map(v => { const n = s.bag.filter(x => x === v).length; return `<span>${PICK[v] ? svg(PICK[v]) : ''}${ITEMS[v]}${n > 1 ? ` <b>×${n}</b>` : ''}</span>`; }).join('');
+    if (s.kind === 'cards') return `<div class="s3">${top('N-Spade')}${s.cards ? `<details class="s3-cards"><summary>Show me the cards</summary><ol>${s.cards.map(v => `<li class="${v & 128 ? 'gone' : ''}" aria-label="${FACES[v & 127] || ''}">${svg(FACE[v & 127])}${(v & 127) > 2 ? `<small>${['1UP', 10, 20][(v & 127) - 3]}</small>` : ''}</li>`).join('')}</ol></details>` : ''}${s.board ? stage('world', 'The world map') : ''}</div>`;
+    const open = s.board ? s.board.spots.filter(p => !p.done) : [], count = (f) => { const all = s.board ? s.board.spots.filter(p => f(p.l)) : []; return all.length ? `${all.filter(p => p.done).length}/${all.length}` : ''; };
+    const name = s.world > 7 ? 'Warp Zone' : `World ${s.world + 1}`, tally = s.board ? [['Levels', count(isLevel)], ['spade', count(l => l === 's')], ['house', count(l => l === 'h')]].filter(([, v]) => v).map(([k, v]) => `<span class="n" aria-label="${{ spade: 'Spade panels', house: 'Mushroom Houses' }[k] || k} ${v}">${PIC[k] ? svg(k) : `<i class="w">${k}</i>`}${v}</span>`).join('') : '';
+    const bros = s.objs.filter(o => o.id >= 3 && o.id <= 7 && ITEMS[o.item]).map(o => `<span>${svg(WALK[o.id])}${WALKERS[o.id]}${item(o.item)}<b>${ITEMS[o.item]}</b></span>`).join('');
+    const bag = [...new Set(s.bag)].sort((a, b) => b - a).map(v => { const n = s.bag.filter(x => x === v).length; return `<span>${item(v)}${ITEMS[v]}${n > 1 ? ` <b>×${n}</b>` : ''}</span>`; }).join('');
     const spade = s.world < 7 && s.nspade ? `<p class="s3-tip">${svg('spade', 'dark')}<span><b>Next N-Spade</b> at ${thousands(s.nspade * 10)} points${s.nspade > s.score ? `, ${thousands((s.nspade - s.score) * 10)} to go` : ': after the next level'}.</span></p>` : '';
     // Only what can still be done this time: a cleared level can't be played again.
     const todo = [...open.flatMap(p => (here[p.l] || []).map(n => [nameOf(s.world, p.l), find(n)])), ...(here['*'] || []).map(n => [name, find(n)])].filter(([, a]) => a);
-    return `<div class="s3">${top(s.kind === 'house' ? s.who === 10 ? WALKERS[10] : 'Mushroom House' : s.kind === 'spade' ? 'Spade Panel' : name, s.kind === 'map' && LANDS[s.world] ? `<span class="s3-land">${LANDS[s.world]}</span>` : '')}${s.box ? `<p class="s3-tip">${svg(PICK[s.box[0]] || 'house')}<span><b>In every box</b> ${s.box.length > 1 ? `${s.box.slice(0, -1).map(v => ITEMS[v]).join(', ')} or ${ITEMS[s.box[s.box.length - 1]]}, by luck. It doesn’t matter which you open.` : `${ITEMS[s.box[0]]}.`}</span></p>` : ''}${s.board && s.c != null && s.kind !== 'warp' ? board(s) + tally : ''}${bros ? `<p class="s3-row"><i>On the map</i>${bros}</p>` : ''}${bag ? `<p class="s3-row"><i>In the bag</i>${bag}</p>` : ''}${s.kind === 'map' ? toot(`${s.world}*`) + spade : ''}${bars}${s.kind === 'map' && todo.length ? `<dl class="lv-way">${todo.map(([at, a]) => `<dt>${esc(at)}</dt><dd><b>${esc(a.n)}</b> ${esc(a.d || '')}</dd>`).join('')}</dl>` : ''}</div>`;
+    const aims = [...new Set(open.filter(p => (here[p.l] || []).some(find)).map(p => p.c + ',' + p.r))].join(' '), title = s.kind === 'house' ? s.who === 10 ? WALKERS[10] : 'Mushroom House' : s.kind === 'spade' ? 'Spade Panel' : name;
+    return `<div class="s3">${s.board && s.c != null && s.kind !== 'warp' ? stage('world', `Map of World ${s.world + 1}`, ` data-goals="${aims}"`) : ''}${top(title, tally)}${s.box ? `<p class="s3-tip">${item(s.box[0])}<span><b>In every box</b> ${s.box.length > 1 ? `${s.box.slice(0, -1).map(v => ITEMS[v]).join(', ')} or ${ITEMS[s.box[s.box.length - 1]]}, by luck. It doesn’t matter which you open.` : `${ITEMS[s.box[0]]}.`}</span></p>` : ''}${bros ? `<p class="s3-row"><i>On the map</i>${bros}</p>` : ''}${bag ? `<p class="s3-row"><i>In the bag</i>${bag}</p>` : ''}${s.kind === 'map' ? toot(`${s.world}*`) + spade : ''}${bars}${s.kind === 'map' && todo.length ? `<dl class="lv-way">${todo.map(([at, a]) => `<dt>${esc(at)}</dt><dd><b>${esc(a.n)}</b> ${esc(a.d || '')}</dd>`).join('')}</dl>` : ''}</div>`;
   }
 
-  root.GTSmb3 = { ref: 1995, id: 0, title: 'Super Mario Bros. 3', shows: 'level map, what’s hidden and what’s left in the world', look: 'smb3', plain: true, crc: ['0b742b33', '2e6301ed'], file: /(super mario bros\.? ?3|smb ?3)\b/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|mix|random|translat|kaizo|advance|all.?stars|\[[tbh]/i, SPOTS, HERE, ranges, decode, goals, treasure, view };
+  root.GTSmb3 = { ref: 1995, id: 0, title: 'Super Mario Bros. 3', shows: 'level map, what’s hidden and what’s left in the world', look: 'smb3', crc: ['0b742b33', '2e6301ed'], file: /(super mario bros\.? ?3|smb ?3)\b/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|mix|random|translat|kaizo|advance|all.?stars|\[[tbh]/i, pack: /^(chr|lay|ic)$/, wear: (art, done) => root.GTSmb3Stage && root.GTSmb3Stage.wear(art, done), paint: (el, s) => root.GTSmb3Stage && root.GTSmb3Stage.paint(el, s), PIC, SPOT, kindOf, mapKind, SPOTS, HERE, ranges, decode, goals, treasure, view };
   root.GTLive.register(root.GTSmb3);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

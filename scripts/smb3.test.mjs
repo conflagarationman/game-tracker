@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 const ctx = vm.createContext({ AbortController, setTimeout, clearTimeout });
-for (const f of ["pick.js", "hunts.js", "live-games.js", "smrpg.js", "yoshi.js", "smb3.js", "companion.js"]) vm.runInContext(await readFile(new URL("../" + f, import.meta.url), "utf8"), ctx);
+for (const f of ["pick.js", "hunts.js", "live-games.js", "smrpg.js", "yoshi.js", "smb3.js", "smb3-stage.js", "companion.js"]) vm.runInContext(await readFile(new URL("../" + f, import.meta.url), "utf8"), ctx);
 const L = ctx.GTLive, S = ctx.GTSmb3, plain = (x) => JSON.parse(JSON.stringify(x));
 let pass = 0, fail = 0;
 const test = async (name, fn) => { try { await fn(); pass++; console.log(`PASS  ${name}`); } catch (e) { fail++; console.log(`FAIL  ${name}\n        ${e.message.slice(0, 600)}`); } };
@@ -19,6 +19,7 @@ export function smb3Memory(over = {}) {
   m[0x7965] = o.need ? 1 : 0; m[0x7966] = o.need; m[0x7967] = o.got; m[0x7971] = o.white; m[0x7972] = o.ship; m[0x7DA2 + me * 0x23] = o.coins; m.set(o.bag, 0x7D80 + me * 0x23); m.set(o.cards, 0x7E82);
   o.objs.forEach(([id, c, r, item = 0], i) => { m[0x7F15 + i] = id; m[0x7F07 + i] = c >> 4; m[0x7EF9 + i] = (c & 15) * 16; m[0x7EEB + i] = (r + 2) * 16; if (i < 13) m[0x7956 + i] = item; });
   m.set([0x0E, 0x40, 0xC0, 0xC0, 0x26, 0x51, 0xA2, 0xE2], 0x7E94); m[0x7EB9] = o.layout;
+  m.set([0x08, 0x3C, 0x00, 0x01, 0x02, 0x03], 0x719); m.set([0x21, 0x0F, 0x30, 0x31, 0x21, 0x0F, 0x36, 0x27, 0x21, 0x0F, 0x36, 0x16, 0x21, 0x0F, 0x30, 0x29, 0x21, 0x16, 0x36, 0x0F, 0x21, 0x0F, 0x30, 0x16, 0x21, 0x0F, 0x30, 0x2A, 0x21, 0x0F, 0x36, 0x27], 0x7DDE); m.fill(0xF8, 0x200, 0x300);   // pictures and colours in use, nothing standing about
   if (o.blank) return m;
   if (!o.ts) {
     const put = (c, r, v) => { m[0x6000 + (c >> 4) * 0x1B0 + 0x110 + r * 16 + (c & 15)] = v; };
@@ -57,26 +58,26 @@ await test("every look stays inside what the bridge allows", () => {
 });
 await test("the title screen isn't a world", () => { assert.equal(once({ blank: true }), null); assert.equal(once({ blank: true, ts: 0, world: 0 }, null), null); });
 await test("a dropped read of the world map keeps the map and his place on it", () => {
-  const s = look({ world: 2, at: [12, 0] }), t = once({ world: 2, at: [12, 0] }, s, a => a === 0x6000); assert.deepEqual([t.kind, t.c, t.r], ["map", 12, 0]); assert.match(html(t), /s3-map world/);
+  const s = look({ world: 2, at: [12, 0] }), t = once({ world: 2, at: [12, 0] }, s, a => a === 0x6000); assert.deepEqual([t.kind, t.c, t.r], ["map", 12, 0]); assert.match(html(t), /data-s3="world"/);
   assert.equal(once({ world: 3 }, s, a => a === 0x6000), null, "another world's map"); assert.ok(!/Everything in World/.test(html(look({ world: 2, ts: 1, spot: [8, 0] }, s))), "the world's counters stay out of a level");
 });
 await test("a level as wide as the game has room for, and no wider", () => { const s = look({ ts: 1, wide: 14, tiles: [[239, 20, 0x40]] }); assert.equal(s.area.W, 240); assert.equal(s.area.marks.length, 1); assert.equal(look({ ts: 1, wide: 15 }), null); });
 await test("world map: what's cleared, what's left, and who's about with what", () => {
   const s = look({ done: ["4,0", "8,4"], objs: [HB], bag: [12, 3, 3], at: [8, 0], score: 1234 }), t = text(html(s));
   assert.equal(s.kind, "map"); assert.deepEqual([s.c, s.r], [8, 0]);
-  assert.match(t, /World 1/); assert.match(t, /Levels 1\/7 Spades 1\/1 Houses 0\/2/); assert.match(t, /Hammer Bro: Starman/); assert.match(t, /Warp Whistle/); assert.match(t, /Super Leaf ×2/); assert.match(t, /at 80,000 points, 67,660 to go/);
+  assert.match(t, /World 1/); assert.match(t, /Levels 1\/7 1\/1 0\/2/); assert.match(t, /Hammer Bro Starman/); assert.match(t, /Warp Whistle/); assert.match(t, /Super Leaf ×2/); assert.match(t, /at 80,000 points, 67,660 to go/);
   assert.match(text(html(look({ score: 9000 }))), /after the next level/);
 });
-await test("every world's map draws, and says how much lies off its edge", () => {
+await test("every world's page draws, and knows which spots still have a goal", () => {
   for (let w = 0; w < 8; w++) { const last = Math.max(...S.SPOTS[w].map(p => p.c)); for (const c of [2, last]) { const s = look({ world: w, at: [c, 2] }), h = html(s); assert.equal(s.kind, "map", `world ${w + 1}`); assert.ok(!/NaN|undefined|null/.test(h), `world ${w + 1}`); } }
-  assert.match(html(look({ world: 2, at: [2, 2] })), /s3-edge right/); assert.ok(!/s3-edge/.test(html(look({ world: 0 })))); assert.match(text(html(look({ world: 8 }))), /Warp Zone/);
+  const mine = [{ n: "Goomba Massacre", d: "x" }]; assert.match(html(look({}), mine), /data-goals="8,0"/); assert.match(html(look({ done: ["8,0"] }), mine), /data-goals=""/); assert.match(text(html(look({ world: 8 }))), /Warp Zone/);
 });
 await test("a level: named after its spot, with what's hidden in it", () => {
   const s = look({ ts: 1, spot: [4, 0], tiles: [[10, 20, 0x40], [11, 20, 0x40], [12, 18, 0x63], [14, 18, 0x6E], [16, 18, 0x61], [20, 18, 0x69], [22, 18, 0x44], [30, 22, 0xAD], [31, 22, 0xAE]] }), h = html(s), t = text(h);
   assert.equal(s.name, "1-1"); assert.deepEqual([s.area.W, s.area.H], [128, 27]);
-  assert.match(t, /1-1 4 1 Hidden 1/, "two coins, a ? Block and an unseen coin; one 1-Up; the leaf in a brick");
+  assert.match(t, /1-1 4 1 \? 1/, "two coins, a ? Block and an unseen coin; one 1-Up; the leaf in a brick");
   assert.deepEqual(plain(s.area.marks.filter(p => p.k === "way").map(p => [p.x, p.y])), [[30.5, 22]]); assert.match(t, /A 1-Up inside a brick\./);
-  assert.match(h, /class="t one hid"/); assert.match(h, /class="t leaf"/); assert.match(h, /class="t leaf hid"/);
+  assert.deepEqual(plain(s.area.marks.filter(p => /one|leaf/.test(p.k)).map(p => [p.k, p.x, p.y, !!p.hid])), [["one", 14, 18, true], ["leaf", 16, 18, false], ["leaf", 20, 18, true]]); assert.match(h, /data-s3="near"[\s\S]*data-s3="all"/);
 });
 await test("what's taken goes off the map", () => {
   const tiles = [[10, 20, 0x40], [14, 18, 0x6E]], a = look({ ts: 1, tiles }), b = look({ ts: 1, tiles: tiles.slice(0, 1) }, a);
@@ -84,16 +85,16 @@ await test("what's taken goes off the map", () => {
 });
 await test("a piece of the level that didn't come: nothing drawn at first, then what was known stays", () => {
   const o = { ts: 1, tiles: [[10, 20, 0x40]] }, first = once(o, null, a => a === 0x6000 + 1728);
-  assert.equal(first.area.tiles, null); assert.ok(!/s3-near/.test(html(first))); assert.equal(once(o, first).area.marks.length, 1);
+  assert.equal(first.area.tiles, null); assert.ok(!/data-s3/.test(html(first))); assert.equal(once(o, first).area.marks.length, 1);
   const s = look(o); assert.equal(once(o, s, a => a >= 0x6000 && a < 0x7950).area.marks.length, 1); let gone = s; for (let k = 0; k < 8; k++) { gone = once(o, gone, () => true); assert.equal(gone.name, "1-1", "no answer at all"); } assert.equal(once(o, gone, () => true), null, "old news after a while"); assert.equal(once(o, once(o, s, () => true)).miss, undefined); assert.equal(once(o, s, a => a === 0x12).area.W, 128, "without his place there's no telling how wide it is");
 });
 await test("going down a pipe is another room of the same level", () => {
   const a = look({ ts: 1, layout: 1, tiles: [[10, 20, 0x40]] }), b = look({ ts: 1, layout: 9, wide: 0, tiles: [[5, 5, 0x40], [6, 5, 0x40]] }, a);
   assert.equal(b.name, "1-1"); assert.equal(b.area.W, 16); assert.equal(b.area.marks.length, 2);
 });
-await test("a shaft: rows run on through the screens, and he's drawn where he stands", () => {
+await test("a shaft: rows run on through the screens, and he's where he stands", () => {
   const s = look({ ts: 1, world: 6, spot: [2, 3], up: true, wide: 7, him: [2, 113], tiles: [[4, 100, 0x40], [5, 60, 0x6E]] }), h = html(s);
-  assert.equal(s.name, "7-1"); assert.deepEqual([s.area.W, s.area.H, s.y], [16, 120, 113]); assert.match(h, /s3-near up/); assert.match(h, /class="shaft"/); assert.match(h, /translate\(2\.5 114\.5\)/);
+  assert.equal(s.name, "7-1"); assert.deepEqual([s.area.W, s.area.H, s.y], [16, 120, 113]); assert.equal(s.area.up, true); assert.equal(s.x, 2); assert.match(h, /data-s3="near"/);
 });
 await test("pipes and doors: the ones that go somewhere, the way each set of tiles has them", () => {
   const ways = (ts, up, v) => look({ ts, up, tiles: [[8, 10, v]] }).area.marks.filter(p => p.k === "way" || p.k === "big").length;
@@ -127,13 +128,22 @@ await test("N-Spade: the cards stay folded away until he asks, and a turned one 
   assert.match(h, /<details class="s3-cards"><summary>/); assert.equal((h.match(/<li /g) || []).length, 18); assert.equal((h.match(/class="gone"/g) || []).length, 1); assert.match(h, /aria-label="20 coins"/);
   const talk = html(look({ ts: 15, bonus: 2, cards })); assert.match(talk, /N-Spade/); assert.ok(!/<li /.test(talk), "the last game's cards"); assert.match(text(html(look({ ts: 15, bonus: 1 }))), /Spade Panel/); assert.match(text(html(look({ ts: 16 }))), /Spade Panel/);
 });
-await test("the world map stays up in a house and a card game", () => { const map = look({}), h = html(look({ ts: 7, spot: [6, 6], box: 7 }, map)); assert.match(h, /s3-map world/); assert.match(text(h), /Levels 0\/7/); });
+await test("the world map stays up in a house and a card game", () => { const map = look({}), h = html(look({ ts: 7, spot: [6, 6], box: 7 }, map)); assert.match(h, /data-s3="world"/); assert.match(text(h), /Levels 0\/7/); });
 await test("player 2 has a bag, coins and a place of their own", () => { const s = look({ player: 1, at: [12, 0], bag: [8], coins: 42 }); assert.deepEqual([s.c, s.r, s.coins, plain(s.bag)], [12, 0, 42, [8]]); });
 await test("achievements: named for their spot, gone from the page when he has them", () => {
   const names = Object.values(S.HERE).flatMap(w => Object.values(w).flat()); assert.equal(new Set(names).size, names.length);
   for (const [w, spots] of Object.entries(S.HERE)) for (const k of Object.keys(spots)) assert.ok(k === "*" || S.SPOTS[w].some(p => p.l === k), `world ${Number(w) + 1} ${k}`);
   const mine = [{ n: "Goomba Massacre", d: "Beat them <all>" }], h = html(look({ ts: 3, spot: [8, 0] }), mine); assert.match(text(h), /Goal here Goomba Massacre/); assert.ok(!h.includes("<all>")); assert.ok(!/Goal here/.test(html(look({ ts: 3, spot: [8, 0] }), [])));
   assert.match(text(html(look({}), mine)), /1-2 Goomba Massacre/); assert.ok(!/Goomba/.test(html(look({ done: ["8,0"] }), mine)), "a cleared level can't be played again");
+});
+await test("the stage gets what it paints from: the picture banks, the colours, and where the screen is", () => {
+  const s = look({ ts: 1 }), w = look({}); for (const g of [s.gfx, w.board.gfx]) { assert.equal(g.bank.length, 6); assert.equal(g.bank[1], 0x3C); assert.equal(g.pal.length, 32); assert.equal(g.pal[0], 0x21); }
+  assert.equal(s.gfx.oam.length, 256); assert.deepEqual(plain(s.gfx.cam), [0, 0]); assert.equal(once({ ts: 1 }, s, a => a === 0x200).kind, "level", "nothing known about who stands where: the level still shows");
+  assert.equal(S.kindOf(0xAD, 1, s.area.attr), "pipe"); assert.equal(S.kindOf(0xFF, 1, s.area.attr), "ground"); assert.equal(S.kindOf(0x6E, 1, s.area.attr), "brick"); assert.equal(S.mapKind(0x45), "road"); assert.equal(S.mapKind(0x46), "roadup");
+});
+await test("small pictures: every one the pack can bring has a drawing of ours or a name beside it", () => {
+  const icons = plain(ctx.GTSmb3Stage.ICONS); assert.equal(icons.length, 31); assert.equal(new Set(icons).size, 31);
+  const h = html(look({ bag: [4, 3, 12] })); assert.match(h, /class="s3-i real only" style="--n:17"[^>]*><\/span>Frog Suit/); assert.match(h, /class="s3-i real" style="--n:16"[^>]*><svg/); assert.match(h, /--n:25"/);
 });
 await test("any memory at all gives a page or nothing, never a crash", () => {
   let seed = 7; const rnd = () => (seed = seed * 1103515245 + 12345 & 0x7FFFFFFF) >> 16 & 255;

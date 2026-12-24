@@ -2327,18 +2327,29 @@ await test("live tab: Super Mario Bros. 3 in its own look, level, shaft, world m
   const state = freshState(), b = { asked: [], memory: smb3.memory, game: level, ra: { state: "PLAYING", system: "nes", game: "Super Mario Bros. 3 (USA) (Rev 1)", crc: "0b742b33" } };
   const { page, errors, ctx } = await open("companion.html", 470, { init: connected, routes: (page) => rpgPage(page, state, b) });
   await page.setViewportSize({ width: 538, height: 468 });
-  await page.waitForSelector("#live .s3-near .ground"); assert.equal(await page.getAttribute("html", "data-look"), "smb3");
-  const says = async (re) => { await page.waitForFunction(([r]) => new RegExp(r).test(document.querySelector("#live").innerText.replace(/\s+/g, " ")), [re.source]); };
+  await page.waitForSelector('#live [data-s3="near"]'); assert.equal(await page.getAttribute("html", "data-look"), "smb3");
+  const says = async (re) => { await page.waitForFunction(([r]) => new RegExp(r, "i").test(document.querySelector("#live").innerText.replace(/\s+/g, " ")), [re.source]); };
   const sizes = async (what, sel) => { for (const [width, height] of [[538, 468], [538, 412], [413, 360], [360, 560]]) {
-    await page.setViewportSize({ width, height }); ok(await noSideScroll(page), `${what}: sideways scroll at ${width}`);
-    const low = await page.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().bottom), sel); ok(low <= height, `${what}: the map ends at ${low}, the screen at ${height}`); } await page.setViewportSize({ width: 538, height: 468 }); };
-  await says(/1-4 .*2 1 Hidden 1 A 1-Up inside a brick/); await sizes("level", ".s3-map"); await shot(page, "live-smb3");
-  b.game = { ...level, got: 4, tiles: tiles.slice(1) }; await says(/1-4 .*1 1 Hidden 1/);
-  b.game = { ts: 1, world: 6, spot: [2, 3], up: true, him: [2, 113], tiles: [[4, 100, 0x40], [5, 60, 0x6E]] }; await page.waitForSelector(".s3-near.up .shaft"); await sizes("shaft", ".s3-map"); await shot(page, "live-smb3-shaft");
-  b.game = { world: 2, at: [2, 6], done: ["4,6"], objs: [[3, 14, 2, 11]], bag: [12, 3] }; await says(/World 3 .*Levels 1\/11/); await sizes("world", ".s3-map"); await shot(page, "live-smb3-world");
+    await page.setViewportSize({ width, height }); await page.waitForTimeout(900); ok(await noSideScroll(page), `${what}: sideways scroll at ${width}`);
+    const low = await page.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().bottom), sel); ok(low <= height, `${what}: the strip under the stage ends at ${low}, the screen at ${height}`); } await page.setViewportSize({ width: 538, height: 468 }); };
+  // How much of a canvas has a colour, in percent.
+  const has = (which, rgb) => page.evaluate(([w, [r, g, b]]) => { const c = document.querySelector(`[data-s3="${w}"]`), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === r && d[i + 1] === g && d[i + 2] === b) n++; return n / d.length * 400; }, [which, rgb]);
+  const SKY = [0x4C, 0xA0, 0xFF], PINK = [0xFF, 0x2F, 0x92], waitFor = async (what, f) => { for (let k = 0; k < 40; k++) { if (await f()) return; await page.waitForTimeout(150); } ok(false, what); };
+  await says(/1-4 2 1 \? 1 .*A 1-Up inside a brick/); await waitFor("no sky, no hidden 1-Up on the stage", async () => await has("near", SKY) > 40 && await has("near", PINK) > .05 && await has("all", SKY) > 1); await sizes("level", ".s3-stage"); await shot(page, "live-smb3");
+  b.game = { ...level, got: 4, tiles: tiles.slice(1) }; await says(/1-4 1 1 \? 1/);
+  // A pack: one made up here, every picture in it full of colour 2, every tile of picture 0. Another game's is turned down.
+  const pack = await page.evaluate(() => { const png = (w, h, v) => { const c = Object.assign(document.createElement("canvas"), { width: w, height: h }), x = c.getContext("2d"), d = x.createImageData(w, h); for (let i = 0; i < w * h; i++) { d.data.fill(v(i), i * 4, i * 4 + 3); d.data[i * 4 + 3] = 255; } x.putImageData(d, 0, 0); return [w, h, c.toDataURL("image/png")]; };
+    return { v: 1, ref: 1995, art: { chr: png(256, 512, i => i & 8 ? 255 : 0), lay: png(256, 76, () => 0), ic: png(496, 16, () => 90), f0: png(4, 4, () => 0) } }; });
+  const give = (p) => page.setInputFiles("#art-file", { name: "a.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(p)) });
+  assert.match(await page.innerText("#live"), /Add the game’s own pictures/); await give({ ...pack, ref: 471 }); await page.waitForTimeout(400); assert.equal(await page.getAttribute("html", "data-art"), null);
+  await give(pack); await page.waitForFunction(() => document.documentElement.dataset.art === "chr lay ic"); await waitFor("the pack's tiles aren't on the stage", async () => await has("near", SKY) < 1 && await has("near", [255, 255, 255]) > 40);
+  await page.reload(); await waitFor("the pack is gone after a reload", async () => await page.locator('[data-s3="near"]').count() && await has("near", [255, 255, 255]) > 40); await says(/1-4 1 1 \? 1/); await sizes("level with a pack", ".s3-stage");
+  await page.evaluate(() => { localStorage.removeItem("gt_look_art"); }); await page.reload(); await waitFor("our own drawings are back", async () => await page.locator('[data-s3="near"]').count() && await has("near", SKY) > 40);
+  b.game = { ts: 1, world: 6, spot: [2, 3], up: true, him: [2, 113], tiles: [[4, 100, 0x40], [5, 60, 0x6E]] }; await says(/7-1 1 1/); ok(!await page.isVisible('[data-s3="all"]'), "a shaft has no strip under it"); await waitFor("no shaft", async () => await has("near", SKY) > 30); await sizes("shaft", ".s3-stage"); await shot(page, "live-smb3-shaft");
+  b.game = { world: 2, at: [2, 6], done: ["4,6"], objs: [[3, 14, 2, 11]], bag: [12, 3] }; await says(/World 3 .*Levels 1\/11/); await waitFor("the map says nothing of what's off its edge", async () => await has("world", [0xFF, 0xCF, 0x4A]) > .1); await sizes("world", ".s3-stage"); await shot(page, "live-smb3-world");
+  await page.click("#t-todo"); ok(await page.evaluate(() => document.querySelector("main").getBoundingClientRect().top + parseFloat(getComputedStyle(document.querySelector("main")).paddingTop) >= document.querySelector(".head").getBoundingClientRect().bottom + 12), "the hem hangs over the list"); await shot(page, "live-smb3-list"); await page.click("#t-live");
   b.game = { ts: 17, world: 2, spot: [6, 4], cards: [129, 5, 0, 2, 3, 1, 3, 1, 4, 0, 5, 2, 0, 4, 2, 0, 1, 2] }; await page.waitForSelector(".s3-cards"); ok(!await page.isVisible(".s3-cards li"), "the cards show before he asks");
   await page.click(".s3-cards summary"); await page.waitForTimeout(1500); ok(await page.isVisible(".s3-cards li"), "the cards folded away again by themselves"); await shot(page, "live-smb3-cards");
-  ok(!/art|picture/i.test(await page.innerText("#live")), "asks for pictures this look doesn't use");
   ok(b.asked.every(q => /^\/v1\/(status$|read\?r=)/.test(q)), "asked the bridge for something else"); assert.deepEqual(errors, []);
   await ctx.close();
 });
