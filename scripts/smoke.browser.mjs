@@ -2523,6 +2523,19 @@ await test("second screen: the browser hands an unlock back to the app on one ta
   assert.deepEqual(errors, []); await ctx.close();
 });
 
+// Seen on a real Thor (2026-12-24): its keyboard leaves the page 174 px, and the header that stays put took them all, so the note he was typing couldn't be seen.
+await test("second screen: the note being typed stays in sight above the Thor's keyboard", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: {} };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
+  await page.click("#t-notes"); await page.click("#note");
+  await page.setViewportSize({ width: 538, height: 174 }); await page.keyboard.type("behind the curtain"); await page.waitForTimeout(300);
+  const seen = () => page.evaluate(() => { const n = document.getElementById("note"), r = n.getBoundingClientRect(), at = document.elementFromPoint(r.left + 30, r.top + 20); return { top: r.top, bottom: r.bottom, over: at === n }; });
+  const s = await seen(); ok(s.over && s.top >= 0 && s.bottom <= 174, `the field is out of sight: ${JSON.stringify(s)}`);
+  await page.setViewportSize({ width: 538, height: 468 }); await page.evaluate(() => scrollTo(0, 0));
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".head")).position), "sticky", "the header lets go without a keyboard too");
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
 await test("second screen: an older companion.js still in the cache costs the clock, not the page", async () => {
   const state = freshState(), b = { asked: [], ra: RPG, game: {} };
   const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: async (page) => { await rpgPage(page, state, b); await page.route("**/companion.js", async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace("{ clock, ", "{ ") }); }); } });
