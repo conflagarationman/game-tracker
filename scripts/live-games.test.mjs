@@ -30,7 +30,7 @@ export function memory(over = {}) {
   m[0xFA0C] = o.fpNow ?? o.fp; m[0xFA0D] = o.fpNowMax ?? o.fpMax;   // a fight's own FP
   const slot = (k, id, hp, max, st = 0, flag = 0) => { const a = 0xFA00 + k * 128; m[a] = flag; m[a + 1] = id; w16(a + 0x11, hp); w16(a + 0x13, max); m[a + 0x40] = st; m[a + 0x4C] = m[a + 0x4D] = 0; };
   o.party.forEach((id, k) => slot(k + 1, id, o.slotHp ?? 90, o.max, k ? 0 : o.st ?? 4));
-  o.foes.forEach(([id, hp, max, flag, weak = 0, blocks = 0, def = 0, mdef = 0], k) => { slot(4 + k, id, hp, max, 0, flag); m[0xFA00 + (4 + k) * 128 + 0x17] = def; m[0xFA00 + (4 + k) * 128 + 0x19] = mdef; m[0xFA00 + (4 + k) * 128 + 0x4D] = weak; m[0xFA00 + (4 + k) * 128 + 0x4C] = blocks; });
+  o.foes.forEach(([id, hp, max, flag, weak = 0, blocks = 0, def = 0, mdef = 0, [x, y] = [0, 0]], k) => { slot(4 + k, id, hp, max, 0, flag); m[0xFA00 + (4 + k) * 128 + 0x3B] = x; m[0xFA00 + (4 + k) * 128 + 0x3C] = y; m[0xFA00 + (4 + k) * 128 + 0x17] = def; m[0xFA00 + (4 + k) * 128 + 0x19] = mdef; m[0xFA00 + (4 + k) * 128 + 0x4D] = weak; m[0xFA00 + (4 + k) * 128 + 0x4C] = blocks; });
   [0, 601, 471, 235, 31].forEach((x, i) => w16(0x1F800 + i * 20 + 10, (o.exps || {})[i] ?? x));   // everyone past what they join with
   if (o.bag) { m.fill(0xFF, 0x1F882, 0x1F8A0); o.bag.forEach((id, i) => { m[0x1F882 + i] = id; }); }
   m[0x230C8] = o.boxes; m[0x23092] = o.prize30; m[0x230EC] = o.thump;
@@ -217,6 +217,14 @@ await test("a battle: HP from the fight, status, and enemies only when asked", (
   const opts = { esc: String };
   assert.ok(!/Goomba|4096/.test(S.view(s, opts)), "enemy HP is off to start with");
   assert.match(S.view(s, { ...opts, foes: true }), /Goomba[\s\S]*5\/16/);
+});
+await test("enemies are listed as they stand on the game's screen, not as the game keeps them", () => {
+  const at = (id, x, y, hp = 20) => [id, hp, 80, hp ? 0 : 0xC0, 0, 0, 0, 0, [x, y]], names = (...foes) => plain(look({ battle: 1, foes }).foes.map(f => f.n));
+  assert.deepEqual(names(at(6, 167, 135), at(49, 167, 111), at(1, 215, 135)), ["Frogog", "Goomba", "Spikey"], "Bandit's Way, as Jonny saw it");
+  assert.deepEqual(names(at(6, 167, 135), at(49, 167, 111, 0), at(1, 215, 135)), ["Frogog", "Goomba", "Spikey"], "a beaten one keeps its place");
+  assert.deepEqual(names(at(1, 215, 119), at(6, 151, 143)), ["Goomba", "Spikey"], "left before high"); assert.deepEqual(names(at(6, 0, 0), at(49, 0, 0), at(1, 0, 0)), ["Goomba", "Frogog", "Spikey"], "nothing to go by");
+  const html = S.view(look({ battle: 1, foes: [at(6, 215, 135, 11), at(49, 183, 111), at(6, 151, 119, 7)] }), { esc: String, foes: true }).split('class="lv-foes')[1];
+  assert.ok(html.indexOf("Goomba") < html.indexOf("Frogog")); assert.deepEqual([...html.matchAll(/<em>(\d+)<\/em><\/span>/g)].map(x => x[1]), ["7", "11"], "the bars of a shared row too");
 });
 await test("weaknesses: which bit is which element, and only when asked", () => {   // each bit seen doubling or stopping a real spell
   const s = look({ battle: 1, foes: [[6, 5, 16, 0, 0x50, 0x80], [6, 5, 16, 0, 0xA0], [6, 5, 16], [6, 0, 16, 0xC0, 0x10]] }), words = (x) => x.replace(/<[^>]+>/g, "");
