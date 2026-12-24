@@ -267,7 +267,7 @@
     // The three battle places ($7EFA80, FB00, FB80; enemies from FC00), filled at the first fight and kept after it: who is in the active party.
     // An enemy's elements sit at +0x4C (what it blocks) and +0x4D (what does double), seen in real damage.
     const elements = (a) => ELEMENTS.filter((_, b) => m.bit(a, 4 + b));
-    const slot = (k) => { const a = SLOTS + k * SLOT, s = m.u8(a); return s == null || s & 0x80 && s !== 0xC0 ? null : { id: m.u8(a + 1), down: s === 0xC0, hp: m.u16(a + 0x11), max: m.u16(a + 0x13), st: STATUS.filter((_, b) => m.bit(a + 0x40, b)), weak: elements(a + 0x4D), blocks: elements(a + 0x4C), def: m.u8(a + 0x17), mdef: m.u8(a + 0x19) }; };
+    const slot = (k) => { const a = SLOTS + k * SLOT, s = m.u8(a); return s == null || s & 0x80 && s !== 0xC0 ? null : { id: m.u8(a + 1), down: s === 0xC0, hp: m.u16(a + 0x11), max: m.u16(a + 0x13), st: STATUS.filter((_, b) => m.bit(a + 0x40, b)), weak: elements(a + 0x4D), blocks: elements(a + 0x4C), def: m.u8(a + 0x17), mdef: m.u8(a + 0x19), x: m.u8(a + 0x3B), y: m.u8(a + 0x3C) }; };
     // The title screen's demo fights leave their own party there, with 200 HP each: not ours.
     const slots = [1, 2, 3].map(slot).filter(s => s && s.id < 5 && s.max > 0 && s.max <= 999 && s.hp <= s.max), demo = !battle && slots.length > 0 && (slots.every(s => s.max === 200) || slots.some(s => s.max > party[s.id].cap)), ours = demo ? [] : slots;
     // Right after a save is loaded the places still hold whoever played before it, and the game's own list below is empty
@@ -284,8 +284,9 @@
     else for (const s of active) { const p = party[s.id]; p.in = true; if (battle) Object.assign(p, { hp: s.hp, max: s.max, down: s.down, st: s.st }); }
     const bench = [...order, 1, 2, 3, 4].filter((i, k, xs) => xs.indexOf(i) === k && have.includes(party[i]) && !party[i].in);
     // Down with HP left means it hasn't joined the fight yet (Yaridovich's Drill Bits): not listed. Nor are the
-    // game's unnamed helpers, like the one that keeps time in the first Bowser fight.
-    const there = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).filter(s => FOES[s.id]) : [];
+    // game's unnamed helpers, like the one that keeps time in the first Bowser fight. The game keeps them in an order of
+    // its own, so they're put as they stand on its screen (+0x3B, +0x3C): left to right, the higher first.
+    const there = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).filter(s => FOES[s.id]).sort((a, b) => a.x - b.x || a.y - b.y) : [];
     const foes = there.map(s => ({ n: FOES[s.id], hp: s.hp, max: s.max, down: s.down || s.hp === 0, weak: s.weak, blocks: s.blocks }));
 
     // A fight spends FP in its own copy and writes it to the record above only as it ends, so the copy is what the game
