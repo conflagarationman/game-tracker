@@ -428,12 +428,14 @@
     }
     // Level-up: the three picks as they stand on the game's screen, the one on its turn picked out.
     if (s.up) {
-      const [now, ...then] = s.up.todo, p = s.party[now.i], P = picks(now.i, now.lv), best = P.find(x => x.best);
-      const stat = (n, v) => { const g = !now.done && best.gain.find(([k]) => k === n); return `<div${g ? ' class="on"' : ''}><dt>${n}</dt><dd>${v}${g ? `<b>+${g[1]}</b>` : ''}</dd></div>`; };
+      const [now, ...then] = s.up.todo, p = s.party[now.i], P = picks(now.i, now.lv);
+      // His stats stand under the pick that raises them, each with what it would gain: he may not want the boosted one.
+      // g0, g1 and g2 are the colors of POW, HP and S, the same wherever they show; the boosted one is told by its size.
+      const own = { 'Max HP': p.cap, Attack: p.own[0], Defense: p.own[1], 'Mg.Attack': p.own[2], 'Mg.Defense': p.own[3] };
       return `<div class="lv-up"><div class="lv-rise"><i class="px px${now.i}"></i><p><b>${esc(p.n)}</b><span>reaches level <b>${now.lv}</b></span></p><i class="logo"></i></div>
-        <div class="lv-picks">${P.map((x, k) => `<div class="${x.best ? `best${now.grown ? '' : ' new'}` : ''}"><i class="u${k}">${x.n}</i><p>${x.gain.map(([n, v]) => `<span>${n} <b>+${v}</b></span>`).join('')}</p>${x.best ? `<em>Boosted from +${x.usual}</em>` : ''}</div>`).join('')}</div>
-        <dl class="lv-own">${[['Max HP', p.cap], ['Attack', p.own[0]], ['Defense', p.own[1]], ['Mg.Attack', p.own[2]], ['Mg.Defense', p.own[3]]].map(([n, v]) => stat(n, v)).join('')}</dl>
-        ${then.length ? `<p class="lv-then">Then ${then.map(x => `<span>${esc(s.party[x.i].n)} Lv ${x.lv} <b>${picks(x.i, x.lv).find(y => y.best).n}</b></span>`).join('')}</p>` : ''}</div>`;
+        <div class="lv-picks">${P.map((x, k) => `<div class="g${k}${x.best ? ` best${now.grown ? '' : ' new'}` : ''}"><i class="u${k}">${x.n}</i><p>${x.gain.map(([n, v]) => `<span>${n} <b>+${v}</b></span>`).join('')}</p>${x.best ? `<em>Boosted from +${x.usual}</em>` : ''}</div>`).join('')}</div>
+        <dl class="lv-own">${P.map((x, k) => x.gain.map(([n, v]) => `<div class="g${k}${x.best && !now.done ? ' on' : ''}"><dt>${n}</dt><dd>${own[n]}${now.done ? '' : `<b>+${v}</b>`}</dd></div>`).join('')).join('')}</dl>
+        ${then.length ? `<p class="lv-then">Then ${then.map(x => `<span>${esc(s.party[x.i].n)} Lv ${x.lv} <b class="g${turn(x.lv)}">${picks(x.i, x.lv)[turn(x.lv)].n}</b></span>`).join('')}</p>` : ''}</div>`;
     }
     const wants = (n) => !left || left.some(a => a.n === n);
     const tags = (xs) => xs.map(x => `<b class="${x.toLowerCase()}">${x}</b>`).join(' ');
