@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-23T20:04:31+00:00",
+ "generated": "2026-12-24T13:12:58+00:00",
  "inbox": [
   "page:chronicletwo-dual-screen",
   "page:isat-android",
@@ -1370,19 +1370,19 @@
    "title": "AYN Thor (closed): CAD model, STL and 3D scan",
    "url": "https://www.reddit.com/r/AynThor/comments/1yn98pp/ayn_thor_closed_cad_model_stl_and_3d_scan/"
   },
-  "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.9f": {
+  "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.9g": {
    "cat": "",
-   "date": "2026-11-28",
-   "detail": "Version 0.9.9f",
-   "first_seen": "2026-11-28",
+   "date": "2026-12-24",
+   "detail": "Version 0.9.9g",
+   "first_seen": "2026-12-24",
    "game": "Wind Waker HD for Android",
    "hope": false,
    "kind": "release",
    "link_ok": true,
    "mute_key": "ra:wind waker hd for android",
    "source": "GreenNaugahyde/ZeldaWWHDRecompAndroid",
-   "title": "Wind Waker HD for Android v0.9.9f",
-   "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.9f"
+   "title": "Wind Waker HD for Android v0.9.9g",
+   "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.9g"
   },
   "release:SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED:1.7": {
    "cat": "",
@@ -1459,6 +1459,15 @@
    "since": "2026-11-28",
    "updated": true,
    "url": "https://andreyvelsk.github.io/GAFT/project/pokedaisy/"
+  },
+  {
+   "game": "Wind Waker HD for Android",
+   "latest": "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.9g",
+   "link_ok": true,
+   "mute_key": "ra:wind waker hd for android",
+   "since": "2026-11-28",
+   "updated": true,
+   "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.9g"
   },
   {
    "game": "Dark Souls II: Scholar of the First Sin",
@@ -1540,15 +1549,6 @@
    "since": "2026-11-28",
    "updated": false,
    "url": "https://andreyvelsk.github.io/GAFT/project/retrods/"
-  },
-  {
-   "game": "Wind Waker HD for Android",
-   "latest": "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.9f",
-   "link_ok": true,
-   "mute_key": "ra:wind waker hd for android",
-   "since": "2026-11-28",
-   "updated": false,
-   "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.9f"
   }
  ]
 }
