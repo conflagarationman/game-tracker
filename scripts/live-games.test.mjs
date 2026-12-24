@@ -21,12 +21,15 @@ export function memory(over = {}) {
   [96, 96, 102].forEach((id, i) => { m[0x1F882 + i] = id; }); m[0x1F864] = 93; m[0x1F8A0] = o.key;
   w16(0x1F8AF, o.coins); m[0x1F8B1] = o.fp; m[0x1F8B2] = o.fpMax; w16(0x1F8B3, o.frog); m[0x1F8C0] = o.best;
   if (o.joined) { m.fill(0xFF, 0x820, 0x82A); o.joined.forEach((id, k) => w16(0x820 + 2 * k, id * 20)); m[0x830] = o.joined.length; }   // the game's own list of who has joined
+  for (const [i, bits] of Object.entries(o.spells || {})) for (let k = 0; k < 4; k++) m[0x1F800 + i * 20 + 16 + k] = bits >> 8 * k & 255;   // specials learned
+  m[0x1F8BD] = o.power || 0;
   m[0x1D04] = o.music; m[0x3021] = o.battle; m[0xE013] = o.jumps;
   for (let k = 0; k < 12; k++) m[0xFA00 + k * 128] = 0x80;
+  m[0xFA00] = o.casts || 0;   // Jumps in this fight
   m[0xFA0C] = o.fpNow ?? o.fp; m[0xFA0D] = o.fpNowMax ?? o.fpMax;   // a fight's own FP
   const slot = (k, id, hp, max, st = 0, flag = 0) => { const a = 0xFA00 + k * 128; m[a] = flag; m[a + 1] = id; w16(a + 0x11, hp); w16(a + 0x13, max); m[a + 0x40] = st; m[a + 0x4C] = m[a + 0x4D] = 0; };
-  o.party.forEach((id, k) => slot(k + 1, id, o.slotHp ?? 90, o.max, k ? 0 : 4));
-  o.foes.forEach(([id, hp, max, flag, weak = 0, blocks = 0], k) => { slot(4 + k, id, hp, max, 0, flag); m[0xFA00 + (4 + k) * 128 + 0x4D] = weak; m[0xFA00 + (4 + k) * 128 + 0x4C] = blocks; });
+  o.party.forEach((id, k) => slot(k + 1, id, o.slotHp ?? 90, o.max, k ? 0 : o.st ?? 4));
+  o.foes.forEach(([id, hp, max, flag, weak = 0, blocks = 0, def = 0, mdef = 0], k) => { slot(4 + k, id, hp, max, 0, flag); m[0xFA00 + (4 + k) * 128 + 0x17] = def; m[0xFA00 + (4 + k) * 128 + 0x19] = mdef; m[0xFA00 + (4 + k) * 128 + 0x4D] = weak; m[0xFA00 + (4 + k) * 128 + 0x4C] = blocks; });
   [0, 601, 471, 235, 31].forEach((x, i) => w16(0x1F800 + i * 20 + 10, (o.exps || {})[i] ?? x));   // everyone past what they join with
   if (o.bag) { m.fill(0xFF, 0x1F882, 0x1F8A0); o.bag.forEach((id, i) => { m[0x1F882 + i] = id; }); }
   m[0x230C8] = o.boxes; m[0x23092] = o.prize30; m[0x230EC] = o.thump;
@@ -78,6 +81,22 @@ await test("FP goes down with each spell: a fight's own number, not the one save
   assert.equal(look({ ...f, fpNow: 4, foes: [gone] }, s).fp, 40, "trusted from one fight to the next");
   s = look({ ...f, fpNow: 37, foes: [foe] }); assert.equal(look({ ...f, fp: 30, fpNow: 37, foes: [gone] }, s).fp, 30, "another fight with no look at the field between, or another state loaded");
   assert.equal(look({ ...f, fpNow: 99, foes: [foe] }).fp, 40, "more than he can have"); assert.equal(look({ ...f, fpNow: 4, fpNowMax: 70, foes: [foe] }).fp, 40, "a number from when his max was another");
+});
+await test("the strongest move: attack against defense, magic against magic defense, weakness, FP, and only what he knows", () => {
+  // Mario hits for 20 and a Hammer's 10, his magic is 15 and 5 from the Jump Shoes: 45 with a Jump, 40 with a Fire Orb. A foe: [id, hp, max, flag, weak, blocks, defense, magic defense].
+  const hit = (o, i = 0) => { const h = look({ battle: 1, spells: { 0: 0b11 }, ...o }).party[i].hit; return h && `${h.n} on ${h.on}`; }, foe = (o = {}) => [6, o.hp ?? 500, 500, o.flag ?? 0, o.weak ?? 0, o.blocks ?? 0, o.def ?? 0, o.mdef ?? 0], other = (o) => [255, ...foe(o).slice(1)];
+  assert.equal(hit({ foes: [foe()] }), "Jump on Goomba", "45 against 30");
+  assert.equal(hit({ foes: [foe({ mdef: 10 })] }), "Attack on Goomba", "35 against 30 isn't worth the FP");
+  assert.equal(hit({ foes: [foe({ def: 20, mdef: 20 })] }), "Jump on Goomba", "a hard shell");
+  assert.equal(hit({ foes: [foe({ weak: 0x40 })] }), "Fire Orb on Goomba"); assert.equal(hit({ foes: [foe({ weak: 0x40 })], fp: 4 }), "Jump on Goomba", "no FP for it");
+  assert.equal(hit({ foes: [foe({ weak: 0x40 })], spells: {} }), "Attack on Goomba", "a special he hasn't learned");
+  assert.equal(hit({ foes: [foe({ blocks: 0x80, mdef: 5 })] }), "Attack on Goomba"); assert.equal(hit({ foes: [foe({ hp: 25 })] }), "Attack on Goomba", "a plain attack is enough");
+  assert.equal(hit({ foes: [foe({ def: 25 }), other({ weak: 0x40 })] }), "Fire Orb on Culex", "which of two"); assert.equal(hit({ foes: [foe({ flag: 0xC0, hp: 0 }), other()] }), "Jump on Culex", "a beaten one");
+  assert.equal(hit({ foes: [0, 0, 0].map(() => foe({ def: 70, mdef: 15 })), spells: { 4: 1 << 21 }, party: [4, 0, 3] }, 4), "Thunderbolt on all");
+  assert.equal(hit({ foes: [foe({ mdef: 10 })], power: 3 }), "Jump on Goomba", "a Jump that has grown"); assert.equal(hit({ foes: [foe({ mdef: 10 })], casts: 6 }), "Jump on Goomba", "and in this fight");
+  assert.equal(hit({ foes: [foe()], st: 1 }), "Attack on Goomba", "muted"); assert.equal(hit({ foes: [foe()], st: 2 }), null, "asleep"); assert.equal(hit({ foes: [foe({ mdef: 10 })], st: 64 }), "Jump on Goomba", "a scarecrow can't attack"); assert.equal(look({}).party[0].hit, undefined);
+  const s = look({ battle: 1, foes: [foe(), other()], spells: { 0: 1 } }), html = (foes) => S.view(s, { esc: x => x, foes });
+  assert.match(html(true), /lv-hit"><b>Jump<\/b> on Goomba</); assert.ok(!/lv-hit/.test(html(false)), "given away while enemies are hidden");
 });
 await test("experience: what's left for the next level in words on the field, only the line in a fight, nothing at the top level", () => {
   const xp = (o) => { const html = S.view(look(o), { esc: x => x }).split("lv-party rest")[0].split("lv-stats")[0]; return [[...html.matchAll(/lv-xp">([^<]*)</g)].map(m => m[1]), [...html.matchAll(/class="bar xp"><i style="width:([\d.]+)%/g)].map(m => Math.round(m[1]))]; };
@@ -146,7 +165,7 @@ await test("save flags out of reach: the rest still shows", () => {
 });
 await test("a battle: HP from the fight, status, and enemies only when asked", () => {
   const s = look({ battle: 1, slotHp: 30, foes: [[6, 5, 16], [255, 4096, 4096]] });
-  assert.deepEqual(plain(s.party[0]), { n: "Mario", i: 0, lv: 20, hp: 30, max: 180, exp: 0, own: [20, 10, 15, 10, 25], cap: 180, gear: ["Hammer", null, "Jump Shoes"], in: true, down: false, st: ["Poison"] });
+  assert.deepEqual(plain(s.party[0]), { n: "Mario", i: 0, lv: 20, hp: 30, max: 180, exp: 0, own: [20, 10, 15, 10, 25], cap: 180, gear: ["Hammer", null, "Jump Shoes"], in: true, down: false, st: ["Poison"], hit: { n: "Attack", on: "Culex" } });
   assert.deepEqual(plain(s.foes), [{ n: "Goomba", hp: 5, max: 16, down: false, weak: [], blocks: [] }, { n: "Culex", hp: 4096, max: 4096, down: false, weak: [], blocks: [] }]);
   const opts = { esc: String };
   assert.ok(!/Goomba|4096/.test(S.view(s, opts)), "enemy HP is off to start with");

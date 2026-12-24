@@ -2255,9 +2255,12 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   await page.waitForSelector('[data-live="foes"]'); assert.equal(await page.evaluate(() => scrollY), 0, "the fight opened below the party");
   ok(await page.locator(".lv-party .lv-xp").count() === 0 && await page.isVisible(".lv-party .bar.xp"), "a fight shows the experience line without the words");
   await page.evaluate(() => scrollTo(0, 60)); const low = await page.evaluate(() => scrollY); b.game = { ...b.game, slotHp: 29 }; await page.waitForFunction(() => /29\/180/.test(document.querySelector("#live").innerText)); assert.equal(await page.evaluate(() => scrollY), low, "pulled back up in the middle of a fight");
-  await page.click('[data-live="foes"]'); await page.waitForSelector("text=Culex");
+  await page.click('[data-live="foes"]'); await page.waitForSelector(".foe >> text=Culex");
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".lv-weak")].map(x => x.textContent.trim())), ["weak to Ice Jump · blocks Thunder, Fire", "weak to Ice Thunder Fire Jump"], "weaknesses and blocks");
   for (const width of [360, 413, 538]) { await page.setViewportSize({ width, height: 472 }); ok(await noSideScroll(page), `sideways scroll with weaknesses at ${width}`); }
+  assert.match(await page.innerText(".lv-party"), /Geno\s*Attack on Culex/, "no strongest move at the Thor's size");
+  await page.evaluate(() => { document.querySelector(".lv-hit").textContent = "Super Flame on Someone With A Very Long Name Indeed"; });   // it shortens, and the FP dial stays on the screen
+  ok(await page.evaluate(() => { const d = document.querySelector(".lv-fp").getBoundingClientRect(); return d.width > 0 && d.right <= innerWidth; }), "a long name pushes the FP dial off the screen");
   await page.setViewportSize({ width: 413, height: 472 }); await shot(page, "live-battle");
   b.game = {}; await page.waitForSelector('[data-live="boxes"]');
   await page.click('[data-live="boxes"]'); await page.check('[data-box="1"]'); await page.check('[data-box="39"]');
