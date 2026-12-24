@@ -66,7 +66,7 @@ button,select,textarea{font:inherit;color:inherit;}
 .bar.over i{background:var(--warn);}
 .tabs{display:flex;gap:4px;margin-top:6px;}
 .clock{flex:none;display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border:1px solid var(--border2);border-radius:10px;background:var(--surface);font-family:'DM Mono',monospace;font-size:.95rem;line-height:1;white-space:nowrap;}
-.clock:empty{display:none;}
+.clock:empty,#unlock:not([hidden])+.clock{display:none;}   /* with Unlock showing, the title needs the room more */
 @media (max-width:519px){.clock{display:none;}}   /* a phone: it has its own, and the title needs the room */
 @media (display-mode:fullscreen){#full{display:none;}}   /* already there: the app opens it that way */
 .clock span{display:inline-flex;align-items:center;gap:5px;}
@@ -177,6 +177,12 @@ p.lv-box{display:block;cursor:auto;padding:10px 0;min-height:0;}
 .lv-box .miss{color:var(--warn);font-size:.78rem;white-space:nowrap;}
 .lv-box .lv-near{padding:1px 8px;border-radius:9px;background:var(--accent);color:var(--on-accent);font-size:.78rem;white-space:nowrap;}
 .lv-cast,.lv-fp{display:none;}
+  .lv-off{display:grid;gap:2px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--border2);border-radius:10px;background:var(--surface);font-size:.92rem;}
+  .lv-off p{display:flex;gap:10px;align-items:baseline;justify-content:space-between;}
+  .lv-off b{font-size:1.05rem;color:var(--accent);}
+  .lv-off span,.lv-why summary{color:var(--muted);font-size:.85rem;}
+  .lv-why summary{cursor:pointer;padding:6px 0 2px;}
+  .lv-old{opacity:.75;}
   .lv-way{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0 0 10px;font-size:.88rem;line-height:1.35;}
   .lv-way dt{font-weight:700;color:var(--accent);}
   .lv-way dd{margin:0;}
@@ -389,7 +395,7 @@ const answer = (c) => `<details data-k="h"><summary>Hint</summary><p>${esc(c.hin
 const flag = (c) => c.flag ? `<p class="miss">⚠ ${esc(c.flag)}</p>` : '';
 const guide = (c) => `<details data-k="g"><summary>Nudge from your guide</summary>${flag(c)}<p>${esc(c.nudge)}</p>${answer(c)}</details>`;
 // Story steps the running game says are done count as ticked, for as long as this save is the one being played.
-const told = () => { const m = modOf(); return liveOn() && m.done && m.id && rt.state.story ? Object.fromEntries(m.done(rt.state).map(n => [`${m.id}:beat:${GTHunts.norm(n)}`, 1])) : null; };
+const told = (s = liveOn() ? rt.state : null, m = modOf()) => s && m.done && m.id && s.story ? Object.fromEntries(m.done(s).map(n => [`${m.id}:beat:${GTHunts.norm(n)}`, 1])) : null;
 const route = (t = told()) => view && list ? C.routeFor(view, D.hunts, D.unlocks, list, { ...Hunts.ticks(), ...t }, t) : null;
 // Folds he opened stay open when a live check repaints them.
 const foldOf = (d) => d.closest('.a').dataset.n + '|' + d.dataset.k;
@@ -442,6 +448,29 @@ function paintNotes() {
         ${n.done ? `<button type="button" class="ib" data-note="forget" data-id="${esc(n.id)}" aria-label="Delete note">✕</button>` : ''}</div>`).join('')
     : '<p class="empty">No notes for this game yet. Jot down where you’re stuck and it’s here next time.</p>';
 }
+// The last look at each game on the map, kept on this device, so the page has something to say before the game does.
+const OFF = 'gt_left_off';
+let lastLooks = {}, lookAt = 0, unsaved = false;
+try { lastLooks = JSON.parse(localStorage.getItem(OFF) || '{}') || {}; } catch (e) {}
+function remember(now) {
+  const s = rt.state, m = rt.mod;
+  if (s && m && !s.battle && !s.up && !s.half && s.opened) { lastLooks = { ...lastLooks, [m.ref]: { at: Date.now(), s: { ...s, den: null } } }; unsaved = true; }
+  if (unsaved && (now || !s || Date.now() - lookAt > 20000)) { lookAt = Date.now(); unsaved = false; try { localStorage.setItem(OFF, JSON.stringify(lastLooks)); } catch (e) {} }
+}
+// Not running, or not yet: where he left off, and one line on what brings it back. The long story is folded: here it has worked before.
+function leftOff(m) {
+  const x = mem.bridge && !(rt.ra && rt.mod === m && rt.why === 'memory') && lastLooks[m.ref]; if (!x || !x.s || !(x.at <= Date.now() + 60000)) return '';
+  const other = rt.ra && rt.mod !== m, help = liveHelp(m), wrong = other && m.file.test(rt.ra.game || '');
+  if (wrong) return '';
+  const day = (d) => new Date(d).toDateString(), at = new Date(x.at), time = at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const when = day(x.at) === day(Date.now()) ? time : day(x.at) === day(Date.now() - 864e5) ? `Yesterday, ${time}` : at.toLocaleDateString([], { month: 'short', day: 'numeric' }) + `, ${time}`;
+  const say = rt.ra === undefined && !rt.why ? 'Connecting…' : rt.why === 'bridge' ? 'Open the Second Screen app to go live again.' : rt.ra && rt.mod === m ? 'Load your save and this goes live.' : 'Start the game and this goes live by itself.';
+  try {   // an older page's look may not fit this one
+    const step = (route(told(x.s)) || {}).story;
+    return `<div class="lv-off"><p><b>Where you left off</b><span>${esc(when)}</span></p><p>${say}</p>${rt.why === 'bridge' || rt.ra === null ? `<details class="lv-why"><summary>Not working?</summary>${help}</details>` : ''}</div>
+      <div class="lv-old">${m.view(x.s, { esc, left: wanted(), foes: false, boxes: boxesOpen, ticked: (mem.boxes || {})[m.ref] || [], next: step ? step.r : '' })}</div>`;
+  } catch (e) { return ''; }
+}
 // Why there's nothing to show yet, and the one thing to do about it.
 function liveHelp(m) {
   const say = (t, more = '') => `<div class="empty"><p>${t}</p>${more}</div>`, again = '<p style="margin-top:10px"><button type="button" class="ib" data-live="retry">Try again</button></p>';
@@ -479,7 +508,7 @@ function paintLive() {
   if (!m || Date.now() - held < 500) return;   // swapping the page under a finger would lose the tap
   const ticked = (mem.boxes || {})[m.ref] || [];
   const step = liveOn() && !rt.state.battle && (route() || {}).story;
-  const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, boxes: boxesOpen, ticked, next: step ? step.r : '' }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !rt.state.battle && !boxesOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : liveHelp(m);
+  const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, boxes: boxesOpen, ticked, next: step ? step.r : '' }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !rt.state.battle && !boxesOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : leftOff(m) || liveHelp(m);
   if (el._html !== html) {   // a fold he opened stays open
     const open = [...el.querySelectorAll('details[open]')].map(d => d.className);
     el.innerHTML = html; el._html = html; el.querySelectorAll('details').forEach(d => { if (open.includes(d.className)) d.open = true; });
@@ -556,7 +585,7 @@ async function bridgeTick() {
     rt.why = 'bridge'; rtAsked = 0;
     if (Date.now() - rt.seen > 15000) { rt.state = null; rt.mod = null; rt.ra = undefined; }   // a hiccup keeps the last look
   }
-  rtBusy = false;
+  rtBusy = false; remember();
   if (before !== rt.mod) { cheered.clear(); if (choose()) { turn++; relist(); check(); } paint(); }   // turn: a check already out asked about the old game
   // The first look at a game opens the Live tab; after that the tab is his to pick.
   if (liveOn() && wentLive !== view.key && !typing()) { wentLive = view.key; mem.tab = 'live'; keep(); paintHead(); }
@@ -701,7 +730,7 @@ async function stayAwake() { try { if (navigator.wakeLock && !document.hidden &&
 $('full').hidden = !document.documentElement.requestFullscreen;
 $('full').addEventListener('click', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); stayAwake(); });
 addEventListener('resize', () => { if (D) paintStatus(); });
-document.addEventListener('visibilitychange', () => { holdWin(); if (document.hidden) { stood = { a: null, at: 0 }; return keep(); } stayAwake(); check(); bridgeTick(); });
+document.addEventListener('visibilitychange', () => { holdWin(); if (document.hidden) { stood = { a: null, at: 0 }; remember(true); return keep(); } stayAwake(); check(); bridgeTick(); });
 // Locking in another tab only shows up as a storage change here.
 addEventListener('storage', (e) => { if (e.key === 'gt_hunts' && D) paintNext(); if (e.key === null || e.key === 'fh_session' || e.key === 'fh_sites') document.dispatchEvent(new CustomEvent('familyauth', { detail: canUse() })); });
 document.addEventListener('familyauth', () => { if (!canUse()) { doc = null; live = null; now = null; } if (D) { choose(); relist(); paint(); check(); } });

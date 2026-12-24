@@ -322,6 +322,14 @@ await test("a level-up follows the game from member to member", () => {
   s = look({ ...won, foes: [[6, 5, 16]], levels: before }); assert.equal(next({ foes: [[6, 5, 16]] }), null); assert.equal(next({}), null);
   s = look({ ...won, foes: [], battle: 0, levels: before }); assert.equal(next({ foes: [[6, 5, 16]] }), null); assert.equal(next({}), null, "or loaded from the map into a fight");
 });
+await test("a fight says which goal its enemies are for, only while the goal is open", () => {
+  const says = (foes, left, over = {}) => { const h = S.view(look({ battle: 1, foes, ...over }), { esc: String, left: left && left.map(n => ({ n })) }), x = /<dl class="lv-way">(.*?)<\/dl>/s.exec(h); return x ? x[1].replace(/<dt>/g, "|").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : ""; };
+  const wig = [31, 40, 40], sho = [42, 40, 40], muk = [177, 40, 40], RED = "When Are You Turning Red?", SEN = "Shogun Sensei", COOK = "From One Cookie to Another";
+  assert.equal(says([wig, wig], [RED]), "|Goal On the map, keep jumping on a Wiggler until it gives a Frog Coin."); assert.equal(says([[31, 0, 40, 0xC0]], [RED]), says([wig], [RED]), "beaten, and there are more on the map");
+  assert.match(says([sho], [SEN]), /On the map, keep jumping on a Shogun/); assert.equal(says([sho], [RED, COOK]), "", "another enemy's goal"); assert.equal(says([wig, sho, muk], []), "", "all earned"); assert.match(says([wig], null), /Wiggler/, "locked: every goal shows");
+  assert.equal(says([muk], [COOK], { bag: [96, 109, 109] }), "|Goal here! Use a Yoshi Cookie on the Mukumuku to make a Muku Cookie. You have 2."); assert.equal(says([muk], [COOK], { bag: [96] }), "|Goal Use a Yoshi Cookie on the Mukumuku to make a Muku Cookie. None in your bag.");
+  assert.equal(says([[177, 0, 40, 0xC0], [6, 5, 16]], [COOK], { bag: [109] }), "", "nobody left to feed"); assert.equal(says([[6, 5, 16]], null), "");
+});
 await test("levels won with a star get their cards when the game shows them", () => {
   const up = (s) => s.up && s.up.todo.map(x => `${x.i}:${x.lv}${x.done ? "!" : x.grown ? "*" : ""}`).join(" "), own = [22, 12, 17, 12, 25], was = [2, 9, 8, 6, 3], now = [3, 9, 8, 6, 5];
   let s = look({ party: [0, 4], levels: was }); const next = (over) => { s = look({ party: [0, 4], levels: now, ...over }, s); return up(s); };

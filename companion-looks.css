@@ -120,6 +120,8 @@
 [data-look="smrpg"] .lv-heal>span>span b{font-family:var(--num);font-weight:400;font-size:.74rem;color:var(--gold);}
 [data-look="smrpg"] .lv-tog{height:44px;background:none;box-shadow:none;color:var(--muted);font-size:.86rem;font-weight:700;text-decoration:underline;text-underline-offset:3px;}
 /* Where to go next, on the game's own dark panel. */
+[data-look="smrpg"] .lv-off{margin:0 0 7px;padding:5px 12px 6px;border:2px solid #f4f5ff;border-radius:9px;background:#15131d;box-shadow:0 0 0 1px #120c26;}
+[data-look="smrpg"] .lv-off b{font-family:var(--px);font-weight:500;font-size:1.35rem;line-height:1.1;color:var(--gold);text-shadow:var(--edge);}
 [data-look="smrpg"] .lv-way{gap:2px 9px;margin:0 0 8px;padding:4px 10px 5px;border:2px solid #f4f5ff;border-radius:9px;background:#15131d;box-shadow:0 0 0 1px #120c26;font-size:.95rem;line-height:1.25;}
 [data-look="smrpg"] .lv-way dt{font-family:var(--px);font-weight:500;color:var(--gold);}
 /* A hidden box in this room: its line turns into a gold block, and the edge of the screen lights up so it's seen from the corner of an eye. */

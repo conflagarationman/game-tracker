@@ -2434,6 +2434,38 @@ await test("second screen: time and battery sit in the corner, follow the device
   assert.deepEqual(errors, []); await ctx.close();
 });
 
+await test("second screen: with no game running it shows where he left off, and says what brings it back", async () => {
+  const state = freshState(), map = { flags: [], boxes: 2, chests: [1, 10] }, b = { asked: [], ra: RPG, game: map };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
+  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem("gt_left_off") || "{}")["471"] || null), live = () => page.innerText("#live");
+  const off = (t) => page.waitForFunction(t => { const x = document.querySelector("#live .lv-off"); return x && x.innerText.includes(t); }, t), tick = () => page.evaluate(() => { rtAsked = 0; rt.seen = 0; return bridgeTick(); });
+  await page.waitForSelector("#live .lv-goals"); assert.equal(await page.locator(".lv-off").count(), 0); const was = await page.innerText("#live .lv-party");
+  // A fight isn't a place to come back to: the last look on the map is.
+  b.game = { ...map, battle: 1, foes: [[6, 5, 16]] }; await page.waitForFunction(() => fighting); await tick();
+  b.ra = { state: "CONTENTLESS", system: "", game: "", crc: "" }; await tick(); await off("Start the game and this goes live by itself.");
+  assert.match(await page.innerText(".lv-off"), /^Where you left off\s*\d{1,2}:\d\d [AP]M\s*Start/); assert.equal(await page.innerText("#live .lv-party"), was); assert.ok((await kept()).s.battle === false || !(await kept()).s.battle);
+  assert.equal(await page.locator(".lv-why").count(), 0, "a way out of trouble with no trouble"); ok(await noSideScroll(page), "sideways scroll"); await shot(page, "left-off");
+  assert.equal(await page.locator("#warn .warn").count(), 0, "warns about a game that isn't running");
+  // Opened later with the bridge off: the same, the long story folded, and yesterday is named.
+  b.down = true; await page.evaluate(() => { const x = JSON.parse(localStorage.getItem("gt_left_off")); x["471"].at = new Date(new Date().setHours(0, 5, 0, 0) - 36e5).getTime(); addEventListener("pagehide", () => localStorage.setItem("gt_left_off", JSON.stringify(x))); });
+  await page.reload(); await page.evaluate(() => { const o = document.querySelector("#game"); if (o.value !== "id:56") { o.value = "id:56"; o.dispatchEvent(new Event("change", { bubbles: true })); } }); await page.click("#t-live");
+  await off("Open the Second Screen app to go live again."); assert.match(await page.innerText(".lv-off"), /Yesterday, 11:05 PM/);
+  ok(!/isn’t answering/.test(await live()), "the long story isn't folded"); await page.click(".lv-why summary"); assert.match(await live(), /Second Screen app isn’t answering/);
+  // With Unlock showing, the clock makes room for the title.
+  await page.waitForSelector("#clock:not(:empty)", { state: "attached" }); assert.ok(await page.isVisible("#clock"));
+  await page.evaluate(() => { document.querySelector("#unlock").hidden = false; }); assert.ok(!await page.isVisible("#clock")); ok(await page.evaluate(() => document.querySelector("#game").offsetWidth) >= 200, "no room for the title"); ok(await noSideScroll(page), "sideways scroll with Unlock"); await page.evaluate(() => { document.querySelector("#unlock").hidden = true; });
+  // Real trouble gets its own words, not the old look.
+  b.down = false; b.ra = { ...RPG, crc: "deadbeef" }; await tick(); await page.waitForFunction(() => /isn’t the USA version/.test(document.querySelector("#live").innerText)); assert.equal(await page.locator(".lv-off").count(), 0);
+  b.ra = RPG; b.dark = true; await tick(); await page.waitForFunction(() => /not sharing its memory/.test(document.querySelector("#live").innerText)); assert.equal(await page.locator(".lv-off").count(), 0);
+  b.dark = false; b.game = { music: 0x36 }; await tick(); await off("Load your save and this goes live.");
+  b.game = map; await tick(); await page.waitForFunction(() => document.querySelector("#live .lv-goals") && !document.querySelector(".lv-off"));
+  // Something old or broken in storage is no reason to show nothing.
+  b.ra = null; for (const bad of ["{", "null", "[]", '{"471":{"at":1}}', '{"471":{"at":1,"s":{}}}', '{"471":{"at":99999999999999,"s":{}}}']) {
+    await page.evaluate((x) => { try { lastLooks = JSON.parse(x) || {}; } catch (e) { lastLooks = {}; } rt.state = rt.mod = rt.ra = null; rt.why = ""; held = 0; paintLive(); }, bad); assert.match(await live(), /RetroArch isn’t answering/, bad); assert.equal(await page.locator(".lv-off").count(), 0, bad);
+  }
+  assert.deepEqual(errors.filter(e => !/ERR_FAILED/.test(e)), []); await ctx.close();
+});
+
 await test("second screen: an older companion.js still in the cache costs the clock, not the page", async () => {
   const state = freshState(), b = { asked: [], ra: RPG, game: {} };
   const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: async (page) => { await rpgPage(page, state, b); await page.route("**/companion.js", async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace("{ clock, ", "{ ") }); }); } });

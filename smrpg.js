@@ -353,6 +353,14 @@
       story: n == null ? null : Object.keys(STORY).filter(k => isSet(m, STORY[k])) };
   }
 
+  // Achievements that take one kind of enemy, said when he meets it: [the enemy, what to do, the item it takes].
+  // Without an item it's done out on the map, by jumping on the enemy before it starts a fight.
+  const HERE = {
+    'When Are You Turning Red?': ['Wiggler', 'On the map, keep jumping on a Wiggler until it gives a Frog Coin.'],
+    'Shogun Sensei': ['Shogun', 'On the map, keep jumping on a Shogun until it gives a Frog Coin.'],
+    'From One Cookie to Another': ['Mukumuku', 'Use a Yoshi Cookie on the Mukumuku to make a Muku Cookie.', 'Yoshi Cookie'],
+  };
+
   // The hidden boxes opened since the last look: their numbers. Only when nothing else about the boxes changed and
   // he's standing in their room, so another save or state being loaded isn't taken for a find.
   function found(was, s) {
@@ -426,6 +434,7 @@
         <dl class="lv-own">${[['Max HP', p.cap], ['Attack', p.own[0]], ['Defense', p.own[1]], ['Mg.Attack', p.own[2]], ['Mg.Defense', p.own[3]]].map(([n, v]) => stat(n, v)).join('')}</dl>
         ${then.length ? `<p class="lv-then">Then ${then.map(x => `<span>${esc(s.party[x.i].n)} Lv ${x.lv} <b>${picks(x.i, x.lv).find(y => y.best).n}</b></span>`).join('')}</p>` : ''}</div>`;
     }
+    const wants = (n) => !left || left.some(a => a.n === n);
     const tags = (xs) => xs.map(x => `<b class="${x.toLowerCase()}">${x}</b>`).join(' ');
     const elems = (f) => [f.weak.length ? `weak to ${tags(f.weak)}` : 'no weakness', f.blocks.length ? `blocks ${f.blocks.join(', ')}` : ''].filter(Boolean).join(' · ');
     if (s.battle) {
@@ -435,8 +444,13 @@
         return `<div class="lv-p foe${over ? ' down' : ''}"><p><b>${esc(f.n)}</b>${many ? `<b class="lv-x">×${all.length}</b>` : ''}${over ? '' : `<span class="lv-weak">${elems(f)}</span>`}<em>${many ? `${f.max}<small>each</small>` : `${f.hp}/${f.max}`}</em></p>${
           many ? `<div class="lv-pack">${all.map(x => `<span${x.down ? ' class="out"' : ''}>${bar(x.hp, x.max, 'foe')}<em>${x.hp}</em></span>`).join('')}</div>` : bar(f.hp, f.max, 'foe')}</div>`; };
       const heal = HEAL.map(([k, c, names]) => [k, c, s.bag.filter(x => names.includes(x.n))]).filter(([, , xs]) => xs.length);
+      // A cookie needs its Mukumuku standing. Without the item it's no use now, but he knows to bring one.
+      const goal = Object.keys(HERE).filter(a => wants(a) && s.foes.some(f => f.n === HERE[a][0] && !(HERE[a][2] && f.down))).map(a => { const [, what, takes] = HERE[a], it = takes && s.bag.find(x => x.n === takes);
+        const row = `<dt>${it ? 'Goal here!' : 'Goal'}</dt><dd>${esc(what)}${it ? ` You have ${it.x || 1}.` : takes ? ' None in your bag.' : ''}</dd>`;
+        return it ? `<div class="here">${row}</div>` : row; }).join('');
       return `${s.jumps ? `<div class="lv-jumps"><b>${s.jumps}</b><span>Super Jumps this try${s.best ? `, best ${s.best}` : ''}</span></div>` : ''}
       ${team}
+      ${goal ? `<dl class="lv-way">${goal}</dl>` : ''}
       ${foes ? `<div class="lv-foes${packs.length < 4 ? ' few' : ''}">${packs.map(foe).join('')}</div>` : ''}
       <p class="lv-heal">${heal.length ? heal.map(([k, c, xs]) => `<span><b class="${c}">${k}</b>${xs.map(x => `<span>${esc(x.n)}${x.x > 1 ? ` <b>×${x.x}</b>` : ''}</span>`).join('')}</span>`).join('') : 'No healing items in the bag.'}</p>
       ${s.foes.length ? `<button type="button" class="ib lv-wide lv-tog" data-live="foes" aria-pressed="${foes}">${foes ? 'Hide' : 'Show'} enemy HP and weaknesses</button>${foes ? '' : '<p class="lv-note">Off to start with: the game hides them, and RetroAchievements has no written rule either way.</p>'}` : ''}
@@ -447,7 +461,7 @@
     const art = (g) => { const a = (left || []).find(x => x.n === g.a); return a && a.b ? `<img class="bdg" src="https://media.retroachievements.org/Badge/${esc(a.b)}.png" alt="" width="40" height="40" decoding="async" onerror="this.remove()">` : ''; };
     const goal = (g) => { const [tag, end, more] = g.boxes ? ['button type="button" data-live="boxes"', 'button', ' ›'] : ['div', 'div', ''];
       return `<${tag} class="lv-g">${art(g)}<p>${esc(g.n)}${more}<em><b>${g.at}</b>/${g.of}</em></p>${bar(g.at, g.of)}</${end}>`; };
-    const wants = (n) => !left || left.some(a => a.n === n), tips = [];
+    const tips = [];
     if (wants('Goomba Thumper') && s.thump != null && s.thump >= 20 && s.thump < 100) tips.push(`Goomba Thumping: ${s.thump} is the score to beat, 35 earns it.`);
     if (wants('Always Tip the Bellhops') && s.tip === false) tips.push('Bellhop tip: not earned yet in this save.');
     const M = missables(s, left), gone = M.filter(x => x.level === 'gone'), later = M.filter(x => x.level === 'later');
