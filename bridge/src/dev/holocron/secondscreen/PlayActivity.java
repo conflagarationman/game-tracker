@@ -11,8 +11,7 @@ import android.view.Display;
  * A game's own icon: opens the game's page on the bottom screen and the game on the top one.
  *
  * It never restarts a running game. RetroArch quits at once when asked for a different game than the one
- * it was started with, and one picked from its own History counts as different. So unless it's closed or
- * sitting in its menu, it is only brought to the front. One that has never answered is brought to the front
+ * it was started with, and one picked from its own History counts as different. So it is brought to the front
  * first, and only gets the game once it says it's in its menu.
  */
 public class PlayActivity extends Activity {
@@ -23,21 +22,24 @@ public class PlayActivity extends Activity {
         try { game = getPackageManager().getActivityInfo(getComponentName(), PackageManager.GET_META_DATA).metaData; }
         catch (PackageManager.NameNotFoundException e) { finish(); return; }
         if (game == null) { finish(); return; }
-        Screens.go(this, new Intent(this, MainActivity.class).putExtra(MainActivity.AT, game.getString("page")), Screens.bottom(this), null);
         new Thread(() -> {
             int phase = Bridge.phase(Bridge.RETROARCH_PORT);
-            boolean load = Bridge.mayLoad(phase, Screens.answered(this, phase));
-            runOnUiThread(() -> { if (!isDestroyed()) { play(this, game, load); finish(); } });
-            if (load || phase != Bridge.CLOSED) return;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                Intent page = new Intent(this, MainActivity.class).putExtra(MainActivity.OPEN, true);
+                if (phase != Bridge.IN_GAME) page.putExtra(MainActivity.AT, game.getString("page"));   // else the page finds out which game that is
+                Screens.go(this, page, Screens.bottom(this), null);
+                play(this, game, Bridge.mayLoad(phase));
+                finish();
+            });
+            if (phase == Bridge.MENU || phase == Bridge.IN_GAME) return;
             Context app = getApplicationContext();
-            for (long end = System.currentTimeMillis() + 10000; System.currentTimeMillis() < end; Screens.pause(400)) {
-                phase = Bridge.phase(Bridge.RETROARCH_PORT);
-                if (phase == Bridge.CLOSED) continue;
-                Screens.answered(app, phase);
-                if (phase == Bridge.MENU) play(app, game, true);
-                return;
+            for (long end = System.currentTimeMillis() + 10000; System.currentTimeMillis() < end; Screens.pause(300)) {
+                int now = Bridge.phase(Bridge.RETROARCH_PORT);   // starting up it refuses first, then may say nothing
+                if (Bridge.mayLoad(now)) play(app, game, true);
+                if (now == Bridge.MENU || now == Bridge.IN_GAME) return;
             }
-        }).start();
+        }, "play").start();
     }
 
     private static void play(Context c, Bundle game, boolean load) {

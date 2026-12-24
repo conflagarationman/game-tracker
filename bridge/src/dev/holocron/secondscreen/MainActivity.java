@@ -28,8 +28,8 @@ import android.widget.TextView;
  */
 public class MainActivity extends Activity {
     static final String SITE = "https://family-holocron.pages.dev", PAGE = SITE + "/game-tracker/companion.html";
-    /** Extras: the page's own address part ("#id=56", or "" for whatever it was on), and a call for the panel only. */
-    static final String AT = "at", PANEL = "panel";
+    /** Extras: the page's own address part ("#id=56", or "" for whatever it was on); open it wherever we are; only the panel. */
+    static final String AT = "at", OPEN = "open", PANEL = "panel";
     private int turn;                       // a newer call ends an older one's wait
     private boolean shown, opened;          // on screen; the page was just opened
     private final Handler tick = new Handler(Looper.getMainLooper());
@@ -73,14 +73,14 @@ public class MainActivity extends Activity {
         tick.postDelayed(() -> {   // a moment, so a move to the other screen has landed
             if (mine != turn || isDestroyed()) return;
             if (at != null) open(at);
-            else if (onBottom()) new Thread(() -> {
+            else if (i.getBooleanExtra(OPEN, false) || onBottom()) new Thread(() -> {
                 String found = waitForGame(mine);
                 runOnUiThread(() -> { if (mine == turn && shown && !isDestroyed()) open(found); });
             }, "wait").start();
         }, 250);
     }
 
-    private boolean onBottom() { return Screens.bottom(this) == Display.DEFAULT_DISPLAY || getWindowManager().getDefaultDisplay().getDisplayId() != Display.DEFAULT_DISPLAY; }
+    private boolean onBottom() { return getWindowManager().getDefaultDisplay().getDisplayId() != Display.DEFAULT_DISPLAY; }
 
     /** The launcher opens us right after the game, so give that a moment to load. Then the page opens either way. */
     private String waitForGame(int mine) {
@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
         catch (ActivityNotFoundException e) { status.setText("No browser found on this device."); }
     }
 
-    @Override protected void onStart() { super.onStart(); shown = true; }
+    @Override protected void onStart() { super.onStart(); shown = true; Screens.keepButtons(); }
     @Override protected void onStop() {
         super.onStop();
         shown = false;

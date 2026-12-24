@@ -4,8 +4,9 @@ import android.app.ActivityOptions;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.hardware.display.DisplayManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Display;
 import android.widget.Toast;
 
@@ -27,7 +28,9 @@ final class Screens {
         try {
             try { c.startActivity(i, ActivityOptions.makeBasic().setLaunchDisplayId(display).toBundle()); }
             catch (SecurityException e) { c.startActivity(i); }   // that screen isn't ours to pick
-        } catch (RuntimeException e) { if (missing != null) Toast.makeText(c, missing, Toast.LENGTH_LONG).show(); }
+        } catch (RuntimeException e) {
+            if (missing != null) new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(c.getApplicationContext(), missing, Toast.LENGTH_LONG).show());
+        }
     }
 
     /**
@@ -35,19 +38,19 @@ final class Screens {
      * game. So once a game answers, it is brought to the front again. A closed RetroArch is never started here.
      */
     static void buttonsToGame(Context c) {
-        Context app = c.getApplicationContext();
+        final Context app = c.getApplicationContext();
+        final int mine = ++giving;
         new Thread(() -> {
-            for (long end = System.currentTimeMillis() + 8000; System.currentTimeMillis() < end; pause(400))
-                if (Bridge.phase(Bridge.RETROARCH_PORT) == Bridge.IN_GAME) { answered(app, Bridge.IN_GAME); go(app, retroarch().addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION), Display.DEFAULT_DISPLAY, null); return; }
+            for (long end = System.currentTimeMillis() + 8000; mine == giving && System.currentTimeMillis() < end; pause(400))
+                if (Bridge.phase(Bridge.RETROARCH_PORT) == Bridge.IN_GAME) {
+                    if (mine == giving) go(app, retroarch().addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION), Display.DEFAULT_DISPLAY, null);
+                    return;
+                }
         }, "buttons").start();
     }
-
-    /** Has RetroArch ever answered on this device, counting now? */
-    static boolean answered(Context c, int phase) {
-        SharedPreferences p = c.getSharedPreferences("bridge", Context.MODE_PRIVATE);
-        if (phase != Bridge.CLOSED && phase != Bridge.ASLEEP) p.edit().putBoolean("answered", true).apply();
-        return p.getBoolean("answered", false);
-    }
+    /** The page is gone, or he's on this app: leave the screens alone. */
+    static void keepButtons() { giving++; }
+    private static volatile int giving;
 
     static void pause(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }
 }

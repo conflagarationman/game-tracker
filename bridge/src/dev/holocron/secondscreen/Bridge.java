@@ -203,11 +203,10 @@ public final class Bridge {
     static int phase(String status) { return status == null ? CLOSED : status.isEmpty() ? ASLEEP : status.startsWith("GET_STATUS CONTENTLESS") ? MENU : IN_GAME; }
 
     /**
-     * May a shortcut hand RetroArch a game to load? Only when none can be running: RetroArch quits on the spot when
-     * asked for another one. "Closed" is only believed from a RetroArch that has answered before, because one with
-     * Network Commands off refuses just the same with a game in it.
+     * May a shortcut hand RetroArch a game to load? Only when RetroArch says it's in its menu: it quits on the spot
+     * when asked for another game, and one with Network Commands off refuses just like a closed one, game and all.
      */
-    static boolean mayLoad(int phase, boolean answeredBefore) { return phase == MENU || phase == CLOSED && answeredBefore; }
+    static boolean mayLoad(int phase) { return phase == MENU; }
 
     /** The loaded game's file name, and maybe what follows it: "GET_STATUS PLAYING super_nes,Super Mario RPG (USA),crc32=1b8a0625". */
     static String game(String status) { return phase(status) == IN_GAME ? status.substring(status.indexOf(',') + 1).trim() : ""; }

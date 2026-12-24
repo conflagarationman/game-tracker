@@ -23,7 +23,7 @@ Do that once. RetroArch keeps the setting and the page remembers Connect, so fro
 
 ### By itself, from Cocoon
 
-In Cocoon, press Y on the game, then **Edit**, **Companion App**, **Second Screen**. From then on, starting
+In Cocoon, press Y on the game, then **Edit**, **Companion app**, **Second Screen**. From then on, starting
 that game also opens this app on the bottom screen: it turns the bridge on, waits up to 8 seconds for the game
 to load, opens the page (on that game, when it has an icon here), and brings the game to the front again so
 the Thor's buttons go to it. The game has to run in a RetroArch the bridge can read (step 2). For Super Mario
@@ -32,10 +32,10 @@ RPG that is RetroArch (AArch64), with the same file name its saves were made und
 ### Or in one tap
 
 The **Super Mario RPG** icon does the same and starts the game too. It brings a running game back rather than
-starting it again: it only loads the game when RetroArch says it's in its menu, or is closed after having
-answered this app before. With Network Commands off a running game looks closed, so leave it on. It expects
-RetroArch (AArch64) with the game in its own files; each game is one `activity-alias` in the manifest. The
-label has to be how the game's file name starts.
+starting it again: RetroArch is opened first, and only gets the game once it says it's in its menu. That
+costs a few seconds from closed, and means a running game can't be lost. It expects RetroArch (AArch64) with
+the game in its own files; each game is one `activity-alias` in the manifest. The label has to be how the
+game's file name starts.
 
 Opened by hand on the top screen, or from its notification, the app only shows its panel. The page is a Custom
 Tab in the app's own task: the browser's sign-in carries over, and Cocoon sees one app on the bottom screen.

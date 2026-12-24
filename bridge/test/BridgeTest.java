@@ -126,7 +126,7 @@ public class BridgeTest {
                 eq(false, open);
             }
         });
-        test("a shortcut only starts the game when nothing can be lost", () -> {
+        test("closed, silent, in the menu and in a game are told apart", () -> {
             int at = ra.s.getLocalPort();
             ra.status = "GET_STATUS CONTENTLESS\n"; eq(Bridge.MENU, Bridge.phase(at));
             ra.status = "GET_STATUS PLAYING super_nes,Super Mario RPG\n"; eq(Bridge.IN_GAME, Bridge.phase(at));
@@ -135,12 +135,9 @@ public class BridgeTest {
             DatagramSocket gone = new DatagramSocket(0, Bridge.loopback()); int closed = gone.getLocalPort(); gone.close();
             long t = System.nanoTime(); eq(Bridge.CLOSED, Bridge.phase(closed)); eq(true, (System.nanoTime() - t) / 1_000_000 < 500);
         });
-        test("a game is only loaded when none can be running", () -> {
-            for (boolean before : new boolean[] {false, true}) {
-                eq(true, Bridge.mayLoad(Bridge.MENU, before));
-                eq(before, Bridge.mayLoad(Bridge.CLOSED, before));   // refused may just mean Network Commands is off
-                eq(false, Bridge.mayLoad(Bridge.ASLEEP, before)); eq(false, Bridge.mayLoad(Bridge.IN_GAME, before));
-            }
+        test("a game is only loaded when RetroArch says none is running", () -> {
+            eq(true, Bridge.mayLoad(Bridge.MENU));   // closed may just mean Network Commands is off
+            for (int phase : new int[] {Bridge.CLOSED, Bridge.ASLEEP, Bridge.IN_GAME}) eq(false, Bridge.mayLoad(phase));
         });
         test("the running game's name is read off the status, and only while one is in", () -> {
             int at = ra.s.getLocalPort();
