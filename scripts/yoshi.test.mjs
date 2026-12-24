@@ -42,7 +42,7 @@ await test("only the USA game he has: another revision, region or a hack is not 
   const st = (crc, game) => L.forStatus({ state: "PLAYING", game, crc });
   assert.equal(st("cf98ddaa", "x"), Y); assert.equal(st("deadbeef", "Super Mario World 2 - Yoshi's Island (USA)"), null);
   for (const n of ["Super Mario World 2 - Yoshi's Island (USA) (Rev 1)", "Super Mario World 2 - Yoshi's Island (USA) (Rev A)", "Super Mario World 2 - Yoshi's Island (U) (V1.1)", "Yoshi's Island"]) assert.equal(st("", n), Y, `newer RetroArch sends no checksum: ${n}`);
-  for (const n of ["Super Mario World 2 - Yoshi's Island (Europe)", "Super Mario - Yoshi Island (Japan)", "Super Mario World 2 - Yoshi's Island (J) [!]", "Yoshi's Island Randomizer", "Super Mario Advance 3 - Yoshi's Island (USA)", "Super Mario World (USA)", "Super Mario World 2 - Yoshi's Island (USA) (Rev 2)", "Super Mario World 2 - Yoshi's Island (U) (V1.0)"]) assert.equal(st("", n), null, n);
+  for (const n of ["Super Mario World 2 - Yoshi's Island (Europe)", "Super Mario - Yoshi Island (Japan)", "Super Mario World 2 - Yoshi's Island (J) [!]", "Yoshi's Island Randomizer", "Super Mario Advance 3 - Yoshi's Island (USA)", "Super Mario World (USA)", "Super Mario World 2 - Yoshi's Island (USA) (Rev 2)", "Super Mario World 2 - Yoshi's Island (U) (V1.0)", "Super Mario World 2 - Yoshi's Island (USA) (Rev 1.2)", "Yoshi's Island DS (USA)", "Yoshi's New Island (USA)"]) assert.equal(st("", n), null, n);
   assert.equal(L.forStatus({ state: "PLAYING", game: "x", crc: "1b8a0625" }), ctx.GTSmrpg, "Mario RPG still finds its own");
 });
 await test("every level has its 20 red coins and 5 flowers on the map", () => {
@@ -110,6 +110,16 @@ await test("not lost: a pause with the coin in the air, a coin that's still abou
   assert.equal(look({ ...at, out: [0xFA] }, start, 200).most, 99, "a flower doesn't explain a red coin");
   const flower = itemsOf(0).find(p => !p.red); assert.equal(look({ marks: [[0, flower.x, flower.y]] }, start, 20).most, 90);
   const s = look({ ...at, clock: 9000 }, look({ clock: 8990 }), 2); assert.equal(look({ ...at, clock: 5 }, s, 3).most, 100, "the clock started over");
+});
+await test("half an answer never costs him a coin or moves Yoshi", () => {
+  const coin = itemsOf(0).find(p => p.k === "r"), at = { marks: [[0, coin.x, coin.y]], out: [0x115], at: [60, 100] }; let s = look(at, look({}), 5);
+  for (const gone of [0x20F00, 0x21360, 0x2008C, 0x357, 0x22600]) { let t = s; for (let k = 0; k < 20; k++) t = once(at, t, (a) => a === gone); assert.equal(t.most, 100, `without ${gone.toString(16)}`); assert.deepEqual([t.x, t.y], [60, 100]); assert.ok(!/most this time|NaN/.test(html(t))); }
+  assert.equal(look({ stage: 11, key: 0x123456, items: [] }, null, 20).most, null, "practice"); assert.ok(!/most this time/.test(html(look({ stage: 11, key: 0x123456, items: [] }, null, 20))));
+});
+await test("Elsewhere is what the other rooms really have, spares and all", () => {
+  const rooms = plain(Y.ROOMS_OF[54]), room = rooms[0], here = itemsOf(room), rest = rooms.slice(1).flatMap(itemsOf), s = look({ stage: 54, room });
+  assert.deepEqual(plain(s.away), { red: rest.filter(p => p.red).length, flowers: rest.filter(p => !p.red).length }); assert.equal(here.filter(p => !p.red).length + s.away.flowers, 6);
+  assert.equal(look({ stage: 54, room, flowers: 5 }).away.flowers, 0, "a spare one isn't worth a detour");
 });
 await test("6-8: only the door he takes counts, and a coin lost behind it does too", () => {
   const door = [198, 216, 217], o = { stage: 67, room: 198 }, coin = itemsOf(198).find(p => p.k === "r") || itemsOf(198).find(p => p.red), s = look(o);

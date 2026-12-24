@@ -313,15 +313,16 @@
     if (inBonus(mode)) return { ...base, kind: 'bonus', battle: false, quick: false };
     if (!inLevel(mode)) return null;
     const run = { red: m.u16(RED), stars: Math.floor((m.u16(STARS) || 0) / 10), flowers: m.u16(FLOWERS) };
-    if (run.red == null || run.red > 99 || run.flowers > 20 || st > 71) return null;
+    if (run.red == null) return prev && prev.kind === 'level' && prev.stage === st ? prev : null;
+    if (run.red > 99 || run.flowers > 20 || st > 71) return null;
     const same = prev && prev.kind === 'level' && prev.stage === st && run.red + run.flowers >= prev.red + prev.flowers;   // the same go at it
     const s = { ...base, kind: 'level', battle: false, quick: true, stage: st, ...run, eggs: (m.u16(EGGS) || 0) / 2, seen: {}, room: null };
-    if (same) for (const k of ['room', 'seen', 'gone', 'gap', 'lost', 'most', 'rooms', 'door', 'since', 'x', 'y']) s[k] = prev[k];
+    if (same) for (const k of ['room', 'seen', 'gone', 'gap', 'lost', 'most', 'rooms', 'door', 'since', 'away', 'x', 'y']) s[k] = prev[k];
     s.score = Math.min(30, s.stars) + Math.min(20, s.red) + Math.min(5, s.flowers) * 10;
     s.best = scores[st] || 0;
     if (mode !== 0x0F) return s;   // between rooms the old one stays up, with him where he was
     const ptr = m.list(ROOM, 3), key = ptr.includes(null) ? '' : (ptr[0] | ptr[1] << 8 | ptr[2] << 16).toString(16), known = ROOMS[key], ids = m.list(SCREENS, 128), page = m.u16(PAGE) & 3;
-    if (ids.includes(null)) return s;
+    if (ids.includes(null) || [PAGE, CLOCK, YOSHI, ALIVE, TYPE, SPAWNED].some(a => m.u8(a) == null)) return s;   // half an answer: what was known stays up
     let r = s.room && s.room.key === key && s.room.ids.every((v, i) => v === ids[i]) ? s.room : null;
     if (!r) { const top = Math.max(-1, ...ids.map(v => v & 128 ? -1 : v & 63)); r = { key, no: known ? known[0] : null, items: known ? BY_NO[known[0]] : [], ids, page, blocks: Math.ceil((top + 1) / 4), got: 0, tiles: null, d: '', box: null, exits: null }; }
     if (r.got < r.blocks && m.u8(TILES + r.got * BLOCK) != null) {
@@ -350,11 +351,13 @@
     const open = (red, got) => Math.max(0, count(red, (no) => all(no, red) - s.rooms[no][red ? 'red' : 'flowers']) - got), was = s.gap, now = m.u16(CLOCK);
     s.gone = [open(true, s.red), open(false, s.flowers)];
     const gap = [Math.max(0, s.gone[0] - out(OUT_RED)), Math.max(0, s.gone[1] - out(OUT_FLOWER))]; s.gap = gap.join();
-    if (s.gap !== was || s.since == null || now == null || now < s.since) s.since = now;
+    if (s.gap !== was || s.since == null || now < s.since) s.since = now;
     if (gap.some((n, k) => n < (s.lost || [0, 0])[k]) || !s.lost) s.lost = gap.map((n, k) => Math.min(n, (s.lost || [0, 0])[k]));   // it turned up after all
-    if (now != null && now - s.since >= SURE) s.lost = gap;
+    if (now - s.since >= SURE) s.lost = gap;   // the game marks a lost one itself, so this holds when he leaves the room and comes back
     const most = (red, of) => Math.min(of, count(red, all) - s.lost[red ? 0 : 1]);
-    s.most = need.stars + most(true, need.red) + 10 * most(false, need.flowers);
+    s.most = path.length ? need.stars + most(true, need.red) + 10 * most(false, need.flowers) : null;   // practice has nothing to find
+    // What the other rooms still have, spare ones too (3-Extra and 5-7 have one more than he needs).
+    const others = path.filter(no => no !== r.no); s.away = { red: s.red >= need.red ? 0 : others.reduce((n, no) => n + s.rooms[no].red, 0), flowers: s.flowers >= need.flowers ? 0 : others.reduce((n, no) => n + s.rooms[no].flowers, 0) };
     return s;
   }
 
@@ -425,7 +428,7 @@
       const lost = s.most != null && s.most < 100 ? `<p class="yi-lost"><b>${s.most} is the most this time.</b> Start over for 100.</p>` : '';
       let where = '';
       if (r && r.left && nameOf(s.stage)) {
-        const here = { red: r.left.filter(p => p.red).length, flowers: r.left.filter(p => !p.red).length }, [lr, lf] = s.gone || [0, 0], away = { red: Math.max(0, need.red - s.red - here.red - lr), flowers: Math.max(0, need.flowers - s.flowers - here.flowers - lf) };
+        const here = { red: r.left.filter(p => p.red).length, flowers: r.left.filter(p => !p.red).length }, away = s.away;
         const say = (o) => o.red || o.flowers ? tally(o) : '<i>nothing</i>';
         const next = r.left.map(p => [p, Math.hypot(p.x - s.x, p.y - s.y)]).sort((a, b) => a[1] - b[1])[0], tip = next && next[1] < 40 && HOW[next[0].k];
         const foot = (all) => `<div class="yi-foot${all ? ' two' : ''}"><p class="yi-where"><span>Here ${say(here)}</span><span>Elsewhere ${say(away)}</span></p>${all}</div>`;
@@ -441,6 +444,6 @@
       ${G.length ? `<div class="lv-goals">${G.map(goal).join('')}</div>` : ''}${left8.length ? `<dl class="lv-way">${left8.map(([st, a]) => `<dt>${short(st)}</dt><dd><b>${esc(a.n)}</b> ${esc(a.d || '')}</dd>`).join('')}</dl>` : ''}</div>`;
   }
 
-  root.GTYoshi = { ref: 558, id: 231, title: 'Yoshi’s Island', shows: 'score, coins and a map of the room', look: 'yoshi', plain: true, crc: ['cf98ddaa'], file: /yoshi.?s ?island/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|random|translat|kaizo|advance|\brev(?! ?(?:0?1|a)\b)|\bv1\.(?!1)|\[[tbh]/i, NAMES, ROOMS, ROOMS_OF, listOf, ranges, decode, goals, view };
+  root.GTYoshi = { ref: 558, id: 231, title: 'Yoshi’s Island', shows: 'score, coins and a map of the room', look: 'yoshi', plain: true, crc: ['cf98ddaa'], file: /yoshi.?s ?island/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|random|translat|kaizo|advance|\bds\b|new island|\brev(?! ?(?:0?1|a)(?![\w.]))|\bv1\.(?!1(?![\w.]))|\[[tbh]/i, NAMES, ROOMS, ROOMS_OF, listOf, ranges, decode, goals, view };
   root.GTLive.register(root.GTYoshi);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
