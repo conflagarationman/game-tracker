@@ -73,6 +73,11 @@
 [data-look="smrpg"] .lv-party:not(.rest) .down em,[data-look="smrpg"] .who:has(.low) em{color:#ff8f7d;}
 [data-look="smrpg"] .lv-party .bar{height:7px;margin-top:2px;}
 [data-look="smrpg"] .lv-p .lv-gear{font-size:.78rem;margin-top:2px;}
+/* Experience: a blue line along the plate's own bottom edge, in the room that was already there. */
+[data-look="smrpg"] .who .bar.xp{position:absolute;left:27px;right:12px;bottom:0;height:2px;margin:0;border-radius:1px;background:#2f2b4a;box-shadow:none;}
+[data-look="smrpg"] .who .bar.xp i{background:#6db8ff;border-radius:0;box-shadow:none;}
+[data-look="smrpg"] .lv-p .lv-xp{font-size:.66rem;color:#8fb6de;}
+[data-look="smrpg"] .rest .lv-xp{display:none;}
 [data-look="smrpg"] .lv-party.rest{gap:5px 8px;opacity:1;}
 [data-look="smrpg"] .rest .who{padding-right:8px;border-color:#8a83a8;}
 [data-look="smrpg"] .rest .who .px{border-color:#8a83a8;}
@@ -284,7 +289,7 @@
 [data-look="smrpg"] .filter button{background:#211f2b;color:var(--muted);font-weight:800;}
 [data-look="smrpg"] .filter button[aria-pressed="true"]{background:var(--tile);color:#fff;border-color:#f4f5ff;}
 [data-look="smrpg"] .toast{border:2px solid #f4f5ff;}
-@media (max-width:430px){[data-look="smrpg"] .lv-stats :is(th,td){padding:2px 1px;}[data-look="smrpg"] .lv-stats td{font-size:.66rem;}[data-look="smrpg"] .lv-stats thead th{font-size:.68rem;}[data-look="smrpg"] .lv-stats tbody th{font-size:.84rem;}[data-look="smrpg"] .lv-stats th .px{margin-right:4px;}[data-look="smrpg"] .lv-stats td span{display:block;margin:0 0 1px;font-size:.74rem;}[data-look="smrpg"] .who p:first-of-type{flex-wrap:wrap;}[data-look="smrpg"] .who span.lv-st{order:1;flex-basis:100%;}}
+@media (max-width:430px){[data-look="smrpg"] .lv-xp{display:none;}[data-look="smrpg"] .lv-stats :is(th,td){padding:2px 1px;}[data-look="smrpg"] .lv-stats td{font-size:.66rem;}[data-look="smrpg"] .lv-stats thead th{font-size:.68rem;}[data-look="smrpg"] .lv-stats tbody th{font-size:.84rem;}[data-look="smrpg"] .lv-stats th .px{margin-right:4px;}[data-look="smrpg"] .lv-stats td span{display:block;margin:0 0 1px;font-size:.74rem;}[data-look="smrpg"] .who p:first-of-type{flex-wrap:wrap;}[data-look="smrpg"] .who span.lv-st{order:1;flex-basis:100%;}}
 @media (max-width:500px){[data-look="smrpg"] .rest .who p>span{display:none;}[data-look="smrpg"] .rest .who p>b{font-size:.92rem;}[data-look="smrpg"] .rest .who em{font-size:.55rem;}[data-look="smrpg"] .lv-g .bdg{display:none;}[data-look="smrpg"] .lv-g :is(p,.bar){grid-column:1/-1;}[data-look="smrpg"] .lv-g em{font-size:.55rem;}[data-look="smrpg"] .lv-g em b{font-size:.82rem;}}
 /* On a very short screen the goals come before where to go next. */
 @media (max-height:380px){[data-look="smrpg"] #live:not([hidden]):has(>.lv-way){display:flex;flex-direction:column;}[data-look="smrpg"] #live>:is(.lv-team,.lv-goals){order:-1;}}
