@@ -493,7 +493,7 @@ function liveHelp(m) {
   if (rt.ra === undefined) return say('Connecting…');
   if (rt.ra === null) return say('RetroArch isn’t answering. Start it, and check Settings, Network, Network Commands is On. If the port there shows 0, this RetroArch can’t do it: on Android it needs one newer than 1.22.2.', again);
   if (rt.mod !== m) return say(m.file.test(rt.ra.game || '') ? 'This copy of the game isn’t the USA version, so its numbers can’t be read.' : `Start ${esc(m.title)} in RetroArch and it shows up here.`);
-  if (rt.why === 'memory') return say('RetroArch is running the game but not sharing its memory. Close the game and start it again with the Snes9x core.', again);
+  if (rt.why === 'memory') return say('RetroArch is running the game but not sharing its memory. Close the game and start it again with the ' + (m.core || 'Snes9x') + ' core.', again);
   return say('Load your save and it shows up here.');
 }
 // An art pack: { v: 1, ref: the game's RetroAchievements id, art: { name: [width, height, PNG data URL] } }.
@@ -513,7 +513,7 @@ async function pickArt(file) {
     if (file.size > 300000) throw new Error('too big');
     const good = artOf(JSON.parse(await file.text()), m.ref, m.pack);
     if (!good.length) throw new Error('not a pack for this game');
-    await Promise.all(good.map(([, a]) => Object.assign(new Image(), { src: a[2] }).decode()));   // every picture has to open
+    await Promise.all(good.map(async ([, a]) => { const i = Object.assign(new Image(), { src: a[2] }); await i.decode(); if (i.naturalWidth !== a[0] || i.naturalHeight !== a[1]) throw new Error('not the size it says'); }));   // every picture has to open
     localStorage.setItem('gt_look_art', JSON.stringify({ ...packs(), [m.look]: { v: 1, ref: m.ref, art: Object.fromEntries(good) } }));
     wearArt(m.look); paintLive(); toast('The game’s own pictures are on.');
   } catch (e) { toast(`That file isn’t an art pack for ${m.title}.`, true); }
@@ -588,8 +588,8 @@ async function bridgeTick() {
   try {
     if (Date.now() - rtAsked > 4000 || !rt.mod) {
       rt.ra = await GTLive.status(); rtAsked = Date.now(); rt.why = '';
-      rt.mod = GTLive.forStatus(rt.ra);
-      if (!rt.mod) rt.state = null;
+      const was = rt.mod; rt.mod = GTLive.forStatus(rt.ra);
+      if (!rt.mod || rt.mod !== was) rt.state = null;   // another game starts from nothing
     }
     if (rt.mod) {
       const ranges = rt.mod.ranges(rt.state), mem1 = await GTLive.read(ranges);

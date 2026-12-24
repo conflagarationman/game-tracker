@@ -128,7 +128,7 @@ await test("N-Spade: the cards stay folded away until he asks, and a turned one 
   assert.match(h, /<details class="s3-cards"><summary>/); assert.equal((h.match(/<li /g) || []).length, 18); assert.equal((h.match(/class="gone"/g) || []).length, 1); assert.match(h, /aria-label="20 coins"/);
   const talk = html(look({ ts: 15, bonus: 2, cards })); assert.match(talk, /N-Spade/); assert.ok(!/<li /.test(talk), "the last game's cards"); assert.match(text(html(look({ ts: 15, bonus: 1 }))), /Spade Panel/); assert.match(text(html(look({ ts: 16 }))), /Spade Panel/);
 });
-await test("the world map stays up in a house and a card game", () => { const map = look({}), h = html(look({ ts: 7, spot: [6, 6], box: 7 }, map)); assert.match(h, /data-s3="world"/); assert.match(text(h), /Levels 0\/7/); });
+await test("the world map stays up in a house and a card game", () => { const map = look({}), h = html(look({ ts: 7, spot: [6, 6], box: 7 }, map)); assert.match(h, /data-s3="world"/); assert.match(text(h), /Mushroom House In every box/); });
 await test("player 2 has a bag, coins and a place of their own", () => { const s = look({ player: 1, at: [12, 0], bag: [8], coins: 42 }); assert.deepEqual([s.c, s.r, s.coins, plain(s.bag)], [12, 0, 42, [8]]); });
 await test("achievements: named for their spot, gone from the page when he has them", () => {
   const names = Object.values(S.HERE).flatMap(w => Object.values(w).flat()); assert.equal(new Set(names).size, names.length);
@@ -140,6 +140,10 @@ await test("the stage gets what it paints from: the picture banks, the colours, 
   const s = look({ ts: 1 }), w = look({}); for (const g of [s.gfx, w.board.gfx]) { assert.equal(g.bank.length, 6); assert.equal(g.bank[1], 0x3C); assert.equal(g.pal.length, 32); assert.equal(g.pal[0], 0x21); }
   assert.equal(s.gfx.oam.length, 256); assert.deepEqual(plain(s.gfx.cam), [0, 0]); assert.equal(once({ ts: 1 }, s, a => a === 0x200).kind, "level", "nothing known about who stands where: the level still shows");
   assert.equal(S.kindOf(0xAD, 1, s.area.attr), "pipe"); assert.equal(S.kindOf(0xFF, 1, s.area.attr), "ground"); assert.equal(S.kindOf(0x6E, 1, s.area.attr), "brick"); assert.equal(S.mapKind(0x45), "road"); assert.equal(S.mapKind(0x46), "roadup");
+});
+await test("a piece that didn't come is no news: the clock and the P-Switch stay as they were", () => {
+  const o = { ts: 4, world: 2, spot: [8, 0], time: 290, pswitch: 90 }, s = look(o), t = once(o, s, a => a === 0x5EE || a === 0x567); assert.equal(s.time, 290); assert.equal(s.on, true); assert.equal(t.time, 290); assert.equal(t.on, true);
+  const rush = [{ n: "Hurry, He's Hungry", d: "x" }], first = once(o, null, a => a === 0x5EE); assert.equal(first.time, null); assert.ok(!/Too late|spare/.test(html(first, rush))); assert.match(html(s, rush), /10s spare/);
 });
 await test("small pictures: every one the pack can bring has a drawing of ours or a name beside it", () => {
   const icons = plain(ctx.GTSmb3Stage.ICONS); assert.equal(icons.length, 31); assert.equal(new Set(icons).size, 31);

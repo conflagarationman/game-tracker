@@ -11,10 +11,11 @@
   // of 256 for each set of tiles; ic, small pictures of 16 by 16 in a row, in this order.
   const ICONS = ['one', 'mushroom', 'flower', 'leaf', 'star', 'bro', 'plant', 'tank', 'navy', 'airship', 'white', 'treasure', 'nspade', 'me', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8', 'b9', 'b10', 'b11', 'b12', 'b13', 'icoin', 'switch', 'vine', 'note'];
   let pack = null, wearing = '';
+  const SIZE = { chr: [256, 512], lay: [256, 76], ic: [ICONS.length * 16, 16] };
   async function wear(art, done) {
     const key = ['chr', 'lay', 'ic'].map(k => art[k] ? art[k][2].length + art[k][2].slice(-40) : '').join(); if (key === wearing) return; wearing = key; pack = null;
     if (!art.chr || !art.lay) return done && done();
-    const read = async (k) => { const i = Object.assign(new Image(), { src: art[k][2] }); await i.decode(); const c = canvas(i.width, i.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); return [c, k === 'ic' ? null : x.getImageData(0, 0, c.width, c.height).data.filter((_, n) => n % 4 === 0)]; };
+    const read = async (k) => { const i = Object.assign(new Image(), { src: art[k][2] }); await i.decode(); if (i.width !== SIZE[k][0] || i.height !== SIZE[k][1]) throw new Error('not the size it has to be'); const c = canvas(i.width, i.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); return [c, k === 'ic' ? null : x.getImageData(0, 0, c.width, c.height).data.filter((_, n) => n % 4 === 0)]; };
     try { const [[, chr], [, lay], ic] = await Promise.all([read('chr'), read('lay'), art.ic ? read('ic') : [null]]); if (key === wearing) { pack = { chr, lay, ic: ic[0], key }; if (done) done(); } } catch (e) {}
   }
 
@@ -122,6 +123,7 @@
       const inside = a.marks.filter(p => p.x * 16 > cx - 32 && p.x * 16 < cx + vw + 32 && p.y * 16 > cy - 32 && p.y * 16 < cy + vh + 48);
       for (const p of inside) { const X = px(p.x * 16), Y = py(p.y * 16);
         if (p.k === 'pcoin' && !s.on) { x.setLineDash([k * 2, k * 2]); x.lineWidth = k; x.strokeStyle = '#fff'; x.strokeRect(X + k * 4, Y + k * 2, k * 8, k * 12); x.setLineDash([]); }
+        else if (p.k === 'pcoin') { if (!pack) icon(x, 'icoin', X + T / 2, Y + T / 2, T * .8); }
         else if (p.k === 'bcoin') icon(x, 'icoin', X + T / 2, Y + T / 2, 12 * k);
         else if (p.hid && !isSmall(p) && p.k !== 'way' && p.k !== 'big') { x.lineWidth = k * 2; x.strokeStyle = PINK; x.strokeRect(X - k, Y - k, T + 2 * k, T + 2 * k); } }
       for (const p of inside) { if (isSmall(p)) continue; const X = px(p.x * 16) + T / 2, Y = py(p.y * 16);

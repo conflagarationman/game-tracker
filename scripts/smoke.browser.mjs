@@ -2350,6 +2350,9 @@ await test("live tab: Super Mario Bros. 3 in its own look, level, shaft, world m
   await page.click("#t-todo"); ok(await page.evaluate(() => document.querySelector("main").getBoundingClientRect().top + parseFloat(getComputedStyle(document.querySelector("main")).paddingTop) >= document.querySelector(".head").getBoundingClientRect().bottom + 12), "the hem hangs over the list"); await shot(page, "live-smb3-list"); await page.click("#t-live");
   b.game = { ts: 17, world: 2, spot: [6, 4], cards: [129, 5, 0, 2, 3, 1, 3, 1, 4, 0, 5, 2, 0, 4, 2, 0, 1, 2] }; await page.waitForSelector(".s3-cards"); ok(!await page.isVisible(".s3-cards li"), "the cards show before he asks");
   await page.click(".s3-cards summary"); await page.waitForTimeout(1500); ok(await page.isVisible(".s3-cards li"), "the cards folded away again by themselves"); await shot(page, "live-smb3-cards");
+  // Straight into another game, with nothing but its first bytes in: nothing of this one is left to trip over.
+  const nes = b.ra, coins = yoshi.itemsOf(0); b.memory = (o) => yoshi.memory(o).fill(0, 0x2000); b.game = { at: [coins[0].x - 6, coins[0].y], red: 0 }; b.ra = { state: "PLAYING", system: "super_nes", game: "Super Mario World 2 - Yoshi's Island (USA) (Rev 1)", crc: "cf98ddaa" };
+  await page.waitForFunction(() => document.documentElement.dataset.look === "yoshi", null, { timeout: 9000 }); await page.waitForTimeout(700); b.memory = smb3.memory; b.game = level; b.ra = nes; await page.waitForSelector('#live [data-s3="near"]', { timeout: 9000 });
   ok(b.asked.every(q => /^\/v1\/(status$|read\?r=)/.test(q)), "asked the bridge for something else"); assert.deepEqual(errors, []);
   await ctx.close();
 });
