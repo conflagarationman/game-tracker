@@ -84,14 +84,14 @@
     const out = [[FAST, KEYS], [SPRITES, 0x100], [BOXES, 5], [BONUS, 1], [PSWITCH, 1], [CLOCK, 3], [SHOW, 1], [TILESET, 0x30], [MAPVARS, 0x30], [BAG, 0x7E], [CARDS, 0x3C], [OBJECTS, 0x38], [SCORES, 13]];
     const a = prev && prev.area;
     // Just in, all of it, a few looks in a row while the game is still laying it out; then what's around him and one more part by turns.
-    if (!a || a.looks < 4 || prev.fresh) for (let k = 0; k < 4; k++) out.push([TILES + k * FOUR, PARTS[k]]);
+    if (!a || a.looks < 8 || prev.fresh) for (let k = 0; k < 4; k++) out.push([TILES + k * FOUR, PARTS[k]]);
     else { const at = a.up ? prev.y * 16 : (prev.x >> 4) * SCREEN, near = [at - 2 * SCREEN, at, at + 2 * SCREEN].map(n => Math.floor(n / FOUR)); for (const k of new Set([...near, a.looks % 4])) if (k >= 0 && k < 4) out.push([TILES + k * FOUR, PARTS[k]]); }
     return out;
   };
 
   const digit = (v) => v != null && v < 10 ? v : 0;
   // Half an answer: what was known stays up, but not for more than a few looks in a row.
-  const hold = (prev) => prev && (prev.miss || 0) < 8 ? { ...prev, miss: (prev.miss || 0) + 1 } : null;
+  const hold = (prev) => prev && (prev.miss || 0) < 16 ? { ...prev, miss: (prev.miss || 0) + 1 } : null;
   function decode(m, prev) {
     const w = m.u8(WORLD), ts = m.u8(TILESET), me = (m.u8(WORLD - 1) || 0) & 1;
     if (w == null || ts == null) return hold(prev);
@@ -124,7 +124,7 @@
     for (let k = 0; k < 4; k++) if (m.u8(TILES + k * FOUR) != null) tiles.set(m.list(TILES + k * FOUR, PARTS[k]), k * FOUR); else all = false;
     // A new room, and not all of it is in: the last one stays up for the one look it takes to ask for it all.
     if (!a.tiles && !all) { const last = hold(prev); if (last) return { ...last, fresh: true }; a.looks = 0; s.area = a; return s; }
-    a.tiles = tiles; a.attr = m.list(0x7E94, 8); Object.assign(a, chart(tiles, a.attr, a)); if (a.looks <= 4 || a.top == null) a.top = a.high; s.area = a;
+    a.tiles = tiles; a.attr = m.list(0x7E94, 8); Object.assign(a, chart(tiles, a.attr, a)); if (a.looks <= 8 || a.top == null) a.top = a.high; s.area = a;
     return s;
   }
 
@@ -270,6 +270,6 @@
     return `<div class="s3">${s.board && s.c != null && s.kind !== 'warp' ? stage('world', `Map of World ${s.world + 1}`, ` data-goals="${aims}"`) : ''}${top(title, s.kind === 'map' || s.kind === 'warp' ? tally : '')}${s.box ? `<p class="s3-tip">${item(s.box[0])}<span><b>In every box</b> ${s.box.length > 1 ? `${s.box.slice(0, -1).map(v => ITEMS[v]).join(', ')} or ${ITEMS[s.box[s.box.length - 1]]}, by luck. It doesn’t matter which you open.` : `${ITEMS[s.box[0]]}.`}</span></p>` : ''}${bros ? `<p class="s3-row"><i>On the map</i>${bros}</p>` : ''}${bag ? `<p class="s3-row"><i>In the bag</i>${bag}</p>` : ''}${s.kind === 'map' ? toot(`${s.world}*`) + spade : ''}${bars}${s.kind === 'map' && todo.length ? `<dl class="lv-way">${todo.map(([at, a]) => `<dt>${esc(at)}</dt><dd><b>${esc(a.n)}</b> ${esc(a.d || '')}</dd>`).join('')}</dl>` : ''}</div>`;
   }
 
-  root.GTSmb3 = { ref: 1995, id: 0, title: 'Super Mario Bros. 3', shows: 'level map, what’s hidden and what’s left in the world', look: 'smb3', core: 'FCEUmm', crc: ['0b742b33', '2e6301ed'], file: /(super mario bros\.? ?3|smb ?3)\b/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|mix|random|translat|kaizo|advance|all.?stars|\[[tbh]/i, pack: /^(chr|lay|ic)$/, whole: () => root.GTSmb3Stage && root.GTSmb3Stage.SIZE, wear: (art, done) => root.GTSmb3Stage && root.GTSmb3Stage.wear(art, done), paint: (el, s) => root.GTSmb3Stage && root.GTSmb3Stage.paint(el, s), PIC, SPOT, kindOf, mapKind, SPOTS, HERE, ranges, decode, goals, treasure, view };
+  root.GTSmb3 = { ref: 1995, id: 0, title: 'Super Mario Bros. 3', shows: 'level map, what’s hidden and what’s left in the world', look: 'smb3', core: 'FCEUmm', begin: 'Start a game and it shows up here.', part: 'RetroArch only shares all of this game’s memory while achievements are on. Turn on Settings, Achievements, log in, and start the game again.', crc: ['0b742b33', '2e6301ed'], file: /(super mario bros\.? ?3|smb ?3)\b/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|mix|random|translat|kaizo|advance|all.?stars|\[[tbh]/i, pack: /^(chr|lay|ic)$/, whole: () => root.GTSmb3Stage && root.GTSmb3Stage.SIZE, wear: (art, done) => root.GTSmb3Stage && root.GTSmb3Stage.wear(art, done), paint: (el, s) => root.GTSmb3Stage && root.GTSmb3Stage.paint(el, s), PIC, SPOT, kindOf, mapKind, SPOTS, HERE, ranges, decode, goals, treasure, view };
   root.GTLive.register(root.GTSmb3);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -2227,7 +2227,7 @@ function fakeBridge(b) {
     const send = (json) => route.fulfill({ json, headers: { "Access-Control-Allow-Origin": "*" } });
     if (url.pathname === "/v1/status") return send({ v: 1, ra: b.ra });
     const ranges = url.searchParams.get("r").split(",").map(x => x.split(":")).map(([a, n]) => [parseInt(a, 16), Number(n)]);
-    return send({ v: 1, mem: b.dark ? Object.fromEntries(ranges.map(([a]) => [a.toString(16), null])) : smrpg.answer((b.memory || smrpg.memory)(b.game), ranges) });
+    return send({ v: 1, mem: b.dark ? Object.fromEntries(ranges.map(([a]) => [a.toString(16), null])) : smrpg.answer((b.memory || smrpg.memory)(b.game), ranges.filter(([a]) => !(b.hide && b.hide(a)))) });
   });
 }
 const RPG = { state: "PLAYING", system: "super_nes", game: "Super Mario RPG (USA)", crc: "1b8a0625" };
@@ -2355,6 +2355,21 @@ await test("live tab: Super Mario Bros. 3 in its own look, level, shaft, world m
   await page.waitForFunction(() => document.documentElement.dataset.look === "yoshi", null, { timeout: 9000 }); await page.waitForTimeout(700); b.memory = smb3.memory; b.game = level; b.ra = nes; await page.waitForSelector('#live [data-s3="near"]', { timeout: 9000 });
   ok(b.asked.every(q => /^\/v1\/(status$|read\?r=)/.test(q)), "asked the bridge for something else"); assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+await test("live tab: a game's icon or a pick stays until another game starts, and Super Mario Bros. 3 says what it needs", async () => {
+  const nes = { state: "PLAYING", system: "nes", game: "Super Mario Bros. 3 (USA) (Rev 1)", crc: "" }, state = freshState(), b = { asked: [], ra: RPG, game: {} };
+  const { page, errors, ctx } = await open("companion.html#id=56", 470, { init: connected, routes: (page) => rpgPage(page, state, b) });
+  const now = (look) => page.waitForFunction(l => document.documentElement.dataset.look === l, look, { timeout: 12000 }), pin = () => page.evaluate(() => mem.pin && mem.pin.key);
+  await now("smrpg"); await page.waitForFunction(() => rt.state); assert.equal(await pin(), "id:56");
+  b.memory = smb3.memory; b.game = { ts: 4, spot: [10, 2], him: [18, 23], tiles: [[20, 20, 0x40]] }; b.ra = nes; await now("smb3"); assert.equal(await pin(), null); await page.waitForSelector('#live [data-s3="near"]');
+  await page.selectOption("#game", "id:56"); await now("smrpg"); await page.waitForTimeout(6000); assert.equal(await pin(), "id:56", "his own pick over a running game was dropped");
+  await page.selectOption("#game", ""); await now("smb3"); await page.click("#t-live");
+  // The title screen, then a RetroArch without achievements: it only has the console's own 2 KB.
+  b.memory = () => new Uint8Array(0x8000).fill(255, 0x727, 0x728); b.ra = { ...nes, state: "PAUSED" }; await page.waitForFunction(() => /Start a game and it shows up here/.test(document.querySelector("#live").innerText), null, { timeout: 20000 });
+  b.hide = (a) => a >= 0x800; await page.waitForFunction(() => /while achievements are on/.test(document.querySelector("#live").innerText), null, { timeout: 20000 });
+  delete b.hide; b.memory = smb3.memory; await page.waitForSelector('#live [data-s3="near"]', { timeout: 9000 });
+  assert.deepEqual(errors, []); await ctx.close();
 });
 
 await test("live tab: never asks before Connect, says what's wrong, works locked", async () => {

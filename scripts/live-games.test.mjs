@@ -503,5 +503,19 @@ await test("hardcore counts by default; softcore only when asked", () => {
   assert.equal(C.listFor(own, null, daily, [{ id: 56, name: "A", ts: 1, hc: true }]).left.length, 1);
   assert.deepEqual(plain([C.listFor(own, null, daily, [], { hardcore: false }).n, C.listFor(own, null, daily, [], { hardcore: false }).left.length]), [[85, 99], 1]);
 });
+await test("reading: what lies close together goes in one piece, and in its own when that doesn't work", async () => {
+  const j = (r) => plain(L.joined(r).map(b => [b.at, b.n, b.of.length]));
+  assert.deepEqual(j([[0x700, 16], [0x12, 4], [0x100, 1]]), [[0x12, 0x700 + 16 - 0x12, 3]], "in any order");
+  assert.deepEqual(j([[0, 1], [2047, 1]]), [[0, 2048, 2]]); assert.deepEqual(j([[0, 1], [2048, 1]]), [[0, 1, 1], [2048, 1, 1]], "no more than the bridge gives at once");
+  assert.deepEqual(j([[0x1FF0, 8], [0x2000, 8]]), [[0x1FF0, 8, 1], [0x2000, 8, 1]], "never across 8 KB, where other memory can start"); assert.deepEqual(j([[16, 64], [20, 4]]), [[16, 64, 2]], "one inside the other");
+  assert.ok(j(S.ranges(null)).length < S.ranges(null).length);
+  const mem = new Uint8Array(0x24000).map((_, i) => i * 7 & 255), asked = []; let dead = (a, n) => false;
+  ctx.fetch = async (u) => { const r = u.split("r=")[1].split(",").map(x => x.split(":")).map(([a, n]) => [parseInt(a, 16), +n]); asked.push(r); const m = answer(mem, r); for (const [a, n] of r) if (dead(a, n)) m[a.toString(16)] = null; return { ok: true, json: async () => ({ v: 1, mem: m }) }; };
+  const want = [[0x10, 4], [0x300, 2], [0x4000, 8], [0x4100, 8]], same = (m, skip = []) => { for (const [a, n] of want) for (let k = 0; k < n; k++) assert.equal(m.u8(a + k), skip.includes(a) ? null : mem[a + k]); };
+  same(await L.read(want)); assert.deepEqual(plain(asked), [[[0x10, 0x2F2], [0x4000, 0x108]]]);
+  asked.length = 0; dead = () => true; same(await L.read(want), want.map(r => r[0])); assert.equal(asked.length, 1, "nothing came at all: no second go");
+  asked.length = 0; dead = (a, n) => a <= 0x4080 && a + n > 0x4080; same(await L.read(want)); assert.deepEqual(plain(asked[1]), [[0x4000, 8], [0x4100, 8]], "a gap in the middle"); same(await L.read(want)); assert.equal(asked.length, 3, "and it's known after that");
+  delete ctx.fetch;
+});
 console.log(`\n${pass}/${pass + fail} passing`);
 process.exit(fail ? 1 : 0);

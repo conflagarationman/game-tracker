@@ -37,7 +37,7 @@ export function smb3Memory(over = {}) {
 }
 const answer = (m, ranges) => Object.fromEntries(ranges.map(([a, n]) => [a.toString(16), [...m.slice(a, a + n)].map(b => b.toString(16).padStart(2, "0")).join("")]));
 const once = (over, prev = null, drop = () => false) => { const r = S.ranges(prev), a = answer(smb3Memory(over), r); for (const [at] of r) if (drop(at)) a[at.toString(16)] = null; return S.decode(L.reader(r, a), prev); };
-const look = (over, prev = null, times = 6) => { for (let k = 0; k < times; k++) prev = once(over, prev); return prev; };
+const look = (over, prev = null, times = 10) => { for (let k = 0; k < times; k++) prev = once(over, prev); return prev; };
 const esc = (t) => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), html = (s, left = null) => S.view(s, { esc, left }), text = (h) => h.replace(/<\/?b>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const HB = [3, 10, 6, 9];   // a Hammer Bro with a Starman
 
@@ -88,7 +88,7 @@ await test("what's taken goes off the map", () => {
 await test("a piece of the level that didn't come: nothing drawn at first, then what was known stays", () => {
   const o = { ts: 1, tiles: [[10, 20, 0x40]] }, first = once(o, null, a => a === 0x6000 + 1728);
   assert.equal(first.area.tiles, null); assert.ok(!/data-s3/.test(html(first))); assert.equal(once(o, first).area.marks.length, 1);
-  const s = look(o); assert.equal(once(o, s, a => a >= 0x6000 && a < 0x7950).area.marks.length, 1); let gone = s; for (let k = 0; k < 8; k++) { gone = once(o, gone, () => true); assert.equal(gone.name, "1-1", "no answer at all"); } assert.equal(once(o, gone, () => true), null, "old news after a while"); assert.equal(once(o, once(o, s, () => true)).miss, undefined); assert.equal(once(o, s, a => a === 0x12).area.W, 128, "without his place there's no telling how wide it is");
+  const s = look(o); assert.equal(once(o, s, a => a >= 0x6000 && a < 0x7950).area.marks.length, 1); let gone = s; for (let k = 0; k < 16; k++) { gone = once(o, gone, () => true); assert.equal(gone.name, "1-1", "no answer at all"); } assert.equal(once(o, gone, () => true), null, "old news after a while"); assert.equal(once(o, once(o, s, () => true)).miss, undefined); assert.equal(once(o, s, a => a === 0x12).area.W, 128, "without his place there's no telling how wide it is");
 });
 await test("going down a pipe is another room of the same level", () => {
   const a = look({ ts: 1, layout: 1, tiles: [[10, 20, 0x40]] }), b = look({ ts: 1, layout: 9, wide: 0, tiles: [[5, 5, 0x40], [6, 5, 0x40]] }, a);
@@ -163,7 +163,7 @@ await test("any memory at all gives a page or nothing, never a crash", () => {
 // What a whole recorded game, from the first level to The End, showed was wrong.
 await test("while the game lays out a room the picture is off, and the last page stays", () => {
   const a = look({ ts: 1, tiles: [[10, 20, 0x40]] }), b = once({ ts: 1, layout: 9, off: true, tiles: [[5, 5, 0x40], [6, 5, 0x40]] }, a); assert.equal(b.key, a.key); assert.equal(b.area.marks.length, 1);
-  assert.equal(once({ off: true, ts: 1 }), null); let s = a; for (let k = 0; k < 12 && s; k++) s = once({ off: true, ts: 1 }, s); assert.equal(s, null, "but not for ever");
+  assert.equal(once({ off: true, ts: 1 }), null); let s = a; for (let k = 0; k < 20 && s; k++) s = once({ off: true, ts: 1 }, s); assert.equal(s, null, "but not for ever");
 });
 await test("through a door: the last room stays up for the one look it takes to ask for the new one", () => {
   const a = look({ ts: 1 }), next = { ts: 1, layout: 9, wide: 0, tiles: [[5, 5, 0x40]] }, b = once(next, a, at => at === 0x6000 + 1728); assert.equal(b.key, a.key); assert.equal(b.fresh, true);

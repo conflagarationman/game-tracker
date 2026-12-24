@@ -172,12 +172,13 @@
     };
   }
 
-  // Between two looks the camera glides to where he is now; then it rests.
-  function run() { cancelAnimationFrame(frame); const go = () => { if (!job) return; const t = Math.abs(cam.tx - cam.fx) + Math.abs(cam.ty - cam.fy) < .5 ? 1 : Math.min(1, (performance.now() - cam.t) / 460); cam.x = cam.fx + (cam.tx - cam.fx) * t; cam.y = cam.fy + (cam.ty - cam.fy) * t; job(); if (t < 1) frame = requestAnimationFrame(go); }; go(); }
+  // Between two looks the camera glides to where he is now, for about as long as the next look takes; then it rests.
+  let beat = 460, seenAt = 0;
+  function run() { cancelAnimationFrame(frame); const go = () => { if (!job) return; const t = Math.abs(cam.tx - cam.fx) + Math.abs(cam.ty - cam.fy) < .5 ? 1 : Math.min(1, (performance.now() - cam.t) / beat); cam.x = cam.fx + (cam.tx - cam.fx) * t; cam.y = cam.fy + (cam.ty - cam.fy) * t; job(); if (t < 1) frame = requestAnimationFrame(go); }; go(); }
   let last = null;
   if (root.addEventListener) root.addEventListener('resize', () => { if (last && last[0].querySelector('[data-s3]')) paint(...last); });
   function paint(el, s) {
-    last = [el, s];
+    last = [el, s]; { const now = performance.now(), gap = now - seenAt; if (gap > 100 && gap < 1500) beat = Math.round(beat * .6 + Math.max(200, Math.min(600, gap * 1.15)) * .4); if (gap > 100) seenAt = now; }
     const g = s && (s.gfx || s.board && s.board.gfx), strip = g && RGB[g.pal[3] & 63], light = strip && ((strip >> 16) * .3 + (strip >> 8 & 255) * .59 + (strip & 255) * .11) > 150;   // the strip under the game changes colour with the place
     if (light) el.style.setProperty('--bar', css(g.pal[3])); else el.style.removeProperty('--bar');
     job = s && s.gfx && s.kind === 'level' ? level(el, s) : s && s.board ? world(el, s) : null; if (job) run();
