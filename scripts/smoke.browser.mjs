@@ -2705,13 +2705,14 @@ await test("live tab: an opened box or an earned achievement shows big for a mom
 // Jonny, 2026-12-24: the sentence was hard to follow. The two ways the fight can go stand on lines of their own, marked.
 await test("live tab: Johnny's two fights are marked, the one that earns it and the one that loses it", async () => {
   const crew = { flags: [[0x7081, 3], [0x7053, 4], [0x7067, 5], [0x7058, 1]] }, foes = [[75, 150, 150], [75, 150, 150], [249, 820, 820], [75, 150, 150], [75, 150, 150]];
-  for (const [name, game, before] of [["map", crew, "Before you fight Johnny"], ["fight", { ...crew, battle: 1, foes }, "In this fight"]]) {
+  for (const has of [false, true]) for (const [name, game, before] of [["map", crew, "Before you fight Johnny"], ["fight", { ...crew, battle: 1, foes }, "In this fight"]]) {   // `has`: earned already, and he wants the card all the same
     const state = freshState(), b = { asked: [], ra: RPG, game };
-    const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: rpgNeeds(state, b, [need("Unfair Fighting")]) });
+    const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: rpgNeeds(state, b, [need(has ? "Frog Coin Collector" : "Unfair Fighting")]) });
     await page.waitForFunction(t => document.querySelector("#warn").innerText.includes(t), before);
     assert.deepEqual(await page.$$eval("#warn .way", xs => xs.map(x => [x.className, x.innerText.replace(/\s+/g, " ").trim()])), [["way yes", "✓ Earns it Crew fight: beat Johnny while any of his crew still stands."], ["way no", "✗ Loses it Duel: once the crew is beaten and he’s under 400 HP."]]);
     const h = await page.evaluate(() => document.querySelector("#warn .warn").offsetHeight); ok(h <= 122, `the card grew to ${h}, the sentence took 122`);
-    await shot(page, "johnny-" + name); assert.deepEqual(errors, []); await ctx.close();
+    await shot(page, "johnny-" + name + (has ? "-earned" : ""));
+    await page.evaluate(() => { view.g = { ...view.g, casual: true }; relist(); paint(); }); ok(!await page.locator("#warn .warn").count(), "a warning in a game that is just for fun"); assert.deepEqual(errors, []); await ctx.close();
   }
 });
 

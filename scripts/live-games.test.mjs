@@ -420,7 +420,8 @@ await test("a last chance speaks up in the one fight that decides it", () => {
   const field = look({ boxes: 0, chests: [], flags: [[0x7081, 3], [0x7053, 6], [0x7058, 1], [0x7093, 6]] }), inside = (id, down) => plain(S.warn(look({ battle: 1, foes: [[id, down ? 0 : 800, 800, down ? 0xC0 : 0]] }, field), null).filter(w => w.fight).map(w => [w.a, w.before]));
   assert.ok(!S.warn(field, null).some(w => w.fight));
   const missed = look({ battle: 1, foes: [[249, 820, 820]] }, look({ boxes: 0, chests: [], flags: [[0x7081, 3], [0x7067, 5]] })); assert.equal(S.warn(missed, null).find(w => w.a === UF).level, "now", "the page slept through the way there");
-  const cold = look({ battle: 1, foes: [[249, 820, 820]] }); assert.deepEqual(plain(S.warn(cold, null).map(w => [w.a, w.level])), [[UF, "now"]], "the page was opened in the middle of it"); assert.deepEqual(plain(S.warn(cold, [])), []);
+  const cold = look({ battle: 1, foes: [[249, 820, 820]] }); assert.deepEqual(plain(S.warn(cold, null).map(w => [w.a, w.level])), [[UF, "now"]], "the page was opened in the middle of it"); assert.deepEqual(plain(S.warn(cold, []).map(w => w.a)), [UF], "Jonny wants Johnny's card even though he has it");
+  const ship = look({ boxes: 0, chests: [], flags: [[0x7053, 6], [0x7058, 1]] }); assert.deepEqual(plain(S.warn(ship, [{ n: CS }]).map(w => w.a)), [CS, UF], "one he has goes before one he needs"); assert.ok(!/Unfair/.test(S.view(ship, { esc: String, left: [] })), "one he has is counted as still ahead");
   assert.deepEqual([inside(6), inside(249), inside(233)], [[], [[UF, "In this fight"]], [[GE, "In this fight"]]]); assert.deepEqual(inside(233, true), [], "he's beaten");
   assert.ok(!/in your party first/.test(S.warn(look({ battle: 1, foes: [[233, 1800, 1800]] }, field), null).find(w => w.a === GE).how), "too late to swap by then");
 });
