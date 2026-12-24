@@ -2528,9 +2528,12 @@ await test("second screen: the note being typed stays in sight above the Thor's 
   const state = freshState(), b = { asked: [], ra: RPG, game: {} };
   const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
   await page.click("#t-notes"); await page.click("#note");
-  await page.setViewportSize({ width: 538, height: 174 }); await page.keyboard.type("behind the curtain"); await page.waitForTimeout(300);
+  await page.keyboard.type("behind the curtain");
   const seen = () => page.evaluate(() => { const n = document.getElementById("note"), r = n.getBoundingClientRect(), at = document.elementFromPoint(r.left + 30, r.top + 20); return { top: r.top, bottom: r.bottom, over: at === n }; });
-  const s = await seen(); ok(s.over && s.top >= 0 && s.bottom <= 174, `the field is out of sight: ${JSON.stringify(s)}`);
+  for (const height of [174, 261, 300]) {
+    await page.setViewportSize({ width: 538, height }); await page.waitForTimeout(300);
+    const s = await seen(); ok(s.over && s.top >= 0 && s.bottom <= height, `the field is out of sight at ${height}: ${JSON.stringify(s)}`);
+  }
   await page.setViewportSize({ width: 538, height: 468 }); await page.evaluate(() => scrollTo(0, 0));
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".head")).position), "sticky", "the header lets go without a keyboard too");
   assert.deepEqual(errors, []); await ctx.close();
