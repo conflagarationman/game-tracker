@@ -175,6 +175,9 @@
   const EXP = [16, 48, 84, 130, 200, 290, 402, 538, 700, 890, 1110, 1360, 1640, 1950, 2290, 2660, 3060, 3490, 3950, 4440, 4960, 5510, 6088, 6692, 7320, 7968, 8634, 9315, 9999];
   const TITLE_MUSIC = [0x1D, 0x36];     // file select and title screen: what's in memory isn't a game yet
 
+  // What gear adds to a hit, by item: [attack, magic attack]. And the attacking specials: [number, name, FP, power, element, hits everyone].
+  const FORCE = {5:[10,0],6:[20,0],7:[20,0],8:[30,0],9:[12,0],10:[30,0],11:[10,0],12:[50,0],13:[9,0],14:[40,0],15:[24,0],16:[40,0],17:[40,0],18:[50,0],19:[50,0],20:[20,0],21:[35,0],22:[50,0],23:[30,0],24:[60,0],25:[60,0],26:[45,0],27:[60,0],28:[70,0],29:[70,0],30:[40,0],31:[57,0],32:[70,0],33:[90,0],34:[90,0],43:[10,10],69:[50,50],70:[-50,-50],76:[0,5],78:[7,7],81:[30,30],90:[27,0]};
+  const SPELLS = [[0, 'Jump', 3, 25, 'Jump', 0], [1, 'Fire Orb', 5, 20, 'Fire', 0], [2, 'Super Jump', 7, 45, 'Jump', 0], [3, 'Super Flame', 9, 40, 'Fire', 0], [4, 'Ultra Jump', 11, 65, 'Jump', 1], [5, 'Ultra Flame', 14, 60, 'Fire', 1], [11, 'Psych Bomb', 15, 60, '', 1], [14, 'Crusher', 12, 60, '', 0], [15, 'Bowser Crush', 16, 58, '', 1], [16, 'Geno Beam', 3, 40, '', 0], [18, 'Geno Whirl', 8, 45, '', 0], [19, 'Geno Blast', 12, 50, '', 1], [20, 'Geno Flash', 16, 60, '', 1], [21, 'Thunderbolt', 2, 15, 'Thunder', 1], [24, 'Shocker', 8, 60, 'Thunder', 0], [25, 'Snowy', 12, 40, 'Ice', 1], [26, 'Star Rain', 14, 55, '', 1]];
   const START = [0, 600, 470, 234, 30];  // the experience each of them has before joining
   const BASKET = 160;                   // the Waste Basket sits in the item list like an item, but it's a button
   const item = (id) => id == null || id === 0xFF || id === BASKET ? null : ITEMS[id] || `Item ${id}`;
@@ -254,7 +257,7 @@
     // The three battle places ($7EFA80, FB00, FB80; enemies from FC00), filled at the first fight and kept after it: who is in the active party.
     // An enemy's elements sit at +0x4C (what it blocks) and +0x4D (what does double), seen in real damage.
     const elements = (a) => ELEMENTS.filter((_, b) => m.bit(a, 4 + b));
-    const slot = (k) => { const a = SLOTS + k * SLOT, s = m.u8(a); return s == null || s & 0x80 && s !== 0xC0 ? null : { id: m.u8(a + 1), down: s === 0xC0, hp: m.u16(a + 0x11), max: m.u16(a + 0x13), st: STATUS.filter((_, b) => m.bit(a + 0x40, b)), weak: elements(a + 0x4D), blocks: elements(a + 0x4C) }; };
+    const slot = (k) => { const a = SLOTS + k * SLOT, s = m.u8(a); return s == null || s & 0x80 && s !== 0xC0 ? null : { id: m.u8(a + 1), down: s === 0xC0, hp: m.u16(a + 0x11), max: m.u16(a + 0x13), st: STATUS.filter((_, b) => m.bit(a + 0x40, b)), weak: elements(a + 0x4D), blocks: elements(a + 0x4C), def: m.u8(a + 0x17), mdef: m.u8(a + 0x19) }; };
     // The title screen's demo fights leave their own party there, with 200 HP each: not ours.
     const slots = [1, 2, 3].map(slot).filter(s => s && s.id < 5 && s.max > 0 && s.max <= 999 && s.hp <= s.max), demo = !battle && slots.length > 0 && (slots.every(s => s.max === 200) || slots.some(s => s.max > party[s.id].cap)), active = demo ? [] : slots;
     // Who has joined, the active three first and the bench in the menu's order, as places in the records above. The game
@@ -267,7 +270,8 @@
     const bench = [...known || [], 1, 2, 3, 4].filter((i, k, xs) => xs.indexOf(i) === k && have.includes(party[i]) && !party[i].in);
     // Down with HP left means it hasn't joined the fight yet (Yaridovich's Drill Bits): not listed. Nor are the
     // game's unnamed helpers, like the one that keeps time in the first Bowser fight.
-    const foes = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).filter(s => FOES[s.id]).map(s => ({ n: FOES[s.id], hp: s.hp, max: s.max, down: s.down || s.hp === 0, weak: s.weak, blocks: s.blocks })) : [];
+    const there = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).filter(s => FOES[s.id]) : [];
+    const foes = there.map(s => ({ n: FOES[s.id], hp: s.hp, max: s.max, down: s.down || s.hp === 0, weak: s.weak, blocks: s.blocks }));
 
     // A fight spends FP in its own copy and writes it to the record above only as it ends, so the copy is what the game
     // shows. Until an enemy stands it still holds the last fight's number (after a Star none ever does), and once the record moves, that's the one to go by. Its own max has to agree too.
@@ -278,11 +282,33 @@
     const was = prev && prev.battle ? prev : null, raw = m.u8(JUMPS) ?? (was && was.raw), moved = was && was.raw != null && raw !== was.raw;
     const jumps = !battle || !was || raw == null ? null : !moved ? was.jumps : raw < 2 || raw - was.raw > 5 ? null : raw;
 
+    if (battle) for (const p of party) if (p.in) p.hit = bestHit(m, p, there.filter(s => !s.down && s.hp > 0 && !s.st.includes('Invincible')), left);
+
     const { up, owed } = levelUps(party, battle, active, known, foes, prev);
     const best = m.u8(JUMP_BEST), keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
     return { ...tale(m, prev, battle, [...keys, ...items]), den: den(m, prev, battle), battle, party, bench, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, saved: fp, fpMax, power: m.u8(JUMP_POWER),
       best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
       held: [...m.list(GEAR, 30), ...m.list(BAG, 29), ...m.list(KEYS, 15), ...WHO.flatMap((_, i) => [12, 13, 14].map(o => m.u8(CHAR + i * STEP + o)))] };
+  }
+
+  // Each member's strongest move right now: { n, on } with `on` the enemy's name or 'all', or null. A hit is attack and gear
+  // less defense; a special is magic attack, gear and its power less magic defense, and double on a weakness. In a
+  // recorded playthrough 32 of 53 first hits of a special were exactly that and 4 within two; boosts, like Geno's, aren't
+  // counted. A well-timed plain attack does up to
+  // twice as much and is free, so a special has to beat it by a quarter to be worth the FP. What's over an enemy's HP is wasted.
+  function bestHit(m, p, open, fp) {
+    const st = p.st || [];
+    if (p.down || p.hp === 0 || !open.length || st.some(x => /Sleep|Berserk|Mushroom/.test(x))) return null;
+    const a = CHAR + p.i * STEP, add = (k) => [12, 13, 14].reduce((n, o) => n + (FORCE[m.u8(a + o)] || [0, 0])[k], 0), power = p.own[0] + add(0), magic = p.own[2] + add(1);
+    const best = (n, all, dmg) => { const does = open.map(f => Math.min(f.hp, dmg(f))); return all && open.length > 1 ? { n, on: 'all', does: does.reduce((x, y) => x + y, 0) } : open.map((f, k) => ({ n, on: FOES[f.id], does: does[k], hp: f.hp })).sort((x, y) => y.does - x.does || x.hp - y.hp)[0]; };
+    const plain = st.includes('Scarecrow') ? null : best('Attack', false, f => Math.max(1, power - f.def));
+    // A Jump gets a little stronger with every one that lands: the saved bonus, and half of this fight's own count.
+    // Jump Shoes get past an enemy that blocks jumps, and a Scrooge Ring halves what a special costs.
+    const has = (n) => p.gear.includes(n), price = (c) => has('Scrooge Ring') ? Math.ceil(c / 2) : c;
+    const specials = st.includes('Mute') ? [] : SPELLS.filter(([k, , cost]) => price(cost) <= fp && m.bit(a + 16 + (k >> 3), k & 7)).map(([, n, cost, pow, el, all]) => ({ cost,
+      ...best(n, all, f => f.blocks.includes(el) && !(el === 'Jump' && has('Jump Shoes')) ? 0 : Math.max(1, magic + pow + (el === 'Jump' ? (m.u8(JUMP_POWER) || 0) + ((m.u8(SLOTS) || 0) >> 1) : 0) - f.mdef) * (f.weak.includes(el) ? 2 : 1)) })).sort((x, y) => y.does - x.does || x.cost - y.cost);
+    const top = specials[0] && specials[0].does > (plain ? plain.does * 1.25 : 0) ? specials[0] : plain;
+    return top && { n: top.n, on: top.on };
   }
 
   // Which of BOX_ROOMS he's in, or null: { k, map, lost, fresh }, `fresh` on the first look after walking in. The
@@ -346,7 +372,9 @@
     const bar = (at, of, cls = '') => `<div class="bar ${cls}"><i style="width:${of ? Math.max(0, Math.min(100, at / of * 100)) : 0}%"></i></div>`;
     // Experience: a thin line for how far along this level is, and what's still to go in words. In a fight only the line, to keep it calm.
     const xp = (p) => { const to = EXP[p.lv - 1], from = EXP[p.lv - 2] || 0; return to && p.exp != null ? { left: Math.max(0, to - p.exp), at: p.exp - from, of: to - from } : null; };
-    const who = (p) => { const x = xp(p); return `<div class="lv-p who${p.down || p.hp === 0 ? ' down' : ''}"><i class="px px${p.i}"></i><p><b>${esc(p.n)}</b> <span>Lv ${p.lv}</span>${x && !s.battle ? `<span class="lv-xp">${x.left} XP to go</span>` : ''}${p.st && p.st.length ? `<span class="lv-st">${p.st.map(esc).join(', ')}</span>` : ''}<em>${p.hp}/${p.max}</em></p>${bar(p.hp, p.max, p.hp * 4 <= p.max ? 'low' : '')}${
+    // With different enemies about, a move needs its target's name, and the level makes room for it.
+    const kinds = new Set(s.foes.filter(f => !f.down).map(f => f.n)).size, named = foes && kinds > 1 && s.party.some(p => p.in && p.hit && p.hit.on !== 'all');
+    const who = (p) => { const x = xp(p); return `<div class="lv-p who${p.down || p.hp === 0 ? ' down' : ''}"><i class="px px${p.i}"></i><p><b>${esc(p.n)}</b> <span${named && p.in ? ' class="lv-room"' : ''}>Lv ${p.lv}</span>${x && !s.battle ? `<span class="lv-xp">${x.left} XP to go</span>` : ''}${foes && p.hit ? `<span class="lv-hit"><b>${p.hit.n}</b>${kinds > 1 || p.hit.on === 'all' ? ` on ${esc(p.hit.on)}` : ''}</span>` : ''}${p.st && p.st.length ? `<span class="lv-st">${p.st.map(esc).join(', ')}</span>` : ''}<em>${p.hp}/${p.max}</em></p>${bar(p.hp, p.max, p.hp * 4 <= p.max ? 'low' : '')}${
       !s.battle && p.gear.some(Boolean) ? `<p class="lv-gear">${p.gear.filter(Boolean).map(esc).join(' · ')}</p>` : ''}${x ? bar(x.at, x.of, 'xp') : ''}</div>`; };
     const inParty = s.party.filter(p => p.in), show = inParty.length ? inParty : s.party.slice(0, 1), rest = s.bench.map(i => s.party[i]).filter(p => !show.includes(p));
     const purse = `<p class="lv-purse"><span class="fp"><i class="px px7"></i>FP <b>${s.fp}/${s.fpMax}</b></span>${s.battle ? '' : `<span><i class="px px5"></i><u>Coins</u> <b>${s.coins}</b></span><span><i class="px px6"></i><u>Frog Coins</u> <b>${s.frog}</b></span>`}</p>`;
