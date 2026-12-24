@@ -57,7 +57,7 @@ public class PageActivity extends Activity {
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         Intent i = getIntent();
-        if (i.getData() != null && !signedIn(i)) { finish(); return; }
+        if (i.getData() != null && !signedIn(i) && saved == null) { finish(); return; }   // saved: it counted the first time, Android is only rebuilding us
         at = i.getStringExtra(MainActivity.AT);
         if (at == null) at = "";
         if (Build.VERSION.SDK_INT < 30) { inBrowser(); return; }   // the ways to hide the bars and hear about the keyboard are newer
@@ -139,7 +139,7 @@ public class PageActivity extends Activity {
     private void load() { loaded = failed = false; web.loadUrl(url); }
     private void fail(String to) {
         failed = true;
-        url = to;
+        url = Site.ours(to) ? to : Site.PAGE;
         web.setVisibility(View.INVISIBLE);
         lost.setVisibility(View.VISIBLE);
     }
@@ -176,7 +176,9 @@ public class PageActivity extends Activity {
     @Override public void onTopResumedActivityChanged(boolean here) {
         top = here;
         touchOnly(!here);
-        if (here) giveBack(); else if (typing) stopTyping();
+        if (here) { giveBack(); return; }
+        Screens.keepButtons();   // the other screen has them: nothing left to hand back
+        if (typing) stopTyping();
     }
     private void touchOnly(boolean on) {
         int f = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
