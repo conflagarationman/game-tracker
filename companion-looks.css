@@ -451,7 +451,7 @@
 .s3 .line{fill:none;stroke:#14121b;stroke-width:.13;stroke-linecap:round;} .s3 .vine{fill:none;stroke:#3fae49;stroke-width:.2;stroke-linecap:round;} .s3 .edge{stroke:#14121b;stroke-width:.1;}
 .s3-i :is(.red,.green,.gold,.w,.skin,.leaf,.blue,.wood,.grey,.stone,.sand,.rock){stroke:#14121b;stroke-width:.08;stroke-linejoin:round;}
 .s3-i.dark .ink{fill:currentColor;}
-.s3-top{display:flex;align-items:center;gap:8px;min-height:32px;margin-bottom:5px;}
+.s3-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:32px;margin-bottom:5px;}
 .s3-top p{white-space:nowrap;} .s3-top p b{font-family:var(--chip,inherit);font-size:1.15rem;font-weight:400;line-height:1;color:var(--text);}
 .s3-top>:nth-child(2){margin-left:auto;}
 .s3-land{color:var(--muted);font-size:1rem;}

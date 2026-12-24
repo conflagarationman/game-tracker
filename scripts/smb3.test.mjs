@@ -43,7 +43,7 @@ await test("only the USA game he has: another region, a hack or another Mario is
   for (const crc of ["0b742b33", "2e6301ed"]) assert.equal(st(crc, "x"), S);
   assert.equal(st("deadbeef", "Super Mario Bros. 3 (USA)"), null);
   for (const n of ["Super Mario Bros. 3 (USA) (Rev 1)", "Super Mario Bros. 3 (USA)", "Super Mario Bros 3 (U) (PRG1) [!]", "Super Mario Bros. 3"]) assert.equal(st("", n), S, n);
-  for (const n of ["Super Mario Bros. 3 (Europe)", "Super Mario Bros. 3 (Japan)", "Super Mario Bros. 3 (J) [!]", "Super Mario Bros. 3 (E)", "Super Mario Advance 4 - Super Mario Bros. 3 (USA)", "Super Mario All-Stars (USA)", "Super Mario Bros. 2 (USA)", "Super Mario Bros. 3Mix", "Super Mario Bros. 3 Randomizer", "Super Mario Bros. (USA)"]) assert.equal(st("", n), null, n);
+  for (const n of ["Super Mario Bros. 3 (Europe)", "Super Mario Bros. 3 (Japan)", "Super Mario Bros. 3 (J) [!]", "Super Mario Bros. 3 (E)", "Super Mario Advance 4 - Super Mario Bros. 3 (USA)", "Super Mario All-Stars (USA)", "Super Mario Bros. 2 (USA)", "Super Mario Bros. 3Mix", "smb30", "smb31 test", "Super Mario Bros. 3 Randomizer", "Super Mario Bros. (USA)"]) assert.equal(st("", n), null, n);
   assert.equal(st("1b8a0625", "x"), ctx.GTSmrpg); assert.equal(st("cf98ddaa", "x"), ctx.GTYoshi);
 });
 await test("the eight world maps: every level once, nothing on top of anything else", () => {
@@ -52,10 +52,15 @@ await test("the eight world maps: every level once, nothing on top of anything e
     for (const p of w) assert.ok(p.r >= 0 && p.r < 9 && p.c >= 0 && p.c < 64, `world ${i + 1} ${p.l}`); });
 });
 await test("every look stays inside what the bridge allows", () => {
-  for (const o of [{}, { ts: 1, wide: 15 }, { ts: 1, wide: 15, him: [250, 23] }, { ts: 1, up: true, wide: 7, him: [4, 100] }, { ts: 7 }, { ts: 17 }]) { let s = null;
+  for (const o of [{}, { ts: 1, wide: 14 }, { ts: 1, wide: 14, him: [235, 23] }, { ts: 1, up: true, wide: 7, him: [4, 100] }, { ts: 7 }, { ts: 17 }]) { let s = null;
     for (let k = 0; k < 9; k++) { const r = S.ranges(s); assert.ok(r.length <= 24, `${r.length} pieces`); for (const [a, l] of r) assert.ok(l >= 1 && l <= 2048 && (a + l <= 0x800 || a >= 0x6000 && a + l <= 0x8000), `${a.toString(16)}:${l}`); s = once(o, s); } }
 });
 await test("the title screen isn't a world", () => { assert.equal(once({ blank: true }), null); assert.equal(once({ blank: true, ts: 0, world: 0 }, null), null); });
+await test("a dropped read of the world map keeps the map and his place on it", () => {
+  const s = look({ world: 2, at: [12, 0] }), t = once({ world: 2, at: [12, 0] }, s, a => a === 0x6000); assert.deepEqual([t.kind, t.c, t.r], ["map", 12, 0]); assert.match(html(t), /s3-map world/);
+  assert.equal(once({ world: 3 }, s, a => a === 0x6000), null, "another world's map"); assert.ok(!/Everything in World/.test(html(look({ world: 2, ts: 1, spot: [8, 0] }, s))), "the world's counters stay out of a level");
+});
+await test("a level as wide as the game has room for, and no wider", () => { const s = look({ ts: 1, wide: 14, tiles: [[239, 20, 0x40]] }); assert.equal(s.area.W, 240); assert.equal(s.area.marks.length, 1); assert.equal(look({ ts: 1, wide: 15 }), null); });
 await test("world map: what's cleared, what's left, and who's about with what", () => {
   const s = look({ done: ["4,0", "8,4"], objs: [HB], bag: [12, 3, 3], at: [8, 0], score: 1234 }), t = text(html(s));
   assert.equal(s.kind, "map"); assert.deepEqual([s.c, s.r], [8, 0]);
@@ -80,7 +85,7 @@ await test("what's taken goes off the map", () => {
 await test("a piece of the level that didn't come: nothing drawn at first, then what was known stays", () => {
   const o = { ts: 1, tiles: [[10, 20, 0x40]] }, first = once(o, null, a => a === 0x6000 + 1728);
   assert.equal(first.area.tiles, null); assert.ok(!/s3-near/.test(html(first))); assert.equal(once(o, first).area.marks.length, 1);
-  const s = look(o); assert.equal(once(o, s, a => a >= 0x6000 && a < 0x7950).area.marks.length, 1); assert.ok(once(o, s, () => true) === s, "no answer at all");
+  const s = look(o); assert.equal(once(o, s, a => a >= 0x6000 && a < 0x7950).area.marks.length, 1); let gone = s; for (let k = 0; k < 8; k++) { gone = once(o, gone, () => true); assert.equal(gone.name, "1-1", "no answer at all"); } assert.equal(once(o, gone, () => true), null, "old news after a while"); assert.equal(once(o, once(o, s, () => true)).miss, undefined); assert.equal(once(o, s, a => a === 0x12).area.W, 128, "without his place there's no telling how wide it is");
 });
 await test("going down a pipe is another room of the same level", () => {
   const a = look({ ts: 1, layout: 1, tiles: [[10, 20, 0x40]] }), b = look({ ts: 1, layout: 9, wide: 0, tiles: [[5, 5, 0x40], [6, 5, 0x40]] }, a);
@@ -111,7 +116,7 @@ await test("treasure ship: the coins, the score and the clock, as finishing a le
   assert.equal(t(11, 31, { ship: true }), null); assert.equal(t(11, 31, { objs: [{ id: 4 }] }), null, "only a Hammer Bro turns into it"); assert.equal(t(0, 0, { got: 0 }), null, "nothing to say before the first coin");
 });
 await test("a fight on the map is named after who it is, with what he carries", () => {
-  const s = look({ ts: 3, spot: [10, 6], objs: [HB], wide: 0 }); assert.equal(s.name, "Hammer Bro"); assert.match(text(html(s)), /Hammer Bro Has a Starman/); assert.equal(look({ ts: 10, spot: [30, 1] }).name, "Airship");
+  const s = look({ ts: 3, spot: [10, 6], objs: [HB], wide: 0 }); assert.equal(s.name, "Hammer Bro"); assert.match(text(html(s)), /Hammer Bro Has a Starman/); assert.match(text(html(look({ ts: 3, spot: [10, 6], objs: [[3, 4, 4, 11], HB], wide: 0 }))), /Has a Starman/, "the one he met, not the first"); assert.equal(look({ ts: 10, spot: [30, 1] }).name, "Airship");
 });
 await test("Mushroom House: what the boxes hold, and that it doesn't matter which", () => {
   const house = (box) => text(html(look({ ts: 7, world: 3, spot: [24, 6], box })));

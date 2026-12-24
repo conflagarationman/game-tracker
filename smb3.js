@@ -87,21 +87,23 @@
   };
 
   const digit = (v) => v != null && v < 10 ? v : 0;
+  // Half an answer: what was known stays up, but not for more than a few looks in a row.
+  const hold = (prev) => prev && (prev.miss || 0) < 8 ? { ...prev, miss: (prev.miss || 0) + 1 } : null;
   function decode(m, prev) {
     const w = m.u8(WORLD), ts = m.u8(TILESET), me = (m.u8(WORLD - 1) || 0) & 1;
-    if (w == null || ts == null) return prev || null;
+    if (w == null || ts == null) return hold(prev);
     if (w > 8 || ts > 18) return null;
-    if (m.u8(MAPVARS) == null || m.u8(CARDS) == null || m.u8(BAG) == null || m.u8(OBJECTS) == null) return prev || null;   // half an answer: what was known stays up
+    if (m.u8(MAPVARS) == null || m.u8(CARDS) == null || m.u8(BAG) == null || m.u8(OBJECTS) == null || m.u8(0x75) == null || m.u8(BOXES) == null) return hold(prev);
     const score = m.u8(0x715) << 16 | n2(m.u8(0x716), m.u8(0x717)), next = m.u8(0x7968) << 16 | n2(m.u8(0x7969), m.u8(0x796A));   // both leave the last zero out
     const objs = Array.from({ length: 14 }, (_, i) => ({ id: m.u8(0x7F15 + i), item: i < 13 ? m.u8(MAPVARS + i) : 0, c: m.u8(0x7F07 + i) * 16 + (m.u8(0x7EF9 + i) >> 4), r: (m.u8(OBJECTS + i) >> 4) - 2 })).filter(o => o.id && o.id < 17 && o.r >= 0 && o.r < 9);
     const s = { world: w, score, nspade: next, lives: m.u8(0x736 + me), coins: m.u8(BAG + 0x22 + me * 0x23), objs, bag: m.list(BAG + me * 0x23, 28).filter(v => v && v < ITEMS.length), ship: !!m.u8(0x7972), house: !!m.u8(0x7971), battle: false, board: prev && prev.board && prev.world === w ? prev.board : null };
-    if (ts === 0) return worldMap(m, s, me);
+    if (ts === 0) return worldMap(m, s, me, prev);
     // The spot he went in at, so the level keeps its name in every room.
     const c = m.u8(0x7978 + me) * 16 + (m.u8(0x797A + me) >> 4), r = (m.u8(0x7976 + me) >> 4) - 2, spot = (SPOTS[w] || []).find(p => p.c === c && p.r === r), who = objs.find(o => WALKERS[o.id] && o.c === c && o.r === r);
-    s.who = who ? who.id : 0; s.at = spot ? spot.l : ''; s.name = who ? WALKERS[who.id] : ts === 10 ? 'Airship' : spot ? nameOf(w, spot.l) : `World ${w + 1}`;
+    s.who = who ? who.id : 0; s.has = who ? who.item : 0; s.at = spot ? spot.l : ''; s.name = who ? WALKERS[who.id] : ts === 10 ? 'Airship' : spot ? nameOf(w, spot.l) : `World ${w + 1}`;
     if (ts === 17 || ts === 15 && m.u8(BONUS) === 2) { const cards = m.list(CARDS, 18); return { ...s, c, r, kind: 'cards', cards: ts === 17 && cards.some(v => v) && cards.every(v => (v & 127) < 6) ? cards : null }; }   // 15 is the talk before it
     if (ts === 7 || ts >= 15) return { ...s, c, r, kind: ts === 7 ? 'house' : 'spade', box: ts === 7 && BOX[m.u8(BOXES)] || null };
-    const wide = m.u8(0x22); if (wide > 15) return prev || null;
+    const wide = m.u8(0x22); if (wide > 14) return hold(prev);   // the game has room for 15 screens
     s.kind = 'level'; s.quick = true; s.time = m.list(CLOCK, 3).reduce((n, d) => n * 10 + digit(d), 0);
     s.got = m.u8(0x7967); s.need = m.u8(0x7965) === 1 ? m.u8(0x7966) : 0; s.on = m.u8(PSWITCH) > 0;
     const up = !!m.u8(VERT), key = [w, c, r, ts, wide, up, ...m.list(0x7EB9, 4)].join(), same = prev && prev.kind === 'level' && prev.area && prev.key === key, stay = prev && prev.kind === 'level' && prev.world === w && prev.at === s.at && prev.who === s.who;
@@ -133,10 +135,10 @@
     return { W, H, d, marks, high };
   }
 
-  function worldMap(m, s, me) {
+  function worldMap(m, s, me, prev) {
     if (s.world > 7) return { ...s, kind: 'warp' };
     const t = Array.from({ length: 9 }, (_, r) => Array.from({ length: 64 }, (_, c) => m.u8(TILES + (c >> 4) * SCREEN + 0x110 + r * 16 + (c & 15))));
-    if (t[0].includes(null)) return s.board ? { ...s, kind: 'map' } : null;
+    if (t[0].includes(null)) return prev && prev.kind === 'map' && prev.world === s.world ? hold(prev) : null;
     const spots = SPOTS[s.world].map(p => { const v = t[p.r][p.c], base = GRADE[p.l] || Number(p.l) + 2; return { ...p, done: isRock(p.l) ? v === 0x45 || v === 0x46 : CLEARED.has(v), fits: (ALSO[v] || v) === base }; });
     s.c = m.u8(0x77 + me) * 16 + (m.u8(0x79 + me) >> 4); s.r = (m.u8(0x75 + me) >> 4) - 2;
     if (s.r < 0 || s.r > 8 || s.c > 63 || !t.some(row => row.some(v => ACROSS.has(v))) || spots.filter(p => p.fits || p.done).length < spots.length * .8) return null;   // the title screen, or the map isn't laid out yet
@@ -155,7 +157,7 @@
       if (SWITCHED[id]) add(SWITCHED[id][0], 'P-Switch coins', s.run ? s.run.n : 0, SWITCHED[id][1]);
     }
     const spots = s.board ? s.board.spots : [], clear = spots.filter(p => !isRock(p.l) && p.l !== 'k'), rocks = spots.filter(p => isRock(p.l) && p.done).length;
-    if (spots.length) {
+    if (spots.length && s.kind !== 'level') {
       if (s.world === 2) { add('Dominated Water Land', 'Everything in World 3', clear.filter(p => p.done).length, clear.length); add('Wet Rubble', 'Rocks broken in World 3', rocks, 2); }
       if (s.world === 3) add('Dominated Giant Land', 'Everything in World 4', clear.filter(p => p.done).length, clear.length);
       if (s.world === 5) add('Iced Rubble', 'Rocks broken in World 6', rocks, 2);
@@ -273,8 +275,7 @@
       const id = `${s.world}${s.at}`, rush = RUSH[id], hurry = rush && wants(rush[0]) ? `<span class="s3-chip${s.time < rush[1] ? ' off' : ' ok'}">${s.time < rush[1] ? 'Too late' : `${s.time - rush[1]}s spare`}<small>${rush[1]} ${rush[2]}</small></span>` : '';
       const chase = G.map(g => `<span class="s3-chip${g.at >= g.of ? ' ok' : ''}">${esc(g.n)} <b>${g.at}/${g.of}</b></span>`).join('');
       const extra = s.who ? [] : (here[s.at] || []).map(find).filter(Boolean).map(a => `<dt>Goal here</dt><dd><b>${esc(a.n)}</b> ${esc(a.d || '')}</dd>`).join('');
-      const what = s.who && (s.objs.find(o => o.id === s.who) || {}).item;
-      return `<div class="s3">${top(s.name, `${chase}${hurry}${s.on && !chase ? '<span class="s3-chip on">P-Switch on</span>' : ''}${what && ITEMS[what] ? `<span class="s3-chip">Has a ${ITEMS[what]}</span>` : ''}`)}${s.area && s.area.tiles ? levelMap(s, esc) : ''}${s.who ? '' : toot(id)}${ship()}${extra ? `<dl class="lv-way">${extra}</dl>` : ''}</div>`;
+      return `<div class="s3">${top(s.name, `${chase}${hurry}${s.on && !chase ? '<span class="s3-chip on">P-Switch on</span>' : ''}${ITEMS[s.has] ? `<span class="s3-chip">Has a ${ITEMS[s.has]}</span>` : ''}`)}${s.area && s.area.tiles ? levelMap(s, esc) : ''}${s.who ? '' : toot(id)}${ship()}${extra ? `<dl class="lv-way">${extra}</dl>` : ''}</div>`;
     }
     if (s.kind === 'cards') return `<div class="s3">${top('N-Spade')}${s.cards ? `<details class="s3-cards"><summary>Show me the cards</summary><ol>${s.cards.map(v => `<li class="${v & 128 ? 'gone' : ''}" aria-label="${FACES[v & 127] || ''}">${svg(FACE[v & 127])}${(v & 127) > 2 ? `<small>${['1UP', 10, 20][(v & 127) - 3]}</small>` : ''}</li>`).join('')}</ol></details>` : ''}${s.board ? board(s) : ''}</div>`;
     const open = s.board ? s.board.spots.filter(p => !p.done) : [], count = (f) => { const all = s.board ? s.board.spots.filter(p => f(p.l)) : []; return `<b>${all.filter(p => p.done).length}</b>/${all.length}`; };
@@ -287,6 +288,6 @@
     return `<div class="s3">${top(s.kind === 'house' ? s.who === 10 ? WALKERS[10] : 'Mushroom House' : s.kind === 'spade' ? 'Spade Panel' : name, s.kind === 'map' && LANDS[s.world] ? `<span class="s3-land">${LANDS[s.world]}</span>` : '')}${s.box ? `<p class="s3-tip">${svg(PICK[s.box[0]] || 'house')}<span><b>In every box</b> ${s.box.length > 1 ? `${s.box.slice(0, -1).map(v => ITEMS[v]).join(', ')} or ${ITEMS[s.box[s.box.length - 1]]}, by luck. It doesn’t matter which you open.` : `${ITEMS[s.box[0]]}.`}</span></p>` : ''}${s.board && s.c != null && s.kind !== 'warp' ? board(s) + tally : ''}${bros ? `<p class="s3-row"><i>On the map</i>${bros}</p>` : ''}${bag ? `<p class="s3-row"><i>In the bag</i>${bag}</p>` : ''}${s.kind === 'map' ? toot(`${s.world}*`) + spade : ''}${bars}${s.kind === 'map' && todo.length ? `<dl class="lv-way">${todo.map(([at, a]) => `<dt>${esc(at)}</dt><dd><b>${esc(a.n)}</b> ${esc(a.d || '')}</dd>`).join('')}</dl>` : ''}</div>`;
   }
 
-  root.GTSmb3 = { ref: 1995, id: 0, title: 'Super Mario Bros. 3', shows: 'level map, what’s hidden and what’s left in the world', look: 'smb3', plain: true, crc: ['0b742b33', '2e6301ed'], file: /(super mario bros\.? ?3|smb ?3)/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|mix|random|translat|kaizo|advance|all.?stars|\[[tbh]/i, SPOTS, HERE, ranges, decode, goals, treasure, view };
+  root.GTSmb3 = { ref: 1995, id: 0, title: 'Super Mario Bros. 3', shows: 'level map, what’s hidden and what’s left in the world', look: 'smb3', plain: true, crc: ['0b742b33', '2e6301ed'], file: /(super mario bros\.? ?3|smb ?3)\b/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|mix|random|translat|kaizo|advance|all.?stars|\[[tbh]/i, SPOTS, HERE, ranges, decode, goals, treasure, view };
   root.GTLive.register(root.GTSmb3);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
