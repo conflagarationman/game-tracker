@@ -205,6 +205,7 @@ p.lv-box{display:block;cursor:auto;padding:10px 0;min-height:0;}
 .lv-art{margin-top:14px;}
 .setup ol{padding-left:1.2rem;line-height:1.6;font-size:.92rem;margin:8px 0 12px;}
 @media (max-height:300px){.filter{margin-bottom:2px;}.filter button{height:34px;}.a{padding:7px 0;}.meters{margin-top:5px;}.tabs{margin-top:2px;}.tabs button{height:34px;}main{padding-top:6px;}.status{margin-bottom:4px;}}
+body.typing .head{position:relative;}   /* a keyboard is up: stuck to the top it would cover the note being typed */
 @media (min-width:820px){.head,main{padding-left:max(24px,calc(50vw - 420px));padding-right:max(24px,calc(50vw - 420px));}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none;}}
 @media (prefers-reduced-motion:no-preference){.win.on{animation:win-in .3s ease-out;}}
@@ -557,7 +558,7 @@ function paintWarn() {
   }
   const show = all.filter(w => !s.battle || w.fight && w.level === 'now' && !s.up), got = (w) => heard[w.a] === w.level, stale = (w) => w.level === 'soon' && read[w.a] >= READ;
   const fresh = show.filter(w => !got(w) && !stale(w)), w = fresh[0], old = show.filter(x => got(x) || !w && stale(x));
-  const t = Date.now(), a = w && w.level === 'soon' && !s.battle && !document.hidden && t - rt.seen < 3000 && (rt.ra || {}).state === 'PLAYING' ? w.a : null, was = stood;
+  const t = Date.now(), a = w && w.level === 'soon' && !s.battle && !document.hidden && !document.body.classList.contains('typing') && t - rt.seen < 3000 && (rt.ra || {}).state === 'PLAYING' ? w.a : null, was = stood;
   stood = { a, at: t };
   if (a && was.a === a) {
     const had = read[a] || 0, gap = t - was.at, n = had + (gap > 0 && gap < 3000 ? gap : 0);   // longer is the page asleep
@@ -712,6 +713,10 @@ $('ask').addEventListener('click', async (e) => {
     const keepLive = live; choose(); live = keepLive; relist(); paint();
   } catch (err) { e.target.disabled = false; toast('Couldn’t add it. Try again?', true); }
 });
+// A keyboard over the page leaves too little room for a header that stays put: it scrolls away until the note is done.
+function makeRoom() { const on = document.activeElement === $('note') && innerHeight <= 400; document.body.classList.toggle('typing', on); if (on) $('note').scrollIntoView({ block: 'center' }); }
+addEventListener('resize', makeRoom); $('note').addEventListener('focus', makeRoom);
+$('note').addEventListener('blur', () => setTimeout(makeRoom, 300));   // after the tap that took him out of it: the header must not land on Save
 $('note').addEventListener('input', () => { if (!view) return; if ($('note').value) drafts[view.key] = $('note').value; else delete drafts[view.key]; keepDrafts(); });
 $('note-form').addEventListener('submit', async (e) => {
   e.preventDefault();
