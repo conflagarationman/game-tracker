@@ -2450,7 +2450,7 @@ await test("second screen: with no game running it shows where he left off, and 
   assert.equal(await page.locator("#warn .warn").count(), 0, "warns about a game that isn't running");
   // Opened later with the bridge off: the same, the long story folded, and yesterday is named.
   b.down = true; await page.evaluate(() => { const x = JSON.parse(localStorage.getItem("gt_left_off")); x["471"].at = new Date(new Date().setHours(0, 5, 0, 0) - 36e5).getTime(); addEventListener("pagehide", () => localStorage.setItem("gt_left_off", JSON.stringify(x))); });
-  await page.reload(); await page.evaluate(() => { const o = document.querySelector("#game"); if (o.value !== "id:56") { o.value = "id:56"; o.dispatchEvent(new Event("change", { bubbles: true })); } }); await page.click("#t-live");
+  await page.reload(); await page.waitForSelector("#game option:nth-child(2)", { state: "attached" }); await page.evaluate(() => { const o = document.querySelector("#game"); if (o.value !== "id:56") { o.value = "id:56"; o.dispatchEvent(new Event("change", { bubbles: true })); } }); await page.click("#t-live");
   await off("Open the Second Screen app to go live again."); assert.match(await page.innerText(".lv-off"), /Yesterday, 11:05 PM/);
   ok(!/isn’t answering/.test(await live()), "the long story isn't folded"); await page.click(".lv-why summary"); assert.match(await live(), /Second Screen app isn’t answering/);
   // With Unlock showing, the clock makes room for the title.
