@@ -2734,6 +2734,19 @@ await test("live tab: an opened box or an earned achievement shows big for a mom
   }
 });
 
+// Jonny, 2026-12-24: the sentence was hard to follow. The two ways the fight can go stand on lines of their own, marked.
+await test("live tab: Johnny's two fights are marked, the one that earns it and the one that loses it", async () => {
+  const crew = { flags: [[0x7081, 3], [0x7053, 4], [0x7067, 5], [0x7058, 1]] }, foes = [[75, 150, 150], [75, 150, 150], [249, 820, 820], [75, 150, 150], [75, 150, 150]];
+  for (const [name, game, before] of [["map", crew, "Before you fight Johnny"], ["fight", { ...crew, battle: 1, foes }, "In this fight"]]) {
+    const state = freshState(), b = { asked: [], ra: RPG, game };
+    const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: rpgNeeds(state, b, [need("Unfair Fighting")]) });
+    await page.waitForFunction(t => document.querySelector("#warn").innerText.includes(t), before);
+    assert.deepEqual(await page.$$eval("#warn .way", xs => xs.map(x => [x.className, x.innerText.replace(/\s+/g, " ").trim()])), [["way yes", "✓ Earns it Crew fight: beat Johnny while any of his crew still stands."], ["way no", "✗ Loses it Duel: once the crew is beaten and he’s under 400 HP."]]);
+    const h = await page.evaluate(() => document.querySelector("#warn .warn").offsetHeight); ok(h <= 122, `the card grew to ${h}, the sentence took 122`);
+    await shot(page, "johnny-" + name); assert.deepEqual(errors, []); await ctx.close();
+  }
+});
+
 await test("live tab: every warning fits the Thor's bottom screen with room to spare", async () => {
   for (const dsf of [2, 2.625, 3]) for (const [w, h] of [[1240, 1080], [1080, 1240]]) {
     const state = freshState(), b = { asked: [], ra: RPG, game: { flags: [], boxes: 0, chests: [] } }, width = Math.floor(w / dsf), height = Math.floor(h / dsf), at = `${w}x${h} at ${dsf}x`;
@@ -2741,7 +2754,7 @@ await test("live tab: every warning fits the Thor's bottom screen with room to s
     await page.waitForSelector("#warn .warn");
     ok(await page.evaluate(() => [...document.querySelectorAll(".tabs button")].every(b => b.scrollWidth <= b.clientWidth && b.scrollHeight <= b.clientHeight + 3)), `a tab's name doesn't fit at ${at}`);
     const worst = await page.evaluate(() => { let most = 0; const el = document.querySelector("#warn"), was = GTSmrpg.warn;
-      for (const x of GTSmrpg.MISS) for (const level of ["soon", "now"]) { GTSmrpg.warn = () => [{ a: "x" + level, t: x.t || x.a, level, before: level === "now" ? x.last : x.next || x.last, how: x.how + (x.not ? ` One save gets this or ${x.not}, not both.` : ""), maybe: true }, { a: "y", t: "y", level, before: "y", how: "y" }]; paintWarn(); most = Math.max(most, el.querySelector(".warn").getBoundingClientRect().bottom); }
+      for (const x of GTSmrpg.MISS) for (const level of ["soon", "now"]) { GTSmrpg.warn = () => [{ a: "x" + level, t: x.t || x.a, level, before: level === "now" ? x.last : x.next || x.last, how: x.how + (x.not ? ` One save gets this or ${x.not}, not both.` : ""), maybe: true, ways: x.ways }, { a: "y", t: "y", level, before: "y", how: "y" }]; paintWarn(); most = Math.max(most, el.querySelector(".warn").getBoundingClientRect().bottom); }
       GTSmrpg.warn = was; return { most, h: innerHeight, wide: document.documentElement.scrollWidth > innerWidth }; });
     ok(worst.most <= worst.h * 0.85 && !worst.wide, `a warning fills the screen at ${at} (${Math.round(worst.most)} of ${worst.h})`);
     if (dsf !== 2) await shot(page, `warn-${w}x${h}-${dsf}`);

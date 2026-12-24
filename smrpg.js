@@ -141,7 +141,9 @@
     { a: 'The Unmentionable', soon: MARRYMORE, now: flag(0x705D, 1), gone: flag(0x705D, 5), got: flag(0x7084, 4),
       next: 'Before you leave the castle after Marrymore', last: 'Before Toadstool rejoins you outside the castle', how: 'Search Toadstool’s room in the castle.' },
     { a: 'Unfair Fighting', fight: 'Johnny', soon: flag(0x7067, 5), now: [flag(0x7058, 1), flag(0x7058, 2)], gone: flag(0x7058, 7),
-      next: 'Before you reach Johnny in the Sunken Ship', last: 'Before you fight Johnny', how: 'He calls a duel when he’s the last one standing and under 400 HP. Beat him while one of his crew is still up, or while Mario is down.' },
+      next: 'Before you reach Johnny in the Sunken Ship', last: 'Before you fight Johnny', how: 'Beat Johnny without fighting him one on one.',
+      // Both played on a real Thor, 2026-12-24. With Mario down he calls no duel either.
+      ways: [[1, 'Crew fight', 'beat Johnny while any of his crew still stands.'], [0, 'Duel', 'once the crew is beaten and he’s under 400 HP.']] },
     { a: 'Tickle Torture', soon: [flag(0x7058, 1), flag(0x7058, 2)], now: flag(0x7058, 7), gone: flag(0x7086, 6),
       next: 'Before you take the star back to Seaside Town', last: 'Before you answer in Seaside Town', how: 'Hand over the star the first time they ask. Every no gets the townspeople tickled. Then let everyone out of the shed.' },
     { a: 'It\'s Best to Turn Back Now', soon: flag(0x7067, 3), now: flag(0x7067, 6), gone: flag(0x704E, 6),
@@ -394,7 +396,7 @@
   }
   const here = (s, x) => !!x.fight && s.battle && s.foes.some(f => f.n === x.fight && !f.down);
   const warn = (s, left) => missables(s, left).filter(x => x.level === 'now' || x.level === 'soon').sort((a, b) => (a.level === 'soon') - (b.level === 'soon'))
-    .map(x => ({ a: x.a, t: x.t || x.a, level: x.level, before: here(s, x) ? 'In this fight' : x.level === 'now' ? x.last : x.next, how: (here(s, x) && x.there || x.how) + (x.not && (!left || left.some(a => a.n === x.not)) ? ` One save gets this or ${x.not}, not both.` : ''), maybe: !!x.maybe, fight: here(s, x) }));
+    .map(x => ({ a: x.a, t: x.t || x.a, level: x.level, before: here(s, x) ? 'In this fight' : x.level === 'now' ? x.last : x.next, how: (here(s, x) && x.there || x.how) + (x.not && (!left || left.some(a => a.n === x.not)) ? ` One save gets this or ${x.not}, not both.` : ''), maybe: !!x.maybe, fight: here(s, x), ways: x.ways || null }));
 
   // The guide's steps the game itself says are done.
   const done = (s) => s && s.story || [];
