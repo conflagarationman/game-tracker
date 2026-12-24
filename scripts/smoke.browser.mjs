@@ -2535,7 +2535,7 @@ await test("second screen: the note being typed stays in sight above the Thor's 
     const s = await seen(); ok(s.over && s.top >= 0 && s.bottom <= height, `the field is out of sight at ${height}: ${JSON.stringify(s)}`);
   }
   await page.setViewportSize({ width: 538, height: 468 });
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".head")).position), "sticky", "the header lets go without a keyboard too");
+  await page.waitForFunction(() => getComputedStyle(document.querySelector(".head")).position === "sticky");   // without a keyboard it stays put again
   assert.deepEqual(errors, []); await ctx.close();
 });
 
