@@ -90,8 +90,8 @@
   };
 
   const digit = (v) => v != null && v < 10 ? v : 0;
-  // Half an answer: what was known stays up, but not for more than a few looks in a row.
-  const hold = (prev) => prev && (prev.miss || 0) < 16 ? { ...prev, miss: (prev.miss || 0) + 1 } : null;
+  // Half an answer: what was known stays up, but not for more than a few looks in a row, more where they come quicker.
+  const hold = (prev) => prev && (prev.miss || 0) < (prev.quick ? 16 : 8) ? { ...prev, miss: (prev.miss || 0) + 1 } : null;
   function decode(m, prev) {
     const w = m.u8(WORLD), ts = m.u8(TILESET), me = (m.u8(WORLD - 1) || 0) & 1;
     if (w == null || ts == null) return hold(prev);
@@ -158,7 +158,7 @@
     s.c = m.u8(0x77 + me) * 16 + (m.u8(0x79 + me) >> 4); s.r = (m.u8(0x75 + me) >> 4) - 2;
     if (s.r < 0 || s.r > 8 || s.c > 63 || !t.some(row => row.some(v => ACROSS.has(v))) || spots.filter(p => p.fits || p.done).length < spots.length * .8) return hold(prev);   // the title screen, or the map isn't laid out yet
     s.board = { t, spots, gfx: { bank: s.gfx.bank, pal: s.gfx.pal } };
-    return { ...s, kind: 'map' };
+    return { ...s, kind: 'map', quick: true };
   }
 
   // Counters behind achievements that are still to do.
@@ -270,6 +270,6 @@
     return `<div class="s3">${s.board && s.c != null && s.kind !== 'warp' ? stage('world', `Map of World ${s.world + 1}`, ` data-goals="${aims}"`) : ''}${top(title, s.kind === 'map' || s.kind === 'warp' ? tally : '')}${s.box ? `<p class="s3-tip">${item(s.box[0])}<span><b>In every box</b> ${s.box.length > 1 ? `${s.box.slice(0, -1).map(v => ITEMS[v]).join(', ')} or ${ITEMS[s.box[s.box.length - 1]]}, by luck. It doesn’t matter which you open.` : `${ITEMS[s.box[0]]}.`}</span></p>` : ''}${bros ? `<p class="s3-row"><i>On the map</i>${bros}</p>` : ''}${bag ? `<p class="s3-row"><i>In the bag</i>${bag}</p>` : ''}${s.kind === 'map' ? toot(`${s.world}*`) + spade : ''}${bars}${s.kind === 'map' && todo.length ? `<dl class="lv-way">${todo.map(([at, a]) => `<dt>${esc(at)}</dt><dd><b>${esc(a.n)}</b> ${esc(a.d || '')}</dd>`).join('')}</dl>` : ''}</div>`;
   }
 
-  root.GTSmb3 = { ref: 1995, id: 0, title: 'Super Mario Bros. 3', shows: 'level map, what’s hidden and what’s left in the world', look: 'smb3', core: 'FCEUmm', begin: 'Start a game and it shows up here.', part: 'RetroArch only shares all of this game’s memory while achievements are on. Turn on Settings, Achievements, log in, and start the game again.', crc: ['0b742b33', '2e6301ed'], file: /(super mario bros\.? ?3|smb ?3)\b/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|mix|random|translat|kaizo|advance|all.?stars|\[[tbh]/i, pack: /^(chr|lay|ic)$/, whole: () => root.GTSmb3Stage && root.GTSmb3Stage.SIZE, wear: (art, done) => root.GTSmb3Stage && root.GTSmb3Stage.wear(art, done), paint: (el, s) => root.GTSmb3Stage && root.GTSmb3Stage.paint(el, s), PIC, SPOT, kindOf, mapKind, SPOTS, HERE, ranges, decode, goals, treasure, view };
+  root.GTSmb3 = { ref: 1995, id: 0, title: 'Super Mario Bros. 3', shows: 'level map, what’s hidden and what’s left in the world', look: 'smb3', core: 'FCEUmm', lacks: (m) => m.u8(TILESET) != null && m.u8(MAPVARS) == null && m.u8(TILES) == null, begin: 'Start a game and it shows up here.', part: 'RetroArch only shares all of this game’s memory while achievements are on. Turn on Settings, Achievements, log in, and start the game again.', crc: ['0b742b33', '2e6301ed'], file: /(super mario bros\.? ?3|smb ?3)\b/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|mix|random|translat|kaizo|advance|all.?stars|\[[tbh]/i, pack: /^(chr|lay|ic)$/, whole: () => root.GTSmb3Stage && root.GTSmb3Stage.SIZE, wear: (art, done) => root.GTSmb3Stage && root.GTSmb3Stage.wear(art, done), paint: (el, s) => root.GTSmb3Stage && root.GTSmb3Stage.paint(el, s), PIC, SPOT, kindOf, mapKind, SPOTS, HERE, ranges, decode, goals, treasure, view };
   root.GTLive.register(root.GTSmb3);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -513,8 +513,10 @@ await test("reading: what lies close together goes in one piece, and in its own 
   ctx.fetch = async (u) => { const r = u.split("r=")[1].split(",").map(x => x.split(":")).map(([a, n]) => [parseInt(a, 16), +n]); asked.push(r); const m = answer(mem, r); for (const [a, n] of r) if (dead(a, n)) m[a.toString(16)] = null; return { ok: true, json: async () => ({ v: 1, mem: m }) }; };
   const want = [[0x10, 4], [0x300, 2], [0x4000, 8], [0x4100, 8]], same = (m, skip = []) => { for (const [a, n] of want) for (let k = 0; k < n; k++) assert.equal(m.u8(a + k), skip.includes(a) ? null : mem[a + k]); };
   same(await L.read(want)); assert.deepEqual(plain(asked), [[[0x10, 0x2F2], [0x4000, 0x108]]]);
-  asked.length = 0; dead = () => true; same(await L.read(want), want.map(r => r[0])); assert.equal(asked.length, 1, "nothing came at all: no second go");
-  asked.length = 0; dead = (a, n) => a <= 0x4080 && a + n > 0x4080; same(await L.read(want)); assert.deepEqual(plain(asked[1]), [[0x4000, 8], [0x4100, 8]], "a gap in the middle"); same(await L.read(want)); assert.equal(asked.length, 3, "and it's known after that");
+  asked.length = 0; dead = () => true; same(await L.read(want), want.map(r => r[0])); assert.equal(asked.length, 2, "nothing came at all: one more go, by its parts");
+  asked.length = 0; dead = (a, n) => a <= 0x4080 && a + n > 0x4080; same(await L.read(want)); assert.deepEqual(plain(asked[1]), [[0x4000, 8], [0x4100, 8]], "a gap in the middle");
+  asked.length = 0; for (let k = 0; k < 5; k++) same(await L.read(want)); assert.equal(asked.length, 7, "known after the third time; once can be a lost answer"); assert.equal(asked[6].length, 3);
+  const all = ctx.fetch; ctx.fetch = async () => ({ ok: true, json: async () => ({ v: 1, ra: { state: "PLAYING", game: "Another" } }) }); await L.status(); ctx.fetch = all; asked.length = 0; dead = () => false; same(await L.read(want)); assert.equal(asked[0].length, 2, "another game starts over");
   delete ctx.fetch;
 });
 console.log(`\n${pass}/${pass + fail} passing`);

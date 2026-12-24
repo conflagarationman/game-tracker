@@ -2364,6 +2364,7 @@ await test("live tab: a game's icon or a pick stays until another game starts, a
   await now("smrpg"); await page.waitForFunction(() => rt.state); assert.equal(await pin(), "id:56");
   b.memory = smb3.memory; b.game = { ts: 4, spot: [10, 2], him: [18, 23], tiles: [[20, 20, 0x40]] }; b.ra = nes; await now("smb3"); assert.equal(await pin(), null); await page.waitForSelector('#live [data-s3="near"]');
   await page.selectOption("#game", "id:56"); await now("smrpg"); await page.waitForTimeout(6000); assert.equal(await pin(), "id:56", "his own pick over a running game was dropped");
+  await page.reload(); await page.waitForFunction(() => rt.state); await page.waitForTimeout(500); assert.equal(await pin(), "id:56", "a reload dropped his pick");
   await page.selectOption("#game", ""); await now("smb3"); await page.click("#t-live");
   // The title screen, then a RetroArch without achievements: it only has the console's own 2 KB.
   b.memory = () => new Uint8Array(0x8000).fill(255, 0x727, 0x728); b.ra = { ...nes, state: "PAUSED" }; await page.waitForFunction(() => /Start a game and it shows up here/.test(document.querySelector("#live").innerText), null, { timeout: 20000 });
