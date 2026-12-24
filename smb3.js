@@ -112,7 +112,7 @@
     if (ts === 17 || ts === 15 && m.u8(BONUS) === 2) { const cards = m.list(CARDS, 18); return { ...s, c, r, kind: 'cards', cards: ts === 17 && cards.some(v => v) && cards.every(v => (v & 127) < 6) ? cards : null }; }   // 15 is the talk before it
     if (ts === 7 || ts >= 15) return { ...s, c, r, kind: ts === 7 ? 'house' : 'spade', box: ts === 7 && BOX[m.u8(BOXES)] || null };
     const wide = m.u8(0x22); if (wide > 14) return hold(prev);   // the game has room for 15 screens
-    const stay = prev && prev.kind === 'level' && prev.world === w && prev.at === s.at && prev.who === s.who;   // still in the level the last look was in
+    const stay = prev && prev.kind === 'level' && prev.world === w && prev.at === s.at && prev.who === s.who && (prev.from === `${c},${r}` || !spot); s.from = `${c},${r}`;   // still in the level the last look was in; World 8's hands share a name
     s.kind = 'level'; s.quick = true; s.time = m.list(CLOCK, 3).some(d => d == null) ? stay ? prev.time : null : m.list(CLOCK, 3).reduce((n, d) => n * 10 + digit(d), 0);
     s.got = m.u8(0x7967); s.need = m.u8(0x7965) === 1 ? m.u8(0x7966) : 0; s.on = m.u8(PSWITCH) == null ? !!(stay && prev.on) : m.u8(PSWITCH) > 0;
     const up = !!m.u8(VERT), key = [w, c, r, ts, wide, up, ...m.list(0x7EB9, 4)].join(), same = prev && prev.kind === 'level' && prev.area && prev.key === key;
@@ -144,7 +144,7 @@
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const v = at(x, y), t = THINGS[v], go = way(v, ts, up), door = v === 0x42 || v === 0x43;
       // A door that hangs in the air only lets him out: he has to stand to go in.
-      if (t) marks.push({ ...t, x, y }); else if (go && !(door && (y && at(x, y - 1) === v || y < H - 2 && !kindOf(at(x, y + 2), ts, attr)))) marks.push({ k: go, hid: !door, how: door ? 'A door: press Up.' : ts === 12 && y && at(x, y - 1) === 0x56 ? ICED : HOW[go], x: door || v === 0xB5 || v === 0xBF || v === 0x9E ? x : x + .5, y });
+      if (t) marks.push({ ...t, x, y }); else if (go && !(door && (y && at(x, y - 1) === v || y < H - 2 && /^(|coin|door)$/.test(kindOf(at(x, y + 2), ts, attr))))) marks.push({ k: go, hid: !door, how: door ? 'A door: press Up.' : go === 'big' && ts === 12 && y && at(x, y - 1) === 0x56 ? ICED : HOW[go], x: door || v === 0xB5 || v === 0xBF || v === 0x9E ? x : x + .5, y });
       if (t || y < H - 2 && kindOf(v, ts, attr)) high = Math.min(high, y);
     }
     return { W, H, marks, high };

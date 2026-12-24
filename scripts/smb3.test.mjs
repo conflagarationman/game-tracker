@@ -102,8 +102,8 @@ await test("pipes and doors: the ones that go somewhere, the way each set of til
   const ways = (ts, up, v) => look({ ts, up, tiles: [[8, 10, v], [8, 12, 0xFF]] }).area.marks.filter(p => p.k === "way" || p.k === "big").length;
   for (const [ts, up, v, n] of [[1, false, 0xAD, 1], [1, false, 0xAF, 1], [1, false, 0xB3, 1], [1, true, 0xB3, 0], [1, false, 0xB1, 0], [2, false, 0x42, 1], [1, false, 0x42, 0], [3, false, 0xBD, 1], [1, false, 0xBD, 0], [1, true, 0x91, 1], [1, false, 0x91, 0]]) assert.equal(ways(ts, up, v), n, `tile ${v.toString(16)} in set ${ts}${up ? ", a shaft" : ""}`);
   assert.equal(look({ ts: 2, tiles: [[8, 10, 0x43], [8, 11, 0x43], [8, 12, 0xFF]] }).area.marks.length, 1, "a door is two tiles high, and one door");
-  assert.equal(look({ ts: 2, tiles: [[8, 10, 0x43], [8, 11, 0x43]] }).area.marks.length, 0, "one that hangs in the air only lets him out");
-  const iced = (above) => look({ ts: 12, world: 5, spot: [36, 6], tiles: [[8, 9, above], [8, 10, 0xAF], [9, 10, 0xB0]] }).area.marks.find(p => p.k === "big").how; assert.match(iced(0x56), /frozen Munchers/); assert.equal(iced(0x80), "This pipe goes to a giant ? Block.");
+  assert.equal(look({ ts: 2, tiles: [[8, 10, 0x43], [8, 11, 0x43]] }).area.marks.length, 0, "one that hangs in the air only lets him out"); assert.equal(look({ ts: 2, tiles: [[8, 10, 0x43], [8, 11, 0x43], [8, 12, 0x40]] }).area.marks.filter(p => p.k === "way").length, 0, "a coin is nothing to stand on");
+  const iced = (above) => look({ ts: 12, world: 5, spot: [36, 6], tiles: [[8, 9, above], [8, 10, 0xAF], [9, 10, 0xB0]] }).area.marks.find(p => p.k === "big").how; assert.match(iced(0x56), /frozen Munchers/); assert.equal(iced(0x80), "This pipe goes to a giant ? Block."); assert.equal(look({ ts: 12, tiles: [[8, 9, 0x56], [8, 10, 0xAD], [9, 10, 0xAE]] }).area.marks.find(p => p.k === "way").how, "You can go in this pipe.");
 });
 await test("White Mushroom House: the level's own number, and only while it's still to do", () => {
   const o = { ts: 4, spot: [10, 2], need: 44, got: 31 }, s = look(o), mine = [{ n: "White Mushroom 1", d: "Make the white mushroom spawn in World 1" }];
@@ -148,6 +148,7 @@ await test("the stage gets what it paints from: the picture banks, the colours, 
 await test("a piece that didn't come is no news: the clock and the P-Switch stay as they were", () => {
   const o = { ts: 4, world: 2, spot: [8, 0], time: 290, pswitch: 90 }, s = look(o), t = once(o, s, a => a === 0x5EE || a === 0x567); assert.equal(s.time, 290); assert.equal(s.on, true); assert.equal(t.time, 290); assert.equal(t.on, true);
   const next = { ...o, spot: [16, 0], layout: 9, wide: 14, time: 200, pswitch: 0 }, u = once(next, once(next, s), a => a === 0x5EE || a === 0x567); assert.equal(u.name, "3-6"); assert.equal(u.time, null, "not the last level's clock"); assert.equal(u.on, false);
+  const hands = S.SPOTS[7].filter(p => p.l === "t"), hand = (k, x) => ({ ts: 11, world: 7, spot: [hands[k].c, hands[k].r], ...x }), h1 = look(hand(0, { time: 290, pswitch: 90 })), to = hand(1, { layout: 9, time: 200 }), h2 = once(to, once(to, h1), a => a === 0x5EE || a === 0x567); assert.equal(h2.time, null, "nor another hand's"); assert.equal(h2.on, false);
   const rush = [{ n: "Hurry, He's Hungry", d: "x" }], first = once(o, null, a => a === 0x5EE); assert.equal(first.time, null); assert.ok(!/Too late|spare/.test(html(first, rush))); assert.match(html(s, rush), /10s spare/);
 });
 await test("small pictures: every one the pack can bring has a drawing of ours or a name beside it", () => {

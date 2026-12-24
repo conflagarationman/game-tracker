@@ -513,7 +513,7 @@ async function pickArt(file) {
     if (file.size > 300000) throw new Error('too big');
     const good = artOf(JSON.parse(await file.text()), m.ref, m.pack);
     if (!good.length) throw new Error('not a pack for this game');
-    const whole = m.whole && m.whole(), got = Object.fromEntries(good); if (whole && !Object.entries(whole).every(([k, [w, h]]) => got[k] && got[k][0] === w && got[k][1] === h)) throw new Error('not all of it is in there');   // a game that paints from its pack needs every piece
+    const whole = m.whole ? m.whole() || { none: [] } : {}, got = Object.fromEntries(good); if (!Object.entries(whole).every(([k, [w, h]]) => got[k] && got[k][0] === w && got[k][1] === h)) throw new Error('not all of it is in there');   // a game that paints from its pack needs every piece
     await Promise.all(good.map(async ([, a]) => { const i = Object.assign(new Image(), { src: a[2] }); await i.decode(); if (i.naturalWidth !== a[0] || i.naturalHeight !== a[1]) throw new Error('not the size it says'); }));   // every picture has to open
     localStorage.setItem('gt_look_art', JSON.stringify({ ...packs(), [m.look]: { v: 1, ref: m.ref, art: Object.fromEntries(good) } }));
     wearArt(m.look); paintLive(); toast('The game’s own pictures are on.');
