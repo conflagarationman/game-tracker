@@ -21,6 +21,7 @@ export function memory(over = {}) {
   [96, 96, 102].forEach((id, i) => { m[0x1F882 + i] = id; }); m[0x1F864] = 93; m[0x1F8A0] = o.key;
   w16(0x1F8AF, o.coins); m[0x1F8B1] = o.fp; m[0x1F8B2] = o.fpMax; w16(0x1F8B3, o.frog); m[0x1F8C0] = o.best;
   if (o.joined) { m.fill(0xFF, 0x820, 0x82A); o.joined.forEach((id, k) => w16(0x820 + 2 * k, id * 20)); m[0x830] = o.joined.length; }   // the game's own list of who has joined
+  if (o.saved) m.set([...o.saved.length ? [o.saved.length, ...o.saved] : Array(6).fill(0xFF), 0, 0, 0, 0, 0].slice(0, 6), 0x1FBC2);   // the party as it was saved, [] for a new game
   for (const [i, bits] of Object.entries(o.spells || {})) for (let k = 0; k < 4; k++) m[0x1F800 + i * 20 + 16 + k] = bits >> 8 * k & 255;   // specials learned
   m[0x1F8BD] = o.power || 0;
   m[0x1D04] = o.music; m[0x3021] = o.battle; m[0xE013] = o.jumps;
@@ -125,6 +126,41 @@ await test("who has joined: the game's own list, checked against experience and 
   assert.equal(names({ ...demo, maxes: { 0: 20, 4: 20 }, hp: 20, with: [] }), "Mario / ", "a new save after the demo");
   assert.equal(names({ ...demo, maxes: { 0: 210, 4: 210 }, with: [4, 3] }), "Mario+Geno+Mallow / ", "a strong save after the demo");
   assert.equal(names({ ...demo, maxes: { 0: 210, 4: 210 } }), "Mario / Toadstool+Bowser+Geno+Mallow", "the demo's three taken for his");
+});
+await test("the whole party from the first second after loading a save, and never another save's", () => {   // the order of things as followed in an emulator, with real saves
+  const NEW = [0, 600, 470, 234, 30], ALL = { with: [1, 2, 3, 4], maxes: { 0: 180, 1: 180, 2: 180, 3: 180, 4: 180 } };
+  const at = ({ with: got = [], ...o }, prev = null) => look({ joined: [], party: [], exps: NEW.map((x, i) => x + (got.includes(i) ? 9 : 0)), ...o }, prev);
+  const who = (s) => [s.party.filter(p => p.in).map(p => p.n).join("+") || "Mario", s.bench.map(i => s.party[i].n).join("+")].join(" / "), CREW = [0, 3, 1, 4, 2], TEAM = "Mario+Toadstool+Geno / Mallow+Bowser";
+  let s = at({ ...ALL, saved: CREW }); assert.equal(who(s), TEAM); assert.equal(who(at({ ...ALL, saved: CREW }, s)), TEAM);
+  assert.match(S.view(s, { esc: x => x }), /lv-team n3">/, "three plates at once");
+  assert.equal(who(at({ with: [4], saved: [0, 4, 3] })), "Mario+Geno+Mallow / ", "Geno joined just before the save and hasn't fought");
+  assert.equal(who(at({ with: [1, 3, 4], saved: [0, 4, 3, 1, 2] })), "Mario+Geno+Mallow / Toadstool+Bowser", "nor has Bowser, on the bench");
+  // Before the first fight he opens the menu, swaps, and saves.
+  s = at({ ...ALL, saved: CREW, party: [0, 3, 1] }, s); assert.equal(who(s), TEAM);
+  s = at({ ...ALL, saved: CREW, party: [0, 4, 1] }, s); assert.equal(who(s), "Mario+Toadstool+Mallow / Geno+Bowser", "a swap shows at once");
+  s = at({ ...ALL, saved: CREW, party: [0, 4, 1] }, s); assert.equal(who(s), "Mario+Toadstool+Mallow / Geno+Bowser", "and stays");
+  s = at({ ...ALL, saved: [0, 4, 1, 3, 2], party: [0, 4, 1] }, s); assert.equal(who(s), "Mario+Toadstool+Mallow / Geno+Bowser", "saved");
+  s = at({ ...ALL, saved: [0, 4, 1, 3, 2], party: [0, 2, 1] }, s); assert.equal(who(s), "Mario+Toadstool+Bowser / Mallow+Geno", "swapped again");
+  s = at({ ...ALL, saved: [0, 4, 1, 3, 2], party: [0, 2, 1], battle: 1, foes: [[6, 5, 16]] }, s); assert.match(who(s), /^Mario\+Toadstool\+Bowser/);
+  assert.equal(who(at({ ...ALL, saved: [0, 4, 1, 3, 2], party: [0, 2, 1], joined: [0, 2, 1, 3, 4] }, s)), "Mario+Toadstool+Bowser / Geno+Mallow", "the game's own list, once a fight has written it");
+  // After a reset the places still hold whoever played before. The title screen in between gives null.
+  assert.equal(at({ ...ALL, saved: CREW, music: 0x1D }), null);
+  assert.equal(who(at({ saved: [0], party: [0, 2, 1] })), "Mario / ", "a younger file after an older one");
+  assert.equal(who(at({ with: [4], saved: [0, 4], party: [0, 2, 1] })), "Mario+Mallow / ");
+  assert.equal(who(at({ ...ALL, saved: CREW, party: [0] })), TEAM, "an older file after a younger one");
+  assert.equal(who(at({ ...ALL, saved: CREW, party: [0, 2, 4] })), TEAM, "the same file again, after a swap that wasn't saved");
+  const fresh = at({ saved: [], party: [0, 2, 1] }); assert.equal(who(fresh), "Mario / ", "a new game after another file");
+  assert.equal(who(at({ saved: [], party: [0] }, fresh)), "Mario / "); assert.equal(who(at({ saved: [], party: [0, 4], with: [4], joined: [0, 4] }, fresh)), "Mario+Mallow / ");
+  assert.equal(who(at({ ...ALL, saved: CREW, party: [0, 4, 3], joined: [0, 4, 3], max: 200 })), TEAM, "after the title screen's demo");
+  // A save state: straight from one game into another, with no title screen between.
+  const late = at({ ...ALL, saved: CREW, joined: [0, 2, 1, 3, 4], party: [0, 2, 1] }); assert.equal(who(late), "Mario+Toadstool+Bowser / Geno+Mallow", "well into a game the saved party is old news");
+  assert.equal(who(at({ with: [4], saved: [0, 4], party: [0, 2, 1] }, late)), "Mario+Mallow / ");
+  assert.equal(who(at({ ...ALL, saved: CREW, party: [0, 4, 3] }, late)), TEAM, "the same save, from just after it was loaded");
+  assert.equal(who(at({ with: [4], saved: [0, 4], party: [0, 2] }, s = at({ ...ALL, saved: CREW, party: [0, 3, 1] }))), "Mario+Mallow / ", "the places changed, but so did the save");
+  // In doubt, only what the game says elsewhere.
+  for (const [bad, why] of [[[1, 0, 2], "without Mario first"], [[0, 3, 3], "someone twice"], [[0, 7], "nobody's number"], [[0, 4], "without people who have fought"]]) assert.equal(who(at({ ...ALL, saved: bad })), "Mario / Toadstool+Bowser+Geno+Mallow", why);
+  const ask = S.ranges(null), blind = answer(memory({ joined: [], party: [], saved: CREW }), ask); blind["1fbc2"] = null; const no = S.decode(L.reader(ask, blind), null); assert.equal(who(no), "Mario / Toadstool+Bowser+Geno+Mallow", "not shared");
+  assert.equal(who(S.decode(L.reader(ask, blind), at({ ...ALL, saved: CREW }))), TEAM, "one lost answer");
 });
 await test("a new game's empty bag: the Waste Basket is a button, not an item", () => {   // seen on the Thor
   const s = look({ bag: [160] });

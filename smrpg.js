@@ -9,6 +9,8 @@
 //   $7FF8C0, $7EE013                 Super Jump record and this try's count, followed through 100 in a row.
 //   $7E0820, $7E0830                 who has joined, in the menu's order, and how many: followed through a
 //                                    whole recorded playthrough, like the star's level-ups and `tale` below.
+//   $7FFBC2                          the same as it was saved, how many first: see `savedParty`. Seen in an emulator with
+//                                    real saves: one file after another, swaps, a new save, a new game and a reset.
 //   $403D80 (0x23D80)                one bit per treasure box in the whole game, in room order, 1 until
 //                                    it's opened. Counted out from the original room list and matched
 //                                    against the 100+ box addresses SMRPG_apworld knows.
@@ -70,7 +72,7 @@
     246:'Booster',247:'Booster',248:'Snifit',249:'Johnny',250:'Johnny',251:'Valentina',252:'Cloaker',253:'Domino',
     254:'Candle',255:'Culex'
   };
-  const CHAR = 0x1F800, STEP = 20, ORDER = 0x820, JOINED = 0x830, GEAR = 0x1F864, BAG = 0x1F882, KEYS = 0x1F8A0;
+  const CHAR = 0x1F800, STEP = 20, ORDER = 0x820, JOINED = 0x830, SAVED = 0x1FBC2, GEAR = 0x1F864, BAG = 0x1F882, KEYS = 0x1F8A0;
   const COINS = 0x1F8AF, FP = 0x1F8B1, FP_MAX = 0x1F8B2, FROG = 0x1F8B3, JUMP_POWER = 0x1F8BD, JUMP_BEST = 0x1F8C0;
   const MUSIC = 0x1D04, BATTLE = 0x3021, JUMPS = 0xE013, SLOTS = 0xFA00, SLOT = 0x80, FP_NOW = 0xFA0C, CHESTS = 0x23D80;
   const VAR = (v) => 0x23000 + (v - 0x7000);   // the game's own names for its saved variables
@@ -240,8 +242,16 @@
     return { up: { todo }, owed: [] };
   }
 
-  // A fight stays in its room, so that isn't asked for until it's over.
-  const ranges = (prev) => [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 1], [SLOTS, 0x600], [VAR(0x7040), 0xC0], [CHESTS, 24], [ORDER, 17], ...prev && prev.battle ? [] : [[EDGES, 8], [MAP, 19], [FIRST, 26]]];
+  // Who had joined when the save he's playing was loaded or last written, in the party's order. It comes with the save,
+  // so it's never another file's. [] in a new game nobody has saved yet, null when it can't be right.
+  function savedParty(m, party) {
+    const [n, ...ids] = m.list(SAVED, 6), who = ids.slice(0, n);
+    if (n === 0xFF && ids.every(i => i === 0xFF)) return [];
+    return n >= 1 && n <= 5 && who[0] === 0 && who.every((i, k) => i != null && i < 5 && who.indexOf(i) === k) && party.every(p => p.exp <= START[p.i] || who.includes(p.i)) ? who : null;
+  }
+
+  // A fight stays in its room and the saved party in its save, so those aren't asked for until it's over.
+  const ranges = (prev) => [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 1], [SLOTS, 0x600], [VAR(0x7040), 0xC0], [CHESTS, 24], [ORDER, 17], ...prev && prev.battle ? [] : [[SAVED, 6], [EDGES, 8], [MAP, 19], [FIRST, 26]]];
 
   // Null unless a save is really being played: before that this memory is junk or the title demo.
   function decode(m, prev) {
@@ -259,15 +269,20 @@
     const elements = (a) => ELEMENTS.filter((_, b) => m.bit(a, 4 + b));
     const slot = (k) => { const a = SLOTS + k * SLOT, s = m.u8(a); return s == null || s & 0x80 && s !== 0xC0 ? null : { id: m.u8(a + 1), down: s === 0xC0, hp: m.u16(a + 0x11), max: m.u16(a + 0x13), st: STATUS.filter((_, b) => m.bit(a + 0x40, b)), weak: elements(a + 0x4D), blocks: elements(a + 0x4C), def: m.u8(a + 0x17), mdef: m.u8(a + 0x19) }; };
     // The title screen's demo fights leave their own party there, with 200 HP each: not ours.
-    const slots = [1, 2, 3].map(slot).filter(s => s && s.id < 5 && s.max > 0 && s.max <= 999 && s.hp <= s.max), demo = !battle && slots.length > 0 && (slots.every(s => s.max === 200) || slots.some(s => s.max > party[s.id].cap)), active = demo ? [] : slots;
+    const slots = [1, 2, 3].map(slot).filter(s => s && s.id < 5 && s.max > 0 && s.max <= 999 && s.hp <= s.max), demo = !battle && slots.length > 0 && (slots.every(s => s.max === 200) || slots.some(s => s.max > party[s.id].cap)), ours = demo ? [] : slots;
+    // Right after a save is loaded the places still hold whoever played before it, and the game's own list below is empty
+    // (`young`). The saved party is right from the first second, so it stands in until the places change, in the
+    // menu or a fight. Another state being loaded, or the game being saved, makes it the newest again.
+    const places = slots.map(s => [s.id, s.hp, s.max]).join(), last = prev && prev.who, saved = m.u8(SAVED) == null ? last && last.saved : savedParty(m, party);
+    const young = !battle && (m.u8(JOINED) === 0 || demo), told = !young || !!last && last.young && (last.told || places !== last.places) && String(last.saved) === String(saved), active = saved && !told ? [] : ours;
     // Who has joined, the active three first and the bench in the menu's order, as places in the records above. The game
     // writes it as each fight ends, so until the first one it's empty or the demo's. Two things tell: experience, which
     // moves only for people who have joined, and the places above, which the menu keeps up to date.
-    const joined = Array.from({ length: Math.min(5, m.u8(JOINED) || 0) }, (_, k) => (m.u16(ORDER + 2 * k) ?? 1) / STEP), have = party.filter(p => p.i === 0 || p.exp > START[p.i] || active.some(s => s.id === p.i));
-    const known = !demo && joined[0] === 0 && new Set(joined).size === joined.length && joined.every(i => have.includes(party[i])) && active.every(s => joined.includes(s.id)) ? joined : null;
-    if (!battle && active.length < Math.min(3, have.length) && (have.length <= 3 || known)) for (const p of have.length <= 3 ? have : known.slice(0, 3).map(i => party[i])) p.in = true;
+    const joined = Array.from({ length: Math.min(5, m.u8(JOINED) || 0) }, (_, k) => (m.u16(ORDER + 2 * k) ?? 1) / STEP), have = party.filter(p => p.i === 0 || p.exp > START[p.i] || active.some(s => s.id === p.i) || young && saved && saved.includes(p.i));
+    const known = !demo && joined[0] === 0 && new Set(joined).size === joined.length && joined.every(i => have.includes(party[i])) && active.every(s => joined.includes(s.id)) ? joined : null, order = known || young && saved || [];
+    if (!battle && active.length < Math.min(3, have.length) && (have.length <= 3 || order.length)) for (const p of have.length <= 3 ? have : order.slice(0, 3).map(i => party[i])) p.in = true;
     else for (const s of active) { const p = party[s.id]; p.in = true; if (battle) Object.assign(p, { hp: s.hp, max: s.max, down: s.down, st: s.st }); }
-    const bench = [...known || [], 1, 2, 3, 4].filter((i, k, xs) => xs.indexOf(i) === k && have.includes(party[i]) && !party[i].in);
+    const bench = [...order, 1, 2, 3, 4].filter((i, k, xs) => xs.indexOf(i) === k && have.includes(party[i]) && !party[i].in);
     // Down with HP left means it hasn't joined the fight yet (Yaridovich's Drill Bits): not listed. Nor are the
     // game's unnamed helpers, like the one that keeps time in the first Bowser fight.
     const there = battle ? Array.from({ length: 8 }, (_, k) => slot(4 + k)).filter(s => s && s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0)).filter(s => FOES[s.id]) : [];
@@ -286,7 +301,7 @@
 
     const { up, owed } = levelUps(party, battle, active, known, foes, prev);
     const best = m.u8(JUMP_BEST), keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
-    return { ...tale(m, prev, battle, [...keys, ...items]), den: den(m, prev, battle), battle, party, bench, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, saved: fp, fpMax, power: m.u8(JUMP_POWER),
+    return { ...tale(m, prev, battle, [...keys, ...items]), den: den(m, prev, battle), who: { saved, places, young, told }, battle, party, bench, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, saved: fp, fpMax, power: m.u8(JUMP_POWER),
       best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
       held: [...m.list(GEAR, 30), ...m.list(BAG, 29), ...m.list(KEYS, 15), ...WHO.flatMap((_, i) => [12, 13, 14].map(o => m.u8(CHAR + i * STEP + o)))] };
   }
