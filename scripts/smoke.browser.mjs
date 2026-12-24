@@ -2444,6 +2444,8 @@ await test("second screen: with no game running it shows where he left off, and 
   b.game = { ...map, battle: 1, foes: [[6, 5, 16]] }; await page.waitForFunction(() => fighting); await tick();
   b.ra = { state: "CONTENTLESS", system: "", game: "", crc: "" }; await tick(); await off("Start the game and this goes live by itself.");
   assert.match(await page.innerText(".lv-off"), /^Where you left off\s*\d{1,2}:\d\d [AP]M\s*Start/); assert.equal(await page.innerText("#live .lv-party"), was); assert.ok((await kept()).s.battle === false || !(await kept()).s.battle);
+  const seenAt = (await kept()).at; await page.evaluate(() => { rt.mod = GTSmrpg; rt.state = { ...lastLooks["471"].s }; rt.seen = lastLooks["471"].at; remember(true); }); assert.equal((await kept()).at, seenAt, "a failed check made the look newer");
+  await page.evaluate(() => { rt.state = { ...rt.state, off: true, coins: 1 }; rt.seen = Date.now(); remember(true); }); assert.equal((await kept()).at, seenAt, "kept a look with another save's boxes"); await tick(); await off("Start the game");
   assert.equal(await page.locator(".lv-why").count(), 0, "a way out of trouble with no trouble"); ok(await noSideScroll(page), "sideways scroll"); await shot(page, "left-off");
   assert.equal(await page.locator("#warn .warn").count(), 0, "warns about a game that isn't running");
   // Opened later with the bridge off: the same, the long story folded, and yesterday is named.

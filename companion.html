@@ -454,7 +454,8 @@ let lastLooks = {}, lookAt = 0, unsaved = false;
 try { lastLooks = JSON.parse(localStorage.getItem(OFF) || '{}') || {}; } catch (e) {}
 function remember(now) {
   const s = rt.state, m = rt.mod;
-  if (s && m && !s.battle && !s.up && !s.half && s.opened) { lastLooks = { ...lastLooks, [m.ref]: { at: Date.now(), s: { ...s, den: null } } }; unsaved = true; }
+  // rt.seen: a check that failed keeps the last look, and it's no newer for that. off: the boxes shown may be another save's.
+  if (s && m && !s.battle && !s.up && !s.half && s.opened && !s.off && rt.seen !== (lastLooks[m.ref] || {}).at) { lastLooks = { ...lastLooks, [m.ref]: { at: rt.seen, s: { ...s, den: null } } }; unsaved = true; }
   if (unsaved && (now || !s || Date.now() - lookAt > 20000)) { lookAt = Date.now(); unsaved = false; try { localStorage.setItem(OFF, JSON.stringify(lastLooks)); } catch (e) {} }
 }
 // Not running, or not yet: where he left off, and one line on what brings it back. The long story is folded: here it has worked before.
@@ -462,8 +463,8 @@ function leftOff(m) {
   const x = mem.bridge && !(rt.ra && rt.mod === m && rt.why === 'memory') && lastLooks[m.ref]; if (!x || !x.s || !(x.at <= Date.now() + 60000)) return '';
   const other = rt.ra && rt.mod !== m, help = liveHelp(m), wrong = other && m.file.test(rt.ra.game || '');
   if (wrong) return '';
-  const day = (d) => new Date(d).toDateString(), at = new Date(x.at), time = at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  const when = day(x.at) === day(Date.now()) ? time : day(x.at) === day(Date.now() - 864e5) ? `Yesterday, ${time}` : at.toLocaleDateString([], { month: 'short', day: 'numeric' }) + `, ${time}`;
+  const day = (back) => { const d = new Date(); d.setDate(d.getDate() - back); return d.toDateString(); }, at = new Date(x.at), time = at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const when = at.toDateString() === day(0) ? time : at.toDateString() === day(1) ? `Yesterday, ${time}` : at.toLocaleDateString([], { month: 'short', day: 'numeric' }) + `, ${time}`;
   const say = rt.ra === undefined && !rt.why ? 'Connecting…' : rt.why === 'bridge' ? 'Open the Second Screen app to go live again.' : rt.ra && rt.mod === m ? 'Load your save and this goes live.' : 'Start the game and this goes live by itself.';
   try {   // an older page's look may not fit this one
     const step = (route(told(x.s)) || {}).story;
