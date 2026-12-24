@@ -21,6 +21,7 @@ export function memory(over = {}) {
   [96, 96, 102].forEach((id, i) => { m[0x1F882 + i] = id; }); m[0x1F864] = 93; m[0x1F8A0] = o.key;
   w16(0x1F8AF, o.coins); m[0x1F8B1] = o.fp; m[0x1F8B2] = o.fpMax; w16(0x1F8B3, o.frog); m[0x1F8C0] = o.best;
   if (o.joined) { m.fill(0xFF, 0x820, 0x82A); o.joined.forEach((id, k) => w16(0x820 + 2 * k, id * 20)); m[0x830] = o.joined.length; }   // the game's own list of who has joined
+  if (o.saved) m.set([...o.saved.length ? [o.saved.length, ...o.saved] : Array(6).fill(0xFF), 0, 0, 0, 0, 0].slice(0, 6), 0x1FBC2);   // the party as it was saved, [] for a new game
   for (const [i, bits] of Object.entries(o.spells || {})) for (let k = 0; k < 4; k++) m[0x1F800 + i * 20 + 16 + k] = bits >> 8 * k & 255;   // specials learned
   m[0x1F8BD] = o.power || 0;
   m[0x1D04] = o.music; m[0x3021] = o.battle; m[0xE013] = o.jumps;
@@ -126,6 +127,41 @@ await test("who has joined: the game's own list, checked against experience and 
   assert.equal(names({ ...demo, maxes: { 0: 210, 4: 210 }, with: [4, 3] }), "Mario+Geno+Mallow / ", "a strong save after the demo");
   assert.equal(names({ ...demo, maxes: { 0: 210, 4: 210 } }), "Mario / Toadstool+Bowser+Geno+Mallow", "the demo's three taken for his");
 });
+await test("the whole party from the first second after loading a save, and never another save's", () => {   // the order of things as followed in an emulator, with real saves
+  const NEW = [0, 600, 470, 234, 30], ALL = { with: [1, 2, 3, 4], maxes: { 0: 180, 1: 180, 2: 180, 3: 180, 4: 180 } };
+  const at = ({ with: got = [], ...o }, prev = null) => look({ joined: [], party: [], exps: NEW.map((x, i) => x + (got.includes(i) ? 9 : 0)), ...o }, prev);
+  const who = (s) => [s.party.filter(p => p.in).map(p => p.n).join("+") || "Mario", s.bench.map(i => s.party[i].n).join("+")].join(" / "), CREW = [0, 3, 1, 4, 2], TEAM = "Mario+Toadstool+Geno / Mallow+Bowser";
+  let s = at({ ...ALL, saved: CREW }); assert.equal(who(s), TEAM); assert.equal(who(at({ ...ALL, saved: CREW }, s)), TEAM);
+  assert.match(S.view(s, { esc: x => x }), /lv-team n3">/, "three plates at once");
+  assert.equal(who(at({ with: [4], saved: [0, 4, 3] })), "Mario+Geno+Mallow / ", "Geno joined just before the save and hasn't fought");
+  assert.equal(who(at({ with: [1, 3, 4], saved: [0, 4, 3, 1, 2] })), "Mario+Geno+Mallow / Toadstool+Bowser", "nor has Bowser, on the bench");
+  // Before the first fight he opens the menu, swaps, and saves.
+  s = at({ ...ALL, saved: CREW, party: [0, 3, 1] }, s); assert.equal(who(s), TEAM);
+  s = at({ ...ALL, saved: CREW, party: [0, 4, 1] }, s); assert.equal(who(s), "Mario+Toadstool+Mallow / Geno+Bowser", "a swap shows at once");
+  s = at({ ...ALL, saved: CREW, party: [0, 4, 1] }, s); assert.equal(who(s), "Mario+Toadstool+Mallow / Geno+Bowser", "and stays");
+  s = at({ ...ALL, saved: [0, 4, 1, 3, 2], party: [0, 4, 1] }, s); assert.equal(who(s), "Mario+Toadstool+Mallow / Geno+Bowser", "saved");
+  s = at({ ...ALL, saved: [0, 4, 1, 3, 2], party: [0, 2, 1] }, s); assert.equal(who(s), "Mario+Toadstool+Bowser / Mallow+Geno", "swapped again");
+  s = at({ ...ALL, saved: [0, 4, 1, 3, 2], party: [0, 2, 1], battle: 1, foes: [[6, 5, 16]] }, s); assert.match(who(s), /^Mario\+Toadstool\+Bowser/);
+  assert.equal(who(at({ ...ALL, saved: [0, 4, 1, 3, 2], party: [0, 2, 1], joined: [0, 2, 1, 3, 4] }, s)), "Mario+Toadstool+Bowser / Geno+Mallow", "the game's own list, once a fight has written it");
+  // After a reset the places still hold whoever played before. The title screen in between gives null.
+  assert.equal(at({ ...ALL, saved: CREW, music: 0x1D }), null);
+  assert.equal(who(at({ saved: [0], party: [0, 2, 1] })), "Mario / ", "a younger file after an older one");
+  assert.equal(who(at({ with: [4], saved: [0, 4], party: [0, 2, 1] })), "Mario+Mallow / ");
+  assert.equal(who(at({ ...ALL, saved: CREW, party: [0] })), TEAM, "an older file after a younger one");
+  assert.equal(who(at({ ...ALL, saved: CREW, party: [0, 2, 4] })), TEAM, "the same file again, after a swap that wasn't saved");
+  const fresh = at({ saved: [], party: [0, 2, 1] }); assert.equal(who(fresh), "Mario / ", "a new game after another file");
+  assert.equal(who(at({ saved: [], party: [0] }, fresh)), "Mario / "); assert.equal(who(at({ saved: [], party: [0, 4], with: [4], joined: [0, 4] }, fresh)), "Mario+Mallow / ");
+  assert.equal(who(at({ ...ALL, saved: CREW, party: [0, 4, 3], joined: [0, 4, 3], max: 200 })), TEAM, "after the title screen's demo");
+  // A save state: straight from one game into another, with no title screen between.
+  const late = at({ ...ALL, saved: CREW, joined: [0, 2, 1, 3, 4], party: [0, 2, 1] }); assert.equal(who(late), "Mario+Toadstool+Bowser / Geno+Mallow", "well into a game the saved party is old news");
+  assert.equal(who(at({ with: [4], saved: [0, 4], party: [0, 2, 1] }, late)), "Mario+Mallow / ");
+  assert.equal(who(at({ ...ALL, saved: CREW, party: [0, 4, 3] }, late)), TEAM, "the same save, from just after it was loaded");
+  assert.equal(who(at({ with: [4], saved: [0, 4], party: [0, 2] }, s = at({ ...ALL, saved: CREW, party: [0, 3, 1] }))), "Mario+Mallow / ", "the places changed, but so did the save");
+  // In doubt, only what the game says elsewhere.
+  for (const [bad, why] of [[[1, 0, 2], "without Mario first"], [[0, 3, 3], "someone twice"], [[0, 7], "nobody's number"], [[0, 4], "without people who have fought"]]) assert.equal(who(at({ ...ALL, saved: bad })), "Mario / Toadstool+Bowser+Geno+Mallow", why);
+  const ask = S.ranges(null), blind = answer(memory({ joined: [], party: [], saved: CREW }), ask); blind["1fbc2"] = null; const no = S.decode(L.reader(ask, blind), null); assert.equal(who(no), "Mario / Toadstool+Bowser+Geno+Mallow", "not shared");
+  assert.equal(who(S.decode(L.reader(ask, blind), at({ ...ALL, saved: CREW }))), TEAM, "one lost answer");
+});
 await test("a new game's empty bag: the Waste Basket is a button, not an item", () => {   // seen on the Thor
   const s = look({ bag: [160] });
   assert.deepEqual(plain([s.bag, s.room]), [[], 29]);
@@ -146,6 +182,16 @@ await test("a new save after the title demo's fight: Mario alone, not the demo's
   const names = (o) => plain(look(o).party.filter(p => p.in).map(p => p.n));
   assert.deepEqual(names({ levels: [1, 9, 8, 6, 2], hp: 20, max: 200, maxes: { 0: 20, 4: 20 }, party: [4, 0] }), []);
   assert.deepEqual(names({ max: 180, maxes: { 0: 185 }, party: [4, 0] }), ["Mario", "Mallow"], "a level gained since the last fight");
+});
+await test("a box just opened: only in its own room, and only when nothing else about the boxes changed", () => {
+  const shop = [0x18, 24, 15, 37, 24], at = (chests, o = {}, prev = null) => look({ boxes: chests.length, chests, in: shop, ...o }, prev), one = at([1]);   // chest 1 is box 1, 10 and 11 are boxes 2 and 3 in the shop's basement
+  assert.deepEqual(plain([S.found(null, one), S.found(one, null), S.found(one, at([1])), S.found(one, at([1, 10])), S.found(one, at([1, 10, 11]))]), [[], [], [], [2], [2, 3]]);
+  assert.deepEqual(plain(S.found(one, at([1, 78]))), [], "box 4 is in Bandit's Way"); assert.deepEqual(plain(S.found(one, at([1, 10, 78]))), [], "another save"); assert.deepEqual(plain(S.found(at([1, 10]), one)), [], "an earlier state");
+  assert.deepEqual(plain(S.found(at([1, 78]), at([1, 10]))), [], "one more and one less"); assert.deepEqual(plain(S.found(at([1], { in: null }), at([1, 10], { in: null }))), [], "a room it can't tell");
+  // The mark and the game's count change a moment apart, and a fight in between keeps what was known.
+  const half = at([1, 10], { boxes: 1 }, one); assert.deepEqual(plain(S.found(one, half)), []); assert.deepEqual(plain(S.found(half, at([1, 10], {}, half))), [2]);
+  const fight = at([1], { battle: 1, foes: [[6, 5, 16]] }, one); assert.deepEqual(plain([S.found(one, fight), S.found(fight, at([1], {}, fight))]), [[], []]);
+  assert.deepEqual(plain(S.found(at([1]), at([1, 10], { in: null }))), [], "a later save state, somewhere else");
 });
 await test("title screen, file select and junk are not a game", () => {
   for (const o of [{ music: 0x1D }, { music: 0x36 }, { lv: 0 }, { lv: 0x56 }, { hp: 500 }, { fp: 90 }, { fpMax: 200, fp: 1 }]) assert.equal(look(o), null, JSON.stringify(o));
@@ -275,6 +321,14 @@ await test("a level-up follows the game from member to member", () => {
   assert.equal(up(look({ battle: 1, party: [4, 2, 0], foes: [[6, 5, 16]], levels: after }, look({ battle: 1, party: [4, 2, 0], foes: [[6, 5, 16]], levels: before }))), null);
   s = look({ ...won, foes: [[6, 5, 16]], levels: before }); assert.equal(next({ foes: [[6, 5, 16]] }), null); assert.equal(next({}), null);
   s = look({ ...won, foes: [], battle: 0, levels: before }); assert.equal(next({ foes: [[6, 5, 16]] }), null); assert.equal(next({}), null, "or loaded from the map into a fight");
+});
+await test("a fight says which goal its enemies are for, only while the goal is open", () => {
+  const says = (foes, left, over = {}) => { const h = S.view(look({ battle: 1, foes, ...over }), { esc: String, left: left && left.map(n => ({ n })) }), x = /<dl class="lv-way">(.*?)<\/dl>/s.exec(h); return x ? x[1].replace(/<dt>/g, "|").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : ""; };
+  const wig = [31, 40, 40], sho = [42, 40, 40], muk = [177, 40, 40], RED = "When Are You Turning Red?", SEN = "Shogun Sensei", COOK = "From One Cookie to Another";
+  assert.equal(says([wig, wig], [RED]), "|Goal On the map, jump on a Wiggler until it gives a Frog Coin."); assert.equal(says([[31, 0, 40, 0xC0]], [RED]), says([wig], [RED]), "beaten, and there are more on the map");
+  assert.match(says([sho], [SEN]), /On the map, jump on a Shogun/); assert.equal(says([sho], [RED, COOK]), "", "another enemy's goal"); assert.equal(says([wig, sho, muk], []), "", "all earned"); assert.match(says([wig], null), /Wiggler/, "locked: every goal shows");
+  assert.equal(says([muk], [COOK], { bag: [96, 109, 109] }), "|Goal here! Use a Yoshi Cookie on the Mukumuku to make a Muku Cookie. You have 2."); assert.equal(says([muk], [COOK], { bag: [96] }), "|Goal Use a Yoshi Cookie on the Mukumuku to make a Muku Cookie. None in your bag.");
+  assert.equal(says([[177, 0, 40, 0xC0], [6, 5, 16]], [COOK], { bag: [109] }), "", "nobody left to feed"); assert.equal(says([[6, 5, 16]], null), "");
 });
 await test("levels won with a star get their cards when the game shows them", () => {
   const up = (s) => s.up && s.up.todo.map(x => `${x.i}:${x.lv}${x.done ? "!" : x.grown ? "*" : ""}`).join(" "), own = [22, 12, 17, 12, 25], was = [2, 9, 8, 6, 3], now = [3, 9, 8, 6, 5];

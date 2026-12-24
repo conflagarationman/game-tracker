@@ -120,6 +120,8 @@
 [data-look="smrpg"] .lv-heal>span>span b{font-family:var(--num);font-weight:400;font-size:.74rem;color:var(--gold);}
 [data-look="smrpg"] .lv-tog{height:44px;background:none;box-shadow:none;color:var(--muted);font-size:.86rem;font-weight:700;text-decoration:underline;text-underline-offset:3px;}
 /* Where to go next, on the game's own dark panel. */
+[data-look="smrpg"] .lv-off{margin:0 0 7px;padding:5px 12px 6px;border:2px solid #f4f5ff;border-radius:9px;background:#15131d;box-shadow:0 0 0 1px #120c26;}
+[data-look="smrpg"] .lv-off b{font-family:var(--px);font-weight:500;font-size:1.35rem;line-height:1.1;color:var(--gold);text-shadow:var(--edge);}
 [data-look="smrpg"] .lv-way{gap:2px 9px;margin:0 0 8px;padding:4px 10px 5px;border:2px solid #f4f5ff;border-radius:9px;background:#15131d;box-shadow:0 0 0 1px #120c26;font-size:.95rem;line-height:1.25;}
 [data-look="smrpg"] .lv-way dt{font-family:var(--px);font-weight:500;color:var(--gold);}
 /* A hidden box in this room: its line turns into a gold block, and the edge of the screen lights up so it's seen from the corner of an eye. */
@@ -282,17 +284,24 @@
   [data-look="smrpg"] .lv-own{padding:4px;margin-bottom:4px;}
 }
 
-/* Warnings stay solid blocks: gold for coming up, bright red for the last chance. Got it sits beside
-   the heading, which wins back a line. */
-[data-look="smrpg"] .warn{position:relative;margin:4px 0 0;padding:6px 12px 8px;border:3px solid #fff3cf;border-radius:14px;background:#ffc94f;color:#221300;box-shadow:0 0 0 2px #6b3a00;}
+/* Warnings stay solid blocks: gold for coming up, bright red for the last chance. Got it and the
+   badge sit beside the heading and what's at stake beside the level, which wins back two lines. */
+[data-look="smrpg"] .warn{margin:4px 0 0;padding:6px 12px 8px;border:3px solid #fff3cf;border-radius:14px;background:#ffc94f;color:#221300;box-shadow:0 0 0 2px #6b3a00;}
 [data-look="smrpg"] #warn:not(:empty){padding-bottom:9px;}
 [data-look="smrpg"] .warn.now{border-color:#fff;background:#b3201a;color:#fff;box-shadow:0 0 0 2px #3d0503;}
-[data-look="smrpg"] .warn .k{font-size:.95rem;letter-spacing:.03em;padding-right:88px;line-height:1.2;}
-[data-look="smrpg"] .warn .t{padding-right:88px;}
+[data-look="smrpg"] .warn .k{font-size:.95rem;letter-spacing:.03em;line-height:1.2;}
+[data-look="smrpg"] .warn .t{margin-bottom:3px;padding-right:88px;}
 [data-look="smrpg"] .warn h2{font-size:1.15rem;line-height:1.2;}
 [data-look="smrpg"] .warn p{font-size:.92rem;line-height:1.3;}
-[data-look="smrpg"] .warn .end{margin-top:2px;font-weight:800;}
-[data-look="smrpg"] .warn .end .ib{position:absolute;right:10px;top:9px;height:44px;background:var(--tile);}
+[data-look="smrpg"] .warn .k span{font-size:.95rem;font-weight:800;}
+[data-look="smrpg"] .warn b{font-weight:800;}
+[data-look="smrpg"] .warn .ib{top:7px;height:44px;background:var(--tile);}
+/* Good news: the level-up's dark panel edged in gold, so it's never taken for a warning. It reaches the screen's edges. */
+[data-look="smrpg"] .win{inset:-6px -8px 2px;border:3px solid #ffd84a;border-radius:14px;background:#15131d;box-shadow:0 0 0 2px #6b3a00;}
+[data-look="smrpg"] .win p{font-size:1.05rem;color:var(--text);}
+[data-look="smrpg"] .win b{font-family:var(--px);font-weight:500;font-size:1.75rem;color:var(--gold);text-shadow:var(--edge);}
+[data-look="smrpg"] .win .num{margin-top:7px;font-family:var(--num);font-weight:400;font-size:1.6rem;}
+[data-look="smrpg"] .win i{background:linear-gradient(#ffe88a,#ffc93c);box-shadow:inset -3px -4px 0 #c07f10,inset 3px 3px 0 #fff3cf,0 0 0 2px #2a1a02;color:#7c1512;}
 [data-look="smrpg"] .heard button{background:#211f2b;}
 [data-look="smrpg"] .heard button.now{color:#ffa79b;border-color:#ff7a68;}
 
