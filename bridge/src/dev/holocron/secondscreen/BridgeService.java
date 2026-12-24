@@ -25,7 +25,7 @@ public class BridgeService extends Service {
             .setContentIntent(open).setOngoing(true)
             .addAction(new Notification.Action.Builder(null, "Turn off", stop).build()).build());
         if (bridge == null) {
-            Bridge b = new Bridge(Bridge.PORT, Bridge.RETROARCH_PORT, MainActivity.SITE);
+            Bridge b = new Bridge(Bridge.PORT, Bridge.RETROARCH_PORT, Site.HOME);
             try { b.start(); bridge = b; problem = null; }
             catch (Exception e) { problem = "Couldn't start: " + e.getMessage(); stopSelf(); return START_NOT_STICKY; }
         }

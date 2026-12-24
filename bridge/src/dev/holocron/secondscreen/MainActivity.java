@@ -1,12 +1,10 @@
 package dev.holocron.secondscreen;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -23,15 +21,14 @@ import android.widget.TextView;
  * the page. Anywhere else, and once the page is closed, it's a panel: one switch, whether the game is being
  * read, and a way to the page.
  *
- * The page is a browser tab inside this app's own task (a Custom Tab), so the launcher sees one app on the
- * bottom screen while the page keeps the browser's sign-in.
+ * The page is this app's own window (PageActivity). On the top screen, or where that can't work, it's a browser
+ * tab inside this app's own task (a Custom Tab). Either way the launcher sees one app on the bottom screen.
  */
 public class MainActivity extends Activity {
-    static final String SITE = "https://family-holocron.pages.dev", PAGE = SITE + "/game-tracker/companion.html";
-    /** Extras: the page's own address part ("#id=56", or "" for whatever it was on); open it wherever we are; only the panel. */
-    static final String AT = "at", OPEN = "open", PANEL = "panel";
+    /** Extras: the page's own address part ("#id=56", or "" for whatever it was on); open it wherever we are; only the panel; not our own window. */
+    static final String AT = "at", OPEN = "open", PANEL = "panel", BROWSER = "browser";
     private int turn;                       // a newer call ends an older one's wait
-    private boolean shown, opened;          // on screen; the page was just opened
+    private boolean shown, opened;          // on screen; the page was just opened in the browser
     private final Handler tick = new Handler(Looper.getMainLooper());
     private TextView status;
     private Button toggle;
@@ -72,7 +69,7 @@ public class MainActivity extends Activity {
         final String at = i.getStringExtra(AT);
         tick.postDelayed(() -> {   // a moment, so a move to the other screen has landed
             if (mine != turn || isDestroyed()) return;
-            if (at != null) open(at);
+            if (at != null) { if (shown) open(at); }   // or he left already
             else if (i.getBooleanExtra(OPEN, false) || onBottom()) new Thread(() -> {
                 String found = waitForGame(mine);
                 runOnUiThread(() -> { if (mine == turn && shown && !isDestroyed()) open(found); });
@@ -103,12 +100,8 @@ public class MainActivity extends Activity {
     }
 
     private void open(String at) {
-        Bundle tab = new Bundle();
-        tab.putBinder("android.support.customtabs.extra.SESSION", null);   // what makes it a Custom Tab
-        tab.putBoolean("android.support.customtabs.extra.ENABLE_URLBAR_HIDING", true);
-        tab.putInt("androidx.browser.customtabs.extra.COLOR_SCHEME", 2);   // dark
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PAGE + at)).putExtras(tab)); opened = true; }
-        catch (ActivityNotFoundException e) { status.setText("No browser found on this device."); }
+        if (onBottom() && Build.VERSION.SDK_INT >= 30 && !getIntent().getBooleanExtra(BROWSER, false)) startActivity(new Intent(this, PageActivity.class).putExtra(AT, at));
+        else if (!(opened = Screens.tab(this, Site.PAGE + at))) status.setText("No browser found on this device.");
     }
 
     @Override protected void onStart() { super.onStart(); shown = true; Screens.keepButtons(); }

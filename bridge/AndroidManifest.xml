@@ -1,15 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.holocron.secondscreen" android:versionCode="3" android:versionName="1.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.holocron.secondscreen" android:versionCode="6" android:versionName="1.4">
   <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="33"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-  <application android:label="Second Screen" android:icon="@drawable/icon" android:allowBackup="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+  <application android:label="Second Screen" android:icon="@drawable/icon" android:allowBackup="false" android:networkSecurityConfig="@xml/network" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|touchscreen|uiMode">
       <!-- INFO first: a launcher that only knows the app's name (Cocoon's Companion App) opens this one, never a game's icon. -->
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.INFO"/></intent-filter>
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+    <!-- The page. The link is how the browser hands over the session after an unlock (Site.java). -->
+    <activity android:name=".PageActivity" android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|touchscreen|uiMode">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="secondscreen" android:host="signed-in"/>
+      </intent-filter>
     </activity>
     <!-- One tap: the game on the top screen, its page on the bottom one. One alias per game. -->
     <activity android:name=".PlayActivity" android:exported="false" android:taskAffinity="" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
