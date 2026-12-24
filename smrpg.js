@@ -357,7 +357,7 @@
   // he's standing in their room, so another save or state being loaded isn't taken for a find.
   function found(was, s) {
     if (!was || !s || !was.opened || !s.opened || !was.opened.every(n => s.opened.includes(n))) return [];
-    const news = s.opened.filter(n => !was.opened.includes(n)), here = [was, s].flatMap(x => x.den ? BOX_ROOMS[x.den.k][0] : []);
+    const news = s.opened.filter(n => !was.opened.includes(n)), here = s.den ? BOX_ROOMS[s.den.k][0] : [];
     return news.every(n => here.includes(n)) ? news : [];
   }
 

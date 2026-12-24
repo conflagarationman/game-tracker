@@ -2539,6 +2539,7 @@ await test("live tab: a coming-up warning folds itself once he's had time to see
   const still = async (why) => { await page.waitForTimeout(400); const was = await spent(); await page.waitForTimeout(2300); assert.equal(await spent(), was, "counted " + why); };
   b.game = { ...b.game, battle: 1, foes: [[6, 5, 16]] }; await page.waitForFunction(() => fighting); await still("a fight"); b.game = { ...b.game, battle: 0 }; await page.waitForFunction(() => !fighting);
   b.ra = { ...RPG, state: "PAUSED" }; await page.waitForFunction(() => rt.ra.state === "PAUSED"); await still("while paused"); b.ra = RPG; await page.waitForFunction(() => rt.ra.state === "PLAYING");
+  const cut = (r) => r.abort(); await page.route("http://127.0.0.1:55380/**", cut); await page.waitForFunction(() => Date.now() - rt.seen > 3000); await still("a bridge that stopped answering"); await page.unroute("http://127.0.0.1:55380/**", cut); await page.waitForFunction(() => Date.now() - rt.seen < 1500);
   await hide(page, true); await still("while the page was off"); const off = await spent(); await hide(page, false); await page.waitForTimeout(300); ok(await spent() - off < 600, "the time away counted");
   // A reload goes on where it was.
   await near(4000); await hide(page, true); await hide(page, false); await page.reload(); await card("Before you go into"); ok(await spent() >= 86000, "a reload started it over");
@@ -2595,7 +2596,7 @@ await test("live tab: an opened box or an earned achievement shows big for a mom
     b.game = { ...b.game, music: 0x1D }; await page.waitForFunction(() => !rt.state); b.game = { ...b.game, music: 0x10, boxes: 5, chests: [1, 10, 11, 78, 25] }; await page.waitForFunction(() => rt.state); await quiet("a save loaded from the title screen");
     // While the page is off it waits, and a gap with many shows them as one.
     await hide(page, true); left.splice(0, 9, HTH); await hide(page, false); await on("3 achievements earned"); assert.deepEqual((await page.innerText("#win b")).split(", ").sort(), ["Sleepy Hero II", "Tickle Torture", "Win Her Heart"]); await off();
-    await page.evaluate(() => { cheer("Later", "", "Test"); }); await on("Later"); await page.evaluate(() => { cheer("Waited", "", "Test"); }); await hide(page, true); await page.waitForTimeout(6500); ok(!await page.locator("#win.on").count(), "it played to nobody"); await hide(page, false); await on("Waited"); await off();
+    await page.evaluate(() => { cheer("Later", "", "Test"); }); await on("Later"); await page.evaluate(() => { cheer("Waited", "", "Test"); }); await page.waitForTimeout(3000); await hide(page, true); await page.waitForTimeout(6500); ok(/Later/.test(await page.innerText("#win.on")), "it played to nobody"); await hide(page, false); await page.waitForTimeout(1000); ok(/Later/.test(await page.innerText("#win.on")), "it lost the time it had left"); await page.waitForTimeout(2600); ok(/Waited/.test(await page.innerText("#win.on")), "it started its time over"); await off();
     await page.reload(); await page.waitForSelector("#live .lv-team"); await page.waitForTimeout(2000); ok(!await page.locator("#win.on").count(), "a reload brought it back");
     assert.deepEqual(errors, []);
     await ctx.close();

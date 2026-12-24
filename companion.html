@@ -272,12 +272,18 @@ function toast(msg, bad) {
 // Good news, big for a moment: an achievement earned or a hidden box opened, one at a time. It lies over the title and
 // tabs, so nothing moves and no warning or HP is ever under it, and taps go straight through.
 const WIN = 6000;
-let wins = [], winTimer = 0;
+let wins = [], winTimer = 0, winEnds = 0;
 function cheer(what, pic, small, cls = '') { wins.push(`${pic}<p>${esc(small)}<b class="${cls}">${esc(what)}</b></p>`); if (!winTimer) nextWin(); }
 function nextWin() {
   const x = document.hidden ? null : wins.shift(), el = $('win');   // one that comes while he can't see it waits
-  winTimer = x ? setTimeout(nextWin, WIN) : 0;
+  winTimer = x ? setTimeout(nextWin, WIN) : 0; winEnds = Date.now() + WIN;
   el.className = 'win'; if (x) { el.innerHTML = x; void el.offsetWidth; el.className = 'win on'; }   // the reading of its width lets the next one come in like the first
+}
+// The page went off or came back: what was up keeps the time it had left.
+function holdWin() {
+  if (!winTimer) return document.hidden || nextWin();
+  clearTimeout(winTimer);
+  if (document.hidden) winEnds -= Date.now(); else { winTimer = setTimeout(nextWin, winEnds); winEnds += Date.now(); }
 }
 async function worker(path, body) {
   const res = await fetch(WORKER.url + path, { method: body ? 'POST' : 'GET', headers: WORKER.headers(), ...(body ? { body: JSON.stringify(body) } : {}) });
@@ -551,7 +557,7 @@ async function bridgeTick() {
     if (Date.now() - rt.seen > 15000) { rt.state = null; rt.mod = null; rt.ra = undefined; }   // a hiccup keeps the last look
   }
   rtBusy = false;
-  if (before !== rt.mod) { if (choose()) { turn++; relist(); check(); } paint(); }   // turn: a check already out asked about the old game
+  if (before !== rt.mod) { cheered.clear(); if (choose()) { turn++; relist(); check(); } paint(); }   // turn: a check already out asked about the old game
   // The first look at a game opens the Live tab; after that the tab is his to pick.
   if (liveOn() && wentLive !== view.key && !typing()) { wentLive = view.key; mem.tab = 'live'; keep(); paintHead(); }
   paintLive(); paintWarn();
@@ -695,7 +701,7 @@ async function stayAwake() { try { if (navigator.wakeLock && !document.hidden &&
 $('full').hidden = !document.documentElement.requestFullscreen;
 $('full').addEventListener('click', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); stayAwake(); });
 addEventListener('resize', () => { if (D) paintStatus(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { stood = { a: null, at: 0 }; return keep(); } stayAwake(); check(); bridgeTick(); if (!winTimer) nextWin(); });
+document.addEventListener('visibilitychange', () => { holdWin(); if (document.hidden) { stood = { a: null, at: 0 }; return keep(); } stayAwake(); check(); bridgeTick(); });
 // Locking in another tab only shows up as a storage change here.
 addEventListener('storage', (e) => { if (e.key === 'gt_hunts' && D) paintNext(); if (e.key === null || e.key === 'fh_session' || e.key === 'fh_sites') document.dispatchEvent(new CustomEvent('familyauth', { detail: canUse() })); });
 document.addEventListener('familyauth', () => { if (!canUse()) { doc = null; live = null; now = null; } if (D) { choose(); relist(); paint(); check(); } });

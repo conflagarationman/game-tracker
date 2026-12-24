@@ -191,6 +191,7 @@ await test("a box just opened: only in its own room, and only when nothing else 
   // The mark and the game's count change a moment apart, and a fight in between keeps what was known.
   const half = at([1, 10], { boxes: 1 }, one); assert.deepEqual(plain(S.found(one, half)), []); assert.deepEqual(plain(S.found(half, at([1, 10], {}, half))), [2]);
   const fight = at([1], { battle: 1, foes: [[6, 5, 16]] }, one); assert.deepEqual(plain([S.found(one, fight), S.found(fight, at([1], {}, fight))]), [[], []]);
+  assert.deepEqual(plain(S.found(at([1]), at([1, 10], { in: null }))), [], "a later save state, somewhere else");
 });
 await test("title screen, file select and junk are not a game", () => {
   for (const o of [{ music: 0x1D }, { music: 0x36 }, { lv: 0 }, { lv: 0x56 }, { hp: 500 }, { fp: 90 }, { fpMax: 200, fp: 1 }]) assert.equal(look(o), null, JSON.stringify(o));
