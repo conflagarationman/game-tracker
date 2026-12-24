@@ -15,6 +15,7 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
+import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -2208,6 +2209,12 @@ const smrpg = (() => {
   const src = readFileSync(join(ROOT, "scripts/live-games.test.mjs"), "utf8"), at = src.indexOf("export function memory");
   return new Function(src.slice(at, src.indexOf("const look =")).replace(/export /g, "") + "return { memory, answer };")();
 })();
+// Yoshi's Island the same way, with the module's own list of rooms.
+const yoshi = (() => {
+  const ctx = vm.createContext({}); for (const f of ["live-games.js", "yoshi.js"]) vm.runInContext(readFileSync(join(ROOT, f), "utf8"), ctx);
+  const src = readFileSync(join(ROOT, "scripts/yoshi.test.mjs"), "utf8"), plain = (x) => JSON.parse(JSON.stringify(x));
+  return new Function("Y", "plain", src.slice(src.indexOf("const KEY ="), src.indexOf("const answer =")).replace(/export /g, "") + "return { memory: yoshiMemory, itemsOf };")(ctx.GTYoshi, plain);
+})();
 function fakeBridge(b) {
   return (page) => page.route("http://127.0.0.1:55380/**", route => {
     const url = new URL(route.request().url()); b.asked.push(url.pathname + url.search);
@@ -2215,7 +2222,7 @@ function fakeBridge(b) {
     const send = (json) => route.fulfill({ json, headers: { "Access-Control-Allow-Origin": "*" } });
     if (url.pathname === "/v1/status") return send({ v: 1, ra: b.ra });
     const ranges = url.searchParams.get("r").split(",").map(x => x.split(":")).map(([a, n]) => [parseInt(a, 16), Number(n)]);
-    return send({ v: 1, mem: b.dark ? Object.fromEntries(ranges.map(([a]) => [a.toString(16), null])) : smrpg.answer(smrpg.memory(b.game), ranges) });
+    return send({ v: 1, mem: b.dark ? Object.fromEntries(ranges.map(([a]) => [a.toString(16), null])) : smrpg.answer((b.memory || smrpg.memory)(b.game), ranges) });
   });
 }
 const RPG = { state: "PLAYING", system: "super_nes", game: "Super Mario RPG (USA)", crc: "1b8a0625" };
@@ -2285,6 +2292,28 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   assert.equal(await page.getAttribute("#t-todo", "aria-selected"), "true", "the page took him off the tab he picked");
   ok(b.asked.every(q => /^\/v1\/(status$|read\?r=)/.test(q)), "asked the bridge for something else");
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await test("live tab: Yoshi's Island in its own look, with what the room still has, at the Thor's sizes", async () => {
+  const items = yoshi.itemsOf(0), coin = items.find(p => p.k === "r"), at = [coin.x - 6, coin.y];
+  const state = freshState(), b = { asked: [], memory: yoshi.memory, game: { at, red: 0 }, ra: { state: "PLAYING", system: "super_nes", game: "Super Mario World 2 - Yoshi's Island (USA) (Rev 1)", crc: "cf98ddaa" } };
+  const { page, errors, ctx } = await open("companion.html", 470, { init: connected, routes: (page) => rpgPage(page, state, b) });
+  await page.setViewportSize({ width: 538, height: 468 });
+  await page.waitForSelector("#live .yi-map .ground"); assert.equal(await page.getAttribute("html", "data-look"), "yoshi");
+  const count = async () => (await page.innerText(".yi-where")).replace(/\s+/g, " "), reds = items.filter(p => p.red).length, flowers = items.length - reds;
+  assert.match(await count(), new RegExp(`^Here ${reds} ${flowers} Elsewhere ${20 - reds}`));
+  for (const [width, height] of [[538, 468], [538, 412], [413, 360], [360, 560]]) {
+    await page.setViewportSize({ width, height }); ok(await noSideScroll(page), `sideways scroll at ${width}`);
+    const low = await page.evaluate(() => Math.round(document.querySelector(".yi-map").getBoundingClientRect().bottom)); ok(low <= height, `the map ends at ${low}, the screen at ${height}`);
+    ok(await page.evaluate(() => [...document.querySelectorAll(".yi-pts>span")].every(x => x.scrollWidth <= x.clientWidth + 1 && x.offsetHeight < 45)), `a counter spills over at ${width}`);
+  }
+  await page.setViewportSize({ width: 538, height: 468 }); await shot(page, "live-yoshi");
+  b.game = { at, red: 1, marks: [[0, coin.x, coin.y]] }; await page.waitForFunction(n => new RegExp(`Here\\s*${n}\\b`).test(document.querySelector(".yi-where").innerText), reds - 1);
+  assert.match(await page.innerText(".yi-pts .red"), /1\s*\/20/);
+  b.game = { mode: 0x22, scores: { 0: 100, 1: 88 } }; await page.waitForSelector(".yi-isle"); assert.match(await page.innerText("#live"), /1-2, Watch Out Below!: 12 to go/); await shot(page, "live-yoshi-island");
+  ok(!/art|picture/i.test(await page.innerText("#live")), "asks for pictures this look doesn't use");
+  ok(b.asked.every(q => /^\/v1\/(status$|read\?r=)/.test(q)), "asked the bridge for something else"); assert.deepEqual(errors, []);
   await ctx.close();
 });
 
@@ -2391,7 +2420,8 @@ await test("second screen: a game with a look wears it, any other keeps the plai
   await page.waitForSelector("#live .who .px");
   const rpg = await now(); assert.equal(rpg.look, "smrpg"); ok(/looks\/smrpg\/bg\.png/.test(rpg.bg), "no background");
   ok(await page.evaluate(() => [...document.querySelectorAll("#live .who")].every(x => x.offsetHeight <= 40)), "the party got taller in a battle");
-  const other = await page.evaluate(() => [...document.querySelector("#game").options].map(o => o.value).find(v => v && v !== "id:56"));
+  const pick = (dressed) => page.evaluate(d => [...document.querySelector("#game").options].filter(o => o.value && o.value !== "id:56" && /Yoshi.s Island/.test(o.text) === d).map(o => o.value)[0], dressed), other = await pick(false);
+  await page.selectOption("#game", await pick(true)); await page.waitForFunction(() => document.documentElement.dataset.look === "yoshi"); assert.equal((await now()).bar, "#1f7434");
   await page.selectOption("#game", other); await page.waitForFunction(() => !document.documentElement.dataset.look);
   const plain = await now(); assert.equal(plain.bg, "none"); assert.equal(plain.bar, "#4fd1c5");
   await page.selectOption("#game", "id:56"); await page.waitForFunction(() => document.documentElement.dataset.look === "smrpg");

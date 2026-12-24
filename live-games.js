@@ -1,5 +1,5 @@
 // Live stats on the second screen: the page's side of the bridge app (bridge/), and the list of
-// games that have a live view. Each game is its own file (smrpg.js) that calls GTLive.register().
+// games that have a live view. Each game is its own file (smrpg.js, yoshi.js) that calls GTLive.register().
 //
 // A game module: { ref: RetroAchievements id, id: the tracker's id, title, crc: [ROM checksums],
 //   ranges(prev) -> [[address, bytes], ...], decode(get, prev) -> state or null, view(state, opts) -> HTML,
