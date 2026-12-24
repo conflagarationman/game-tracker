@@ -356,8 +356,8 @@
   // Achievements that take one kind of enemy, said when he meets it: [the enemy, what to do, the item it takes].
   // Without an item it's done out on the map, by jumping on the enemy before it starts a fight.
   const HERE = {
-    'When Are You Turning Red?': ['Wiggler', 'On the map, keep jumping on a Wiggler until it gives a Frog Coin.'],
-    'Shogun Sensei': ['Shogun', 'On the map, keep jumping on a Shogun until it gives a Frog Coin.'],
+    'When Are You Turning Red?': ['Wiggler', 'On the map, jump on a Wiggler until it gives a Frog Coin.'],
+    'Shogun Sensei': ['Shogun', 'On the map, jump on a Shogun until it gives a Frog Coin.'],
     'From One Cookie to Another': ['Mukumuku', 'Use a Yoshi Cookie on the Mukumuku to make a Muku Cookie.', 'Yoshi Cookie'],
   };
 
