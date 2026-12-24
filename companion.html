@@ -130,6 +130,9 @@ body[data-tab="live"] .meters{display:none;}
 .warn p{font-size:.86rem;line-height:1.35;}
 .warn .t{display:flex;gap:10px;align-items:center;min-height:42px;margin-bottom:4px;padding-right:84px;}   /* Got it stands beside it */
 .warn .t>div{flex:1;min-width:0;}
+.warn .way.way{display:flex;gap:8px;align-items:baseline;margin-top:1px;line-height:1.2;}   /* a fight that can go two ways: which one earns it, which one loses it */
+.warn .way i{flex:none;width:5.9em;text-align:center;font-style:normal;font-weight:800;border-radius:6px;background:#0f5a2c;color:#fff;}
+.warn .way.no i{background:#fff;color:#8f1410;}
 .warn .k{font-size:.78rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;}
 .warn .k span{font-size:.86rem;font-weight:700;letter-spacing:0;text-transform:none;}
 .warn h2{font-family:inherit;font-size:1.08rem;font-weight:800;line-height:1.25;letter-spacing:0;margin:0;}
@@ -567,7 +570,7 @@ function paintWarn() {
   }
   const put = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; } };
   put($('warn'), w ? `<div class="warn ${w.level}"><div class="t">${badge(list && list.left.find(a => a.n === w.a))}<div><p class="k">⚠ ${w.level === 'now' ? `Last chance <span>or it${w.maybe ? ' may be' : '’s'} gone for this save</span>` : `Coming up, <span>then ${w.maybe ? 'maybe ' : ''}gone for this save</span>`}</p><h2>${esc(w.before)}</h2></div></div>
-    <p><b>${esc(w.t)}.</b> ${esc(w.how)}</p><button type="button" class="ib" data-heard="${esc(w.a)}" data-level="${w.level}">Got it${fresh.length > 1 ? `<small>1 of ${fresh.length}</small>` : ''}</button></div>` : '');
+    <p><b>${esc(w.t)}.</b> ${esc(w.how)}</p>${(w.ways || []).map(([ok, n, t]) => `<p class="way ${ok ? 'yes' : 'no'}"><i>${ok ? '✓ Earns it' : '✗ Loses it'}</i><span><b>${esc(n)}:</b> ${esc(t)}</span></p>`).join('')}<button type="button" class="ib" data-heard="${esc(w.a)}" data-level="${w.level}">Got it${fresh.length > 1 ? `<small>1 of ${fresh.length}</small>` : ''}</button></div>` : '');
   put($('heard'), old.length ? `<div class="heard">${old.map(w => `<button type="button" class="${w.level}" data-heard="${esc(w.a)}">⚠ ${w.level === 'now' ? 'Last chance' : 'Coming up'}: ${esc(w.t)}</button>`).join('')}</div>` : '');
 }
 function paint() { paintHead(); paintStatus(); paintNext(); paintList(); paintNotes(); paintLive(); paintWarn(); }
