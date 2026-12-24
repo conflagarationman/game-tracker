@@ -36,15 +36,16 @@ final class FullScreen implements ServiceConnection {
     private final SharedPreferences saved;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final FullOrTab choice;
-    private final String browser;
+    private final String browser, trusted;   // the second: where this browser's yes for this site is kept
     private final Runnable late;
 
     FullScreen(Context c) {
         app = c.getApplicationContext();
         saved = app.getSharedPreferences("fullscreen", Context.MODE_PRIVATE);
-        choice = new FullOrTab(saved.getBoolean("trusted", false));
-        late = choice::late;
         browser = browser(app.getPackageManager());
+        trusted = browser + " " + MainActivity.SITE;
+        choice = new FullOrTab(saved.getBoolean(trusted, false));
+        late = choice::late;
         boolean found = false;
         // Off the main thread: a browser that hangs must not hang the app, or the clock below.
         try { found = browser != null && app.bindService(new Intent(ACTION).setPackage(browser), Context.BIND_AUTO_CREATE, r -> new Thread(r, "browser").start(), this); }
@@ -52,7 +53,7 @@ final class FullScreen implements ServiceConnection {
         if (found) main.postDelayed(late, FullOrTab.WAIT_MS); else choice.late();
     }
 
-    /** Main thread. Answers there too, within FullOrTab.WAIT_MS of this object being made. */
+    /** Main thread. Answers there too: by FullOrTab.WAIT_MS after this object was made, or at once when that has passed. */
     void ask(FullOrTab.Answer a) { choice.ask(a); }
 
     void close() {
@@ -117,7 +118,7 @@ final class FullScreen implements ServiceConnection {
             if (code == SITE_CHECKED && in.readInt() == HANDLE_ALL_URLS) {
                 in.readTypedObject(Uri.CREATOR);
                 boolean ours = in.readInt() != 0;
-                saved.edit().putBoolean("trusted", ours).apply();   // may come after the page is open: then it's for next time
+                saved.edit().putBoolean(trusted, ours).apply();   // may come after the page is open: then it's for next time
                 main.post(() -> choice.site(ours));
             }
             if (out != null) { out.writeNoException(); out.writeInt(0); }   // some of it waits for an answer; ours is always "nothing"

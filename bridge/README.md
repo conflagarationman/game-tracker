@@ -51,10 +51,12 @@ page as a Trusted Web Activity in immersive mode, still in Chrome, in the same t
 - **The site has to name the app.** Chrome reads `https://family-holocron.pages.dev/.well-known/assetlinks.json`
   (in the home-hub repo, `pages/.well-known/`) and looks for this package with the certificate it's signed with.
 - **Anything else is the tab with the bar, as before:** no such browser, no session, a site that doesn't name the
-  app, or an answer that takes longer than 1.5 seconds from the moment the app opens. The app asks while it waits
-  for the game, so mostly nobody waits for it. After the browser's first yes the app remembers it, and later
-  openings only need the session.
-- The very first opening can still have the bar, when Chrome was closed and its check came too late. The next one won't.
+  app, or no answer in time.
+- **In time** means this: the app asks as soon as it's opened. Once the page is ready to open, it's held up until 1.5
+  seconds after that question at most, and then goes by what is known. While the game is still loading nothing is
+  held up, so a yes after the 1.5 seconds counts too. An open page is never changed.
+- After a yes the app remembers it, for that browser and this site, and later openings only need the session. So a
+  check that comes too late only means the bar until the first yes.
 - Chrome says "Running in Chrome" the first time, as a notification or at the foot of the page. **Got it** ends that.
 - Uninstalling the app or clearing its data makes Chrome ask about the site's data. **Keep data** keeps the sign-in.
 

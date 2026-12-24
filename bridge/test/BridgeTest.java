@@ -173,13 +173,17 @@ public class BridgeTest {
             eq("- full", opening(true, "ask session")); eq("- full", opening(true, "session ask"));
             eq("- - tab", opening(true, "session no ask"));   // the site stopped naming this app
         });
-        test("too slow, no session or no browser is the plain tab, and no news changes a page that's open", () -> {
+        test("a page that's ready to open gets the plain tab at 1.5 seconds, and no news changes it after that", () -> {
             eq("- tab", opening(true, "ask late")); eq("- tab", opening(false, "late ask")); eq("- - tab", opening(false, "ask session late"));
             eq("- tab tab tab", opening(false, "ask late session yes")); eq("- full full full", opening(true, "session ask no late"));
         });
-        test("while the game loads there's time: a slow yes still counts, and a browser that went away doesn't", () -> {
-            eq("- - - full", opening(false, "late session yes ask")); eq("- - - tab", opening(true, "session late lost ask"));
-            eq("- - - - - full", opening(false, "session yes lost session ask yes")); eq("- - - tab", opening(true, "ask lost lost late"));
+        test("a yes after the 1.5 seconds still counts while the game is loading and no page is open yet", () -> {
+            eq("- - - full", opening(false, "late session yes ask")); eq("- - - full", opening(false, "session late yes ask"));
+            eq("- - tab tab", opening(false, "late session ask yes"));   // open by then: the yes is for next time
+        });
+        test("a browser that went away doesn't count, one that came back does", () -> {
+            eq("- - - tab", opening(true, "session late lost ask")); eq("- - - tab", opening(true, "ask lost lost late"));
+            eq("- - - - - full", opening(false, "session yes lost session ask yes"));
         });
         test("a page that's no longer wanted never opens", () -> eq("- - - -", opening(true, "ask nevermind session yes")));
         test("everything RetroArch ever heard was a question", () -> {

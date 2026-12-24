@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
     /** Extras: the page's own address part ("#id=56", or "" for whatever it was on); open it wherever we are; only the panel. */
     static final String AT = "at", OPEN = "open", PANEL = "panel";
     private int turn;                       // a newer call ends an older one's wait
-    private boolean shown, asked, opened;   // on screen; the page is about to open; it was just opened
+    private boolean shown, asked, opened;   // on screen, or called there; the page is about to open; it was just opened
     private FullScreen full;                // while the browser is being asked for the whole screen
     private final Handler tick = new Handler(Looper.getMainLooper());
     private TextView status;
@@ -69,6 +69,7 @@ public class MainActivity extends Activity {
 
     private void arrive(Intent i) {
         final int mine = ++turn;
+        shown = true;   // or in a moment: a call can come just before onStart. Leaving after it is what ends it.
         leaveBrowser();
         if (i.getBooleanExtra(PANEL, false)) return;
         if (BridgeService.bridge == null) startForegroundService(new Intent(this, BridgeService.class));
@@ -76,17 +77,13 @@ public class MainActivity extends Activity {
         if (at != null || i.getBooleanExtra(OPEN, false) || onBottom()) meetBrowser();
         tick.postDelayed(() -> {   // a moment, so a move to the other screen has landed
             if (mine != turn || isDestroyed()) return;
-            if (at != null) open(at);
-            else if (i.getBooleanExtra(OPEN, false) || onBottom()) {
-                meetBrowser();
-                new Thread(() -> {
-                    String found = waitForGame(mine);
-                    runOnUiThread(() -> {
-                        if (mine != turn || isDestroyed()) return;
-                        if (shown) open(found); else leaveBrowser();
-                    });
-                }, "wait").start();
-            }
+            boolean wait = at == null && (i.getBooleanExtra(OPEN, false) || onBottom());
+            if (shown && (at != null || wait)) meetBrowser(); else leaveBrowser();
+            if (shown && at != null) open(at);
+            if (wait) new Thread(() -> {   // away or not: he may be back before the game is up
+                String found = waitForGame(mine);
+                runOnUiThread(() -> { if (mine == turn && shown && !isDestroyed()) open(found); });
+            }, "wait").start();
         }, 250);
     }
 
@@ -115,7 +112,7 @@ public class MainActivity extends Activity {
         return "";
     }
 
-    /** Opens the page as soon as it's known how. Leaving in that moment means never mind. */
+    /** Opens the page as soon as it's known how. Leaving in that moment means never mind (onStop). */
     private void open(String at) {
         final int mine = turn;
         meetBrowser();
@@ -147,7 +144,7 @@ public class MainActivity extends Activity {
         super.onStop();
         shown = false;
         if (opened && Screens.bottom(this) != Display.DEFAULT_DISPLAY) Screens.buttonsToGame(this);   // the page has the screen now
-        if (opened || asked) leaveBrowser();   // not before: the browser has to know the session until its page is up
+        leaveBrowser();   // its page is up, or he left
         opened = asked = false;
     }
     @Override protected void onDestroy() { super.onDestroy(); leaveBrowser(); }
