@@ -11,9 +11,9 @@ const test = async (name, fn) => { try { await fn(); pass++; console.log(`PASS  
 
 const KEY = Object.fromEntries(Object.entries(Y.ROOMS).map(([k, [no]]) => [no, k])), itemsOf = (no) => plain(Y.listOf(Y.ROOMS[KEY[no]][1]));
 // A level as the game has it in memory. The screens in use are numbered in order, as the game does; every room gets a floor.
-// marks: what's taken, as [room's page, x, y]. alive: objects about, by number. gone: objects that were about and aren't any more.
+// marks: what's taken, as [room's page, x, y]. out: loose objects, by type. clock: frames played. alive: objects about, by number. gone: objects that were about and aren't any more.
 export function yoshiMemory(over = {}) {
-  const m = new Uint8Array(0x24000), o = { mode: 0x0F, stage: 0, room: 0, page: 0, red: 0, flowers: 0, stars: 10, lives: 3, coins: 0, scores: {}, marks: [], alive: [], gone: [], pounded: [], at: [40, 100], exits: [], ...over };
+  const m = new Uint8Array(0x24000), o = { mode: 0x0F, stage: 0, room: 0, page: 0, red: 0, flowers: 0, stars: 10, lives: 3, coins: 0, scores: {}, marks: [], alive: [], gone: [], out: [], clock: 0, pounded: [], at: [40, 100], exits: [], ...over };
   const w16 = (a, v) => { m[a] = v & 255; m[a + 1] = v >> 8 & 255; };
   m[0x118] = o.mode; w16(0x21A, o.stage); w16(0x218, Math.floor(o.stage / 12) * 2);
   for (const [st, v] of Object.entries(o.scores)) m[0x2B8 + Number(st)] = v;
@@ -25,6 +25,7 @@ export function yoshiMemory(over = {}) {
   for (const p of items) if (p.k === "r") tile(p.x, p.y, 0x6000); else if (p.k === "p" && !o.pounded.includes(p.i + "," + p.x)) tile(p.x, p.y, 0xA300);
   for (const [page, x, y] of o.marks) { const a = 0x3C0 + page * 128 + id(x, y) * 2; w16(a, m[a] | m[a + 1] << 8 | 0x8000 >> (x & 15)); }
   o.alive.forEach((n, k) => { m[0x20F00 + k * 4] = 0x10; m[0x214A0 + k * 4] = n; });
+  o.out.forEach((type, k) => { const s = o.alive.length + k; m[0x20F00 + s * 4] = 0x10; m[0x214A0 + s * 4] = 0xFF; w16(0x21360 + s * 4, type); }); w16(0x3A9, o.clock);
   for (const n of [...o.alive, ...o.gone]) m[0x228CA + n] = 0xFF;
   for (const [screen, to, x, y] of o.exits) m.set([to, x, y, 0], 0x17E00 + screen * 4);
   const key = o.key ?? parseInt(KEY[o.room], 16); m[0x22600] = key & 255; m[0x22601] = key >> 8 & 255; m[0x22602] = key >> 16;
@@ -32,15 +33,16 @@ export function yoshiMemory(over = {}) {
   return m;
 }
 const answer = (m, ranges) => Object.fromEntries(ranges.map(([a, n]) => [a.toString(16), [...m.slice(a, a + n)].map(b => b.toString(16).padStart(2, "0")).join("")]));
-const once = (over, prev = null, drop = () => false) => { const r = Y.ranges(prev), a = answer(yoshiMemory(over), r); for (const [at] of r) if (drop(at)) a[at.toString(16)] = null; return Y.decode(L.reader(r, a), prev); };
+let clock = 0;   // half a second of play goes by between looks, unless a test says otherwise
+const once = (over, prev = null, drop = () => false) => { const r = Y.ranges(prev), a = answer(yoshiMemory({ clock: clock += 30, ...over }), r); for (const [at] of r) if (drop(at)) a[at.toString(16)] = null; return Y.decode(L.reader(r, a), prev); };
 const look = (over, prev = null, times = 3) => { for (let k = 0; k < times; k++) prev = once(over, prev); return prev; };
 const esc = (t) => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), html = (s, left = null) => Y.view(s, { esc, left }), text = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 await test("only the USA game he has: another revision, region or a hack is not it", () => {
   const st = (crc, game) => L.forStatus({ state: "PLAYING", game, crc });
   assert.equal(st("cf98ddaa", "x"), Y); assert.equal(st("deadbeef", "Super Mario World 2 - Yoshi's Island (USA)"), null);
-  assert.equal(st("", "Super Mario World 2 - Yoshi's Island (USA) (Rev 1)"), Y, "newer RetroArch sends no checksum");
-  for (const n of ["Super Mario World 2 - Yoshi's Island (Europe)", "Super Mario - Yoshi Island (Japan)", "Super Mario World 2 - Yoshi's Island (J) [!]", "Yoshi's Island Randomizer", "Super Mario Advance 3 - Yoshi's Island (USA)", "Super Mario World (USA)"]) assert.equal(st("", n), null, n);
+  for (const n of ["Super Mario World 2 - Yoshi's Island (USA) (Rev 1)", "Super Mario World 2 - Yoshi's Island (USA) (Rev A)", "Super Mario World 2 - Yoshi's Island (U) (V1.1)", "Yoshi's Island"]) assert.equal(st("", n), Y, `newer RetroArch sends no checksum: ${n}`);
+  for (const n of ["Super Mario World 2 - Yoshi's Island (Europe)", "Super Mario - Yoshi Island (Japan)", "Super Mario World 2 - Yoshi's Island (J) [!]", "Yoshi's Island Randomizer", "Super Mario Advance 3 - Yoshi's Island (USA)", "Super Mario World (USA)", "Super Mario World 2 - Yoshi's Island (USA) (Rev 2)", "Super Mario World 2 - Yoshi's Island (U) (V1.0)"]) assert.equal(st("", n), null, n);
   assert.equal(L.forStatus({ state: "PLAYING", game: "x", crc: "1b8a0625" }), ctx.GTSmrpg, "Mario RPG still finds its own");
 });
 await test("every level has its 20 red coins and 5 flowers on the map", () => {
@@ -101,6 +103,26 @@ await test("a coin that got away: said once it's sure, not while one is still fa
   assert.equal(once({ ...at, mode: 0x0C }, s).most, 99, "forgotten between rooms");
   assert.equal(look({ stage: 1, room: 1 }, s).most, 100, "carried into another level");
 });
+await test("not lost: a pause with the coin in the air, a coin that's still about, a flashing egg he carries along", () => {
+  const coin = itemsOf(0).find(p => p.k === "r"), at = { marks: [[0, coin.x, coin.y]] }, start = look({});
+  assert.equal(look({ ...at, clock: clock + 30 }, start, 200).most, 100, "the clock stood still");
+  for (const type of [0x115, 0x8D, 0x22]) { const s = look({ ...at, out: [type] }, start, 200); assert.equal(s.most, 100, `object ${type.toString(16)}`); assert.equal(look(at, s, 20).most, 99, "and then it's gone"); }
+  assert.equal(look({ ...at, out: [0xFA] }, start, 200).most, 99, "a flower doesn't explain a red coin");
+  const flower = itemsOf(0).find(p => !p.red); assert.equal(look({ marks: [[0, flower.x, flower.y]] }, start, 20).most, 90);
+  const s = look({ ...at, clock: 9000 }, look({ clock: 8990 }), 2); assert.equal(look({ ...at, clock: 5 }, s, 3).most, 100, "the clock started over");
+});
+await test("6-8: only the door he takes counts, and a coin lost behind it does too", () => {
+  const door = [198, 216, 217], o = { stage: 67, room: 198 }, coin = itemsOf(198).find(p => p.k === "r") || itemsOf(198).find(p => p.red), s = look(o);
+  assert.equal(s.most, 100); assert.deepEqual(plain(s.door), door); assert.equal(look({ stage: 67, room: 52 }).most, 100, "before any door");
+  const g = coin.k === "p" ? { pounded: [`${coin.i},${coin.x}`] } : { gone: [coin.i], marks: [[0, coin.x, coin.y]] };
+  assert.equal(look({ ...o, ...g }, s, 20).most, 99);
+  for (const first of [184, 198, 205, 211]) { const d = plain(look({ stage: 67, room: first }).door), rooms = [52, 151, 107, 221, ...d].flatMap(itemsOf); assert.deepEqual([rooms.filter(p => p.red).length, rooms.filter(p => !p.red).length], [20, 5], `the door to room ${first}`); }
+});
+await test("a look that came back without the ways out asks for them again", () => {
+  const o = { exits: [[(itemsOf(0)[0].y >> 4) * 16 + (itemsOf(0)[0].x >> 4), 58, 3, 4]] }, dark = (a) => a === 0x17E00;
+  let s = once(o); s = once(o, s, dark); s = once(o, s, dark); assert.equal(s.room.got, s.room.blocks); assert.ok(s.room.d && !/NaN|undefined/.test(html(s)));
+  s = once(o, s); assert.deepEqual(plain(s.room.exits.map(e => e.to)), [58]); assert.ok(!Y.ranges(s).some(([a]) => a === 0x17E00), "and not once it has them");
+});
 await test("losing a life or starting over is a new go", () => {
   const coins = itemsOf(0).filter(p => p.k === "r").slice(0, 3), s = look({ red: 3, marks: coins.map(p => [0, p.x, p.y]) });
   const t = look({}, s); assert.equal(t.room.left.length, itemsOf(0).length); assert.equal(t.most, 100);
@@ -108,6 +130,7 @@ await test("losing a life or starting over is a new go", () => {
 await test("the island: each level's best, what's closest to 100, and nothing asked twice a second", () => {
   const s = look({ mode: 0x22, stage: 13, scores: { 12: 100, 13: 88, 14: 97, 20: 40 } });
   assert.deepEqual([s.kind, s.world, !!s.quick], ["map", 1, false]);
+  assert.match(text(html(look({ mode: 0x22, stage: 13, scores: { 12: 100, 13: 88, 20: 95 } }))), /Closest to 100 2-Extra/); assert.match(text(html(s, [{ n: "Bigger Scare", d: "100 points in the fort" }])), /2-4 Bigger Scare/);
   assert.match(text(html(s)), /World 2 Best scores 1 2 88 3 97 4 – .*Extra 40 Closest to 100 2-3, What’s Gusty Taste Like\?: 3 to go/);
 });
 await test("goals: only what's still locked, and the level's own ones where he is", () => {

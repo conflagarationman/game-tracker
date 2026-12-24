@@ -8,9 +8,9 @@
 // file expects; the lists give 20 red coins and 5 flowers in every one of the 54 levels (3-Extra has one coin to
 // spare, 5-7 one flower), and 6-8 gives them behind each of its four doors.
 (function (root) {
-  const MODE = 0x118, WORLD = 0x218, SCORES = 0x2B8, BAG = 0x357, LIVES = 0x379, RED = 0x3B4, STARS = 0x3B6, FLOWERS = 0x3B8, PAGE = 0x3BE, MARKS = 0x3C0;
+  const MODE = 0x118, WORLD = 0x218, SCORES = 0x2B8, BAG = 0x357, LIVES = 0x379, RED = 0x3B4, STARS = 0x3B6, FLOWERS = 0x3B8, PAGE = 0x3BE, MARKS = 0x3C0, CLOCK = 0x3A9;   // CLOCK: frames played, stands still while the game is paused
   const EXITS = 0x17E00, TILES = 0x18000;                                     // work RAM: the room's ways out, and its tiles
-  const YOSHI = 0x2008C, SCREENS = 0x20CAA, ALIVE = 0x20F00, NUMBER = 0x214A0, EGGS = 0x21DF6, ROOM = 0x22600, SPAWNED = 0x228CA;   // cartridge RAM
+  const YOSHI = 0x2008C, SCREENS = 0x20CAA, ALIVE = 0x20F00, TYPE = 0x21360, NUMBER = 0x214A0, EGGS = 0x21DF6, ROOM = 0x22600, SPAWNED = 0x228CA;   // cartridge RAM
   const SLOTS = 24, BLOCK = 2048, AT_ONCE = 12;                                // the game's object slots; the most the bridge reads in one piece, and pieces per look
 
   const NAMES = [
@@ -252,6 +252,10 @@
     '15ffd0': [221, ''],
   };
 
+  const DOORS = [[184], [198, 216, 217], [205, 214], [211]];   // 6-8's four
+  // What a red coin or a flower can be while it's out: the coin itself, a Fly Guy or Bandit just hit or in Yoshi's mouth, a flashing egg.
+  const OUT_RED = [0x115, 0x65, 0x8D, 0x12C, 0x5B, 0x22], OUT_FLOWER = [0xFA, 0x110, 0xB8, 0x67], SURE = 240;
+
   const RED_KIND = 'rybiep';
   const HOW = { y: 'A Fly Guy has it. Hit him before he flies off.', b: 'A Coin Bandit has it.', e: 'In a flashing egg: throw the egg at something.', p: 'Under a post: pound it all the way down.', w: 'In the winged cloud.', h: 'In a hidden cloud: it shows when you touch the spot.' };
   const n36 = (s) => parseInt(s, 36);
@@ -265,10 +269,11 @@
 
   // The next look also fetches the shape of a room just entered, and whether its posts still stand.
   const ranges = (prev) => {
-    const r = prev && prev.room, out = [[MODE, 1], [WORLD, 0xE8], [BAG, MARKS + 0x200 - BAG], [YOSHI, 6], [SCREENS, 128], [ALIVE, SLOTS * 4], [NUMBER, SLOTS * 4], [EGGS, 2], [ROOM, SPAWNED + 256 - ROOM]];
-    if (r && r.got < r.blocks) { for (let k = r.got; k < Math.min(r.blocks, r.got + AT_ONCE); k++) out.push([TILES + k * BLOCK, BLOCK]); if (!r.got) out.push([EXITS, 512]); }
-    else if (r) for (const p of r.items.filter(p => p.k === 'p')) { const id = r.ids[screen(p.x, p.y)]; if (!(id & 128)) out.push([TILES + cell(id, p.x, p.y), 2]); }
-    return out;
+    const r = prev && prev.room, out = [[MODE, 1], [WORLD, 0xE8], [BAG, MARKS + 0x200 - BAG], [YOSHI, 6], [SCREENS, 128], [ALIVE, SLOTS * 4], [TYPE, NUMBER + SLOTS * 4 - TYPE], [EGGS, 2], [ROOM, SPAWNED + 256 - ROOM]];
+    if (r && r.got < r.blocks) { for (let k = r.got; k < Math.min(r.blocks, r.got + AT_ONCE); k++) out.push([TILES + k * BLOCK, BLOCK]); }
+    if (r && !r.exits) out.push([EXITS, 512]);
+    if (r && r.got >= r.blocks) for (const p of r.items.filter(p => p.k === 'p')) { const id = r.ids[screen(p.x, p.y)]; if (!(id & 128)) out.push([TILES + cell(id, p.x, p.y), 2]); }
+    return out.slice(0, 24);   // the bridge's most; what doesn't fit goes by the marks until it does
   };
 
   // The mark the game keeps for a spot once what was there is taken: one bit a column in each screen, one page a room.
@@ -310,20 +315,21 @@
     const run = { red: m.u16(RED), stars: Math.floor((m.u16(STARS) || 0) / 10), flowers: m.u16(FLOWERS) };
     if (run.red == null || run.red > 99 || run.flowers > 20 || st > 71) return null;
     const same = prev && prev.kind === 'level' && prev.stage === st && run.red + run.flowers >= prev.red + prev.flowers;   // the same go at it
-    const s = { ...base, kind: 'level', battle: false, quick: true, stage: st, ...run, eggs: (m.u16(EGGS) || 0) / 2, seen: {}, off: 0, room: null };
-    if (same) for (const k of ['room', 'seen', 'off', 'gone', 'lost', 'most', 'rooms', 'x', 'y']) s[k] = prev[k];
+    const s = { ...base, kind: 'level', battle: false, quick: true, stage: st, ...run, eggs: (m.u16(EGGS) || 0) / 2, seen: {}, room: null };
+    if (same) for (const k of ['room', 'seen', 'gone', 'gap', 'lost', 'most', 'rooms', 'door', 'since', 'x', 'y']) s[k] = prev[k];
     s.score = Math.min(30, s.stars) + Math.min(20, s.red) + Math.min(5, s.flowers) * 10;
     s.best = scores[st] || 0;
     if (mode !== 0x0F) return s;   // between rooms the old one stays up, with him where he was
     const ptr = m.list(ROOM, 3), key = ptr.includes(null) ? '' : (ptr[0] | ptr[1] << 8 | ptr[2] << 16).toString(16), known = ROOMS[key], ids = m.list(SCREENS, 128), page = m.u16(PAGE) & 3;
     if (ids.includes(null)) return s;
     let r = s.room && s.room.key === key && s.room.ids.every((v, i) => v === ids[i]) ? s.room : null;
-    if (!r) { const top = Math.max(-1, ...ids.map(v => v & 128 ? -1 : v & 63)); r = { key, no: known ? known[0] : null, items: known ? BY_NO[known[0]] : [], ids, page, blocks: Math.ceil((top + 1) / 4), got: 0, tiles: null, d: '', box: null, exits: [] }; }
+    if (!r) { const top = Math.max(-1, ...ids.map(v => v & 128 ? -1 : v & 63)); r = { key, no: known ? known[0] : null, items: known ? BY_NO[known[0]] : [], ids, page, blocks: Math.ceil((top + 1) / 4), got: 0, tiles: null, d: '', box: null, exits: null }; }
     if (r.got < r.blocks && m.u8(TILES + r.got * BLOCK) != null) {
       const tiles = r.tiles || new Uint8Array(r.blocks * BLOCK); let k = r.got;
       while (k < r.blocks && m.u8(TILES + k * BLOCK) != null) { tiles.set(m.list(TILES + k * BLOCK, BLOCK), k * BLOCK); k++; }
-      r = { ...r, tiles, exits: r.got ? r.exits : waysOut(m, st), got: k, ...(k >= r.blocks ? shape(ids, tiles) : {}) };
+      r = { ...r, tiles, got: k, ...(k >= r.blocks ? shape(ids, tiles) : {}) };
     }
+    if (!r.exits && m.u8(EXITS) != null) r = { ...r, exits: waysOut(m, st) };
     // In this room the game's own list of what's about settles it; for the others, their marks.
     const live = new Set(); for (let k = 0; k < SLOTS; k++) if (m.u8(ALIVE + k * 4)) live.add(m.u8(NUMBER + k * 4));
     const post = (p) => { const id = ids[screen(p.x, p.y)], v = id & 128 ? null : m.u16(TILES + cell(id, p.x, p.y)); return v == null ? null : v >> 8 === 0xA3; };
@@ -333,13 +339,21 @@
     if (r.no != null) s.seen = { ...s.seen, [r.no]: { ids, page } };
     // Left in every room he has been in, by its marks; the others still have all of theirs.
     s.rooms = Object.fromEntries((ROOMS_OF[st] || []).map(no => { const o = s.seen[no], xs = no === r.no ? r.left : o ? BY_NO[no].filter(p => !marked(m, o.ids, o.page, p.x, p.y)) : BY_NO[no]; return [no, { red: xs.filter(p => p.red).length, flowers: xs.filter(p => !p.red).length, been: !!o }]; }));
-    // Marked as taken but never counted: it flew off or fell. A coin on its way down looks the same for a moment, so it has to stay that way.
-    const count = (red, of) => (ROOMS_OF[st] || []).reduce((n, no) => n + of(no, red), 0), all = (no, red) => BY_NO[no].filter(p => p.red === red).length;
-    const lost = (red, got) => Math.max(0, count(red, (no) => all(no, red) - s.rooms[no][red ? 'red' : 'flowers']) - got), gone = [lost(true, s.red), lost(false, s.flowers)].join();
-    s.gone = gone; s.off = gone === '0,0' ? 0 : same && prev.gone === gone ? (prev.off || 0) + 1 : 1;
-    s.lost = s.off >= 16 ? gone.split(',').map(Number) : same && prev.gone === gone && prev.lost || [0, 0];
-    // 6-8 has more than one level's worth: only the door he picks counts.
-    const most = (red, of) => st === 67 ? of : Math.min(of, count(red, all) - s.lost[red ? 0 : 1]);
+    // 6-8 has four doors with as much behind each: only the one he took counts, and until then any of them will do.
+    const doors = st === 67 ? DOORS : []; s.door = doors.find(d => d.includes(r.no)) || s.door;
+    const path = (ROOMS_OF[st] || []).filter(no => !doors.some(d => d.includes(no)) || (s.door || doors[0]).includes(no));
+    const count = (red, of) => path.reduce((n, no) => n + of(no, red), 0), all = (no, red) => BY_NO[no].filter(p => p.red === red).length;
+    // Marked as taken but not counted: on its way to him, or gone for good. A coin or flower that's out is an object of
+    // its own, and so is a flashing egg he carries to another room; whatever none of those explain is lost once
+    // the game has been played on for a few seconds. Its clock stands still in a pause.
+    const out = (types) => { let n = 0; for (let k = 0; k < SLOTS; k++) if (m.u8(ALIVE + k * 4) && m.u8(NUMBER + k * 4) === 0xFF && types.includes(m.u16(TYPE + k * 4))) n++; return n; };
+    const open = (red, got) => Math.max(0, count(red, (no) => all(no, red) - s.rooms[no][red ? 'red' : 'flowers']) - got), was = s.gap, now = m.u16(CLOCK);
+    s.gone = [open(true, s.red), open(false, s.flowers)];
+    const gap = [Math.max(0, s.gone[0] - out(OUT_RED)), Math.max(0, s.gone[1] - out(OUT_FLOWER))]; s.gap = gap.join();
+    if (s.gap !== was || s.since == null || now == null || now < s.since) s.since = now;
+    if (gap.some((n, k) => n < (s.lost || [0, 0])[k]) || !s.lost) s.lost = gap.map((n, k) => Math.min(n, (s.lost || [0, 0])[k]));   // it turned up after all
+    if (now != null && now - s.since >= SURE) s.lost = gap;
+    const most = (red, of) => Math.min(of, count(red, all) - s.lost[red ? 0 : 1]);
     s.most = need.stars + most(true, need.red) + 10 * most(false, need.flowers);
     return s;
   }
@@ -391,7 +405,7 @@
     const near = [...r.left.filter(inside).map(p => [p.x + .5 - x, p.y + .5 - y]), [s.x + 1 - x, s.y + 1 - y]];
     const spot = (k) => { const side = k === 'left' || k === 'right', free = (at) => !near.some(([a, b]) => side ? (k === 'left' ? a : WIDE - a) < 13 && Math.abs(b - at * HIGH) < 3.5 : (k === 'up' ? b : HIGH - b) < 5 && Math.abs(a - at * WIDE) < 8), at = [.5, .2, .8].find(free) || .5; return `${side ? 'top' : 'left'}:${at * 100}%`; };
     const edges = Object.entries(off).filter(([, xs]) => xs.length).map(([k, xs]) => `<span class="yi-edge ${k}" style="${spot(k)}" aria-label="${xs.length} more ${says[k]}"><i></i>${tally(count(xs))}</span>`).join('');
-    const doors = r.exits.map(e => { const o = e.game ? null : s.rooms && s.rooms[e.to], px = (e.x - x) / WIDE * 100, py = (e.y - y) / HIGH * 100; if (px < 3 || px > 97 || py < 6 || py > 94) return '';
+    const doors = (r.exits || []).map(e => { const o = e.game ? null : s.rooms && s.rooms[e.to], px = (e.x - x) / WIDE * 100, py = (e.y - y) / HIGH * 100; if (px < 3 || px > 97 || py < 6 || py > 94) return '';
       return `<span class="yi-door${o && !o.red && !o.flowers ? ' done' : ''}" style="left:${px.toFixed(1)}%;top:${py.toFixed(1)}%">${e.game ? 'Game' : o && (o.red || o.flowers) ? tally(o) : '✓'}</span>`; }).join('');
     const [bx0, by0, bx1, by1] = r.box || [0, 0, 1, 1], wide = bx1 - bx0 > WIDE + 8 || by1 - by0 > HIGH + 12;
     // The whole room in small, with the window marked on it.
@@ -403,7 +417,7 @@
   function view(s, { esc, left = null }) {
     const bar = (at, of) => `<div class="bar"><i style="width:${of ? Math.max(0, Math.min(100, at / of * 100)) : 0}%"></i></div>`;
     const G = goals(s, left).filter(g => g.at < g.of), goal = (g) => `<div class="lv-g"><p>${esc(g.n)}<em><b>${g.at}</b>/${g.of}</em></p>${bar(g.at, g.of)}</div>`;
-    const todo = (st) => (HERE[st] || []).map(n => (left || []).find(a => a.n === n)).filter(Boolean);
+    const todo = (st, all) => [...HERE[st] || [], ...all && HUNDRED[st] ? [HUNDRED[st]] : []].map(n => (left || []).find(a => a.n === n)).filter(Boolean);
     if (s.kind === 'level') {
       const part = (k, at, of, pts) => `<span class="${k}${at >= of ? ' full' : ''}">${pic(k)}<b>${at}</b><small>/${of}</small></span>`, r = s.room;
       const top = `<div class="yi-top"><p><b>${nameOf(s.stage) ? short(s.stage) : 'Practice'}</b> ${esc(nameOf(s.stage) || 'Yoshi’s first steps')}</p>${s.best ? `<span>Best <b>${s.best}</b></span>` : ''}</div>
@@ -411,7 +425,7 @@
       const lost = s.most != null && s.most < 100 ? `<p class="yi-lost"><b>${s.most} is the most this time.</b> Start over for 100.</p>` : '';
       let where = '';
       if (r && r.left && nameOf(s.stage)) {
-        const here = { red: r.left.filter(p => p.red).length, flowers: r.left.filter(p => !p.red).length }, [lr, lf] = (s.gone || '0,0').split(',').map(Number), away = { red: Math.max(0, need.red - s.red - here.red - lr), flowers: Math.max(0, need.flowers - s.flowers - here.flowers - lf) };
+        const here = { red: r.left.filter(p => p.red).length, flowers: r.left.filter(p => !p.red).length }, [lr, lf] = s.gone || [0, 0], away = { red: Math.max(0, need.red - s.red - here.red - lr), flowers: Math.max(0, need.flowers - s.flowers - here.flowers - lf) };
         const say = (o) => o.red || o.flowers ? tally(o) : '<i>nothing</i>';
         const next = r.left.map(p => [p, Math.hypot(p.x - s.x, p.y - s.y)]).sort((a, b) => a[1] - b[1])[0], tip = next && next[1] < 40 && HOW[next[0].k];
         const foot = (all) => `<div class="yi-foot${all ? ' two' : ''}"><p class="yi-where"><span>Here ${say(here)}</span><span>Elsewhere ${say(away)}</span></p>${all}</div>`;
@@ -421,12 +435,12 @@
       return `<div class="yi">${top}${lost}${where}${extra ? `<dl class="lv-way">${extra}</dl>` : ''}${G.length ? `<div class="lv-goals">${G.map(goal).join('')}</div>` : ''}</div>`;
     }
     const w = s.world, tiles = NAMES[w].map((n, i) => { const v = s.scores[w * 12 + i]; return `<li class="${v >= 100 ? 'full' : v ? '' : 'none'}"><b>${i === 8 ? 'Extra' : i + 1}</b><span>${v >= 100 ? pic('flower') : v || '–'}</span></li>`; }).join('');
-    const most = NAMES[w].map((n, i) => [i, s.scores[w * 12 + i]]).filter(([i, v]) => i < 8 && v && v < 100).sort((a, b) => b[1] - a[1])[0], left8 = NAMES[w].flatMap((n, i) => todo(w * 12 + i).map(a => [w * 12 + i, a]));
+    const most = NAMES[w].map((n, i) => [i, s.scores[w * 12 + i]]).filter(([, v]) => v && v < 100).sort((a, b) => b[1] - a[1])[0], left8 = NAMES[w].flatMap((n, i) => todo(w * 12 + i, true).map(a => [w * 12 + i, a]));
     return `<div class="yi"><div class="yi-top"><p><b>World ${w + 1}</b> ${s.kind === 'bonus' ? 'Bonus game' : 'Best scores'}</p></div><ol class="yi-isle">${tiles}</ol>
       ${most ? `<p class="yi-tip"><b>Closest to 100</b> ${short(w * 12 + most[0])}, ${esc(NAMES[w][most[0]])}: ${100 - most[1]} to go.</p>` : ''}
       ${G.length ? `<div class="lv-goals">${G.map(goal).join('')}</div>` : ''}${left8.length ? `<dl class="lv-way">${left8.map(([st, a]) => `<dt>${short(st)}</dt><dd><b>${esc(a.n)}</b> ${esc(a.d || '')}</dd>`).join('')}</dl>` : ''}</div>`;
   }
 
-  root.GTYoshi = { ref: 558, id: 231, title: 'Yoshi’s Island', shows: 'score, coins and a map of the room', look: 'yoshi', plain: true, crc: ['cf98ddaa'], file: /yoshi.?s ?island/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|random|translat|kaizo|advance|\[[tbh]/i, NAMES, ROOMS, ROOMS_OF, listOf, ranges, decode, goals, view };
+  root.GTYoshi = { ref: 558, id: 231, title: 'Yoshi’s Island', shows: 'score, coins and a map of the room', look: 'yoshi', plain: true, crc: ['cf98ddaa'], file: /yoshi.?s ?island/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|random|translat|kaizo|advance|\brev(?! ?(?:0?1|a)\b)|\bv1\.(?!1)|\[[tbh]/i, NAMES, ROOMS, ROOMS_OF, listOf, ranges, decode, goals, view };
   root.GTLive.register(root.GTYoshi);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
