@@ -114,5 +114,15 @@ test("notes: open first, and ones made before the game was tracked still show", 
   const doc = { games: { "id:22": { notes: [{ id: "a", x: "1", at: "2026-12-01", done: true }, { id: "b", x: "2", at: "2026-12-02" }] }, "ra:34108": { notes: [{ id: "c", x: "3", at: "2026-12-03" }] } } };
   assert.deepEqual(plain(C.notesFor({ key: "id:22", src: "ra", ref: 34108 }, doc).map(n => [n.id, n.key])), [["c", "ra:34108"], ["b", "id:22"], ["a", "id:22"]]);
 });
+test("clock: this device's own time without AM or PM, and the battery only when it's shared", () => {
+  const at = new Date(2026, 11, 24, 22, 5), html = (cell, l = "en-US") => C.clock(at, cell, l), fill = (h) => Number(/M2 2h(\d+)v6/.exec(h)[1]);
+  assert.equal(html(null), "<b>10:05</b>"); assert.equal(html(null, "en-GB"), "<b>22:05</b>");
+  for (const level of [NaN, undefined, null, -1, 2]) assert.equal(html({ level }), "<b>10:05</b>", `level ${level}`);
+  const full = html({ level: 1, charging: false }), mid = html({ level: 0.84, charging: false });
+  assert.match(mid, /aria-label="Battery 84%"/); assert.match(mid, /<b>84<\/b><\/span>$/); assert.ok(!/low|bolt/.test(mid));
+  assert.deepEqual([fill(full), fill(mid), fill(html({ level: 0 }))], [12, 10, 1], "never empty, never past the edge");
+  assert.match(html({ level: 0.2, charging: false }), /class="low".*Battery 20%, low/); assert.ok(!/low/.test(html({ level: 0.21, charging: false })));
+  const plugged = html({ level: 0.05, charging: true }); assert.match(plugged, /Battery 5%, charging/); assert.match(plugged, /class="bolt"/); assert.ok(!/low/.test(plugged));
+});
 console.log(`\n${pass}/${pass + fail} passing`);
 process.exit(fail ? 1 : 0);

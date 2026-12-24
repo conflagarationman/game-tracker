@@ -153,5 +153,17 @@
       .sort((a, b) => !!a.done - !!b.done || String(b.at).localeCompare(String(a.at)));
   }
 
-  root.GTCompanion = { cleanTitle, trackedFor, refFor, viewOf, viewOfLive, playingNow, choices, menu, easiest, listFor, justUnlocked, cardsFor, routeFor, length, notesFor };
+  // The time as this device writes it, without AM or PM, and the battery (a BatteryManager, null when the
+  // browser doesn't share it) as a small drawing with its number. 20% or less, not charging, is low.
+  function clock(at, cell, locale) {
+    const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).formatToParts(at)
+      .filter(p => p.type !== 'dayPeriod').map(p => p.value).join('').trim();
+    if (!cell || !Number.isFinite(cell.level) || cell.level < 0 || cell.level > 1) return `<b>${time}</b>`;
+    const pct = Math.round(cell.level * 100), low = pct <= 20 && !cell.charging;
+    return `<b>${time}</b><span${low ? ' class="low"' : ''} role="img" aria-label="Battery ${pct}%${cell.charging ? ', charging' : low ? ', low' : ''}">`
+      + `<svg viewBox="0 0 18 10" aria-hidden="true"><path class="rim" d="M1 0h14v1H1zM1 9h14v1H1zM0 1h1v8H0zM15 1h1v8h-1zM16 3h2v4h-2z"/><path class="fill" d="M2 2h${Math.max(1, Math.round(cell.level * 12))}v6H2z"/>`
+      + `${cell.charging ? '<path class="bolt" d="M8 1h2v3h2v1h-1v1h-1v1H9v1H8v1H7V6H5V5h1V4h1V3h1z"/>' : ''}</svg><b>${pct}</b></span>`;
+  }
+
+  root.GTCompanion = { clock, cleanTitle, trackedFor, refFor, viewOf, viewOfLive, playingNow, choices, menu, easiest, listFor, justUnlocked, cardsFor, routeFor, length, notesFor };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

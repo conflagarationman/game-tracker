@@ -42,6 +42,12 @@
 [data-look="smrpg"] .tabs button[hidden]{display:none;}
 [data-look="smrpg"] .tabs button[aria-selected="true"]{color:#fff;}
 [data-look="smrpg"] .tabs button[aria-selected="true"]::before{content:'';width:24px;height:24px;flex:none;background:url(looks/smrpg/icons.png) -288px 0/360px 24px no-repeat;image-rendering:pixelated;}
+/* Time and battery: the title's own bar once more, with numbers like the coins' */
+[data-look="smrpg"] .clock{padding:0 14px;border:2px solid #f4f5ff;border-radius:20px;background:#15131d;box-shadow:0 0 0 1px #120c26;color:#f4f5ff;font-family:var(--num);font-size:.82rem;}
+[data-look="smrpg"] .clock b{font-weight:400;padding-top:2px;}   /* the pixel font sits high in its line */
+[data-look="smrpg"] .clock svg{width:27px;height:15px;}
+[data-look="smrpg"] .clock .bolt{fill:var(--gold);stroke:#15131d;}
+[data-look="smrpg"] .clock .low{color:var(--bad);}
 [data-look="smrpg"] .m p{color:var(--text);text-shadow:var(--edge);}
 [data-look="smrpg"] .m b{color:var(--gold);}
 [data-look="smrpg"] .bar{background:#100e17;box-shadow:0 0 0 1px #5d5874;}
@@ -83,10 +89,12 @@
 [data-look="smrpg"] .lv-p .lv-hit{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem;color:#cfc9e6;}
 [data-look="smrpg"] .lv-p .lv-hit b{color:#ffe08a;font-weight:700;}
 @media (min-width:431px){[data-look="smrpg"] .lv-p .lv-room{display:none;}}
-[data-look="smrpg"] .lv-party.rest{gap:5px 8px;opacity:1;}
-[data-look="smrpg"] .rest .who{padding-right:8px;border-color:#8a83a8;}
+[data-look="smrpg"] .lv-party.rest{grid-template-columns:repeat(2,minmax(0,auto));gap:5px 6px;opacity:1;}   /* a long name takes room from a short one */
+[data-look="smrpg"] .rest .who{padding-right:5px;border-color:#8a83a8;}
 [data-look="smrpg"] .rest .who .px{border-color:#8a83a8;}
-[data-look="smrpg"] .rest .who em{font-size:.72rem;}
+[data-look="smrpg"] .rest .who em{font-size:.68rem;}
+[data-look="smrpg"] .rest .who p{gap:4px;}
+@media (max-width:536px){[data-look="smrpg"] .rest .who p>span{display:none;}}
 [data-look="smrpg"] .who p:first-of-type{white-space:nowrap;}
 [data-look="smrpg"] .who span.lv-st{flex:1 1 0;min-width:0;white-space:normal;}
 [data-look="smrpg"] .lv-foes{gap:4px;margin:6px 0 8px;}
@@ -295,7 +303,7 @@
 [data-look="smrpg"] .filter button[aria-pressed="true"]{background:var(--tile);color:#fff;border-color:#f4f5ff;}
 [data-look="smrpg"] .toast{border:2px solid #f4f5ff;}
 @media (max-width:430px){[data-look="smrpg"] :is(.lv-xp,.lv-hit){display:none;}[data-look="smrpg"] .lv-stats :is(th,td){padding:2px 1px;}[data-look="smrpg"] .lv-stats td{font-size:.66rem;}[data-look="smrpg"] .lv-stats thead th{font-size:.68rem;}[data-look="smrpg"] .lv-stats tbody th{font-size:.84rem;}[data-look="smrpg"] .lv-stats th .px{margin-right:4px;}[data-look="smrpg"] .lv-stats td span{display:block;margin:0 0 1px;font-size:.74rem;}[data-look="smrpg"] .who p:first-of-type{flex-wrap:wrap;}[data-look="smrpg"] .who span.lv-st{order:1;flex-basis:100%;}}
-@media (max-width:500px){[data-look="smrpg"] .rest .who p>span{display:none;}[data-look="smrpg"] .rest .who p>b{font-size:.92rem;}[data-look="smrpg"] .rest .who em{font-size:.55rem;}[data-look="smrpg"] .lv-g .bdg{display:none;}[data-look="smrpg"] .lv-g :is(p,.bar){grid-column:1/-1;}[data-look="smrpg"] .lv-g em{font-size:.55rem;}[data-look="smrpg"] .lv-g em b{font-size:.82rem;}}
+@media (max-width:500px){[data-look="smrpg"] .lv-party.rest{grid-template-columns:1fr 1fr;}[data-look="smrpg"] .rest .who p>b{font-size:.92rem;}[data-look="smrpg"] .rest .who em{font-size:.55rem;}[data-look="smrpg"] .lv-g .bdg{display:none;}[data-look="smrpg"] .lv-g :is(p,.bar){grid-column:1/-1;}[data-look="smrpg"] .lv-g em{font-size:.55rem;}[data-look="smrpg"] .lv-g em b{font-size:.82rem;}}
 /* On a very short screen the goals come before where to go next. */
 @media (max-height:380px){[data-look="smrpg"] #live:not([hidden]):has(>.lv-way){display:flex;flex-direction:column;}[data-look="smrpg"] #live>:is(.lv-team,.lv-goals){order:-1;}}
 @media (max-height:300px){[data-look="smrpg"] .tabs{margin-top:0;}[data-look="smrpg"] main{padding-top:12px;}}

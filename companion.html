@@ -26,6 +26,8 @@
   - Laid out for the Thor's bottom screen: 3.92 inches, 1240x1080 pixels, which is 413 to 620 layout
     pixels wide depending on Android's scaling there (unpublished, so the smoke test covers the range,
     both ways round, with and without browser bars). companion.html#size shows what a device really gives.
+  - Time and battery sit in the header's corner, since full screen hides Android's own. The Second Screen app
+    opens the page full screen by itself; anywhere else the ⛶ button does it (a page can't without a tap).
   - The pick and the open tab live in localStorage `gt_companion`; unsent notes, one per game, in
     this tab's sessionStorage `gt_companion_drafts` (shown only while unlocked). A half-typed note holds the page on its game.
  
@@ -60,6 +62,17 @@ button,select,textarea{font:inherit;color:inherit;}
 .bar i{display:block;height:100%;width:0;background:var(--accent);}
 .bar.over i{background:var(--warn);}
 .tabs{display:flex;gap:4px;margin-top:6px;}
+.clock{flex:none;display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border:1px solid var(--border2);border-radius:10px;background:var(--surface);font-family:'DM Mono',monospace;font-size:.95rem;line-height:1;white-space:nowrap;}
+.clock:empty{display:none;}
+@media (max-width:519px){.clock{display:none;}}   /* a phone: it has its own, and the title needs the room */
+@media (display-mode:fullscreen){#full{display:none;}}   /* already there: the app opens it that way */
+.clock span{display:inline-flex;align-items:center;gap:5px;}
+.clock svg{width:22px;height:12px;flex:none;fill:none;shape-rendering:crispEdges;}
+.clock .rim{fill:currentColor;}
+.clock .fill{fill:var(--ok);}
+.clock .bolt{fill:var(--text);stroke:var(--surface);stroke-width:2;paint-order:stroke;}   /* the outline keeps it clear of a full battery */
+.clock .low{color:var(--bad);}
+.clock .low .fill{fill:var(--bad);}
 .tabs button{flex:1 1 auto;padding:0 4px;white-space:nowrap;height:40px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font-weight:700;font-size:.92rem;cursor:pointer;}
 .tabs button[aria-selected="true"]{color:var(--text);border-color:var(--accent);}
 main{padding:10px 12px max(16px,env(safe-area-inset-bottom));}
@@ -180,9 +193,10 @@ p.lv-box{display:block;cursor:auto;padding:10px 0;min-height:0;}
 <header class="head">
   <div class="row1">
     <a class="ib" href="index.html" aria-label="Back to the tracker">←</a>
+    <button type="button" class="ib" id="full" aria-label="Full screen">⛶</button>
     <select id="game" aria-label="Game"></select>
     <button type="button" class="ib go" id="unlock" hidden>Unlock</button>
-    <button type="button" class="ib" id="full" aria-label="Full screen">⛶</button>
+    <p class="clock" id="clock"></p>
   </div>
   <div class="meters">
     <div class="m"><p id="ach-text">Loading…</p><div class="bar"><i id="ach-bar"></i></div></div>
@@ -296,7 +310,7 @@ const tab = () => mem.tab === 'live' && !modOf() ? 'todo' : mem.tab;
 const wanted = () => view.g && view.g.casual ? [] : list && list.from ? list.left : null;
 function paintHead() {
   const typed = typing(), p = typed ? null : C.playingNow(seenNow(), D), games = C.menu(D.games), sel = $('game');
-  const auto = p ? `${p.live ? 'Playing now' : 'Last played'}: ${p.view.title}` : view && !mem.pin ? view.title : 'Whatever I’m playing';
+  const auto = p ? `${p.live ? '▶' : 'Last:'} ${p.view.title}` : view && !mem.pin ? view.title : 'Whatever I’m playing';
   const extra = view && mem.pin && !games.some(g => `id:${g.id}` === view.key) ? [{ key: view.key, t: view.title }] : [];
   const html = `<option value="">${esc(auto)}</option>` + [...extra, ...games.map(g => ({ key: `id:${g.id}`, t: g.t }))].map(o => `<option value="${esc(o.key)}">${esc(o.t)}</option>`).join('');
   if (sel._html !== html) { sel.innerHTML = html; sel._html = html; }   // repainting would shut an open menu
@@ -633,6 +647,19 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { st
 // Locking in another tab only shows up as a storage change here.
 addEventListener('storage', (e) => { if (e.key === 'gt_hunts' && D) paintNext(); if (e.key === null || e.key === 'fh_session' || e.key === 'fh_sites') document.dispatchEvent(new CustomEvent('familyauth', { detail: canUse() })); });
 document.addEventListener('familyauth', () => { if (!canUse()) { doc = null; live = null; now = null; } if (D) { choose(); relist(); paint(); check(); } });
+
+// ─── Time and battery ─────────────────────────────────────
+// Full screen hides Android's own. Only Chrome tells a page the battery level: anywhere else it's just the time.
+let cell = null, clockTimer = 0;
+function paintClock() {
+  clearTimeout(clockTimer);
+  const html = C.clock ? C.clock(new Date(), cell) : '';   // an older companion.js can still be in the cache right after an update
+  if ($('clock')._html !== html) { $('clock').innerHTML = html; $('clock')._html = html; }
+  if (!document.hidden) clockTimer = setTimeout(paintClock, 60050 - Date.now() % 60000);   // as the minute turns
+}
+if (navigator.getBattery) navigator.getBattery().then(b => { cell = b; for (const e of ['levelchange', 'chargingchange']) b.addEventListener(e, paintClock); paintClock(); }).catch(() => {});
+document.addEventListener('visibilitychange', paintClock);
+paintClock();
 
 // ─── Start ────────────────────────────────────────────────
 const load = (file, or) => fetch(`${file}?_=${Date.now()}`).then(r => { if (!r.ok) throw new Error(file); return r.json(); }).catch(e => { if (or === undefined) throw e; return or; });
