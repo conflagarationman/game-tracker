@@ -224,7 +224,7 @@ await test("enemies are listed as they stand on the game's screen, not as the ga
   assert.deepEqual(names(at(6, 167, 135), at(49, 167, 111, 0), at(1, 215, 135)), ["Frogog", "Goomba", "Spikey"], "a beaten one keeps its place");
   assert.deepEqual(names(at(1, 215, 119), at(6, 151, 143)), ["Goomba", "Spikey"], "left before high"); assert.deepEqual(names(at(6, 0, 0), at(49, 0, 0), at(1, 0, 0)), ["Goomba", "Frogog", "Spikey"], "nothing to go by");
   const html = S.view(look({ battle: 1, foes: [at(6, 215, 135, 11), at(49, 183, 111), at(6, 151, 119, 7)] }), { esc: String, foes: true }).split('class="lv-foes')[1];
-  assert.ok(html.indexOf("Goomba") < html.indexOf("Frogog")); assert.deepEqual([...html.matchAll(/<em>(\d+)<\/em><\/span>/g)].map(x => x[1]), ["7", "11"], "the bars of a shared row too");
+  assert.match(html, /Goomba[\s\S]*Frogog/); assert.deepEqual([...html.matchAll(/<em>(\d+)<\/em><\/span>/g)].map(x => x[1]), ["7", "11"], "the bars of a shared row too");
 });
 await test("weaknesses: which bit is which element, and only when asked", () => {   // each bit seen doubling or stopping a real spell
   const s = look({ battle: 1, foes: [[6, 5, 16, 0, 0x50, 0x80], [6, 5, 16, 0, 0xA0], [6, 5, 16], [6, 0, 16, 0xC0, 0x10]] }), words = (x) => x.replace(/<[^>]+>/g, "");
