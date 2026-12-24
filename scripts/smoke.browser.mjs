@@ -2468,6 +2468,28 @@ await test("second screen: with no game running it shows where he left off, and 
   assert.deepEqual(errors.filter(e => !/ERR_FAILED/.test(e)), []); await ctx.close();
 });
 
+await test("second screen: in the app's own window it connects by itself, needs no full-screen button, and unlocks through the browser", async () => {
+  const state = freshState(), b = { asked: [], ra: RPG, game: {} }, app = () => { window.SecondScreen = { version: () => "1.4", signIn: () => { window.asked_ = (window.asked_ || 0) + 1; } }; delete window.PublicKeyCredential; };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, routes: async (page) => { await page.addInitScript(app); await rpgPage(page, state, b); } });
+  await page.waitForSelector("#live .lv-goals"); assert.equal(await page.isVisible("#full"), false); assert.equal(await page.isVisible("#app-in"), false);
+  await page.click("#unlock"); assert.equal(await page.evaluate(() => window.asked_), 1); assert.equal(await page.locator(".fh-card").count(), 0, "says this browser can't");
+  // A code in the address means nothing in the app itself.
+  await page.evaluate(() => { location.hash = "app=" + "a".repeat(32); }); await page.waitForTimeout(100); assert.equal(await page.isVisible("#app-in"), false);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+await test("second screen: the browser hands an unlock back to the app on one tap, and only when the app asked", async () => {
+  const state = freshState(), code = "0123456789abcdef".repeat(2), b = { asked: [], ra: null, game: {} };
+  const { page, errors, ctx } = await open("companion.html#app=" + code, 538, { height: 468, routes: (page) => rpgPage(page, state, b) });
+  await page.waitForSelector("#app-in"); assert.equal(await page.innerText("#app-in-go"), "Unlock"); await shot(page, "app-in");
+  await page.evaluate(() => { FamilyAuth.unlock = () => { window.unlocks = (window.unlocks || 0) + 1; }; }); await page.click("#app-in-go"); assert.equal(await page.evaluate(() => window.unlocks), 1);
+  await page.evaluate(() => { localStorage.setItem("fh_session", "a.B;end/ =&"); localStorage.setItem("fh_sites", '["games"]'); document.dispatchEvent(new CustomEvent("familyauth", { detail: true })); });
+  assert.equal(await page.innerText("#app-in-go"), "Back to the app"); ok(!/a\.B/.test(await page.content()), "the session is in the page"); ok(await noSideScroll(page), "sideways scroll");
+  assert.equal(await page.evaluate((c) => appLink(c), code), `intent://signed-in#Intent;scheme=secondscreen;package=dev.holocron.secondscreen;S.code=${code};S.session=a.B%3Bend%2F%20%3D%26;S.sites=%5B%22games%22%5D;end`);
+  for (const bad of ["", "#app=", "#app=xyz", "#app=" + code + "0", "#app=" + code + "&x=1", "#id=56"]) { await page.evaluate((h) => { history.replaceState(null, "", location.pathname + h); paintAppIn(); }, bad); assert.equal(await page.isVisible("#app-in"), false, bad); }
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
 await test("second screen: an older companion.js still in the cache costs the clock, not the page", async () => {
   const state = freshState(), b = { asked: [], ra: RPG, game: {} };
   const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: async (page) => { await rpgPage(page, state, b); await page.route("**/companion.js", async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace("{ clock, ", "{ ") }); }); } });
