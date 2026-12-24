@@ -24,14 +24,16 @@ import android.widget.TextView;
  * read, and a way to the page.
  *
  * The page is a browser tab inside this app's own task (a Custom Tab), so the launcher sees one app on the
- * bottom screen while the page keeps the browser's sign-in.
+ * bottom screen while the page keeps the browser's sign-in. It fills the screen when the browser agrees to that in
+ * time (FullScreen), and has the browser's bar when it doesn't.
  */
 public class MainActivity extends Activity {
     static final String SITE = "https://family-holocron.pages.dev", PAGE = SITE + "/game-tracker/companion.html";
     /** Extras: the page's own address part ("#id=56", or "" for whatever it was on); open it wherever we are; only the panel. */
     static final String AT = "at", OPEN = "open", PANEL = "panel";
     private int turn;                       // a newer call ends an older one's wait
-    private boolean shown, opened;          // on screen; the page was just opened
+    private boolean shown, asked, opened;   // on screen; the page is about to open; it was just opened
+    private FullScreen full;                // while the browser is being asked for the whole screen
     private final Handler tick = new Handler(Looper.getMainLooper());
     private TextView status;
     private Button toggle;
@@ -67,18 +69,29 @@ public class MainActivity extends Activity {
 
     private void arrive(Intent i) {
         final int mine = ++turn;
+        leaveBrowser();
         if (i.getBooleanExtra(PANEL, false)) return;
         if (BridgeService.bridge == null) startForegroundService(new Intent(this, BridgeService.class));
         final String at = i.getStringExtra(AT);
+        if (at != null || i.getBooleanExtra(OPEN, false) || onBottom()) meetBrowser();
         tick.postDelayed(() -> {   // a moment, so a move to the other screen has landed
             if (mine != turn || isDestroyed()) return;
             if (at != null) open(at);
-            else if (i.getBooleanExtra(OPEN, false) || onBottom()) new Thread(() -> {
-                String found = waitForGame(mine);
-                runOnUiThread(() -> { if (mine == turn && shown && !isDestroyed()) open(found); });
-            }, "wait").start();
+            else if (i.getBooleanExtra(OPEN, false) || onBottom()) {
+                meetBrowser();
+                new Thread(() -> {
+                    String found = waitForGame(mine);
+                    runOnUiThread(() -> {
+                        if (mine != turn || isDestroyed()) return;
+                        if (shown) open(found); else leaveBrowser();
+                    });
+                }, "wait").start();
+            }
         }, 250);
     }
+
+    private void meetBrowser() { if (full == null) full = new FullScreen(this); }
+    private void leaveBrowser() { if (full != null) full.close(); full = null; }
 
     private boolean onBottom() { return getWindowManager().getDefaultDisplay().getDisplayId() != Display.DEFAULT_DISPLAY; }
 
@@ -102,13 +115,31 @@ public class MainActivity extends Activity {
         return "";
     }
 
+    /** Opens the page as soon as it's known how. Leaving in that moment means never mind. */
     private void open(String at) {
+        final int mine = turn;
+        meetBrowser();
+        asked = true;
+        full.ask(whole -> {
+            if (mine != turn || !asked || isDestroyed()) return;
+            asked = false;
+            if (whole && start(full.fill(tab(at))) || start(tab(at))) return;
+            leaveBrowser();
+            status.setText("No browser found on this device.");
+        });
+    }
+
+    private static Intent tab(String at) {
         Bundle tab = new Bundle();
         tab.putBinder("android.support.customtabs.extra.SESSION", null);   // what makes it a Custom Tab
         tab.putBoolean("android.support.customtabs.extra.ENABLE_URLBAR_HIDING", true);
         tab.putInt("androidx.browser.customtabs.extra.COLOR_SCHEME", 2);   // dark
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PAGE + at)).putExtras(tab)); opened = true; }
-        catch (ActivityNotFoundException e) { status.setText("No browser found on this device."); }
+        return new Intent(Intent.ACTION_VIEW, Uri.parse(PAGE + at)).putExtras(tab);
+    }
+
+    private boolean start(Intent page) {
+        try { startActivity(page); return opened = true; }
+        catch (ActivityNotFoundException | SecurityException e) { return false; }
     }
 
     @Override protected void onStart() { super.onStart(); shown = true; Screens.keepButtons(); }
@@ -116,8 +147,10 @@ public class MainActivity extends Activity {
         super.onStop();
         shown = false;
         if (opened && Screens.bottom(this) != Display.DEFAULT_DISPLAY) Screens.buttonsToGame(this);   // the page has the screen now
-        opened = false;
+        if (opened || asked) leaveBrowser();   // not before: the browser has to know the session until its page is up
+        opened = asked = false;
     }
+    @Override protected void onDestroy() { super.onDestroy(); leaveBrowser(); }
 
     private TextView text(int sp) {
         TextView t = new TextView(this);

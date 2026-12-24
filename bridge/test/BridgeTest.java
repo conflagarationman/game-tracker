@@ -62,6 +62,24 @@ public class BridgeTest {
         }
     }
 
+    static String opening(boolean trusted, String events) {
+        FullOrTab f = new FullOrTab(trusted); String[] got = {"-"}; StringBuilder all = new StringBuilder();
+        for (String e : events.split(" ")) {
+            switch (e) {
+                case "ask": f.ask(full -> got[0] = !got[0].equals("-") ? "twice" : full ? "full" : "tab"); break;
+                case "nevermind": f.ask(null); break;
+                case "session": f.session(); break;
+                case "yes": f.site(true); break;
+                case "no": f.site(false); break;
+                case "lost": f.lost(); break;
+                case "late": f.late(); break;
+                default: throw new IllegalArgumentException(e);
+            }
+            all.append(all.length() > 0 ? " " : "").append(got[0]);
+        }
+        return all.toString();
+    }
+
     public static void main(String[] a) throws Exception {
         FakeRetroArch ra = new FakeRetroArch();
         Bridge bridge = new Bridge(0, ra.s.getLocalPort(), SITE);
@@ -146,6 +164,24 @@ public class BridgeTest {
             eq("", Bridge.game("GET_STATUS CONTENTLESS\n")); eq("", Bridge.game("")); eq("", Bridge.game(null));
             eq(Bridge.CLOSED, Bridge.phase((String) null)); eq(Bridge.ASLEEP, Bridge.phase(""));
         });
+        // The answer to "full screen?" after each of these, in this order: "-" while it isn't known yet.
+        test("full screen the first time takes a session and the browser's word", () -> {
+            eq("- - full", opening(false, "ask session yes")); eq("- - full", opening(false, "session ask yes"));
+            eq("- - full", opening(false, "session yes ask")); eq("- - tab", opening(false, "ask session no"));
+        });
+        test("once the browser said yes, the page doesn't wait for its word again", () -> {
+            eq("- full", opening(true, "ask session")); eq("- full", opening(true, "session ask"));
+            eq("- - tab", opening(true, "session no ask"));   // the site stopped naming this app
+        });
+        test("too slow, no session or no browser is the plain tab, and no news changes a page that's open", () -> {
+            eq("- tab", opening(true, "ask late")); eq("- tab", opening(false, "late ask")); eq("- - tab", opening(false, "ask session late"));
+            eq("- tab tab tab", opening(false, "ask late session yes")); eq("- full full full", opening(true, "session ask no late"));
+        });
+        test("while the game loads there's time: a slow yes still counts, and a browser that went away doesn't", () -> {
+            eq("- - - full", opening(false, "late session yes ask")); eq("- - - tab", opening(true, "session late lost ask"));
+            eq("- - - - - full", opening(false, "session yes lost session ask yes")); eq("- - - tab", opening(true, "ask lost lost late"));
+        });
+        test("a page that's no longer wanted never opens", () -> eq("- - - -", opening(true, "ask nevermind session yes")));
         test("everything RetroArch ever heard was a question", () -> {
             eq(true, ra.heard.size() > 5);
             for (String q : ra.heard) eq(true, q.equals("GET_STATUS") || q.startsWith("READ_CORE_RAM "));

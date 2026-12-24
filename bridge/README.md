@@ -43,6 +43,25 @@ Tab in the app's own task: the browser's sign-in carries over, and Cocoon sees o
 Both were tried on an emulator with two screens and a stand-in for RetroArch (Android 13, 2026-12-23), not on
 a Thor yet.
 
+### Full screen by itself (1.3)
+
+The browser's bar takes 12% of the bottom screen, and a page can't hide it without a tap. An app can: it opens the
+page as a Trusted Web Activity in immersive mode, still in Chrome, in the same task and with the same sign-in.
+
+- **The site has to name the app.** Chrome reads `https://family-holocron.pages.dev/.well-known/assetlinks.json`
+  (in the home-hub repo, `pages/.well-known/`) and looks for this package with the certificate it's signed with.
+- **Anything else is the tab with the bar, as before:** no such browser, no session, a site that doesn't name the
+  app, or an answer that takes longer than 1.5 seconds from the moment the app opens. The app asks while it waits
+  for the game, so mostly nobody waits for it. After the browser's first yes the app remembers it, and later
+  openings only need the session.
+- The very first opening can still have the bar, when Chrome was closed and its check came too late. The next one won't.
+- Chrome says "Running in Chrome" the first time, as a notification or at the foot of the page. **Got it** ends that.
+- Uninstalling the app or clearing its data makes Chrome ask about the site's data. **Keep data** keeps the sign-in.
+
+`FullOrTab.java` decides and is tested; `FullScreen.java` talks to the browser over a raw Binder, with the numbers
+from AndroidX's AIDL files. That half was run against AndroidX's own service classes on a JVM (Robolectric,
+2026-12-24) and read against Chrome 159's source, not tried on a Thor yet.
+
 Seen on a real Thor (2026-12-23, RetroArch nightly of 2026-12-22 with its Snes9x core):
 
 - Everything on the Live tab matched the game's own menus, twice, with a restart in between, and in a
@@ -61,4 +80,5 @@ don't trust.
 
 `build.sh` runs the tests, then builds `out/second-screen.apk` with a JDK 17 and the Android SDK's
 build-tools and platform 34 (no Gradle). `build.sh test` only runs the tests. Paths are at the top of
-the script. Sign with the same key every time or the update won't install.
+the script. Sign with the same key every time or the update won't install, and the page loses its full screen:
+`assetlinks.json` names the key's certificate (`apksigner verify --print-certs` shows it).
