@@ -2110,8 +2110,8 @@ await test("second screen: follows the running game, easiest first, notes, unloc
   await shot(page, "todo");
   await page.click("#todo summary"); state.left = state.left.filter(a => a.n !== "First Rescue");
   await page.evaluate(() => check());
-  await page.waitForSelector("#toast.on");
-  assert.equal(await page.innerText("#toast"), "Unlocked: First Rescue");
+  await page.waitForSelector("#win.on");
+  assert.match(await page.innerText("#win"), /Achievement earned\s+First Rescue/); await shot(page, "win-plain");
   ok(await page.locator("text=The story spoiler").isVisible(), "a live check shut what he had open");
   await page.click('[data-only="1"]');
   assert.deepEqual(await page.locator("#todo h3").allInnerTexts(), ["Gone for good"]);
@@ -2280,7 +2280,7 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   await shot(page, "live-todo");
   await page.click("[data-hc]");
   assert.deepEqual([await page.innerText("#ach-text"), await page.locator("#list .a").count()], ["3 left of 99", 3]);
-  ok(!await page.locator("#toast.on").count(), "changing the count read as an unlock");
+  ok(!await page.locator("#toast.on, #win.on").count(), "changing the count read as an unlock");
   await page.waitForTimeout(1500);
   assert.equal(await page.getAttribute("#t-todo", "aria-selected"), "true", "the page took him off the tab he picked");
   ok(b.asked.every(q => /^\/v1\/(status$|read\?r=)/.test(q)), "asked the bridge for something else");
@@ -2546,6 +2546,46 @@ await test("live tab: a coming-up warning folds itself once he's had time to see
   await page.evaluate(() => { mem.heard = { 471: { "Win Her Heart": "soon" } }; }); await page.waitForSelector("#heard button"); await page.reload(); await folded();
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+await test("live tab: an opened box or an earned achievement shows big for a moment, over nothing that matters", async () => {
+  const state = freshState(), HTH = need("Hidden Treasure Hunter", "11111"), FC = need("Frog Coin Collector", "22222"), left = [HTH, need("Curtain Sneak", "33333"), FC, need("Win Her Heart"), need("Tickle Torture"), need("Sleepy Hero II")];
+  const shop = [0x18, 24, 15, 37, 24], b = { asked: [], ra: RPG, game: { flags: [[0x7053, 6]], boxes: 1, chests: [1], in: shop } };
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    left.splice(0, 9, HTH, need("Curtain Sneak", "33333"), FC, need("Win Her Heart"), need("Tickle Torture"), need("Sleepy Hero II")); b.game = { flags: [[0x7053, 6]], boxes: 1, chests: [1], in: shop };
+    const { page, errors, ctx } = await open("companion.html", 538, { height: 468, reducedMotion, init: connected, routes: rpgNeeds(state, b, left) });
+    // Every banner, as it came and went.
+    await page.evaluate(() => { window.said = []; new MutationObserver(() => { const el = document.querySelector("#win"); if (el.classList.contains("on")) said.push(el.innerText.replace(/\s+/g, " ").trim()); }).observe(document.querySelector("#win"), { attributes: true, attributeFilter: ["class"] }); });
+    const said = () => page.evaluate(() => said), on = (t) => page.waitForFunction(t => document.querySelector("#win.on") && document.querySelector("#win").innerText.replace(/\s+/g, " ").includes(t), t, { timeout: 9000 }), off = () => page.waitForFunction(() => !document.querySelector("#win.on") && !winTimer, null, { timeout: 25000 });
+    const spots = () => page.evaluate(() => ["#warn .warn", "#warn .warn h2", ".row1", ".tabs", "#live", "#live .lv-team", "#live .lv-way"].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return [q, r.top, r.left, r.width, r.height].join(); }));
+    await page.waitForSelector("#warn .warn.now"); await page.waitForFunction(() => document.querySelector("#ach-text").textContent === "6 left of 99"); await page.waitForTimeout(1500); await page.evaluate(() => check()); await page.waitForTimeout(700);
+    assert.deepEqual(await said(), [], "what was done before the page opened");
+    const rest = await spots();
+    b.game = { ...b.game, boxes: 2, chests: [1, 10] }; await on("2 of 39"); await page.waitForTimeout(500);
+    assert.deepEqual(await spots(), rest, "something moved"); await shot(page, "win-box");
+    const box = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), w = r("#win"), el = document.querySelector("#win"), b = el.querySelector("b"); return { over: w.bottom - r("#warn .warn").top, tall: w.height, wide: w.width, side: document.documentElement.scrollWidth > innerWidth + 1, clip: b.scrollWidth > b.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1, moves: getComputedStyle(el).animationName, tap: document.elementFromPoint(w.left + w.width / 2, w.top + 20).closest("#win") }; });
+    ok(box.over <= 0, `it covers ${box.over}px of the warning`); ok(box.tall >= 80 && box.wide > 500 && !box.side && !box.clip, JSON.stringify(box)); assert.equal(box.moves, reducedMotion === "reduce" ? "none" : "win-in"); assert.equal(box.tap, null, "it takes taps");
+    await page.click("#t-todo"); assert.equal(await page.getAttribute("#t-todo", "aria-selected"), "true"); ok(await page.isVisible("#win.on"), "only on the Live tab"); await page.click("#t-live");
+    await off(); assert.deepEqual(await said(), ["! Hidden box opened 2 of 39"]);
+    if (reducedMotion === "reduce") { assert.deepEqual(errors, []); await ctx.close(); continue; }
+    // A box and an achievement at once: one after the other. Then a fight, with the HP in sight.
+    b.game = { ...b.game, boxes: 3, chests: [1, 10, 11] }; await on("3 of 39"); left.splice(left.findIndex(a => a.n === "Curtain Sneak"), 1); await page.evaluate(() => check()); await page.waitForTimeout(800); ok(/3 of 39/.test(await page.innerText("#win")), "the second pushed the first away");
+    await on("Achievement earned Curtain Sneak"); ok(await page.locator('#win img[src*="33333"]').count(), "no badge"); await page.waitForTimeout(400); await shot(page, "win-ach"); await off();
+    b.game = { ...b.game, battle: 1, foes: [[6, 5, 16]] }; await page.waitForFunction(() => fighting); left.splice(left.indexOf(FC), 1); await page.evaluate(() => check()); await on("Frog Coin Collector");
+    ok(await page.evaluate(() => document.querySelector("#win").getBoundingClientRect().bottom <= document.querySelector(".lv-party").getBoundingClientRect().top), "it covers the HP in a fight"); await off();
+    b.game = { ...b.game, battle: 0 }; await page.waitForFunction(() => !fighting);
+    // Not a find: another save, a state from before the box and back again, a reload.
+    const n = (await said()).length, quiet = async (why) => { await page.waitForTimeout(1500); assert.equal((await said()).length, n, why); };
+    b.game = { ...b.game, boxes: 2, chests: [1, 10] }; await quiet("an earlier state"); b.game = { ...b.game, boxes: 3, chests: [1, 10, 11] }; await quiet("the same box again after a save state");
+    b.game = { ...b.game, boxes: 4, chests: [1, 10, 11, 78] }; await quiet("a box from a room he isn't in: another save");
+    b.game = { ...b.game, music: 0x1D }; await page.waitForFunction(() => !rt.state); b.game = { ...b.game, music: 0x10, boxes: 5, chests: [1, 10, 11, 78, 25] }; await page.waitForFunction(() => rt.state); await quiet("a save loaded from the title screen");
+    // While the page is off it waits, and a gap with many shows them as one.
+    await hide(page, true); left.splice(0, 9, HTH); await hide(page, false); await on("3 achievements earned"); assert.deepEqual((await page.innerText("#win b")).split(", ").sort(), ["Sleepy Hero II", "Tickle Torture", "Win Her Heart"]); await off();
+    await page.evaluate(() => { cheer("Later", "", "Test"); }); await on("Later"); await page.evaluate(() => { cheer("Waited", "", "Test"); }); await hide(page, true); await page.waitForTimeout(6500); ok(!await page.locator("#win.on").count(), "it played to nobody"); await hide(page, false); await on("Waited"); await off();
+    await page.reload(); await page.waitForSelector("#live .lv-team"); await page.waitForTimeout(2000); ok(!await page.locator("#win.on").count(), "a reload brought it back");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
 });
 
 await test("live tab: every warning fits the Thor's bottom screen with room to spare", async () => {

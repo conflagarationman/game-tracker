@@ -292,6 +292,12 @@
 [data-look="smrpg"] .warn .k span{font-size:.95rem;font-weight:800;}
 [data-look="smrpg"] .warn b{font-weight:800;}
 [data-look="smrpg"] .warn .ib{top:7px;height:44px;background:var(--tile);}
+/* Good news: the level-up's dark panel edged in gold, so it's never taken for a warning. It reaches the screen's edges. */
+[data-look="smrpg"] .win{inset:-6px -8px 2px;border:3px solid #ffd84a;border-radius:14px;background:#15131d;box-shadow:0 0 0 2px #6b3a00;}
+[data-look="smrpg"] .win p{font-size:1.05rem;color:var(--text);}
+[data-look="smrpg"] .win b{font-family:var(--px);font-weight:500;font-size:1.75rem;color:var(--gold);text-shadow:var(--edge);}
+[data-look="smrpg"] .win .num{margin-top:7px;font-family:var(--num);font-weight:400;font-size:1.6rem;}
+[data-look="smrpg"] .win i{background:linear-gradient(#ffe88a,#ffc93c);box-shadow:inset -3px -4px 0 #c07f10,inset 3px 3px 0 #fff3cf,0 0 0 2px #2a1a02;color:#7c1512;}
 [data-look="smrpg"] .heard button{background:#211f2b;}
 [data-look="smrpg"] .heard button.now{color:#ffa79b;border-color:#ff7a68;}
 

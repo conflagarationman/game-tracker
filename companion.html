@@ -14,6 +14,8 @@
   - Something about to be missable for good puts a warning in the header, on every tab, before he gets
     there and again at the last chance. Got it folds it to a line he can open again, and so does standing there
     long enough to be seen, for one that's only coming up (paintWarn). Nothing here ever has to be tapped.
+  - A hidden box opened or an achievement earned while he plays shows big for a few seconds, over the title and
+    the tabs, where no warning or HP ever is (cheer).
   - Art is linked from RetroAchievements (badges, the box), never copied here: this repo is public. A picture
     that doesn't load takes itself away and the page reads the same.
   - Looks: a game's module can name one (`look: 'smrpg'`) and the page dresses as that game while it follows
@@ -110,6 +112,13 @@ textarea::placeholder{color:var(--dim);}
 .toast.on{opacity:1;}
 .toast.bad{background:var(--dropped-bg);color:var(--dropped);}
 body[data-tab="live"] .meters{display:none;}
+.top{position:relative;}
+.win{position:absolute;inset:0;z-index:1;display:flex;align-items:center;gap:14px;padding:4px 16px;border:2px solid var(--done);border-radius:12px;background:var(--surface2);overflow:hidden;pointer-events:none;visibility:hidden;}
+.win.on{visibility:visible;}
+.win .bdg,.win i{width:52px;height:52px;flex:none;}
+.win i{display:grid;place-items:center;border-radius:8px;background:var(--done);color:#241a02;font-style:normal;font-weight:800;font-size:2rem;line-height:1;}
+.win p{min-width:0;font-size:.9rem;font-weight:700;line-height:1.2;color:var(--muted);}
+.win b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:1.4rem;font-weight:800;line-height:1.15;color:var(--done);}
 .warn{position:relative;margin:8px 0 10px;border-radius:12px;padding:10px 12px;background:var(--warn);color:#1b1206;}
 .warn.now{background:#ff6b61;color:#240504;}
 .warn p{font-size:.86rem;line-height:1.35;}
@@ -186,10 +195,13 @@ p.lv-box{display:block;cursor:auto;padding:10px 0;min-height:0;}
 @media (max-height:300px){.filter{margin-bottom:2px;}.filter button{height:34px;}.a{padding:7px 0;}.meters{margin-top:5px;}.tabs{margin-top:2px;}.tabs button{height:34px;}main{padding-top:6px;}.status{margin-bottom:4px;}}
 @media (min-width:820px){.head,main{padding-left:max(24px,calc(50vw - 420px));padding-right:max(24px,calc(50vw - 420px));}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none;}}
+@media (prefers-reduced-motion:no-preference){.win.on{animation:win-in .3s ease-out;}}
+@keyframes win-in{from{transform:translateY(-110%);}}
 </style>
 </head>
 <body>
 <header class="head">
+  <div class="top">
   <div class="row1">
     <a class="ib" href="index.html" aria-label="Back to the tracker">←</a>
     <button type="button" class="ib" id="full" aria-label="Full screen">⛶</button>
@@ -205,6 +217,8 @@ p.lv-box{display:block;cursor:auto;padding:10px 0;min-height:0;}
     <button type="button" role="tab" id="t-live" data-tab="live" aria-controls="live" hidden>Live</button>
     <button type="button" role="tab" id="t-todo" data-tab="todo" aria-controls="todo">Achievements</button>
     <button type="button" role="tab" id="t-notes" data-tab="notes" aria-controls="notes">Notes</button>
+  </div>
+  <div class="win" id="win" role="status"></div>
   </div>
   <div id="warn" role="alert"></div>
 </header>
@@ -254,6 +268,16 @@ function toast(msg, bad) {
   const t = $('toast'); t.textContent = msg; t.className = 'toast on' + (bad ? ' bad' : '');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), bad ? 5000 : 6000);
 }
+// Good news, big for a moment: an achievement earned or a hidden box opened, one at a time. It lies over the title and
+// tabs, so nothing moves and no warning or HP is ever under it, and taps go straight through.
+const WIN = 6000;
+let wins = [], winTimer = 0;
+function cheer(what, pic, small, cls = '') { wins.push(`${pic}<p>${esc(small)}<b class="${cls}">${esc(what)}</b></p>`); if (!winTimer) nextWin(); }
+function nextWin() {
+  const x = document.hidden ? null : wins.shift(), el = $('win');   // one that comes while he can't see it waits
+  winTimer = x ? setTimeout(nextWin, WIN) : 0;
+  el.className = 'win'; if (x) { el.innerHTML = x; void el.offsetWidth; el.className = 'win on'; }   // the reading of its width lets the next one come in like the first
+}
 async function worker(path, body) {
   const res = await fetch(WORKER.url + path, { method: body ? 'POST' : 'GET', headers: WORKER.headers(), ...(body ? { body: JSON.stringify(body) } : {}) });
   if (res.status === 401) FamilyAuth.locked();
@@ -298,7 +322,9 @@ function relist() {
   const before = list;
   list = view ? C.listFor(view, live, D.locked, D.unlocks, { hardcore: !mem.soft }) : null;
   const got = C.justUnlocked(before, list);
-  if (got.length) toast(`Unlocked: ${got.join(', ')}`);
+  // More than two at once is catching up after a gap: one line for all of them.
+  if (got.length > 2) cheer(got.join(', '), '<i>★</i>', `${got.length} achievements earned`);
+  else for (const n of got) cheer(n, badge(before.left.find(a => a.n === n)) || '<i>★</i>', 'Achievement earned');
 }
 
 // ─── Painting ─────────────────────────────────────────────
@@ -455,6 +481,16 @@ function paintLive() {
   const was = fighting; fighting = !!(liveOn() && rt.state.battle);
   if (fighting && !was && !boxesOpen && tab() === 'live') window.scrollTo(0, 0);   // a fight starts at the party, wherever he had read to; the box list keeps its place
 }
+// A hidden box opened since the last look. `cheered`: the ones shown since the game was started, so a save state
+// loaded back and forth doesn't bring one up twice.
+const cheered = new Set();
+function tally(was) {
+  const s = rt.state, m = rt.mod; if (!s) return cheered.clear();
+  const news = liveOn() && m.found ? m.found(was, s).filter(n => !cheered.has(n)) : []; if (!news.length) return;
+  for (const n of news) cheered.add(n);
+  const at = s.opened.length, of = m.BOXES.length;
+  cheer(at === of ? `All ${of} found!` : `${at} of ${of}`, '<i>!</i>', news.length > 1 ? `${news.length} hidden boxes opened` : 'Hidden box opened', 'num');
+}
 // Warnings for what can be missed for good: { level: 'soon' | 'now', … } from the game's module, most
 // urgent first. One card at a time; `heard` holds the level he tapped Got it at, so it speaks up again
 // when "coming up" turns into "last chance". In a fight only a last chance to do with that fight interrupts.
@@ -505,7 +541,7 @@ async function bridgeTick() {
     }
     if (rt.mod) {
       const ranges = rt.mod.ranges(rt.state), mem1 = await GTLive.read(ranges);
-      if (ranges.some(([a]) => mem1.u8(a) != null)) { rt.state = rt.mod.decode(mem1, rt.state); rt.seen = Date.now(); rt.why = ''; }
+      if (ranges.some(([a]) => mem1.u8(a) != null)) { const was = rt.state; rt.state = rt.mod.decode(mem1, was); rt.seen = Date.now(); rt.why = ''; tally(was); }
       else if (Date.now() - rt.seen > 15000) { rt.state = null; rt.why = 'memory'; }
       wait = !rt.state ? 2000 : rt.state.battle ? 500 : 1000;
     }
@@ -658,7 +694,7 @@ async function stayAwake() { try { if (navigator.wakeLock && !document.hidden &&
 $('full').hidden = !document.documentElement.requestFullscreen;
 $('full').addEventListener('click', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); stayAwake(); });
 addEventListener('resize', () => { if (D) paintStatus(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { stood = { a: null, at: 0 }; return keep(); } stayAwake(); check(); bridgeTick(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stood = { a: null, at: 0 }; return keep(); } stayAwake(); check(); bridgeTick(); if (!winTimer) nextWin(); });
 // Locking in another tab only shows up as a storage change here.
 addEventListener('storage', (e) => { if (e.key === 'gt_hunts' && D) paintNext(); if (e.key === null || e.key === 'fh_session' || e.key === 'fh_sites') document.dispatchEvent(new CustomEvent('familyauth', { detail: canUse() })); });
 document.addEventListener('familyauth', () => { if (!canUse()) { doc = null; live = null; now = null; } if (D) { choose(); relist(); paint(); check(); } });

@@ -353,6 +353,14 @@
       story: n == null ? null : Object.keys(STORY).filter(k => isSet(m, STORY[k])) };
   }
 
+  // The hidden boxes opened since the last look: their numbers. Only when nothing else about the boxes changed and
+  // he's standing in their room, so another save or state being loaded isn't taken for a find.
+  function found(was, s) {
+    if (!was || !s || !was.opened || !s.opened || !was.opened.every(n => s.opened.includes(n))) return [];
+    const news = s.opened.filter(n => !was.opened.includes(n)), here = [was, s].flatMap(x => x.den ? BOX_ROOMS[x.den.k][0] : []);
+    return news.every(n => here.includes(n)) ? news : [];
+  }
+
   // The achievements the game keeps a number for, by their exact name on the site.
   const GOALS = [
     { a: 'Hidden Treasure Hunter', n: 'Hidden boxes', of: BOXES.length, get: (s) => s.boxes, boxes: true },
@@ -466,6 +474,6 @@
       ${list('Items', s.bag, `<small>${s.room} free</small>`)}${list('Spare gear', s.spare)}${list('Key items', s.keys)}`;
   }
 
-  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, BOXES, BOX_ROOMS, MISS, STORY, ranges, decode, goals, warn, picks, done, view };
+  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, BOXES, BOX_ROOMS, MISS, STORY, ranges, decode, found, goals, warn, picks, done, view };
   root.GTLive.register(root.GTSmrpg);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

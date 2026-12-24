@@ -183,6 +183,15 @@ await test("a new save after the title demo's fight: Mario alone, not the demo's
   assert.deepEqual(names({ levels: [1, 9, 8, 6, 2], hp: 20, max: 200, maxes: { 0: 20, 4: 20 }, party: [4, 0] }), []);
   assert.deepEqual(names({ max: 180, maxes: { 0: 185 }, party: [4, 0] }), ["Mario", "Mallow"], "a level gained since the last fight");
 });
+await test("a box just opened: only in its own room, and only when nothing else about the boxes changed", () => {
+  const shop = [0x18, 24, 15, 37, 24], at = (chests, o = {}, prev = null) => look({ boxes: chests.length, chests, in: shop, ...o }, prev), one = at([1]);   // chest 1 is box 1, 10 and 11 are boxes 2 and 3 in the shop's basement
+  assert.deepEqual(plain([S.found(null, one), S.found(one, null), S.found(one, at([1])), S.found(one, at([1, 10])), S.found(one, at([1, 10, 11]))]), [[], [], [], [2], [2, 3]]);
+  assert.deepEqual(plain(S.found(one, at([1, 78]))), [], "box 4 is in Bandit's Way"); assert.deepEqual(plain(S.found(one, at([1, 10, 78]))), [], "another save"); assert.deepEqual(plain(S.found(at([1, 10]), one)), [], "an earlier state");
+  assert.deepEqual(plain(S.found(at([1, 78]), at([1, 10]))), [], "one more and one less"); assert.deepEqual(plain(S.found(at([1], { in: null }), at([1, 10], { in: null }))), [], "a room it can't tell");
+  // The mark and the game's count change a moment apart, and a fight in between keeps what was known.
+  const half = at([1, 10], { boxes: 1 }, one); assert.deepEqual(plain(S.found(one, half)), []); assert.deepEqual(plain(S.found(half, at([1, 10], {}, half))), [2]);
+  const fight = at([1], { battle: 1, foes: [[6, 5, 16]] }, one); assert.deepEqual(plain([S.found(one, fight), S.found(fight, at([1], {}, fight))]), [[], []]);
+});
 await test("title screen, file select and junk are not a game", () => {
   for (const o of [{ music: 0x1D }, { music: 0x36 }, { lv: 0 }, { lv: 0x56 }, { hp: 500 }, { fp: 90 }, { fpMax: 200, fp: 1 }]) assert.equal(look(o), null, JSON.stringify(o));
   const r = S.ranges(null);
