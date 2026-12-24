@@ -15,7 +15,7 @@ export function memory(over = {}) {
   const o = { lv: 20, hp: 150, max: 180, fp: 40, fpMax: 80, coins: 512, frog: 64, music: 0x10, battle: 0, boxes: 31, best: 42, party: [0, 4, 3], foes: [], jumps: 0, thump: 24, prize30: 1, key: 140,
     flags: [[0x7081, 3]], chests: null, in: null, ...over };   // flags: the story so far. chests: treasure boxes opened, by the game's own number
   const w16 = (a, v) => { m[a] = v & 255; m[a + 1] = v >> 8; };
-  for (let i = 0; i < 5; i++) { const a = 0x1F800 + i * 20; m[a] = o.lv - i; w16(a + 1, o.hp - i); w16(a + 3, o.max); m[a + 12] = [5, 25, 13, 31, 32][i]; m[a + 13] = 0xFF; m[a + 14] = i ? 0xFF : 76;
+  for (let i = 0; i < 5; i++) { const a = 0x1F800 + i * 20; m[a] = o.lv - i; w16(a + 1, o.hp - i); w16(a + 3, o.max); m[a + 12] = [5, 25, 13, 31, 32][i]; m[a + 13] = 0xFF; m[a + 14] = i ? 0xFF : o.acc ?? 76;
     if (o.levels) m[a] = o.levels[i]; const own = (o.own || {})[i] || [20 + i, 10, 15, 10, 25]; [6, 7, 8, 9, 5].forEach((at, k) => { m[a + at] = own[k]; }); if ((o.maxes || {})[i]) w16(a + 3, o.maxes[i]); }
   m.fill(0xFF, 0x1F864, 0x1F8AF);
   [96, 96, 102].forEach((id, i) => { m[0x1F882 + i] = id; }); m[0x1F864] = 93; m[0x1F8A0] = o.key;
@@ -90,7 +90,8 @@ await test("the strongest move: attack against defense, magic against magic defe
   assert.equal(hit({ foes: [foe({ def: 20, mdef: 20 })] }), "Jump on Goomba", "a hard shell");
   assert.equal(hit({ foes: [foe({ weak: 0x40 })] }), "Fire Orb on Goomba"); assert.equal(hit({ foes: [foe({ weak: 0x40 })], fp: 4 }), "Jump on Goomba", "no FP for it");
   assert.equal(hit({ foes: [foe({ weak: 0x40 })], spells: {} }), "Attack on Goomba", "a special he hasn't learned");
-  assert.equal(hit({ foes: [foe({ blocks: 0x80, mdef: 5 })] }), "Attack on Goomba"); assert.equal(hit({ foes: [foe({ hp: 25 })] }), "Attack on Goomba", "a plain attack is enough");
+  assert.equal(hit({ foes: [foe({ blocks: 0x80, mdef: 5 })], acc: 0xFF }), "Attack on Goomba"); assert.equal(hit({ foes: [foe({ blocks: 0x80 })] }), "Jump on Goomba", "Jump Shoes get past a block");
+  assert.equal(hit({ foes: [foe({ weak: 0x40 })], fp: 3, acc: 79 }), "Fire Orb on Goomba", "half price"); assert.equal(hit({ foes: [foe()], slotHp: 0 }), null, "no HP, whatever the flag says"); assert.equal(hit({ foes: [foe({ hp: 25 })] }), "Attack on Goomba", "a plain attack is enough");
   assert.equal(hit({ foes: [foe({ def: 25 }), other({ weak: 0x40 })] }), "Fire Orb on Culex", "which of two"); assert.equal(hit({ foes: [foe({ flag: 0xC0, hp: 0 }), other()] }), "Jump on Culex", "a beaten one");
   assert.equal(hit({ foes: [0, 0, 0].map(() => foe({ def: 70, mdef: 15 })), spells: { 4: 1 << 21 }, party: [4, 0, 3] }, 4), "Thunderbolt on all");
   assert.equal(hit({ foes: [foe({ mdef: 10 })], power: 3 }), "Jump on Goomba", "a Jump that has grown"); assert.equal(hit({ foes: [foe({ mdef: 10 })], casts: 6 }), "Jump on Goomba", "and in this fight");

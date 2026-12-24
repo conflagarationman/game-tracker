@@ -82,6 +82,7 @@
 /* In a fight that spot has the member's strongest move. */
 [data-look="smrpg"] .lv-p .lv-hit{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem;color:#cfc9e6;}
 [data-look="smrpg"] .lv-p .lv-hit b{color:#ffe08a;font-weight:700;}
+@media (min-width:431px){[data-look="smrpg"] .lv-p .lv-room{display:none;}}
 [data-look="smrpg"] .lv-party.rest{gap:5px 8px;opacity:1;}
 [data-look="smrpg"] .rest .who{padding-right:8px;border-color:#8a83a8;}
 [data-look="smrpg"] .rest .who .px{border-color:#8a83a8;}

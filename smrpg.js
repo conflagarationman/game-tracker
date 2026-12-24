@@ -292,18 +292,21 @@
   }
 
   // Each member's strongest move right now: { n, on } with `on` the enemy's name or 'all', or null. A hit is attack and gear
-  // less defense; a special is magic attack, gear and its power less magic defense, and double on a weakness. Every first
-  // hit of a special in a recorded playthrough came out at that or a few points off. A well-timed plain attack does up to
+  // less defense; a special is magic attack, gear and its power less magic defense, and double on a weakness. In a
+  // recorded playthrough 32 of 53 first hits of a special were exactly that and 4 within two; boosts, like Geno's, aren't
+  // counted. A well-timed plain attack does up to
   // twice as much and is free, so a special has to beat it by a quarter to be worth the FP. What's over an enemy's HP is wasted.
   function bestHit(m, p, open, fp) {
     const st = p.st || [];
-    if (p.down || !open.length || st.some(x => /Sleep|Berserk|Mushroom/.test(x))) return null;
+    if (p.down || p.hp === 0 || !open.length || st.some(x => /Sleep|Berserk|Mushroom/.test(x))) return null;
     const a = CHAR + p.i * STEP, add = (k) => [12, 13, 14].reduce((n, o) => n + (FORCE[m.u8(a + o)] || [0, 0])[k], 0), power = p.own[0] + add(0), magic = p.own[2] + add(1);
     const best = (n, all, dmg) => { const does = open.map(f => Math.min(f.hp, dmg(f))); return all && open.length > 1 ? { n, on: 'all', does: does.reduce((x, y) => x + y, 0) } : open.map((f, k) => ({ n, on: FOES[f.id], does: does[k], hp: f.hp })).sort((x, y) => y.does - x.does || x.hp - y.hp)[0]; };
     const plain = st.includes('Scarecrow') ? null : best('Attack', false, f => Math.max(1, power - f.def));
     // A Jump gets a little stronger with every one that lands: the saved bonus, and half of this fight's own count.
-    const specials = st.includes('Mute') ? [] : SPELLS.filter(([k, , cost]) => cost <= fp && m.bit(a + 16 + (k >> 3), k & 7)).map(([, n, cost, pow, el, all]) => ({ cost,
-      ...best(n, all, f => f.blocks.includes(el) ? 0 : Math.max(1, magic + pow + (el === 'Jump' ? (m.u8(JUMP_POWER) || 0) + ((m.u8(SLOTS) || 0) >> 1) : 0) - f.mdef) * (f.weak.includes(el) ? 2 : 1)) })).sort((x, y) => y.does - x.does || x.cost - y.cost);
+    // Jump Shoes get past an enemy that blocks jumps, and a Scrooge Ring halves what a special costs.
+    const has = (n) => p.gear.includes(n), price = (c) => has('Scrooge Ring') ? Math.ceil(c / 2) : c;
+    const specials = st.includes('Mute') ? [] : SPELLS.filter(([k, , cost]) => price(cost) <= fp && m.bit(a + 16 + (k >> 3), k & 7)).map(([, n, cost, pow, el, all]) => ({ cost,
+      ...best(n, all, f => f.blocks.includes(el) && !(el === 'Jump' && has('Jump Shoes')) ? 0 : Math.max(1, magic + pow + (el === 'Jump' ? (m.u8(JUMP_POWER) || 0) + ((m.u8(SLOTS) || 0) >> 1) : 0) - f.mdef) * (f.weak.includes(el) ? 2 : 1)) })).sort((x, y) => y.does - x.does || x.cost - y.cost);
     const top = specials[0] && specials[0].does > (plain ? plain.does * 1.25 : 0) ? specials[0] : plain;
     return top && { n: top.n, on: top.on };
   }
@@ -371,7 +374,7 @@
     const xp = (p) => { const to = EXP[p.lv - 1], from = EXP[p.lv - 2] || 0; return to && p.exp != null ? { left: Math.max(0, to - p.exp), at: p.exp - from, of: to - from } : null; };
     // With different enemies about, a move needs its target's name, and the level makes room for it.
     const kinds = new Set(s.foes.filter(f => !f.down).map(f => f.n)).size, named = foes && kinds > 1 && s.party.some(p => p.in && p.hit && p.hit.on !== 'all');
-    const who = (p) => { const x = xp(p); return `<div class="lv-p who${p.down || p.hp === 0 ? ' down' : ''}"><i class="px px${p.i}"></i><p><b>${esc(p.n)}</b> ${named ? '' : `<span>Lv ${p.lv}</span>`}${x && !s.battle ? `<span class="lv-xp">${x.left} XP to go</span>` : ''}${foes && p.hit ? `<span class="lv-hit"><b>${p.hit.n}</b>${kinds > 1 || p.hit.on === 'all' ? ` on ${esc(p.hit.on)}` : ''}</span>` : ''}${p.st && p.st.length ? `<span class="lv-st">${p.st.map(esc).join(', ')}</span>` : ''}<em>${p.hp}/${p.max}</em></p>${bar(p.hp, p.max, p.hp * 4 <= p.max ? 'low' : '')}${
+    const who = (p) => { const x = xp(p); return `<div class="lv-p who${p.down || p.hp === 0 ? ' down' : ''}"><i class="px px${p.i}"></i><p><b>${esc(p.n)}</b> <span${named && p.in ? ' class="lv-room"' : ''}>Lv ${p.lv}</span>${x && !s.battle ? `<span class="lv-xp">${x.left} XP to go</span>` : ''}${foes && p.hit ? `<span class="lv-hit"><b>${p.hit.n}</b>${kinds > 1 || p.hit.on === 'all' ? ` on ${esc(p.hit.on)}` : ''}</span>` : ''}${p.st && p.st.length ? `<span class="lv-st">${p.st.map(esc).join(', ')}</span>` : ''}<em>${p.hp}/${p.max}</em></p>${bar(p.hp, p.max, p.hp * 4 <= p.max ? 'low' : '')}${
       !s.battle && p.gear.some(Boolean) ? `<p class="lv-gear">${p.gear.filter(Boolean).map(esc).join(' · ')}</p>` : ''}${x ? bar(x.at, x.of, 'xp') : ''}</div>`; };
     const inParty = s.party.filter(p => p.in), show = inParty.length ? inParty : s.party.slice(0, 1), rest = s.bench.map(i => s.party[i]).filter(p => !show.includes(p));
     const purse = `<p class="lv-purse"><span class="fp"><i class="px px7"></i>FP <b>${s.fp}/${s.fpMax}</b></span>${s.battle ? '' : `<span><i class="px px5"></i><u>Coins</u> <b>${s.coins}</b></span><span><i class="px px6"></i><u>Frog Coins</u> <b>${s.frog}</b></span>`}</p>`;

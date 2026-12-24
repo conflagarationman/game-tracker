@@ -2259,6 +2259,7 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".lv-weak")].map(x => x.textContent.trim())), ["weak to Ice Jump · blocks Thunder, Fire", "weak to Ice Thunder Fire Jump"], "weaknesses and blocks");
   for (const width of [360, 413, 538]) { await page.setViewportSize({ width, height: 472 }); ok(await noSideScroll(page), `sideways scroll with weaknesses at ${width}`); }
   assert.match(await page.innerText(".lv-party"), /Geno\s*Attack on Culex/, "no strongest move at the Thor's size");
+  await page.setViewportSize({ width: 413, height: 472 }); ok(!/ on Culex/.test(await page.innerText(".lv-party")) && /Geno\s*Lv \d+/.test(await page.innerText(".lv-party")), "a narrow screen keeps the level, not the move"); await page.setViewportSize({ width: 538, height: 472 });
   await page.evaluate(() => { document.querySelector(".lv-hit").textContent = "Super Flame on Someone With A Very Long Name Indeed"; });   // it shortens, and the FP dial stays on the screen
   ok(await page.evaluate(() => { const d = document.querySelector(".lv-fp").getBoundingClientRect(); return d.width > 0 && d.right <= innerWidth; }), "a long name pushes the FP dial off the screen");
   await page.setViewportSize({ width: 413, height: 472 }); await shot(page, "live-battle");
