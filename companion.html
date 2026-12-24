@@ -8,7 +8,7 @@
   - Live and notes need Face ID (worker/companion.mjs is private). Locked, or with the Worker out of
     reach, it still shows the daily sync's list and says how old it is.
   - RetroAchievements lists count hardcore unlocks; the Hardcore button turns that off on this device.
-  - Live tab: for a game with its own module (smrpg.js), stats read from RetroArch through the bridge
+  - Live tab: for a game with its own module (smrpg.js, yoshi.js), stats read from RetroArch through the bridge
     app on the same device (bridge/, live-games.js). Read only, works locked, and nothing asks for it
     until Connect is tapped once, so no other device sees the browser's permission prompt.
   - Something about to be missable for good puts a warning in the header, on every tab, before he gets
@@ -40,7 +40,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Second screen</title>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Nunito:wght@600;800&family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Nunito:wght@600;800&family=DotGothic16&family=Press+Start+2P&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="companion-looks.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -258,6 +258,7 @@ p.lv-box{display:block;cursor:auto;padding:10px 0;min-height:0;}
 <script src="hunts.js"></script>
 <script src="live-games.js"></script>
 <script src="smrpg.js"></script>
+<script src="yoshi.js"></script>
 <script src="companion.js"></script>
 <script>
 const C = GTCompanion, $ = (id) => document.getElementById(id);
@@ -485,7 +486,7 @@ function leftOff(m) {
 // Why there's nothing to show yet, and the one thing to do about it.
 function liveHelp(m) {
   const say = (t, more = '') => `<div class="empty"><p>${t}</p>${more}</div>`, again = '<p style="margin-top:10px"><button type="button" class="ib" data-live="retry">Try again</button></p>';
-  if (!mem.bridge) return `<div class="setup empty"><p>See ${esc(m.title)}’s party, bag and progress here while you play. On this device:</p><ol><li>Open the Second Screen app and leave it on.</li><li>In RetroArch: Settings, Network, Network Commands: On. If its port shows 0, this RetroArch can’t do it: on Android it needs one newer than 1.22.2. Turn it off on Wi-Fi you don’t trust, where other devices could reach RetroArch too.</li><li>Start the game, then tap Connect. Say yes if the browser asks to reach apps on this device.</li></ol><button type="button" class="ib go" data-live="connect">Connect</button></div>`;
+  if (!mem.bridge) return `<div class="setup empty"><p>See ${esc(m.title)}’s ${m.shows || 'party, bag and progress'} here while you play. On this device:</p><ol><li>Open the Second Screen app and leave it on.</li><li>In RetroArch: Settings, Network, Network Commands: On. If its port shows 0, this RetroArch can’t do it: on Android it needs one newer than 1.22.2. Turn it off on Wi-Fi you don’t trust, where other devices could reach RetroArch too.</li><li>Start the game, then tap Connect. Say yes if the browser asks to reach apps on this device.</li></ol><button type="button" class="ib go" data-live="connect">Connect</button></div>`;
   if (rt.why === 'bridge') return say('The Second Screen app isn’t answering. Open it on this device and check it says On.', again);
   if (rt.ra === undefined) return say('Connecting…');
   if (rt.ra === null) return say('RetroArch isn’t answering. Start it, and check Settings, Network, Network Commands is On. If the port there shows 0, this RetroArch can’t do it: on Android it needs one newer than 1.22.2.', again);
@@ -519,7 +520,7 @@ function paintLive() {
   if (!m || Date.now() - held < 500) return;   // swapping the page under a finger would lose the tap
   const ticked = (mem.boxes || {})[m.ref] || [];
   const step = liveOn() && !rt.state.battle && (route() || {}).story;
-  const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, boxes: boxesOpen, ticked, next: step ? step.r : '' }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !rt.state.battle && !boxesOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : leftOff(m) || liveHelp(m);
+  const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, boxes: boxesOpen, ticked, next: step ? step.r : '' }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !m.plain && !rt.state.battle && !boxesOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : leftOff(m) || liveHelp(m);
   if (el._html !== html) {   // a fold he opened stays open
     const open = [...el.querySelectorAll('details[open]')].map(d => d.className);
     el.innerHTML = html; el._html = html; el.querySelectorAll('details').forEach(d => { if (open.includes(d.className)) d.open = true; });
@@ -590,7 +591,7 @@ async function bridgeTick() {
       const ranges = rt.mod.ranges(rt.state), mem1 = await GTLive.read(ranges);
       if (ranges.some(([a]) => mem1.u8(a) != null)) { const was = rt.state; rt.state = rt.mod.decode(mem1, was); rt.seen = Date.now(); rt.why = ''; tally(was); }
       else if (Date.now() - rt.seen > 15000) { rt.state = null; rt.why = 'memory'; }
-      wait = !rt.state ? 2000 : rt.state.battle ? 500 : 1000;
+      wait = !rt.state ? 2000 : rt.state.battle || rt.state.quick ? 500 : 1000;   // quick: a game where he's on a map
     }
   } catch (e) {
     rt.why = 'bridge'; rtAsked = 0;
