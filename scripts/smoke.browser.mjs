@@ -2534,7 +2534,7 @@ await test("second screen: the note being typed stays in sight above the Thor's 
     await page.setViewportSize({ width: 538, height }); await page.waitForTimeout(300);
     const s = await seen(); ok(s.over && s.top >= 0 && s.bottom <= height, `the field is out of sight at ${height}: ${JSON.stringify(s)}`);
   }
-  await page.setViewportSize({ width: 538, height: 468 }); await page.evaluate(() => scrollTo(0, 0));
+  await page.setViewportSize({ width: 538, height: 468 });
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".head")).position), "sticky", "the header lets go without a keyboard too");
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -2676,6 +2676,22 @@ await test("live tab: a coming-up warning folds itself once he's had time to see
   await page.evaluate(() => { mem.heard = { 471: { "Win Her Heart": "soon" } }; }); await page.waitForSelector("#heard button"); await page.reload(); await folded();
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+await test("second screen: a warning makes room for the note too, and its time stops while it's out of sight", async () => {
+  const state = freshState(), HTH = "Hidden Treasure Hunter", b = { asked: [], ra: RPG, game: { flags: [], boxes: 0, chests: [] } };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: rpgNeeds(state, b, [need(HTH, "11111")]) });
+  await page.waitForSelector("#warn .warn.soon"); await page.click("#t-notes"); await page.click("#note"); await page.keyboard.type("x");
+  const spent = () => page.evaluate(a => ((mem.read || {})[471] || {})[a] || 0, HTH);
+  for (const height of [174, 261, 300, 400]) {
+    await page.setViewportSize({ width: 538, height }); await page.waitForTimeout(300);
+    const s = await page.evaluate(() => { const n = document.getElementById("note"), r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, over: document.elementFromPoint(r.left + 30, r.top + 20) === n }; });
+    ok(s.over && s.top >= 0 && s.bottom <= height, `the field is out of sight at ${height}: ${JSON.stringify(s)}`);
+  }
+  await page.waitForTimeout(1200); const was = await spent(); await page.waitForTimeout(2300); assert.equal(await spent(), was, "counted while he typed");
+  await page.setViewportSize({ width: 538, height: 174 }); await page.click("#note-form button"); await page.waitForFunction(() => !document.getElementById("note").value, null, { timeout: 5000 });
+  await page.setViewportSize({ width: 538, height: 468 }); await page.waitForFunction(() => !document.body.classList.contains("typing"));
+  await page.waitForTimeout(2500); ok(await spent() > was, "its time never went on"); assert.deepEqual(errors, []); await ctx.close();
 });
 
 await test("live tab: an opened box or an earned achievement shows big for a moment, over nothing that matters", async () => {
