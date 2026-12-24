@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests the bridge, then builds bridge/out/second-screen.apk. No Gradle: it's three Java files.
+# Tests the bridge, then builds bridge/out/second-screen.apk. No Gradle: it's a handful of Java files.
 #   JAVA_HOME      a JDK 17      ANDROID_JAR    platforms/android-34/android.jar
 #   BUILD_TOOLS    build-tools/34.0.0
 #   KEYSTORE       signing key (made on first use). Keep the same one, or an update won't install over the old app.

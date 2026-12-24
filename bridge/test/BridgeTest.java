@@ -135,6 +135,13 @@ public class BridgeTest {
             DatagramSocket gone = new DatagramSocket(0, Bridge.loopback()); int closed = gone.getLocalPort(); gone.close();
             long t = System.nanoTime(); eq(Bridge.CLOSED, Bridge.phase(closed)); eq(true, (System.nanoTime() - t) / 1_000_000 < 500);
         });
+        test("the running game's name is read off the status, and only while one is in", () -> {
+            int at = ra.s.getLocalPort();
+            ra.status = "GET_STATUS PLAYING super_nes,Super Mario RPG - Legend of the Seven Stars (USA),crc32=1b8a0625\n";
+            eq(true, Bridge.game(Bridge.status(at)).startsWith("Super Mario RPG - Legend of the Seven Stars (USA)"));
+            eq("", Bridge.game("GET_STATUS CONTENTLESS\n")); eq("", Bridge.game("")); eq("", Bridge.game(null));
+            eq(Bridge.CLOSED, Bridge.phase((String) null)); eq(Bridge.ASLEEP, Bridge.phase(""));
+        });
         test("everything RetroArch ever heard was a question", () -> {
             eq(true, ra.heard.size() > 5);
             for (String q : ra.heard) eq(true, q.equals("GET_STATUS") || q.startsWith("READ_CORE_RAM "));

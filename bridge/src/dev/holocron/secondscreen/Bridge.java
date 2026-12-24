@@ -199,7 +199,14 @@ public final class Bridge {
      * What RetroArch is up to, for the game shortcuts. A closed one refuses at once; one in the background
      * still holds its port but says nothing, so silence never counts as closed: a game may be waiting in it.
      */
-    static int phase(int port) {
+    static int phase(int port) { return phase(status(port)); }
+    static int phase(String status) { return status == null ? CLOSED : status.isEmpty() ? ASLEEP : status.startsWith("GET_STATUS CONTENTLESS") ? MENU : IN_GAME; }
+
+    /** The loaded game's file name, and maybe what follows it: "GET_STATUS PLAYING super_nes,Super Mario RPG (USA),crc32=1b8a0625". */
+    static String game(String status) { return phase(status) == IN_GAME ? status.substring(status.indexOf(',') + 1).trim() : ""; }
+
+    /** RetroArch's own words; null when it's closed, empty when it's silent. */
+    static String status(int port) {
         try (DatagramSocket s = new DatagramSocket(0, loopback())) {
             byte[] q = "GET_STATUS".getBytes(StandardCharsets.US_ASCII), buf = new byte[2048];
             s.connect(loopback(), port);
@@ -207,9 +214,9 @@ public final class Bridge {
             s.send(new DatagramPacket(q, q.length));
             DatagramPacket p = new DatagramPacket(buf, buf.length);
             s.receive(p);
-            return new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8).startsWith("GET_STATUS CONTENTLESS") ? MENU : IN_GAME;
-        } catch (PortUnreachableException e) { return CLOSED; }
-        catch (IOException e) { return ASLEEP; }
+            return new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8);
+        } catch (PortUnreachableException e) { return null; }
+        catch (IOException e) { return ""; }
     }
 
     static String quote(String s) {

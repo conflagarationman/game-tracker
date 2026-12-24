@@ -3,20 +3,35 @@ package dev.holocron.secondscreen;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Display;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** One switch, whether the game is being read, and a way to the page. */
+/**
+ * Opened on the bottom screen, by Cocoon as a game's Companion App or by a game's icon, this goes straight to
+ * the page. Anywhere else, and once the page is closed, it's a panel: one switch, whether the game is being
+ * read, and a way to the page.
+ *
+ * The page is a browser tab inside this app's own task (a Custom Tab), so the launcher sees one app on the
+ * bottom screen while the page keeps the browser's sign-in.
+ */
 public class MainActivity extends Activity {
     static final String SITE = "https://family-holocron.pages.dev", PAGE = SITE + "/game-tracker/companion.html";
+    /** Extras: the page's own address part ("#id=56", or "" for whatever it was on), and a call for the panel only. */
+    static final String AT = "at", PANEL = "panel";
+    private int turn;                       // a newer call ends an older one's wait
+    private boolean shown, opened;          // on screen; the page was just opened
     private final Handler tick = new Handler(Looper.getMainLooper());
     private TextView status;
     private Button toggle;
@@ -37,10 +52,7 @@ public class MainActivity extends Activity {
         });
         Button open = new Button(this);
         open.setText("Open the second screen");
-        open.setOnClickListener(v -> {
-            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PAGE))); }
-            catch (ActivityNotFoundException e) { status.setText("No browser found on this device."); }
-        });
+        open.setOnClickListener(v -> Screens.go(this, new Intent(this, MainActivity.class).putExtra(AT, ""), Screens.bottom(this), null));
         TextView help = text(15);
         help.setText("In RetroArch: Settings, Network, Network Commands: On.\n\nThis app only reads the game's memory. It has no way to change it, so it can't turn hardcore off.\n\nRetroArch listens for those commands on your whole Wi-Fi, not only on this device. Turn them off on Wi-Fi you don't trust.");
         col.addView(status); col.addView(toggle); col.addView(open); col.addView(help);
@@ -48,7 +60,63 @@ public class MainActivity extends Activity {
         scroll.addView(col);
         setContentView(scroll);
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 1);
-        if (saved == null && BridgeService.bridge == null) startForegroundService(new Intent(this, BridgeService.class));
+        if (saved == null) arrive(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); arrive(i); }
+
+    private void arrive(Intent i) {
+        final int mine = ++turn;
+        if (i.getBooleanExtra(PANEL, false)) return;
+        if (BridgeService.bridge == null) startForegroundService(new Intent(this, BridgeService.class));
+        final String at = i.getStringExtra(AT);
+        tick.postDelayed(() -> {   // a moment, so a move to the other screen has landed
+            if (mine != turn || isDestroyed()) return;
+            if (at != null) open(at);
+            else if (onBottom()) new Thread(() -> {
+                String found = waitForGame(mine);
+                runOnUiThread(() -> { if (mine == turn && shown && !isDestroyed()) open(found); });
+            }, "wait").start();
+        }, 250);
+    }
+
+    private boolean onBottom() { return Screens.bottom(this) == Display.DEFAULT_DISPLAY || getWindowManager().getDefaultDisplay().getDisplayId() != Display.DEFAULT_DISPLAY; }
+
+    /** The launcher opens us right after the game, so give that a moment to load. Then the page opens either way. */
+    private String waitForGame(int mine) {
+        for (long end = System.currentTimeMillis() + 8000; mine == turn && System.currentTimeMillis() < end; Screens.pause(300)) {
+            String s = Bridge.status(Bridge.RETROARCH_PORT);
+            if (Bridge.phase(s) == Bridge.IN_GAME) return pageOf(Bridge.game(s));
+        }
+        return "";
+    }
+
+    /** The running game's own page, when one of the game icons is for it. */
+    private String pageOf(String game) {
+        PackageManager pm = getPackageManager();
+        try {
+            PackageInfo us = pm.getPackageInfo(getPackageName(), PackageManager.GET_ACTIVITIES | PackageManager.GET_META_DATA);
+            for (ActivityInfo a : us.activities)
+                if (a.metaData != null && a.metaData.getString("page") != null && game.startsWith(a.loadLabel(pm).toString())) return a.metaData.getString("page");
+        } catch (PackageManager.NameNotFoundException e) { /* that's us */ }
+        return "";
+    }
+
+    private void open(String at) {
+        Bundle tab = new Bundle();
+        tab.putBinder("android.support.customtabs.extra.SESSION", null);   // what makes it a Custom Tab
+        tab.putBoolean("android.support.customtabs.extra.ENABLE_URLBAR_HIDING", true);
+        tab.putInt("androidx.browser.customtabs.extra.COLOR_SCHEME", 2);   // dark
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PAGE + at)).putExtras(tab)); opened = true; }
+        catch (ActivityNotFoundException e) { status.setText("No browser found on this device."); }
+    }
+
+    @Override protected void onStart() { super.onStart(); shown = true; }
+    @Override protected void onStop() {
+        super.onStop();
+        shown = false;
+        if (opened && Screens.bottom(this) != Display.DEFAULT_DISPLAY) Screens.buttonsToGame(this);   // the page has the screen now
+        opened = false;
     }
 
     private TextView text(int sp) {
