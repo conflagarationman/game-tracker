@@ -174,9 +174,10 @@ public class BridgeTest {
             String first = s.ask(1000), second = s.ask(2000);
             eq(false, first.equals(second)); eq(false, s.answers(first, 2001)); eq(true, s.answers(second, 2001));
         });
-        test("a session is stored as text, whatever is in it", () -> {
-            eq("localStorage.setItem('fh_session',\"a.B-1_\");localStorage.setItem('fh_sites',\"[\\\"games\\\"]\")", Site.remember("a.B-1_", "[\"games\"]"));
-            eq("localStorage.setItem('fh_session',\"\\\");x()//\\\\\\u000a\\u2028\");localStorage.setItem('fh_sites',\"\")", Site.remember("\");x()//\\\n\u2028", ""));
+        test("a session is stored as text, whatever is in it, and only on the site itself", () -> {
+            String here = "if(location.origin===\"" + SITE + "\"){";
+            eq(here + "localStorage.setItem('fh_session',\"a.B-1_\");localStorage.setItem('fh_sites',\"[\\\"games\\\"]\")}", Site.remember("a.B-1_", "[\"games\"]"));
+            eq(here + "localStorage.setItem('fh_session',\"\\\");x()//\\\\\\u000a\\u2028\");localStorage.setItem('fh_sites',\"\")}", Site.remember("\");x()//\\\n\u2028", ""));
         });
         test("everything RetroArch ever heard was a question", () -> {
             eq(true, ra.heard.size() > 5);

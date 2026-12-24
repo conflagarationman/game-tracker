@@ -34,8 +34,11 @@ final class Site {
         return true;
     }
 
-    /** What the page's family-auth.js keeps, as the script that keeps it. Quoted, so the values can't be anything but text. */
+    /**
+     * What the page's family-auth.js keeps, as the script that keeps it. Quoted, so the values can't be anything but
+     * text. It looks where it is first: a page can move on to another site without shouldOverrideUrlLoading hearing it.
+     */
     static String remember(String session, String sites) {
-        return "localStorage.setItem('fh_session'," + Bridge.quote(session) + ");localStorage.setItem('fh_sites'," + Bridge.quote(sites) + ")";
+        return "if(location.origin===" + Bridge.quote(HOME) + "){localStorage.setItem('fh_session'," + Bridge.quote(session) + ");localStorage.setItem('fh_sites'," + Bridge.quote(sites) + ")}";
     }
 }

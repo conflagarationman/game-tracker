@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.net.http.SslError;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -59,6 +60,7 @@ public class PageActivity extends Activity {
         if (i.getData() != null && !signedIn(i)) { finish(); return; }
         at = i.getStringExtra(MainActivity.AT);
         if (at == null) at = "";
+        if (Build.VERSION.SDK_INT < 30) { inBrowser(); return; }   // the ways to hide the bars and hear about the keyboard are newer
         url = Site.PAGE + at;
         touchOnly(true);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -114,7 +116,8 @@ public class PageActivity extends Activity {
     private class Client extends WebViewClient {
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             String to = r.getUrl().toString();
-            if (!r.isForMainFrame() || Site.ours(to)) return false;
+            if (Site.ours(to)) return false;
+            if (!r.isForMainFrame()) return true;   // nobody else's page in a frame: SecondScreen would be there too
             if (Site.web(to)) Screens.tab(PageActivity.this, to);
             return true;
         }
@@ -199,7 +202,7 @@ public class PageActivity extends Activity {
     }
 
     @Override protected void onStart() { super.onStart(); if (web != null) { web.onResume(); tick.post(look); } }
-    @Override protected void onStop() { super.onStop(); if (web != null) web.onPause(); tick.removeCallbacksAndMessages(null); }
+    @Override protected void onStop() { super.onStop(); if (web != null) web.onPause(); tick.removeCallbacksAndMessages(null); if (!isFinishing()) Screens.keepButtons(); }
     @Override protected void onDestroy() { super.onDestroy(); if (web != null) web.destroy(); }
     /** One meant for a game must not do anything here: Android makes an unused B a Back, which would close the page. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) { return KeyEvent.isGamepadButton(e.getKeyCode()) || super.dispatchKeyEvent(e); }
