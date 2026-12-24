@@ -26,14 +26,15 @@ import java.util.concurrent.Executors;
  * READ_CORE_RAM takes RetroAchievements addresses and works where READ_CORE_MEMORY doesn't
  * (snes9x leaves an SA-1 game's work RAM out of its map).
  *
- *   GET /v1/status                     {"v":1,"ra":{"state":"PLAYING","system":"..","game":"..","crc":".."}}  ra null: no answer
+ *   GET /v1/status                     {"v":1,"ranges":24,"ra":{"state":"PLAYING","system":"..","game":"..","crc":".."}}  ra null: no answer
+ *                                      ranges: how many one read may ask for. Before 1.4 it wasn't said, and it was 12.
  *   GET /v1/read?r=<hex addr>:<n>,...  {"v":1,"mem":{"<addr>":"<hex bytes>"}}  null: not readable
  *
  * Listens on 127.0.0.1 only, and only answers pages from the allowed origin.
  */
 public final class Bridge {
     public static final int PORT = 55380, RETROARCH_PORT = 55355;
-    static final int MAX_RANGES = 12, MAX_BYTES = 2048, MAX_ADDR = 0x1FFFFF;
+    static final int MAX_RANGES = 24, MAX_BYTES = 2048, MAX_ADDR = 0x1FFFFF;
     private static final int UDP_WAIT_MS = 400, MAX_HEAD = 8192;
 
     private final int port, retroarchPort;
@@ -99,7 +100,7 @@ public final class Bridge {
             if (!first[0].equals("GET")) { send(sock, 405, "{\"error\":\"read only\"}", true); return; }
             String path = first[1], body;
             try {
-                if (path.equals("/v1/status")) body = "{\"v\":1,\"ra\":" + status() + "}";
+                if (path.equals("/v1/status")) body = "{\"v\":1,\"ranges\":" + MAX_RANGES + ",\"ra\":" + status() + "}";
                 else if (path.startsWith("/v1/read?r=")) body = read(path.substring("/v1/read?r=".length()).replace("%3A", ":").replace("%2C", ","));
                 else { send(sock, 404, "{\"error\":\"no such thing\"}", true); return; }
             } catch (IllegalArgumentException e) { send(sock, 400, "{\"error\":\"bad range\"}", true); return; }

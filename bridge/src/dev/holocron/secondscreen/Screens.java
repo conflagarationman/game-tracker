@@ -1,10 +1,14 @@
 package dev.holocron.secondscreen;
 
+import android.app.Activity;
 import android.app.ActivityOptions;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.hardware.display.DisplayManager;
+import android.net.Uri;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Display;
@@ -31,6 +35,16 @@ final class Screens {
         } catch (RuntimeException e) {
             if (missing != null) new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(c.getApplicationContext(), missing, Toast.LENGTH_LONG).show());
         }
+    }
+
+    /** In the browser, on the same screen and in this app's own task. False when there is no browser. */
+    static boolean tab(Activity a, String url) {
+        Bundle tab = new Bundle();
+        tab.putBinder("android.support.customtabs.extra.SESSION", null);   // what makes it a Custom Tab
+        tab.putBoolean("android.support.customtabs.extra.ENABLE_URLBAR_HIDING", true);
+        tab.putInt("androidx.browser.customtabs.extra.COLOR_SCHEME", 2);   // dark
+        try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).putExtras(tab)); return true; }
+        catch (ActivityNotFoundException e) { return false; }
     }
 
     /**

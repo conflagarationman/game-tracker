@@ -69,14 +69,23 @@ public class BridgeTest {
         int port = bridge.localPort(); String host = "127.0.0.1:" + port;
 
         test("status says what is running, whatever is in the name", () -> {
-            eq("{\"v\":1,\"ra\":{\"state\":\"PLAYING\",\"system\":\"super_nes\",\"game\":\"Super Mario RPG, The (USA)\",\"crc\":\"1b8a0625\"}}", http(port, "GET", "/v1/status", SITE, host)[2]);
+            eq("{\"v\":1,\"ranges\":24,\"ra\":{\"state\":\"PLAYING\",\"system\":\"super_nes\",\"game\":\"Super Mario RPG, The (USA)\",\"crc\":\"1b8a0625\"}}", http(port, "GET", "/v1/status", SITE, host)[2]);
             ra.status = "GET_STATUS CONTENTLESS";
-            eq("{\"v\":1,\"ra\":{\"state\":\"CONTENTLESS\",\"system\":\"\",\"game\":\"\",\"crc\":\"\"}}", http(port, "GET", "/v1/status", SITE, host)[2]);
+            eq("{\"v\":1,\"ranges\":24,\"ra\":{\"state\":\"CONTENTLESS\",\"system\":\"\",\"game\":\"\",\"crc\":\"\"}}", http(port, "GET", "/v1/status", SITE, host)[2]);
             ra.status = "GET_STATUS PAUSED super_nes,Pok\u00e9 \"x\"\\,crc32=a1\n";
-            eq("{\"v\":1,\"ra\":{\"state\":\"PAUSED\",\"system\":\"super_nes\",\"game\":\"Pok\\u00e9 \\\"x\\\"\\\\\",\"crc\":\"000000a1\"}}", http(port, "GET", "/v1/status", SITE, host)[2]);
+            eq("{\"v\":1,\"ranges\":24,\"ra\":{\"state\":\"PAUSED\",\"system\":\"super_nes\",\"game\":\"Pok\\u00e9 \\\"x\\\"\\\\\",\"crc\":\"000000a1\"}}", http(port, "GET", "/v1/status", SITE, host)[2]);
         });
         test("reads several ranges, with null for what the core won't give", () ->
             eq("{\"v\":1,\"mem\":{\"1f800\":\"000102\",\"a0032\":null,\"230c8\":\"c8\"}}", http(port, "GET", "/v1/read?r=1f800:3,a0032:1,230c8:1", SITE, host)[2]));
+        test("24 ranges in one go, each a full block, and not one more", () -> {
+            StringBuilder ask = new StringBuilder("10000:1536");
+            for (int i = 1; i < 24; i++) ask.append(",").append(Integer.toHexString(0x10000 + i * 0x800)).append(":1536");
+            String[] r = http(port, "GET", "/v1/read?r=" + ask, SITE, host);
+            eq("200", r[0]); eq(24, r[2].split("\":\"").length - 1); eq(false, r[2].contains("null"));
+            int before = ra.heard.size();
+            eq("400", http(port, "GET", "/v1/read?r=" + ask + ",10:1", SITE, host)[0]);
+            eq(before, ra.heard.size());
+        });
         test("a full battle block fits in one answer", () -> eq(true, http(port, "GET", "/v1/read?r=fa00:1536", SITE, host)[2].length() > 3072));
         test("a late answer to an older question is dropped", () -> {
             ra.stale = true;
@@ -102,7 +111,7 @@ public class BridgeTest {
             int before = ra.heard.size();
             eq("405", http(port, "POST", "/v1/read?r=10:2", SITE, host)[0]);
             eq("404", http(port, "GET", "/v1/write?r=10:2", SITE, host)[0]);
-            for (String bad : new String[] {"", "10", "10:0", "10:9999", "zz:1", "10:1%0AWRITE_CORE_RAM", "1fffff:2", "10:1,", "-1:1", "10:1:1", "1:1,1:1,1:1,1:1,1:1,1:1,1:1,1:1,1:1,1:1,1:1,1:1,1:1"})
+            for (String bad : new String[] {"", "10", "10:0", "10:9999", "zz:1", "10:1%0AWRITE_CORE_RAM", "1fffff:2", "10:1,", "-1:1", "10:1:1"})
                 eq("400", http(port, "GET", "/v1/read?r=" + bad, SITE, host)[0]);
             eq(before, ra.heard.size());
         });
@@ -115,7 +124,7 @@ public class BridgeTest {
             long t = System.nanoTime();
             eq("{\"v\":1,\"mem\":{\"10\":null,\"20\":null,\"30\":null}}", http(port, "GET", "/v1/read?r=10:1,20:1,30:1", SITE, host)[2]);
             eq(true, (System.nanoTime() - t) / 1_000_000 < 900);
-            eq("{\"v\":1,\"ra\":null}", http(port, "GET", "/v1/status", SITE, host)[2]);
+            eq("{\"v\":1,\"ranges\":24,\"ra\":null}", http(port, "GET", "/v1/status", SITE, host)[2]);
             ra.silent = false;
             eq("{\"v\":1,\"mem\":{\"10\":\"10\"}}", http(port, "GET", "/v1/read?r=10:1", SITE, host)[2]);
         });
@@ -145,6 +154,29 @@ public class BridgeTest {
             eq(true, Bridge.game(Bridge.status(at)).startsWith("Super Mario RPG - Legend of the Seven Stars (USA)"));
             eq("", Bridge.game("GET_STATUS CONTENTLESS\n")); eq("", Bridge.game("")); eq("", Bridge.game(null));
             eq(Bridge.CLOSED, Bridge.phase((String) null)); eq(Bridge.ASLEEP, Bridge.phase(""));
+        });
+        test("only the tracker's own site gets the app's window", () -> {
+            for (String u : new String[] {Site.PAGE, Site.PAGE + "#id=56", SITE + "/", SITE + "/game-tracker/index.html"}) eq(true, Site.ours(u));
+            for (String u : new String[] {null, "", SITE, SITE + ".evil.example/", SITE + "@evil.example/", SITE + ":8443/", "http" + SITE.substring(5) + "/", "https://evil.example/" + SITE + "/", "javascript:1", "file:///sdcard/x", "content://x/y", "about:blank"}) eq(false, Site.ours(u));
+        });
+        test("a link that isn't a web page opens nowhere", () -> {
+            for (String u : new String[] {"https://example.com/", "http://example.com/"}) eq(true, Site.web(u));
+            for (String u : new String[] {null, "intent://x#Intent;end", "secondscreen://signed-in", "javascript:1", "file:///x", "tel:1"}) eq(false, Site.web(u));
+        });
+        test("a sign-in counts with the right code, once, and for ten minutes", () -> {
+            Site s = new Site();
+            eq(false, s.answers(null, 0)); eq(false, s.answers("", 0));   // nobody asked
+            String code = s.ask(1000);
+            eq(true, code.matches("[0-9a-f]{32}"));
+            eq(false, s.answers(null, 1001)); eq(false, s.answers("0" + code, 1001)); eq(true, s.answers(code, 1001));
+            eq(false, s.answers(code, 1002));
+            String late = s.ask(1000); eq(false, s.answers(late, 1000 + Site.GOOD_FOR_MS));
+            String first = s.ask(1000), second = s.ask(2000);
+            eq(false, first.equals(second)); eq(false, s.answers(first, 2001)); eq(true, s.answers(second, 2001));
+        });
+        test("a session is stored as text, whatever is in it", () -> {
+            eq("localStorage.setItem('fh_session',\"a.B-1_\");localStorage.setItem('fh_sites',\"[\\\"games\\\"]\")", Site.remember("a.B-1_", "[\"games\"]"));
+            eq("localStorage.setItem('fh_session',\"\\\");x()//\\\\\\u000a\\u2028\");localStorage.setItem('fh_sites',\"\")", Site.remember("\");x()//\\\n\u2028", ""));
         });
         test("everything RetroArch ever heard was a question", () -> {
             eq(true, ra.heard.size() > 5);

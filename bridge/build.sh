@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 KEYSTORE="${KEYSTORE:-$HOME/.android/debug.keystore}"
 export PATH="$JAVA_HOME/bin:$PATH"
 rm -rf out && mkdir -p out/test out/classes out/dex
-javac -Xlint:-options -d out/test src/dev/holocron/secondscreen/Bridge.java test/BridgeTest.java
+javac -Xlint:-options -d out/test src/dev/holocron/secondscreen/{Bridge,Site}.java test/BridgeTest.java
 java -cp out/test dev.holocron.secondscreen.BridgeTest
 [ "${1:-}" = test ] && exit 0
 "$BUILD_TOOLS/aapt2" compile -o out/res.zip --dir res
