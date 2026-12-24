@@ -170,7 +170,7 @@
 [data-look="smrpg"] .lv-picks .best::before{content:'';position:absolute;left:50%;top:44px;width:360px;height:360px;margin:-180px;background:repeating-conic-gradient(var(--ray) 0 11.25deg,transparent 0 22.5deg);-webkit-mask:radial-gradient(#000 12%,transparent 46%);mask:radial-gradient(#000 12%,transparent 46%);}
 [data-look="smrpg"] .lv-picks .best>*{position:relative;}
 [data-look="smrpg"] .lv-picks .best p{font-weight:800;}
-[data-look="smrpg"] .lv-picks .best p b{text-shadow:0 2px 0 rgba(0,0,0,.6);}
+[data-look="smrpg"] .lv-picks .best p b{font-weight:800;text-shadow:0 2px 0 rgba(0,0,0,.6);}
 [data-look="smrpg"] .lv-picks .best span:first-child b{font-size:1.15rem;}
 [data-look="smrpg"] .lv-picks em{font-style:normal;font-weight:800;font-size:.8rem;line-height:1.2;padding:3px 8px;border-radius:9px;text-align:center;background:#ffd84a;color:#2a1a02;}
 [data-look="smrpg"] .lv-own{display:grid;grid-template-columns:repeat(6,1fr);margin:0 0 6px;padding:6px 4px;border:2px solid #f4f5ff;border-radius:9px;background:#15131d;text-align:center;}
@@ -179,8 +179,9 @@
 [data-look="smrpg"] .lv-own dd b{font-weight:400;font-size:.68rem;line-height:0;color:var(--pick);margin-left:3px;}
 [data-look="smrpg"] .lv-own .g1{grid-column:span 2;}
 [data-look="smrpg"] .lv-own .on dt{font-weight:800;font-size:.86rem;line-height:1.22;opacity:1;}
-[data-look="smrpg"] .lv-own .on b{font-size:1rem;}
-@media (max-width:480px){[data-look="smrpg"] .lv-own dt{font-size:.66rem;} [data-look="smrpg"] .lv-own .on dt{font-size:.7rem;letter-spacing:-.02em;} [data-look="smrpg"] .lv-own dd{font-size:.7rem;} [data-look="smrpg"] .lv-own dd b{font-size:.56rem;margin-left:1px;} [data-look="smrpg"] .lv-own .on b{font-size:.76rem;}}
+[data-look="smrpg"] .lv-own .on b{font-weight:800;font-size:1rem;}
+@media (max-width:480px){[data-look="smrpg"] .lv-picks p{font-size:.74rem;} [data-look="smrpg"] .lv-picks p span{gap:3px;white-space:nowrap;} [data-look="smrpg"] .lv-picks p b{font-size:.66rem;} [data-look="smrpg"] .lv-picks .best span:first-child b{font-size:.86rem;} [data-look="smrpg"] .lv-own dt{font-size:.66rem;} [data-look="smrpg"] .lv-own .on dt{font-size:.7rem;letter-spacing:-.02em;} [data-look="smrpg"] .lv-own dd{font-size:.7rem;} [data-look="smrpg"] .lv-own dd b{font-size:.56rem;margin-left:1px;} [data-look="smrpg"] .lv-own .on b{font-size:.76rem;}}
+@media (max-width:390px){[data-look="smrpg"] .lv-own dt{font-size:.58rem;} [data-look="smrpg"] .lv-own .on dt{font-size:.6rem;} [data-look="smrpg"] .lv-own dd{font-size:.6rem;} [data-look="smrpg"] .lv-own dd b{font-size:.5rem;} [data-look="smrpg"] .lv-own .on b{font-size:.66rem;}}
 [data-look="smrpg"] .lv-then{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:.88rem;color:var(--muted);}
 [data-look="smrpg"] .lv-then b{color:var(--pick);}
 @media (prefers-reduced-motion:no-preference){
