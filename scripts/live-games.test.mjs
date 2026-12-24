@@ -313,9 +313,10 @@ await test("a level-up follows the game from member to member", () => {
   const m = { 0: 190 }, mid = s, bench = [24, 14, 18, 13, 25];                          // the bench came before Bowser, which we couldn't know
   assert.equal(next({ own: { 0: own(5), 1: bench }, maxes: m }), "1:10* 2:9");
   assert.equal(next({ own: { 0: own(5), 1: [25, 15, 18, 13, 25] }, maxes: m }), "2:9");
-  const last = { own: { 0: own(5), 1: [25, 15, 18, 13, 25], 2: own(9) }, maxes: m };
-  assert.equal(next(last), "2:9*"); assert.match(S.view(s, { esc: String }), /<b>\+2<\/b><\/dd>/);
-  assert.equal(next({ ...last, maxes: { ...m, 2: 200 } }), "2:9!"); assert.ok(!/<b>\+2<\/b><\/dd>/.test(S.view(s, { esc: String })), "still adds the bonus he took");   // the last stays up
+  const last = { own: { 0: own(5), 1: [25, 15, 18, 13, 25], 2: [29, 19, 24, 17, 25] }, maxes: m };
+  const row = () => [...S.view(s, { esc: String }).matchAll(/<div class="g\d( on)?"><dt>(.*?)<\/dt><dd>(.*?)<\/dd>/g)].map(x => x[2] + " " + x[3].replace(/<[^>]+>/g, "") + (x[1] ? "!" : "")).join(", ");
+  assert.equal(next(last), "2:9*"); assert.equal(row(), "Attack 29+2!, Defense 19+1!, Max HP 180+1, Mg.Attack 24+1, Mg.Defense 17+1", "every pick's change, on the right stat");
+  assert.equal(next({ ...last, maxes: { ...m, 2: 200 } }), "2:9!"); assert.equal(row(), "Attack 29, Defense 19, Max HP 200, Mg.Attack 24, Mg.Defense 17", "still adds a bonus after the pick");   // the last stays up
   assert.equal(next({ ...last, battle: 0 }), null);
   // Fast forward: two members grow between looks, so the first of them is done.
   s = mid; assert.equal(next({ own: { 0: own(5), 1: bench, 2: own(9) }, maxes: m }), "1:10*");
