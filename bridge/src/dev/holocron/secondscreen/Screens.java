@@ -4,6 +4,7 @@ import android.app.ActivityOptions;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.hardware.display.DisplayManager;
 import android.view.Display;
 import android.widget.Toast;
@@ -37,8 +38,15 @@ final class Screens {
         Context app = c.getApplicationContext();
         new Thread(() -> {
             for (long end = System.currentTimeMillis() + 8000; System.currentTimeMillis() < end; pause(400))
-                if (Bridge.phase(Bridge.RETROARCH_PORT) == Bridge.IN_GAME) { go(app, retroarch().addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION), Display.DEFAULT_DISPLAY, null); return; }
+                if (Bridge.phase(Bridge.RETROARCH_PORT) == Bridge.IN_GAME) { answered(app, Bridge.IN_GAME); go(app, retroarch().addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION), Display.DEFAULT_DISPLAY, null); return; }
         }, "buttons").start();
+    }
+
+    /** Has RetroArch ever answered on this device, counting now? */
+    static boolean answered(Context c, int phase) {
+        SharedPreferences p = c.getSharedPreferences("bridge", Context.MODE_PRIVATE);
+        if (phase != Bridge.CLOSED && phase != Bridge.ASLEEP) p.edit().putBoolean("answered", true).apply();
+        return p.getBoolean("answered", false);
     }
 
     static void pause(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }

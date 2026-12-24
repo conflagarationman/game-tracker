@@ -135,6 +135,13 @@ public class BridgeTest {
             DatagramSocket gone = new DatagramSocket(0, Bridge.loopback()); int closed = gone.getLocalPort(); gone.close();
             long t = System.nanoTime(); eq(Bridge.CLOSED, Bridge.phase(closed)); eq(true, (System.nanoTime() - t) / 1_000_000 < 500);
         });
+        test("a game is only loaded when none can be running", () -> {
+            for (boolean before : new boolean[] {false, true}) {
+                eq(true, Bridge.mayLoad(Bridge.MENU, before));
+                eq(before, Bridge.mayLoad(Bridge.CLOSED, before));   // refused may just mean Network Commands is off
+                eq(false, Bridge.mayLoad(Bridge.ASLEEP, before)); eq(false, Bridge.mayLoad(Bridge.IN_GAME, before));
+            }
+        });
         test("the running game's name is read off the status, and only while one is in", () -> {
             int at = ra.s.getLocalPort();
             ra.status = "GET_STATUS PLAYING super_nes,Super Mario RPG - Legend of the Seven Stars (USA),crc32=1b8a0625\n";

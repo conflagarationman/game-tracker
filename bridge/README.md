@@ -19,6 +19,8 @@ same as permission. The page keeps enemy HP off until asked for.
    releases for Android the switch shows but does nothing and its port reads 0 (libretro/RetroArch#19568).
 3. Start the game with achievements on, open `companion.html` on the bottom screen, tap **Connect**.
 
+Do that once. RetroArch keeps the setting and the page remembers Connect, so from then on either of these is enough:
+
 ### By itself, from Cocoon
 
 In Cocoon, press Y on the game, then **Edit**, **Companion App**, **Second Screen**. From then on, starting
@@ -30,8 +32,10 @@ RPG that is RetroArch (AArch64), with the same file name its saves were made und
 ### Or in one tap
 
 The **Super Mario RPG** icon does the same and starts the game too. It brings a running game back rather than
-starting it again. It expects RetroArch (AArch64) with the game in its own files; each game is one
-`activity-alias` in the manifest. The label has to be how the game's file name starts.
+starting it again: it only loads the game when RetroArch says it's in its menu, or is closed after having
+answered this app before. With Network Commands off a running game looks closed, so leave it on. It expects
+RetroArch (AArch64) with the game in its own files; each game is one `activity-alias` in the manifest. The
+label has to be how the game's file name starts.
 
 Opened by hand on the top screen, or from its notification, the app only shows its panel. The page is a Custom
 Tab in the app's own task: the browser's sign-in carries over, and Cocoon sees one app on the bottom screen.
