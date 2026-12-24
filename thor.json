@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-24T13:12:58+00:00",
+ "generated": "2026-12-24T17:13:47+00:00",
  "inbox": [
   "page:chronicletwo-dual-screen",
   "page:isat-android",
@@ -866,6 +866,20 @@
    "title": "Hollow Knight: Silksong",
    "url": "https://andreyvelsk.github.io/GAFT/project/silksong/"
   },
+  "page:sisyphus": {
+   "cat": "app",
+   "date": "2026-12-24",
+   "detail": "Offline PuzzleScript player for dual-screen handhelds: the puzzle on top, and undo, restart, controls and a paged notebook on the second screen.",
+   "first_seen": "2026-12-24",
+   "game": "Sisyphus",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:sisyphus",
+   "source": "GAFT",
+   "title": "Sisyphus",
+   "url": "https://andreyvelsk.github.io/GAFT/project/sisyphus/"
+  },
   "page:skyrim": {
    "cat": "companion",
    "date": "2026-06-15",
@@ -1414,6 +1428,7 @@
   }
  },
  "more": [
+  "page:sisyphus",
   "page:ffxii-thor-companion",
   "page:multishot",
   "page:sephiria-companion",
