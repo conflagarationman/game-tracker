@@ -126,6 +126,13 @@
 [data-look="smrpg"] .lv-way dt{font-family:var(--px);font-weight:500;color:var(--gold);}
 /* A hidden box in this room: its line turns into a gold block, and the edge of the screen lights up so it's seen from the corner of an eye. */
 [data-look="smrpg"] .lv-way .here{gap:0 9px;margin:-4px -10px -2px;padding:4px 10px 2px;border-radius:6px 6px 0 0;background:linear-gradient(#ffe88a,#ffc93c);color:#2a1a02;font-weight:800;}
+/* The next song at Tadpole Pond, on the pond's own five lines: a note's middle is --n half steps over the lowest space. */
+[data-look="smrpg"] .lv-song{--gap:16px;margin:0 0 8px;padding:4px 10px 9px;border:2px solid #f4f5ff;border-radius:9px;background:#3f6557;box-shadow:0 0 0 1px #120c26;}
+[data-look="smrpg"] .lv-song p{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;margin:0 0 6px;font-size:.92rem;font-weight:700;color:#fff;}
+[data-look="smrpg"] .lv-song p b{font-family:var(--px);font-weight:500;font-size:1.1rem;color:#ffe58a;}
+[data-look="smrpg"] .lv-song ol{list-style:none;display:grid;grid-template-columns:repeat(8,1fr);margin:0;padding:0;height:calc(var(--gap)*4 + 1px);background:repeating-linear-gradient(#cfdcd6 0 1px,transparent 1px var(--gap));}
+[data-look="smrpg"] .lv-song li{position:relative;}
+[data-look="smrpg"] .lv-song li span{position:absolute;left:50%;bottom:calc((var(--n) + 1)*var(--gap)/2);transform:translate(-50%,50%);min-width:38px;padding:0 5px;box-sizing:border-box;border-radius:11px;background:#15131d;box-shadow:0 0 0 1.5px #f4f5ff;color:#fff;font-size:1rem;font-weight:800;line-height:20px;text-align:center;}
 [data-look="smrpg"] .lv-way .here:last-child{margin-bottom:-5px;padding-bottom:5px;border-radius:6px;}
 [data-look="smrpg"] .lv-way .here dt{color:#7c1512;}
 [data-look="smrpg"] #live:not([hidden]):has(.here)::after{content:'';position:fixed;inset:0;z-index:9;pointer-events:none;box-shadow:inset 0 0 0 4px #ffd84a,inset 0 0 26px 4px rgba(255,216,74,.6);}

@@ -2616,6 +2616,18 @@ await test("second screen: an older companion.js still in the cache costs the cl
   assert.deepEqual(errors, []); await ctx.close();
 });
 
+await test("second screen: Toadofsky's next song shows on a staff at the music pond, whole and readable", async () => {
+  for (const [w, h] of [[538, 468], [537, 412], [360, 640]]) {
+    const state = freshState(), b = { asked: [], ra: RPG, game: { flags: [[0x7051, 1], [0x7081, 3]], boxes: 0, chests: [], in: [0x14, 1, 0, 44, 33] } };
+    const { page, errors, ctx } = await open("companion.html", w, { height: h, init: connected, routes: (page) => rpgPage(page, state, b) });
+    await page.waitForSelector(".lv-song"); await shot(page, `song-${w}`);
+    const r = await page.evaluate(() => { const c = document.querySelector(".lv-song"), box = c.getBoundingClientRect(), n = [...c.querySelectorAll("li span")].map(x => x.getBoundingClientRect()), ol = c.querySelector("ol").getBoundingClientRect();
+      return { words: [...c.querySelectorAll("li")].map(x => x.textContent).join(" "), mid: n.map(x => Math.round((ol.bottom - 1 - (x.top + x.bottom) / 2) / 8)), inside: n.every(x => x.left >= box.left && x.right <= box.right && x.top >= box.top && x.bottom <= box.bottom), apart: n.every((x, i) => !i || x.left >= n[i - 1].right), seen: box.bottom <= innerHeight, tall: Math.round(box.height) }; });
+    assert.equal(r.words, "So La Mi Re Do Re Do Re"); assert.deepEqual(r.mid, [2, 3, 7, 6, 5, 6, 5, 6], "the lines they sit on"); ok(r.inside && r.apart && r.seen && r.tall <= (w < 480 ? 145 : 118), JSON.stringify([w, r])); ok(await noSideScroll(page), "sideways scroll");
+    b.game = { ...b.game, in: [0x58, 0, 0, 20, 20] }; await page.waitForFunction(() => !document.querySelector(".lv-song")); assert.deepEqual(errors, []); await ctx.close();
+  }
+});
+
 await test("second screen: a hidden box in the room lights up its line and the edge of the screen, and nothing moves", async () => {
   const state = freshState(), at = { flags: [], boxes: 0, chests: [] }, inn = [0x58, 24, 1, 39, 14], b = { asked: [], ra: RPG, game: { ...at, in: [0x58, 0, 0, 20, 20] } };
   const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
