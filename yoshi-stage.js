@@ -9,17 +9,17 @@
   // of each in turn (four pictures of two bytes). room: each room's set, colours and sky. ic: the small pictures.
   const SIZE = { pix1: [512, 512], pix2: [512, 512], set: [512, 512], def: [512, 128], room: [256, 3], pal: [128, 256], sky: [28, 256], ic: [480, 96] };
   const ICONS = ['red', 'flower', 'y', 'b', 'e', 'q', 'w', 'star1', 'red1', 'flower1', 'me0', 'me1', 'me2', 'me3', 'me4', 'me5', 'me6', 'me7'], TILES = 127 * 64, NONE = 255, EMPTY = 128;   // EMPTY: a screen with nothing in it; the same bit on another number is only a mark
-  let pack = null, wearing = '';
+  let pack = null, wearing = '', packs = 0;
 
   async function wear(art, done) {
-    const key = Object.keys(SIZE).map(k => art[k] ? art[k][2].length + art[k][2].slice(-40) : '').join(); if (key === wearing) return; wearing = key; pack = null;
+    const key = Object.keys(SIZE).map(k => art[k] ? art[k][2] : '').join(); if (key === wearing) return; wearing = key; pack = null;
     if (!Object.keys(SIZE).every(k => art[k])) return done && done();
     const read = async (k) => { const i = Object.assign(new Image(), { src: art[k][2] }); await i.decode(); if (i.width !== SIZE[k][0] || i.height !== SIZE[k][1]) throw new Error('not the size it has to be'); const c = canvas(i.width, i.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); return k === 'ic' ? c : x.getImageData(0, 0, c.width, c.height).data; };
     const one = (d) => d.filter((_, n) => n % 4 === 0), words = (d) => { const w = new Uint32Array(d.length / 4); for (let n = 0; n < w.length; n++) w[n] = (255 << 24 | d[n * 4 + 2] << 16 | d[n * 4 + 1] << 8 | d[n * 4]) >>> 0; return w; };
     try {
       const [p1, p2, set, def, room, pal, sky, ic] = await Promise.all(Object.keys(SIZE).map(read)); if (key !== wearing) return;
-      pack = { key, pix: [one(p1), one(p2)], set: one(set), def: one(def), room: one(room), pal: words(pal), sky, ic }; if (done) done();
-    } catch (e) {}
+      pack = { key: ++packs, pix: [one(p1), one(p2)], set: one(set), def: one(def), room: one(room), pal: words(pal), sky, ic }; if (done) done();
+    } catch (e) { if (key === wearing) wearing = ''; }   // our own drawing stays, and the same pack may be tried again
   }
   // A room the pack has: all but two, a boss's inside and a moon, which the game doesn't make out of tiles.
   const on = (no) => !!(pack && no != null && pack.room[no] !== NONE);
@@ -31,7 +31,7 @@
       const at = id * 512 + t * 2, v = r.tiles[at] | r.tiles[at + 1] << 8, p = v >> 8, n = ((def[p * 2] | def[p * 2 + 1] << 8) >> 3) + (v & 255); if (!v || p > 167 || n >= TILES) continue;
       for (let k = 0; k < 4; k++) {
         const w = def[512 + k * 2 * TILES + n] | def[512 + (k * 2 + 1) * TILES + n] << 8, i = w & 1023, no = set[s + i] | set[s + 1024 + i] << 8; if (!no) continue;
-        const sheet = pix[no >> 12], from = ((no & 4095) >> 6) * 4096 + (no & 63) * 8, row = colours + (w >> 10 & 7) * 16, X = (t & 15) * 16 + (k & 1) * 8, Y = (t >> 4) * 16 + (k >> 1) * 8, fx = w & 0x4000 ? 7 : 0, fy = w & 0x8000 ? 7 : 0;
+        const sheet = pix[no >> 12]; if (!sheet) continue; const from = ((no & 4095) >> 6) * 4096 + (no & 63) * 8, row = colours + (w >> 10 & 7) * 16, X = (t & 15) * 16 + (k & 1) * 8, Y = (t >> 4) * 16 + (k >> 1) * 8, fx = w & 0x4000 ? 7 : 0, fy = w & 0x8000 ? 7 : 0;
         for (let y = 0; y < 8; y++) for (let a = 0; a < 8; a++) { const q = sheet[from + (y ^ fy) * 512 + (a ^ fx)] >> 4; if (q) out[(Y + y) * 256 + X + a] = pal[row + q]; }
       }
     }

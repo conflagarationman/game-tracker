@@ -2317,7 +2317,19 @@ await test("live tab: Yoshi's Island in its own look, with what the room still h
   b.game = { at, red: 1, marks: [[0, coin.x, coin.y]] }; await page.waitForFunction(n => new RegExp(`Here\\s*${n}\\b`).test(document.querySelector(".yi-where").innerText), reds - 1);
   assert.match(await page.innerText(".yi-pts .red"), /1\s*\/20/);
   b.game = { mode: 0x22, scores: { 0: 100, 1: 88 } }; await page.waitForSelector(".yi-isle"); assert.match(await page.innerText("#live"), /1-2, Watch Out Below!: 12 to go/); await shot(page, "live-yoshi-island");
-  ok(!/art|picture/i.test(await page.innerText("#live")), "asks for pictures this look doesn't use");
+  // A pack: one made up here. Every tile is picture 1 in light grey, the air is dark grey. One piece short is turned down, and a pack
+  // that points at pictures that aren't there leaves the ground out but never stops the page.
+  b.game = { at, red: 0 }; await page.waitForSelector("#live .yi-map .ground");
+  const has = (which, v) => page.evaluate(([w, v]) => { const c = document.querySelector(`canvas.yi-${w}`); if (!c || !c.width) return 0; const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === v && d[i + 1] === v && d[i + 2] === v) n++; return n / d.length * 400; }, [which, v]);
+  const waitFor = async (what, f) => { for (let k = 0; k < 40; k++) { if (await f()) return; await page.waitForTimeout(150); } ok(false, what); };
+  const made = (high) => page.evaluate((high) => { const png = (w, h, v) => { const c = Object.assign(document.createElement("canvas"), { width: w, height: h }), x = c.getContext("2d"), d = x.createImageData(w, h); for (let i = 0; i < w * h; i++) { d.data.fill(v(i), i * 4, i * 4 + 3); d.data[i * 4 + 3] = 255; } x.putImageData(d, 0, 0); return [w, h, c.toDataURL("image/png")]; };
+    return { v: 1, ref: 558, art: { pix1: png(512, 512, () => 32), pix2: png(512, 512, () => 32), set: png(512, 512, i => i >> 10 & 1 ? high : 1), def: png(512, 128, () => 0), room: png(256, 3, () => 0), pal: png(128, 256, () => 200), sky: png(28, 256, () => 90), ic: png(480, 96, () => 10) } }; }, high);
+  const give = (p) => page.setInputFiles("#art-file", { name: "a.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(p)) }), pack = await made(0), { sky, ...short } = pack.art;
+  assert.match(await page.innerText("#live"), /Add the game’s own pictures/); await give({ ...pack, art: short }); await page.waitForTimeout(400); assert.equal(await page.getAttribute("html", "data-art"), null); ok(await page.locator("#live .yi-map .ground").count(), "our own drawing went away");
+  await give(pack); await waitFor("the pack's ground and air aren't on the map", async () => await has("near", 200) > .3 && await has("near", 90) > 50 && await has("all", 200) > .01 && await has("all", 90) > 5); ok(await noSideScroll(page), "sideways scroll with a pack"); assert.match(await count(), new RegExp(`^Here ${reds} ${flowers} `));
+  await page.reload(); await waitFor("the pack is gone after a reload", async () => await has("near", 200) > .3);
+  await give(await made(255)); await waitFor("no map from a pack with holes in it", async () => await has("near", 90) > 50 && await has("near", 200) < .1);
+  await page.evaluate(() => { localStorage.removeItem("gt_look_art"); }); await page.reload(); await page.waitForSelector("#live .yi-map .ground");
   ok(b.asked.every(q => /^\/v1\/(status$|read\?r=)/.test(q)), "asked the bridge for something else"); assert.deepEqual(errors, []);
   await ctx.close();
 });
