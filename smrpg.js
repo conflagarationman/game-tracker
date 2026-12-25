@@ -307,7 +307,7 @@
     const was = prev && prev.battle ? prev : null, raw = m.u8(JUMPS) ?? (was && was.raw), moved = was && was.raw != null && raw !== was.raw;
     const jumps = !battle || !was || raw == null ? null : !moved ? was.jumps : raw < 2 || raw - was.raw > 5 ? null : raw;
 
-    const locked = battle ? (m.u8(LOCK) || 0) & 7 : 0;
+    const locked = battle ? (m.u8(LOCK) ?? (prev && prev.battle && prev.locked) ?? 0) & 7 : 0;   // a lost answer: what it was
     if (battle) for (const p of party) if (p.in) p.hit = bestHit(m, p, there.filter(s => !s.down && s.hp > 0 && !s.st.includes('Invincible')), left, locked);
 
     const { up, owed } = levelUps(party, battle, active, known, foes, prev);
