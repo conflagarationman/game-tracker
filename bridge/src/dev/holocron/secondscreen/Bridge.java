@@ -212,6 +212,14 @@ public final class Bridge {
     /** The loaded game's file name, and maybe what follows it: "GET_STATUS PLAYING super_nes,Super Mario RPG (USA),crc32=1b8a0625". */
     static String game(String status) { return phase(status) == IN_GAME ? status.substring(status.indexOf(',') + 1).trim() : ""; }
 
+    /** The name of a running game that isn't the one asked for, "" when there's none. Names are how the file starts, up to the first bracket or dash. */
+    static String otherThan(String name, String status) {
+        String game = game(status);
+        if (game.isEmpty() || game.startsWith(name)) return "";
+        String brief = game.replaceAll("\\s*([(\\[,]| - ).*", "");
+        return brief.isEmpty() ? game.replaceAll(",crc32=.*", "") : brief;   // "[BIOS] Something" starts with a bracket
+    }
+
     /** RetroArch's own words; null when it's closed, empty when it's silent. */
     static String status(int port) {
         try (DatagramSocket s = new DatagramSocket(0, loopback())) {
