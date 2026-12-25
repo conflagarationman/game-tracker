@@ -21,6 +21,7 @@ export function memory(over = {}) {
   [96, 96, 102].forEach((id, i) => { m[0x1F882 + i] = id; }); m[0x1F864] = 93; m[0x1F8A0] = o.key;
   w16(0x1F8AF, o.coins); m[0x1F8B1] = o.fp; m[0x1F8B2] = o.fpMax; w16(0x1F8B3, o.frog); m[0x1F8C0] = o.best;
   if (o.joined) { m.fill(0xFF, 0x820, 0x82A); o.joined.forEach((id, k) => w16(0x820 + 2 * k, id * 20)); m[0x830] = o.joined.length; }   // the game's own list of who has joined
+  m[0x724] = o.locked || 0;   // commands an enemy has locked
   if (o.saved) m.set([...o.saved.length ? [o.saved.length, ...o.saved] : Array(6).fill(0xFF), 0, 0, 0, 0, 0].slice(0, 6), 0x1FBC2);   // the party as it was saved, [] for a new game
   for (const [i, bits] of Object.entries(o.spells || {})) for (let k = 0; k < 4; k++) m[0x1F800 + i * 20 + 16 + k] = bits >> 8 * k & 255;   // specials learned
   m[0x1F8BD] = o.power || 0;
@@ -97,6 +98,12 @@ await test("the strongest move: attack against defense, magic against magic defe
   assert.equal(hit({ foes: [0, 0, 0].map(() => foe({ def: 70, mdef: 15 })), spells: { 4: 1 << 21 }, party: [4, 0, 3] }, 4), "Thunderbolt on all");
   assert.equal(hit({ foes: [foe({ mdef: 10 })], power: 3 }), "Jump on Goomba", "a Jump that has grown"); assert.equal(hit({ foes: [foe({ mdef: 10 })], casts: 6 }), "Jump on Goomba", "and in this fight");
   assert.equal(hit({ foes: [foe()], st: 1 }), "Attack on Goomba", "muted"); assert.equal(hit({ foes: [foe()], st: 2 }), null, "asleep"); assert.equal(hit({ foes: [foe({ mdef: 10 })], st: 64 }), "Jump on Goomba", "a scarecrow can't attack"); assert.equal(look({}).party[0].hit, undefined);
+  // Bowyer shoots a button. The byte is asked for once the fight is on, and what's left there after it means nothing.
+  const during = (o) => look({ battle: 1, spells: { 0: 0b11 }, ...o }, look({ battle: 1, foes: [foe()] })), locked = (o) => { const h = during(o).party[0].hit; return h && h.n; };
+  assert.equal(locked({ foes: [foe()] }), "Jump"); assert.equal(locked({ foes: [foe()], locked: 2 }), "Attack", "specials are locked"); assert.equal(locked({ foes: [foe({ mdef: 10 })], locked: 1 }), "Jump", "attacks are locked"); assert.equal(locked({ foes: [foe()], locked: 4 }), "Jump", "only items are");
+  assert.equal(locked({ foes: [foe()], locked: 3 }), null, "nothing left to pick"); assert.equal(locked({ foes: [foe()], locked: 1, st: 1 }), null, "muted, and attacks locked"); assert.equal(locked({ foes: [foe()], locked: 1, fp: 2 }), null, "no FP for the only thing left");
+  assert.match(S.view(during({ foes: [foe()], locked: 4 }), { esc: String, foes: true }), /class="lv-heal off"/); assert.doesNotMatch(S.view(during({ foes: [foe()], locked: 3 }), { esc: String, foes: true }), /lv-heal off/); assert.equal(look({ locked: 7 }).locked, 0);
+  const on = during({ foes: [foe()], locked: 2 }), r = S.ranges(on), lost = { ...answer(memory({ battle: 1, foes: [foe()], spells: { 0: 0b11 } }), r), 724: null }; assert.equal(S.decode(L.reader(r, lost), on).party[0].hit.n, "Attack", "one lost answer isn't an unlocked button");
   const s = look({ battle: 1, foes: [foe(), other()], spells: { 0: 1 } }), html = (foes) => S.view(s, { esc: x => x, foes });
   assert.match(html(true), /lv-hit"><b>Jump<\/b> on Goomba</); assert.ok(!/lv-hit/.test(html(false)), "given away while enemies are hidden");
 });
@@ -468,7 +475,11 @@ await test("a hidden box in the room lights its line up, and goes out when it's 
   const menu = [0x58, 9, 9, 2, 2]; let g = s; for (const want of [true, true, false]) { g = look({ ...at, in: menu }, g); assert.equal(!!lit(g), want); }
   assert.equal(lit(look({ ...at, in: [0x58, 0, 0, 20, 20] }, s)), "", "next door goes out at once"); assert.equal(lit(look({ ...at, in: [0x57, 9, 9, 2, 2] }, s)), "", "so does another map");
   assert.equal(lit(look({ ...at, boxes: 1, chests: [0], in: inn }, s)), "", "opened");
-  assert.equal(lit(look({ ...at, in: maze })), "here new|3 boxes here!|Under the east stump"); assert.equal(lit(look({ ...at, boxes: 2, flags: [[0x7046, 3], [0x7046, 2]], in: maze })), "here new|Box here!|Under the farthest stump, behind the sleeping Wiggler");
+  // One cave under every stump: only the box of the stump he came in by is in it, and most stumps have none.
+  const cave = (stump, open = []) => lit(look({ ...at, boxes: open.length, flags: [...stump ? [[0x7046, stump]] : [], ...open.map(b => [0x7046, b])], in: maze }));
+  assert.equal(cave(5), "here new|Box here!|The lit spot left of the springboard"); assert.match(cave(6), /^here new\|Box here!\|By the wall above the springboard/); assert.equal(cave(7, [3, 2]), "here new|Box here!|Far upper left, behind the sleeping Wiggler");
+  assert.equal(cave(0), "", "a stump with no box"); assert.equal(cave(5, [3]), "", "his photo: the east one opened, and the two others aren't here"); assert.match(S.view(look({ ...at, boxes: 1, flags: [[0x7046, 5], [0x7046, 3]], in: maze }), { esc: String, boxes: true }).replace(/In this room/, "!"), /^[^!]*$/);
+  const inCave = { ...at, flags: [[0x7046, 7]], in: maze }, before = look(inCave), between = look({ ...inCave, flags: [[0x7046, 4]] }, before); assert.deepEqual(plain(S.found(before, between)), []); assert.deepEqual(plain(S.found(between, look({ ...inCave, boxes: 1, flags: [[0x7046, 4]] }, between))), [11], "its mark goes as the Wiggler wakes, a moment before the count moves");
   assert.equal(lit(look({ ...at, in: [...maze.slice(0, 5), 0x96C] })), "", "its twin, the room full of chests"); assert.match(lit(look({ ...at, in: pass })), /^here new\|2 boxes here!/);
   assert.equal(lit(look({ ...at, in: [0x5F, 0, 0, 63, 63, 0x61C, 11] })), ""); assert.match(lit(look({ ...at, in: [0x5F, 0, 0, 63, 63, 0x61C, 4] })), /top of the lift/);
   const hall = [0x05, 1, 0, 22, 19]; assert.match(lit(look({ ...at, flags: [[0x7081, 1]], in: hall })), /Toad’s head/); assert.equal(lit(look({ ...at, flags: [[0x7081, 3]], in: hall })), "", "too late for box 1");
