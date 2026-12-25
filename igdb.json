@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-24T19:46:22.741Z",
+ "updatedAt": "2026-12-25T16:51:47.615Z",
  "games": {
   "1": {
    "id": 366893,
@@ -5006,6 +5006,34 @@
     "completely": 16
    },
    "pinned": false
+  },
+  "567": {
+   "id": 202858,
+   "name": "Super Mega Baseball 4",
+   "url": "https://www.igdb.com/games/super-mega-baseball-4",
+   "released": "2023-05-30",
+   "year": 2023,
+   "genres": [
+    "Simulator",
+    "Sport"
+   ],
+   "themes": [
+    "Kids"
+   ],
+   "series": "Super Mega Baseball",
+   "platforms": [
+    "Xbox Series X|S",
+    "PlayStation 4",
+    "PC (Microsoft Windows)",
+    "PlayStation 5",
+    "Xbox One",
+    "Nintendo Switch"
+   ],
+   "summary": "Super Mega Baseball 4 is where the Legends play. The signature combo of arcade-inspired style and immersive gameplay returns with over 200 baseball Legends and a grand slam of presentation upgrades.",
+   "cover": "co6g5n",
+   "rating": 86,
+   "ttb": null,
+   "pinned": false
   }
  },
  "unmatched": {
@@ -5027,7 +5055,7 @@
    "title": "The Simpsons: Hit & Run (Remake)",
    "reason": "no exact title match",
    "candidates": [],
-   "triedAt": "2026-12-18T05:11:46.147Z",
+   "triedAt": "2026-12-25T16:51:47.615Z",
    "v": 2
   },
   "550": {
@@ -5036,7 +5064,7 @@
    "candidates": [
     "Star Wars: Knights of the Old Republic - Remake (?, id 168665)"
    ],
-   "triedAt": "2026-12-18T05:11:46.147Z",
+   "triedAt": "2026-12-25T16:51:47.615Z",
    "v": 2
   },
   "558": {
