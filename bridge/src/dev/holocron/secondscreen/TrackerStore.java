@@ -5,6 +5,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -68,7 +69,7 @@ final class TrackerStore {
                 if (!g.cover.startsWith("https://")) continue;
                 File f = cover(c, g.cover);
                 keep.add(f.getName());
-                if (f.exists()) continue;
+                if (f.length() > 0) continue;   // an empty one is what a power cut leaves
                 try {
                     byte[] b = get(g.cover);
                     BitmapFactory.Options o = new BitmapFactory.Options();
@@ -85,10 +86,10 @@ final class TrackerStore {
         } catch (IOException | JSONException e) { return false; }
     }
 
-    /** Whole or not at all: a repaint can come in the middle. */
+    /** Whole or not at all: a repaint can come in the middle, and so can an empty battery. */
     private static void write(File f, byte[] b) throws IOException {
         File part = new File(f.getPath() + ".part");
-        Files.write(part.toPath(), b);
+        try (FileOutputStream out = new FileOutputStream(part)) { out.write(b); out.getFD().sync(); }
         Files.move(part.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING);
     }
 
