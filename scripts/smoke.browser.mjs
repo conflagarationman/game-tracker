@@ -2849,6 +2849,26 @@ await test("live tab: a status effect shows on the portrait, and the recommended
   assert.deepEqual(errors, []); await ctx.close();
 });
 
+// Jonny, 2026-12-25: with his art pack on, a status is the game's own picture of that member, and ours stay for everyone else.
+await test("live tab: with an art pack, mute, sleep, mushroom and scarecrow are the game's own portraits", async () => {
+  const state = freshState(), foes = [[75, 150, 150]], b = { asked: [], ra: RPG, game: { battle: 1, slotHp: 90, foes, st: 0, party: [0, 1, 2] } };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
+  await page.waitForSelector(".lv-party .who .px0");
+  const look = () => page.evaluate(() => { const i = document.querySelector(".lv-party .who .px"), c = getComputedStyle(i), a = getComputedStyle(i, "::after"), t = getComputedStyle(i, "::before"), r = i.closest(".who").getBoundingClientRect(), art = getComputedStyle(document.documentElement); return { own: ["f0", "m0", "z0", "h0", "w0"].find(k => art.getPropertyValue(`--art-${k}`) === c.backgroundImage.replace(/"/g, "")) || null, ours: (a.backgroundImage.match(/st-\w+(?=\.svg)/g) || []).join(), hat: /st-hat/.test(t.maskImage), purple: t.backgroundColor === "rgb(154, 77, 255)", at: [r.top, r.height].join() }; });
+  const at = async (st) => { b.game = { ...b.game, st }; await page.waitForFunction(n => document.querySelector(".lv-party .who .px").className === n, "px px0" + ["mute", "sleep", "poison", "fear", "berserk", "mushroom", "scarecrow", "invincible"].filter((_, k) => st >> k & 1).map(x => " st-" + x).join("")); return look(); };
+  assert.deepEqual((({ own, ours, hat }) => [own, ours, hat])(await at(64)), [null, "st-scarecrow", true], "without a pack");
+  await page.evaluate(() => { const dot = (n) => { const c = Object.assign(document.createElement("canvas"), { width: 24, height: 24 }), x = c.getContext("2d"); x.fillStyle = `hsl(${n * 14} 80% 50%)`; x.fillRect(0, 0, 24, 24); return [24, 24, c.toDataURL()]; };
+    localStorage.setItem("gt_look_art", JSON.stringify({ smrpg: { v: 1, ref: 471, art: Object.fromEntries([..."fmzhw"].flatMap((k, a) => [0, 1, 2, 3, 4].map(i => [k + i, dot(a * 5 + i)]))) } })); wearArt("smrpg"); });
+  const clean = await at(0); assert.equal(clean.own, "f0");
+  for (const [st, own, ours, purple] of [[1, "m0", "", 0], [2, "z0", "st-sleep", 0], [32, "h0", "", 0], [64, "w0", "", 0], [5, "f0", "st-mute", 1], [3, "m0", "st-sleep", 0], [6, "z0", "st-sleep", 1], [33, "h0", "st-mute", 0], [65, "w0", "st-mute", 0], [68, "w0", "", 1], [36, "h0", "", 1], [8, "f0", "st-fear", 0], [16, "f0", "st-berserk", 0]]) assert.deepEqual(await at(st), { own, ours, hat: false, purple: !!purple, at: clean.at }, `status ${st}`);
+  // Every member's own, and one that isn't in the pack leaves the face.
+  const each = () => page.evaluate(() => { const i = document.createElement("i"), box = document.querySelector(".lv-party .who"), art = getComputedStyle(document.documentElement), out = {}; box.append(i);
+    for (const [st, k] of [["mute", "m"], ["sleep", "z"], ["mushroom", "h"], ["scarecrow", "w"]]) for (let n = 0; n < 5; n++) { i.className = `px px${n} st-${st}`; const b = getComputedStyle(i).backgroundImage.replace(/"/g, ""); out[k + n] = ["f", "m", "z", "h", "w"].map(x => x + n).find(x => art.getPropertyValue(`--art-${x}`) === b) || null; } i.remove(); return out; });
+  for (const [k, v] of Object.entries(await each())) assert.equal(v, k);
+  await page.evaluate(() => document.documentElement.style.removeProperty("--art-w3")); assert.equal((await each()).w3, "f3");
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
 await test("live tab: every warning fits the Thor's bottom screen with room to spare", async () => {
   for (const dsf of [2, 2.625, 3]) for (const [w, h] of [[1240, 1080], [1080, 1240]]) {
     const state = freshState(), b = { asked: [], ra: RPG, game: { flags: [], boxes: 0, chests: [] } }, width = Math.floor(w / dsf), height = Math.floor(h / dsf), at = `${w}x${h} at ${dsf}x`;
