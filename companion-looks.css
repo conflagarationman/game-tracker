@@ -324,6 +324,7 @@
 [data-look="smrpg"] .who .st-berserk{--tint:#ff2a1a;--st-a:url(looks/smrpg/st-berserk.svg);}
 [data-look="smrpg"] .who .st-poison{--tint:#9a4dff;}
 [data-look="smrpg"] .who .st-sleep{--tint:#8d8ab0;--mix:multiply;--st-b:url(looks/smrpg/st-sleep.svg);}
+[data-look="smrpg"] .who .st-poison.st-sleep{--tint:#9a4dff;--mix:color;}
 [data-look="smrpg"] .who .st-mute{--st-c:url(looks/smrpg/st-mute.svg);}
 [data-look="smrpg"] .who :is(.st-mushroom,.st-scarecrow){background-image:none!important;background-color:#1a1a1a!important;}
 [data-look="smrpg"] .who .st-mushroom{--st-d:url(looks/smrpg/st-mushroom.svg);}
