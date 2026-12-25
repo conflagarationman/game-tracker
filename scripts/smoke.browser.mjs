@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const TYPES = { ".webmanifest": "application/manifest+json", ".png": "image/png", ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".mjs": "text/javascript", ".css": "text/css" };
+const TYPES = { ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml", ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".mjs": "text/javascript", ".css": "text/css" };
 
 // A counter the service-worker test reads: every request gets a new number, so a stale cached
 // answer is detectable. Nothing in the pages asks for it.
@@ -2815,6 +2815,25 @@ await test("live tab: Johnny's two fights are marked, the one that earns it and 
     await shot(page, "johnny-" + name + (has ? "-earned" : ""));
     await page.evaluate(() => { view.g = { ...view.g, casual: true }; relist(); paint(); }); ok(!await page.locator("#warn .warn").count(), "a warning in a game that is just for fun"); assert.deepEqual(errors, []); await ctx.close();
   }
+});
+
+// Jonny, 2026-12-24: a status effect took the place of the recommended move. It shows on the portrait now, as in the game.
+await test("live tab: a status effect shows on the portrait, and the recommended move stays", async () => {
+  const state = freshState(), foes = [[75, 150, 150], [118, 200, 200]], b = { asked: [], ra: RPG, game: { battle: 1, slotHp: 90, foes, st: 0, party: [0, 1, 2] } };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
+  await page.waitForSelector('#live [data-live="foes"]'); await page.click('#live [data-live="foes"]'); await page.waitForSelector(".lv-hit");
+  const row = () => page.evaluate(() => { const w = document.querySelector(".lv-party .who"), i = w.querySelector(".px"), hit = w.querySelector(".lv-hit"), st = w.querySelector(".lv-st"), r = w.getBoundingClientRect(), a = getComputedStyle(i, "::after"), c = getComputedStyle(i, "::before");
+    return { box: [r.left, r.top, r.width, r.height].map(Math.round).join(), hit: hit && hit.offsetWidth > 20 ? hit.textContent : null, st: st && st.textContent, seen: !!st && st.offsetWidth > 1, on: i.className, drawn: a.content !== "none" && /svg/.test(a.backgroundImage), tint: c.content !== "none" && c.backgroundColor !== "rgba(0, 0, 0, 0)" }; });
+  const clean = await row(); ok(!clean.st && clean.hit);
+  const loads = () => page.evaluate(() => Promise.all([...getComputedStyle(document.querySelector(".lv-party .who .px"), "::after").backgroundImage.matchAll(/url\("([^"]+)"\)/g)].map(([, u]) => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth > 0); i.onerror = () => r(false); i.src = u; }))));
+  for (const [st, name, drawn, tint, moves] of [[1, "Mute", 1, 0, 1], [2, "Sleep", 1, 1, 0], [4, "Poison", 0, 1, 1], [8, "Fear", 1, 1, 1], [16, "Berserk", 1, 1, 0], [32, "Mushroom", 1, 0, 0], [64, "Scarecrow", 1, 0, null], [128, "Invincible", 0, 0, 1], [5, "Mute, Poison", 1, 1, 1]]) {
+    b.game = { ...b.game, st }; await page.waitForFunction(n => (document.querySelector(".lv-party .lv-st") || {}).textContent === n, name); ok((await loads()).every(Boolean), "a drawing did not load: " + name); await shot(page, "status-" + name.replace(", ", "-").toLowerCase());
+    const r = await row(), at = name + " " + JSON.stringify(r);
+    assert.equal(r.box, clean.box, "the row moved: " + at); ok(!r.seen, "the word is still on the line: " + at); for (const n of name.toLowerCase().split(", ")) ok(r.on.includes("st-" + n), at);
+    assert.equal(r.drawn, !!drawn, at); assert.equal(r.tint, !!tint, at); if (moves !== null) assert.equal(!!r.hit, !!moves, "the move: " + at);
+  }
+  b.game = { ...b.game, st: 0 }; await page.waitForFunction(() => !document.querySelector(".lv-party .lv-st")); assert.ok(!/st-/.test((await row()).on), "it stayed on after it was cured");
+  assert.deepEqual(errors, []); await ctx.close();
 });
 
 await test("live tab: every warning fits the Thor's bottom screen with room to spare", async () => {
