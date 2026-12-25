@@ -38,7 +38,7 @@ Cocoon hands RetroArch the new game even while another one is running, and anyth
 
 ### Or in one tap
 
-The **Super Mario RPG** and **Super Mario Bros. 3** icons do the same and start the game too. They
+The **Super Mario RPG**, **Super Mario Bros. 3** and **Super Mario World 2 - Yoshi's Island** icons do the same and start the game too. They
 bring a running game back rather than starting it again: RetroArch is opened first, and only gets the game once it
 says it's in its menu. That costs a few seconds from closed, and means a running game can't be lost. They expect RetroArch (AArch64) with
 the game in its own files; each game is one `activity-alias` in the manifest. The label has to be how the
