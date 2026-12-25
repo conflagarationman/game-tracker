@@ -30,15 +30,15 @@ final class TrackerStore {
 
     /** Null until the first fetch. */
     static List<Tracker.Game> read(Context c) {
-        try { return parse(text(new File(dir(c), "games.json")), text(new File(dir(c), "covers.json"))); }
+        try { return parse(text(new File(dir(c), "tracker.json"))); }
         catch (IOException | JSONException e) { return null; }
     }
 
     private static String text(File f) throws IOException { return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); }
 
-    private static List<Tracker.Game> parse(String games, String covers) throws JSONException {
-        JSONArray all = new JSONArray(games);
-        JSONObject art = new JSONObject(covers);
+    private static List<Tracker.Game> parse(String both) throws JSONException {
+        JSONObject in = new JSONObject(both), art = in.getJSONObject("covers");
+        JSONArray all = in.getJSONArray("games");
         List<Tracker.Game> playing = new ArrayList<>();
         for (int i = 0; i < all.length(); i++) {
             JSONObject o = all.getJSONObject(i);
@@ -60,8 +60,9 @@ final class TrackerStore {
     /** One at a time: the widget and its job can ask together. */
     static synchronized boolean fetch(Context c) {
         try {
-            byte[] games = get(Tracker.DATA + "games.json"), covers = get(Tracker.DATA + "covers.json");
-            List<Tracker.Game> now = parse(new String(games, StandardCharsets.UTF_8), new String(covers, StandardCharsets.UTF_8));   // before it replaces a good copy
+            String both = "{\"games\":" + new String(get(Tracker.DATA + "games.json"), StandardCharsets.UTF_8)
+                + ",\"covers\":" + new String(get(Tracker.DATA + "covers.json"), StandardCharsets.UTF_8) + "}";   // one file, so they always belong together
+            List<Tracker.Game> now = parse(both);   // before it replaces a good copy
             Set<String> keep = new HashSet<>();
             for (Tracker.Game g : now) {
                 if (!g.cover.startsWith("https://")) continue;
@@ -74,10 +75,10 @@ final class TrackerStore {
                     o.inJustDecodeBounds = true;
                     BitmapFactory.decodeByteArray(b, 0, b.length, o);
                     if (o.outWidth > 0) write(f, b);
-                } catch (IOException e) { /* its title stands in, and the next round tries again */ }
+                } catch (IOException e) { alive(); /* its title stands in, and the next round tries again */ }
             }
-            write(new File(dir(c), "covers.json"), covers);
-            write(new File(dir(c), "games.json"), games);
+            alive();
+            write(new File(dir(c), "tracker.json"), both.getBytes(StandardCharsets.UTF_8));
             File[] old = dir(c).listFiles((d, n) -> n.startsWith("cover-") && !keep.contains(n));
             if (old != null) for (File f : old) f.delete();
             return true;
@@ -91,7 +92,11 @@ final class TrackerStore {
         Files.move(part.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING);
     }
 
+    /** A stopped fetch ends here. The flag stays up, so nothing further on carries on either. */
+    private static void alive() throws IOException { if (Thread.currentThread().isInterrupted()) throw new IOException("stopped"); }
+
     private static byte[] get(String url) throws IOException {
+        alive();
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
         h.setConnectTimeout(10_000);
         h.setReadTimeout(15_000);
@@ -101,7 +106,7 @@ final class TrackerStore {
             try (InputStream in = h.getInputStream()) {
                 byte[] b = new byte[16384];
                 for (int n; (n = in.read(b)) > 0; ) {
-                    if (Thread.interrupted()) throw new IOException("stopped");
+                    alive();
                     out.write(b, 0, n);
                     if (out.size() > MAX) throw new IOException("too big");
                 }

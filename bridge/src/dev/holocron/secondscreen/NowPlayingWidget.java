@@ -28,7 +28,10 @@ public class NowPlayingWidget extends AppWidgetProvider {
             Thread get = new Thread(() -> { paint(c); if (TrackerStore.fetch(c)) { paint(c); done[0] = true; } }, "widget");
             get.start();
             try { get.join(8_000); } catch (InterruptedException e) { /* the job below takes over */ }   // Android calls ten seconds a freeze
-            if (!done[0]) jobs.schedule(job(c, ONCE).build());
+            if (!done[0]) {
+                get.interrupt();
+                if (m.getAppWidgetIds(new ComponentName(c, NowPlayingWidget.class)).length > 0) jobs.schedule(job(c, ONCE).build());
+            }
             busy.finish();
         }, "widget-wait").start();
     }

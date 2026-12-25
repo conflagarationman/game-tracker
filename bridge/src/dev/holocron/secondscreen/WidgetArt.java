@@ -60,7 +60,7 @@ final class WidgetArt {
         float y = hero - (row > 0 ? 10 : 20) * u;
         if (g.percent >= 0) {
             p.setColor(TRACK); k.drawRoundRect(pad, y - 9 * u, w - pad, y, 5 * u, 5 * u, p);
-            p.setColor(GREEN); k.drawRoundRect(pad, y - 9 * u, pad + (w - 2 * pad) * Math.min(100, Math.max(3, g.percent)) / 100f, y, 5 * u, 5 * u, p);
+            p.setColor(GREEN); if (g.percent > 0) k.drawRoundRect(pad, y - 9 * u, pad + (w - 2 * pad) * Math.min(100, Math.max(3, g.percent)) / 100f, y, 5 * u, 5 * u, p);
             y -= 18 * u;
         }
         t.setShadowLayer(6 * u, 0, 1 * u, 0xcc000000);
