@@ -20,7 +20,7 @@ export function yoshiMemory(over = {}) {
   w16(0x379, o.lives); w16(0x37B, o.coins); w16(0x3B4, o.red); w16(0x3B6, o.stars * 10); w16(0x3B8, o.flowers);
   const items = o.items || itemsOf(o.room), used = [...new Set([...items.map(p => [p.x, p.y]), o.at, ...o.more || []].map(([x, y]) => (y >> 4) * 16 + (x >> 4)))].sort((a, b) => a - b), ids = new Map(), at = (x, y) => (y >> 4) * 16 + (x >> 4), id = (x, y) => ids.get(at(x, y)), known = (no, x, y) => Y.BY_NO[no].find(p => p.x === x && p.y === y);
   if (!o.items) for (const p of Y.BY_NO[o.room]) ids.set(at(p.x, p.y), p.id); for (const s of used) if (!ids.has(s)) { let n = 0; while ([...ids.values()].includes(n)) n++; ids.set(s, n); }
-  m.fill(0x80, 0x20CAA, 0x20CAA + 128); for (const s of used) m[0x20CAA + s] = ids.get(s);
+  m.fill(0x80, 0x20CAA, 0x20CAA + 128); for (const s of used) m[0x20CAA + s] = ids.get(s) | (o.bit && ids.get(s) ? 0x80 : 0);
   const tile = (x, y, v) => w16(0x18000 + id(x, y) * 512 + ((y & 15) * 16 + (x & 15)) * 2, v);
   for (const s of used) for (let k = 0; k < 16; k++) tile((s & 15) * 16 + k, (s >> 4) * 16 + 15, 0x0101);
   for (const p of items) if (p.k === "r") tile(p.x, p.y, 0x6000); else if (p.k === "p" && !o.pounded.includes(p.i + "," + p.x)) tile(p.x, p.y, 0xA300);
@@ -233,6 +233,12 @@ await test("a tile out of a pack: four pictures, turned over and coloured the wa
   const tiles = new Uint8Array(2048), cell = 512 + (2 * 16 + 1) * 2; tiles[cell] = tile & 255; tiles[cell + 1] = tile >> 8; tiles[cell + 2] = 9; tiles[cell + 3] = 0xF0;   // its neighbour is no tile the game has
   const out = pixels(pack, { no, tiles }, 1, new Uint32Array(65536)), found = {}; out.forEach((v, i) => { if (v) found[`${i % 256},${i >> 8}`] = v; });
   assert.deepEqual(found, { "16,32": 111, "31,32": 222, "23,47": 333 });
+});
+
+await test("a screen's number can carry a mark: its ground is drawn and its posts are read all the same", () => {
+  const no = Number(Object.keys(Y.BY_NO).find(n => Y.BY_NO[n].some(p => p.k === "p" && p.id))), st = Number(Object.keys(Y.ROOMS_OF).find(k => Y.ROOMS_OF[k].includes(no))), p = itemsOf(no).find(p => p.k === "p"), o = { stage: st, room: no };
+  const a = look(o), b = look({ ...o, bit: true }); assert.ok(b.room.ids.some(v => v > 128)); assert.equal(b.room.d, a.room.d); assert.deepEqual(plain(b.room.left), plain(a.room.left));
+  assert.equal(look({ ...o, bit: true, pounded: [`${p.i},${p.x}`] }).room.left.length, a.room.left.length - 1);
 });
 
 console.log(`\n${pass}/${pass + fail} passing`);

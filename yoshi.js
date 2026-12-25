@@ -253,6 +253,7 @@
     '14ff83': [54, ''], '14ff91': [55, ''],
   };
 
+  const EMPTY = 128;   // a screen with nothing in it; the same bit on any other number is still that screen
   const SIDE = [54, 55];   // two side rooms down a pipe that 1-1, 1-3, 1-6, 1-7 and 2-3 share: nothing in them counts
   const DOORS = [[184], [198, 216, 217], [205, 214], [211]];   // 6-8's four
   // What a red coin or a flower can be while it's out: the coin itself, a Fly Guy or Bandit just hit or in Yoshi's mouth, a flashing egg.
@@ -278,7 +279,7 @@
     const r = prev && (prev.next || prev.room), out = [[MODE, 1], [WORLD, 0xE8], [BAG, MARKS + 0x200 - BAG], [YOSHI, 6], [SCREENS, 128], [ALIVE, SLOTS * 4], [TYPE, NUMBER + SLOTS * 4 - TYPE], [EGGS, 2], [ROOM, SPAWNED + 256 - ROOM]];
     if (r && r.got < r.blocks) { for (let k = r.got; k < Math.min(r.blocks, r.got + AT_ONCE); k++) out.push([TILES + k * BLOCK, BLOCK]); }
     if (r && !r.exits) out.push([EXITS, 512]);
-    if (r && r.got >= r.blocks) for (const p of r.items.filter(p => p.k === 'p')) { const id = r.ids[screen(p.x, p.y)]; if (!(id & 128)) out.push([TILES + cell(id, p.x, p.y), 2]); }
+    if (r && r.got >= r.blocks) for (const p of r.items.filter(p => p.k === 'p')) { const id = r.ids[screen(p.x, p.y)]; if (id !== EMPTY) out.push([TILES + cell(id, p.x, p.y), 2]); }
     return out.slice(0, 24);   // the bridge's most; what doesn't fit goes by the marks until it does
   };
 
@@ -289,7 +290,7 @@
   // Everything solid in the room as one drawing, a tile a unit, and the edges of what's used.
   function shape(ids, tiles) {
     let d = '', x0 = 256, x1 = 0, y0 = 128, y1 = 0;
-    const at = (x, y) => { const id = ids[screen(x, y)]; if (id & 128) return 0; const o = cell(id, x, y); return tiles[o] | tiles[o + 1] << 8; };
+    const at = (x, y) => { const id = ids[screen(x, y)]; if (id === EMPTY) return 0; const o = cell(id, x, y); return tiles[o] | tiles[o + 1] << 8; };
     const solid = (v) => v && v >> 8 !== 0x60;   // loose coins aren't ground
     for (let y = 0; y < 128; y++) for (let x = 0; x < 256; x++) {
       if (!solid(at(x, y))) continue;
@@ -335,7 +336,7 @@
     if (ids.includes(null) || [CLOCK, YOSHI, ALIVE, TYPE, SPAWNED].some(a => m.u8(a) == null)) return s;   // half an answer: what was known stays up
     const fits = (q) => q && q.key === key && q.ids.every((v, i) => v === ids[i]);
     let r = fits(s.room) ? s.room : fits(s.next) ? s.next : null;
-    if (!r) { const top = Math.max(-1, ...ids.map(v => v === 128 ? -1 : v & 63)); r = { key, no: known ? known[0] : null, items: known ? BY_NO[known[0]] : [], ids, tries: 0, blocks: Math.ceil((top + 1) / 4), got: 0, tiles: null, d: '', box: null, exits: null }; }
+    if (!r) { const top = Math.max(-1, ...ids.map(v => v === EMPTY ? -1 : v & 63)); r = { key, no: known ? known[0] : null, items: known ? BY_NO[known[0]] : [], ids, tries: 0, blocks: Math.ceil((top + 1) / 4), got: 0, tiles: null, d: '', box: null, exits: null }; }
     if (r.got < r.blocks && m.u8(TILES + r.got * BLOCK) != null) {
       const tiles = r.tiles || new Uint8Array(r.blocks * BLOCK); let k = r.got;
       while (k < r.blocks && m.u8(TILES + k * BLOCK) != null) { tiles.set(m.list(TILES + k * BLOCK, BLOCK), k * BLOCK); k++; }
@@ -346,7 +347,7 @@
     s.next = null;
     // In this room the game's own list of what's about settles it; for the others, their marks.
     const live = new Set(); for (let k = 0; k < SLOTS; k++) if (m.u8(ALIVE + k * 4)) live.add(m.u8(NUMBER + k * 4));
-    const post = (p) => { const id = ids[screen(p.x, p.y)], v = id & 128 ? null : m.u16(TILES + cell(id, p.x, p.y)); return v == null ? null : v >> 8 === 0xA3; };
+    const post = (p) => { const id = ids[screen(p.x, p.y)], v = id === EMPTY ? null : m.u16(TILES + cell(id, p.x, p.y)); return v == null ? null : v >> 8 === 0xA3; };
     const taken = (p) => { if (p.k === 'p') { const up = post(p); return up == null ? marked(m, p) : !up; } return live.has(p.i) ? false : m.u8(SPAWNED + p.i) === 0xFF || marked(m, p); };
     r.left = r.items.filter(p => !taken(p));
     s.room = r; const spot = (a) => (m.u16(a) << 16 >> 16) / 16; s.x = spot(YOSHI); s.y = spot(YOSHI + 4);   // above the room's top edge he's below zero
@@ -462,7 +463,7 @@
       ${G.length ? `<div class="lv-goals">${G.map(goal).join('')}</div>` : ''}${left8.length ? `<dl class="lv-way">${left8.map(([st, a]) => `<dt>${short(st)}</dt><dd><b>${esc(a.n)}</b> ${esc(a.d || '')}</dd>`).join('')}</dl>` : ''}</div>`;
   }
 
-  root.GTYoshi = { ref: 558, id: 231, title: 'Yoshi’s Island', shows: 'score, coins and a map of the room', look: 'yoshi', plain: true, crc: ['cf98ddaa'], file: /yoshi.?s ?island/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|random|translat|kaizo|advance|\bds\b|new island|\brev(?! ?(?:0?1|a)(?![\w.]))|\bv1\.(?!1(?![\w.]))|\[[tbh]/i, NAMES, ROOMS, ROOMS_OF, BY_NO, listOf, ranges, decode, goals, view, frame, WIDE, HIGH,
+  root.GTYoshi = { ref: 558, id: 231, title: 'Yoshi’s Island', shows: 'score, coins and a map of the room', look: 'yoshi', crc: ['cf98ddaa'], file: /yoshi.?s ?island/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|random|translat|kaizo|advance|\bds\b|new island|\brev(?! ?(?:0?1|a)(?![\w.]))|\bv1\.(?!1(?![\w.]))|\[[tbh]/i, NAMES, ROOMS, ROOMS_OF, BY_NO, listOf, ranges, decode, goals, view, frame, WIDE, HIGH,
     pack: /^(pix[12]|set|def|room|pal|sky|ic)$/, whole: () => root.GTYoshiStage && root.GTYoshiStage.SIZE, wear: (art, done) => root.GTYoshiStage && root.GTYoshiStage.wear(art, done), paint: (el, s) => root.GTYoshiStage && root.GTYoshiStage.paint(el, s) };
   root.GTLive.register(root.GTYoshi);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
