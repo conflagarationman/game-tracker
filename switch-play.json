@@ -456,7 +456,7 @@
    "Kirby Air Riders": 20
   },
   "2026-12-03": {
-   "FINAL FANTASY VII REBIRTH": 55
+   "FINAL FANTASY VII REBIRTH": 60
   },
   "2026-12-04": {
    "Super Mega Baseball 4": 40
@@ -465,11 +465,11 @@
    "Kirby Air Riders": 95
   },
   "2026-12-06": {
-   "Fortnite": 5
+   "Fortnite": 15
   },
   "2026-12-07": {},
   "2026-12-08": {
-   "Kirby Air Riders": 30
+   "Kirby Air Riders": 35
   },
   "2026-12-09": {
    "Kirby Air Riders": 15
@@ -481,15 +481,37 @@
   },
   "2026-12-13": {},
   "2026-12-14": {},
-  "2026-12-15": {},
+  "2026-12-15": {
+   "Kirby Air Riders": 95
+  },
   "2026-12-16": {},
-  "2026-12-17": {},
+  "2026-12-17": {
+   "Fortnite": 25,
+   "Kirby Air Riders": 5
+  },
   "2026-12-18": {},
-  "2026-12-19": {},
-  "2026-12-20": {},
+  "2026-12-19": {
+   "ASTRONEER": 100,
+   "Sonic Frontiers": 25,
+   "Super Mario Bros. Wonder": 10,
+   "Mario Kart World": 5,
+   "SONIC FRONTIERS Digital Art Book with Mini Digital Soundtrack": 1
+  },
+  "2026-12-20": {
+   "Super Mega Baseball 4": 125,
+   "Mario Kart World": 20
+  },
   "2026-12-21": {},
-  "2026-12-22": {},
-  "2026-12-23": {},
-  "2026-12-24": {}
+  "2026-12-22": {
+   "FINAL FANTASY VII REBIRTH": 5,
+   "Fortnite": 3
+  },
+  "2026-12-23": {
+   "Fortnite": 5
+  },
+  "2026-12-24": {
+   "Super Mega Baseball 4": 55,
+   "Fortnite": 1
+  }
  }
 }
