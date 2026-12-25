@@ -27,22 +27,33 @@ Do that once. RetroArch keeps the setting and the page remembers Connect, so fro
 In Cocoon, press Y on the game, then **Edit**, **Companion app**, **Second Screen**. From then on, starting
 that game also opens this app on the bottom screen: it turns the bridge on, waits up to 8 seconds for the game
 to load, opens the page (on that game, when it has an icon here), and brings the game to the front again so
-the Thor's buttons go to it. The game has to run in a RetroArch the bridge can read (step 2). For Super Mario
-RPG that is RetroArch (AArch64), with the same file name its saves were made under.
+the Thor's buttons go to it. The game has to run in a RetroArch the bridge can read (step 2): RetroArch (AArch64),
+which Cocoon calls "RetroArch (64 bits)", with the same file name its saves were made under.
+
+A new console goes in first: Start, **Cocoon settings**, **Library & data**, **Platforms**, **+**. Then open it in
+that list to pick the player and the folder, and run **Rescan games**. Super Mario Bros. 3 was added this way, with
+"RetroArch (64 bits) - fceumm".
+
+Cocoon hands RetroArch the new game even while another one is running, and anything not saved in that one is lost.
 
 ### Or in one tap
 
-The **Super Mario RPG** icon does the same and starts the game too. It brings a running game back rather than
-starting it again: RetroArch is opened first, and only gets the game once it says it's in its menu. That
-costs a few seconds from closed, and means a running game can't be lost. It expects RetroArch (AArch64) with
+The **Super Mario RPG** and **Super Mario Bros. 3** icons do the same and start the game too. They
+bring a running game back rather than starting it again: RetroArch is opened first, and only gets the game once it
+says it's in its menu. That costs a few seconds from closed, and means a running game can't be lost. They expect RetroArch (AArch64) with
 the game in its own files; each game is one `activity-alias` in the manifest. The label has to be how the
-game's file name starts.
+game's file name starts. While another game is running, an icon only says to close that one first.
+
+These icons show in a launcher that lists every icon an app has. Cocoon 3.13 lists one per app, so there it's only
+**Second Screen**: use the companion app setting above.
+
+NES games need achievements on and signed in: without them RetroArch shares only the console's own 2 KB.
 
 Opened by hand on the top screen, or from its notification, the app only shows its panel. Cocoon sees one app on
 the bottom screen.
 
-Both were tried on an emulator with two screens and a stand-in for RetroArch (Android 13, 2026-12-24), not on
-a Thor yet.
+Both were tried on an emulator with two screens and a stand-in for RetroArch (Android 13, 2026-12-24). On a Thor the
+icons were tried with a game already running (same day), not yet from closed.
 
 ### The page's own window (1.4)
 
