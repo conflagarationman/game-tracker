@@ -115,6 +115,18 @@
   // Every stump in the Forest Maze leads into the same cave, and the game leaves only that stump's box in it. Which one he
   // came in by is a saved mark each; under the other four stumps there is no box. [the mark, where it is once he's inside]
   const CAVE = { 9: [flag(0x7046, 5), 'The lit spot left of the springboard'], 10: [flag(0x7046, 6), 'By the wall above the springboard: empty, but counts'], 11: [flag(0x7046, 7), 'Far upper left, behind the sleeping Wiggler'] };
+  // The music at Tadpole Pond. Toadofsky takes three songs, in this order, each once the story has got to it: [its name, the
+  // notes, what it wins, the mark that it's done, the mark that he's there for it, what to do until then]. Notes, order and marks are the
+  // game's own checks, followed through a recording that plays all three. A note is its place on the staff, from Fa in the lowest space.
+  const NOTES = ['Fa', 'So', 'La', 'Ti', 'Do', 'Re', 'Mi'];
+  const SONGS = [
+    ['Frogfucius’ Suite No. 18', [1, 2, 6, 5, 4, 5, 4, 5], 'Alto Card', flag(0x7051, 4), flag(0x7051, 1), ''],
+    ['Moleville Blues', [6, 4, 1, 4, 5, 2, 3, 4], 'Tenor Card', flag(0x7054, 5), flag(0x7057, 4), 'Come back after the Moleville mine cart ride'],
+    ['Monstro Town star’s song', [2, 3, 4, 5, 1, 4, 5, 6], 'Soprano Card', flag(0x7054, 6), flag(0x7089, 0), 'Hear it from the star in Monstro Town first'],
+  ];
+  const SUNG = flag(0x7052, 1);   // he leaves after a song, until Mario has been out of the room
+  // The two rooms there, told the same way as the ones with a box: the music pond, and the way in.
+  const POND = [[[], 0x14, 1, 0, 44, 33], [[], 0x41, 0, 0, 63, 37]], ROOMS = [...BOX_ROOMS, ...POND];
   const EDGES = 0x64, MAP = 0x3C0, FIRST = 0x222DA;   // FIRST: the column the room's first object stands in; its script number is 0x18 on
 
   // What can be missed for good, by its exact name on RetroAchievements, and the story flags around it:
@@ -312,7 +324,8 @@
 
     const { up, owed } = levelUps(party, battle, active, known, foes, prev);
     const best = m.u8(JUMP_BEST), keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
-    return { ...tale(m, prev, battle, [...keys, ...items]), den: den(m, prev, battle), who: { saved, places, young, told }, battle, locked, party, bench, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, saved: fp, fpMax, power: m.u8(JUMP_POWER),
+    const at = den(m, prev, battle);
+    return { ...tale(m, prev, battle, [...keys, ...items]), den: at, song: battle ? null : song(m, at), who: { saved, places, young, told }, battle, locked, party, bench, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, saved: fp, fpMax, power: m.u8(JUMP_POWER),
       best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
       held: [...m.list(GEAR, 30), ...m.list(BAG, 29), ...m.list(KEYS, 15), ...WHO.flatMap((_, i) => [12, 13, 14].map(o => m.u8(CHAR + i * STEP + o)))] };
   }
@@ -337,16 +350,23 @@
     return top && { n: top.n, on: top.on };
   }
 
-  // Which of BOX_ROOMS he's in, or null: { k, boxes, map, lost, fresh }, `boxes` the ones that can be there and `fresh` on the first look after walking in. The
+  // Which of ROOMS he's in, or null: { k, boxes, map, lost, fresh }, `boxes` the ones that can be there and `fresh` on the first look after walking in. The
   // menu and some scenes borrow the bytes for the edges, so while they make no sense and the map is the same one,
   // the last answer stands for a couple of looks.
   function den(m, prev, battle) {
     const was = (prev && prev.den) || null; if (battle) return was && { ...was, fresh: false };
     const [l, t, r, b] = [0, 2, 4, 6].map(o => o < 4 ? m.u8(EDGES + o) : (m.u16(EDGES + o) ?? 0) - 1), map = m.list(MAP, 19).join();
-    const k = BOX_ROOMS.findIndex(([, set, L, T, R, B, script, at]) => l === L && t === T && r === R && b === B && m.u8(MAP + 12) === set && (script == null || m.u16(FIRST + 0x18) === script) && (at == null || m.u8(FIRST) === at));
-    if (k >= 0) return { k, boxes: BOX_ROOMS[k][0].filter(n => !CAVE[n] || isSet(m, [CAVE[n][0]])), map, lost: 0, fresh: !was || was.k !== k };
+    const k = ROOMS.findIndex(([, set, L, T, R, B, script, at]) => l === L && t === T && r === R && b === B && m.u8(MAP + 12) === set && (script == null || m.u16(FIRST + 0x18) === script) && (at == null || m.u8(FIRST) === at));
+    if (k >= 0) return { k, boxes: ROOMS[k][0].filter(n => !CAVE[n] || isSet(m, [CAVE[n][0]])), map, lost: 0, fresh: !was || was.k !== k };
     const real = l < r && t < b && r < 64 && b < 64, blank = m.u8(MAP) == null;
     return was && was.lost < 2 && (blank || !real && map === was.map) ? { ...was, lost: was.lost + 1, fresh: false } : null;
+  }
+
+  // The song to play next, while he's in one of the two rooms: { k, bay, ready, sung } or null.
+  function song(m, at) {
+    const room = at ? at.k - BOX_ROOMS.length : -1, k = SONGS.findIndex(x => isSet(m, x[3]) === false);
+    if (room < 0 || k < 0 || isSet(m, SONGS[0][4]) !== true) return null;   // before Frogfucius has seen him there's no music
+    return { k, bay: room === 0, ready: isSet(m, SONGS[k][4]) === true, sung: isSet(m, SUNG) === true };
   }
 
   // What the saved variables say: the story so far and the boxes. A fight borrows that memory for its own
@@ -376,7 +396,7 @@
   // he's standing in their room, so another save or state being loaded isn't taken for a find.
   function found(was, s) {
     if (!was || !s || !was.opened || !s.opened || !was.opened.every(n => s.opened.includes(n))) return [];
-    const news = s.opened.filter(n => !was.opened.includes(n)), here = s.den ? BOX_ROOMS[s.den.k][0] : [];
+    const news = s.opened.filter(n => !was.opened.includes(n)), here = s.den ? ROOMS[s.den.k][0] : [];
     return news.every(n => here.includes(n)) ? news : [];
   }
 
@@ -492,17 +512,21 @@
     const lit = `here${s.den && s.den.fresh ? ' new' : ''}`;
     const line = near.length ? near.length > 1 ? [`${near.length} boxes here!`, BOXES[near[0] - 1][1].replace(': one of two', ''), lit] : ['Box here!', CAVE[near[0]] ? CAVE[near[0]][1] : BOXES[near[0] - 1][1], lit] : shut >= 0 ? ['Box', BOXES[shut].slice(0, 2).join(': ')] : null;
     const ahead = [near.length ? line : null, next ? ['Next', next] : null, near.length ? null : line].filter(Boolean);
+    // At the pond the next song: its notes where he plays it, a line anywhere else or while it can't be played.
+    const tune = s.song && SONGS[s.song.k], play = tune && s.song.bay && s.song.ready && !s.song.sung;
+    if (tune && !play) ahead.unshift(['Song', !s.song.ready ? tune[5] : s.song.bay ? `Step out and back in for ${tune[0]}` : `Toadofsky is ready for ${tune[0]}`]);
+    const staff = play ? `<div class="lv-song"><p><b>${esc(tune[0])}</b><span>wins the ${tune[2]}</span></p><ol>${tune[1].map(n => `<li style="--n:${n}"><span>${NOTES[n]}</span></li>`).join('')}</ol></div>` : '';
     const way = ahead.length ? `<dl class="lv-way">${ahead.map(([k, t, on]) => on ? `<div class="${on}"><dt>${k}</dt><dd>${esc(t)}</dd></div>` : `<dt>${k}</dt><dd>${esc(t)}</dd>`).join('')}</dl>` : '';
     const list = (name, xs, extra = '') => xs.length ? `<h3 class="lv-area">${name}${extra}</h3><p class="lv-items">${xs.map(x => `<span>${esc(x.n)}${x.x > 1 ? ` <b>×${x.x}</b>` : ''}</span>`).join('')}</p>` : '';
     // Each member's own numbers, the upper ones on the game's Status page, and what's next: the experience still to go and the pick to take.
     const stats = `<table class="lv-stats"><caption>Stats <small>without gear</small></caption><thead><tr><th></th>${['Atk', 'Def', 'Mg.Atk', 'Mg.Def', 'Speed', 'Next level'].map(n => `<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${
       [...show, ...rest].map(p => `<tr><th scope="row"><i class="px px${p.i}"></i>${esc(p.n)}</th>${p.own.map(v => `<td>${v}</td>`).join('')}<td>${EXP[p.lv - 1] ? `<span>${Math.max(0, EXP[p.lv - 1] - p.exp)} XP</span> <i class="u${turn(p.lv + 1)}">${['POW', 'HP', 'S'][turn(p.lv + 1)]}</i>` : 'Max'}</td></tr>`).join('')}</tbody></table>`;
     // The party first: the game doesn't show anyone's HP on the map.
-    return `${team}${way}${open.length ? `<div class="lv-goals">${open.map(goal).join('')}</div>` : ''}${tips.length ? `<p class="lv-note">${tips.map(esc).join('<br>')}</p>` : ''}${missed}
+    return `${staff}${team}${way}${open.length ? `<div class="lv-goals">${open.map(goal).join('')}</div>` : ''}${tips.length ? `<p class="lv-note">${tips.map(esc).join('<br>')}</p>` : ''}${missed}
       ${rest.length ? `<div class="lv-party rest">${rest.map(who).join('')}</div>` : ''}${stats}
       ${list('Items', s.bag, `<small>${s.room} free</small>`)}${list('Spare gear', s.spare)}${list('Key items', s.keys)}`;
   }
 
-  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, BOXES, BOX_ROOMS, CAVE, MISS, STORY, ranges, decode, found, goals, warn, picks, done, view };
+  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, BOXES, BOX_ROOMS, CAVE, SONGS, NOTES, MISS, STORY, ranges, decode, found, goals, warn, picks, done, view };
   root.GTLive.register(root.GTSmrpg);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
