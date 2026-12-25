@@ -3,33 +3,42 @@ package dev.holocron.secondscreen;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.Display;
+import android.widget.Toast;
 
 /**
  * A game's own icon: opens the game's page on the bottom screen and the game on the top one.
  *
  * It never restarts a running game. RetroArch quits at once when asked for a different game than the one
  * it was started with, and one picked from its own History counts as different. So it is brought to the front
- * first, and only gets the game once it says it's in its menu.
+ * first, and only gets the game once it says it's in its menu. When another game is running, that one comes up,
+ * and a line says to close it first.
  */
 public class PlayActivity extends Activity {
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         if (saved != null) { finish(); return; }
         final Bundle game;
-        try { game = getPackageManager().getActivityInfo(getComponentName(), PackageManager.GET_META_DATA).metaData; }
+        final String name;
+        try {
+            ActivityInfo me = getPackageManager().getActivityInfo(getComponentName(), PackageManager.GET_META_DATA);
+            game = me.metaData; name = me.loadLabel(getPackageManager()).toString();
+        }
         catch (PackageManager.NameNotFoundException e) { finish(); return; }
         if (game == null) { finish(); return; }
         new Thread(() -> {
-            int phase = Bridge.phase(Bridge.RETROARCH_PORT);
+            String status = Bridge.status(Bridge.RETROARCH_PORT), other = Bridge.otherThan(name, status);
+            int phase = Bridge.phase(status);
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
                 Intent page = new Intent(this, MainActivity.class).putExtra(MainActivity.OPEN, true);
                 if (phase != Bridge.IN_GAME) page.putExtra(MainActivity.AT, game.getString("page"));   // else the page finds out which game that is
                 Screens.go(this, page, Screens.bottom(this), null);
                 play(this, game, Bridge.mayLoad(phase));
+                if (!other.isEmpty()) Toast.makeText(getApplicationContext(), "Close " + other + " first, it's still running.", Toast.LENGTH_LONG).show();
                 finish();
             });
             if (phase == Bridge.MENU || phase == Bridge.IN_GAME) return;
