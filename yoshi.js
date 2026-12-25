@@ -8,7 +8,7 @@
 // file expects; the lists give 20 red coins and 5 flowers in every one of the 54 levels (3-Extra has one coin to
 // spare, 5-7 one flower), and 6-8 gives them behind each of its four doors.
 (function (root) {
-  const MODE = 0x118, WORLD = 0x218, SCORES = 0x2B8, BAG = 0x357, LIVES = 0x379, RED = 0x3B4, STARS = 0x3B6, FLOWERS = 0x3B8, PAGE = 0x3BE, MARKS = 0x3C0, CLOCK = 0x3A9;   // CLOCK: frames played, stands still while the game is paused
+  const MODE = 0x118, WORLD = 0x218, SCORES = 0x2B8, BAG = 0x357, LIVES = 0x379, HUE = 0x383, RED = 0x3B4, STARS = 0x3B6, FLOWERS = 0x3B8, PAGE = 0x3BE, MARKS = 0x3C0, CLOCK = 0x3A9;   // CLOCK: frames played, stands still while the game is paused
   const EXITS = 0x17E00, TILES = 0x18000;                                     // work RAM: the room's ways out, and its tiles
   const YOSHI = 0x2008C, SCREENS = 0x20CAA, ALIVE = 0x20F00, TYPE = 0x21360, NUMBER = 0x214A0, EGGS = 0x21DF6, ROOM = 0x22600, SPAWNED = 0x228CA;   // cartridge RAM
   const SLOTS = 24, BLOCK = 2048, AT_ONCE = 12;                                // the game's object slots; the most the bridge reads in one piece, and pieces per look
@@ -322,7 +322,7 @@
     if (inBonus(mode)) return { ...base, kind: 'bonus', battle: false, quick: false, was: before };   // a game against a Bandit goes back to the level
     if (adding(mode)) return at ? { ...at, ...base } : { ...base, kind: 'map', battle: false };
     if (!inLevel(mode)) return null;
-    const run = { red: m.u16(RED), stars: Math.floor((m.u16(STARS) || 0) / 10), flowers: m.u16(FLOWERS) };
+    const run = { hue: m.u8(HUE), red: m.u16(RED), stars: Math.floor((m.u16(STARS) || 0) / 10), flowers: m.u16(FLOWERS) };
     if (run.red == null) return at && (at.held || 0) < HOLD ? { ...at, held: (at.held || 0) + 1 } : null;
     if (run.red > 99 || run.flowers > 20 || st > 71) return null;
     const same = at && run.red + run.flowers >= at.red + at.flowers;   // the same go at it
@@ -335,7 +335,7 @@
     if (ids.includes(null) || [CLOCK, YOSHI, ALIVE, TYPE, SPAWNED].some(a => m.u8(a) == null)) return s;   // half an answer: what was known stays up
     const fits = (q) => q && q.key === key && q.ids.every((v, i) => v === ids[i]);
     let r = fits(s.room) ? s.room : fits(s.next) ? s.next : null;
-    if (!r) { const top = Math.max(-1, ...ids.map(v => v & 128 ? -1 : v & 63)); r = { key, no: known ? known[0] : null, items: known ? BY_NO[known[0]] : [], ids, tries: 0, blocks: Math.ceil((top + 1) / 4), got: 0, tiles: null, d: '', box: null, exits: null }; }
+    if (!r) { const top = Math.max(-1, ...ids.map(v => v === 128 ? -1 : v & 63)); r = { key, no: known ? known[0] : null, items: known ? BY_NO[known[0]] : [], ids, tries: 0, blocks: Math.ceil((top + 1) / 4), got: 0, tiles: null, d: '', box: null, exits: null }; }
     if (r.got < r.blocks && m.u8(TILES + r.got * BLOCK) != null) {
       const tiles = r.tiles || new Uint8Array(r.blocks * BLOCK); let k = r.got;
       while (k < r.blocks && m.u8(TILES + k * BLOCK) != null) { tiles.set(m.list(TILES + k * BLOCK, BLOCK), k * BLOCK); k++; }
@@ -430,8 +430,9 @@
       return `<span class="yi-door${!e.game && !(o && (o.red || o.flowers)) ? ' done' : ''}" style="left:${px.toFixed(1)}%;top:${py.toFixed(1)}%">${e.game ? 'Game' : o && (o.red || o.flowers) ? tally(o) : '✓'}</span>`; }).join('');
     const [bx0, by0, bx1, by1] = r.box || [0, 0, 1, 1], wide = bx1 - bx0 > WIDE + 8 || by1 - by0 > HIGH + 12;
     // The whole room in small, with the window marked on it.
-    const pad = 3, all = wide && r.box ? `<svg class="yi-all" viewBox="${bx0 - pad} ${Math.max(0, by0 - 8)} ${bx1 - bx0 + pad * 2} ${by1 - Math.max(0, by0 - 8)}" aria-hidden="true"><use href="#yi-g" class="ground"/><rect class="frame" x="${x}" y="${y}" width="${WIDE}" height="${HIGH}" rx="2"/>${r.left.map(p => `<circle class="${p.red ? 'red' : 'flower'}" cx="${p.x + .5}" cy="${p.y + .5}" r="2.2"/>`).join('')}<circle class="me" cx="${keep(s.x + 1, bx0 - pad, bx1 - bx0 + pad * 2, 2.8)}" cy="${keep(s.y + 1, Math.max(0, by0 - 8), by1 - Math.max(0, by0 - 8), 2.8)}" r="2.8"/></svg>` : '';
-    return `<div class="yi-map"><svg class="yi-near" viewBox="${x} ${y} ${WIDE} ${HIGH}" role="img" aria-label="Map of the room around Yoshi">${r.d ? `<defs><path id="yi-g" d="${r.d}"/></defs><use href="#yi-g" class="grass" y="-.45"/><use href="#yi-g" class="ground"/>` : ''}${r.left.filter(inside).map(p => dot(p, 1.050)).join('')}<g class="me" transform="translate(${keep(s.x + 1, x, WIDE)} ${keep(s.y + 1, y, HIGH)})">${EGG}</g></svg>${doors}${edges}</div>${foot(all)}`;
+    const real = root.GTYoshiStage && root.GTYoshiStage.on(r.no);   // this device has the game's own pictures: yoshi-stage.js paints both
+    const pad = 3, all = wide && r.box ? real ? '<canvas class="yi-all" aria-hidden="true"></canvas>' : `<svg class="yi-all" viewBox="${bx0 - pad} ${Math.max(0, by0 - 8)} ${bx1 - bx0 + pad * 2} ${by1 - Math.max(0, by0 - 8)}" aria-hidden="true"><use href="#yi-g" class="ground"/><rect class="frame" x="${x}" y="${y}" width="${WIDE}" height="${HIGH}" rx="2"/>${r.left.map(p => `<circle class="${p.red ? 'red' : 'flower'}" cx="${p.x + .5}" cy="${p.y + .5}" r="2.2"/>`).join('')}<circle class="me" cx="${keep(s.x + 1, bx0 - pad, bx1 - bx0 + pad * 2, 2.8)}" cy="${keep(s.y + 1, Math.max(0, by0 - 8), by1 - Math.max(0, by0 - 8), 2.8)}" r="2.8"/></svg>` : '';
+    return `<div class="yi-map">${real ? '<canvas class="yi-near" role="img" aria-label="Map of the room around Yoshi"></canvas>' : `<svg class="yi-near" viewBox="${x} ${y} ${WIDE} ${HIGH}" role="img" aria-label="Map of the room around Yoshi">${r.d ? `<defs><path id="yi-g" d="${r.d}"/></defs><use href="#yi-g" class="grass" y="-.45"/><use href="#yi-g" class="ground"/>` : ''}${r.left.filter(inside).map(p => dot(p, 1.050)).join('')}<g class="me" transform="translate(${keep(s.x + 1, x, WIDE)} ${keep(s.y + 1, y, HIGH)})">${EGG}</g></svg>`}${doors}${edges}</div>${foot(all)}`;
   }
 
   // opts: { esc, left }
@@ -461,6 +462,7 @@
       ${G.length ? `<div class="lv-goals">${G.map(goal).join('')}</div>` : ''}${left8.length ? `<dl class="lv-way">${left8.map(([st, a]) => `<dt>${short(st)}</dt><dd><b>${esc(a.n)}</b> ${esc(a.d || '')}</dd>`).join('')}</dl>` : ''}</div>`;
   }
 
-  root.GTYoshi = { ref: 558, id: 231, title: 'Yoshi’s Island', shows: 'score, coins and a map of the room', look: 'yoshi', plain: true, crc: ['cf98ddaa'], file: /yoshi.?s ?island/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|random|translat|kaizo|advance|\bds\b|new island|\brev(?! ?(?:0?1|a)(?![\w.]))|\bv1\.(?!1(?![\w.]))|\[[tbh]/i, NAMES, ROOMS, ROOMS_OF, BY_NO, listOf, ranges, decode, goals, view };
+  root.GTYoshi = { ref: 558, id: 231, title: 'Yoshi’s Island', shows: 'score, coins and a map of the room', look: 'yoshi', plain: true, crc: ['cf98ddaa'], file: /yoshi.?s ?island/i, not: /europe|japan|\bjpn?\b|\bpal\b|[([][je][\])]|hack|random|translat|kaizo|advance|\bds\b|new island|\brev(?! ?(?:0?1|a)(?![\w.]))|\bv1\.(?!1(?![\w.]))|\[[tbh]/i, NAMES, ROOMS, ROOMS_OF, BY_NO, listOf, ranges, decode, goals, view, frame, WIDE, HIGH,
+    pack: /^(pix[12]|set|def|room|pal|sky|ic)$/, whole: () => root.GTYoshiStage && root.GTYoshiStage.SIZE, wear: (art, done) => root.GTYoshiStage && root.GTYoshiStage.wear(art, done), paint: (el, s) => root.GTYoshiStage && root.GTYoshiStage.paint(el, s) };
   root.GTLive.register(root.GTYoshi);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
