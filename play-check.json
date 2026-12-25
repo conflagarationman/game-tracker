@@ -8,8 +8,13 @@
   ],
   "recent": {
     "56": {
-      "lastPlayed": "2026-12-24",
+      "lastPlayed": "2026-12-25",
       "src": "ra"
+    },
+    "216": {
+      "mins": 5,
+      "lastPlayed": "2026-12-22",
+      "src": "switch"
     },
     "516": {
       "mins": 274
@@ -17,11 +22,18 @@
     "527": {
       "mins": 226
     },
-    "529": {
-      "mins": 144
-    },
     "534": {
-      "mins": 22
+      "mins": 15
+    },
+    "537": {
+      "mins": 100,
+      "lastPlayed": "2026-12-17",
+      "src": "switch"
+    },
+    "545": {
+      "mins": 25,
+      "lastPlayed": "2026-12-20",
+      "src": "switch"
     },
     "556": {
       "lastPlayed": "2026-12-22",
@@ -32,6 +44,11 @@
     },
     "566": {
       "mins": 255
+    },
+    "567": {
+      "mins": 215,
+      "lastPlayed": "2026-12-24",
+      "src": "switch"
     }
   },
   "offList": [
@@ -45,14 +62,25 @@
       "id": 534,
       "t": "Marvin's Mittens",
       "s": "soon",
-      "mins": 22
+      "mins": 15
     }
   ],
   "untracked": [
     {
       "title": "The Jackbox Survey Scramble",
       "source": "steam",
-      "mins": 111
+      "mins": 175
+    },
+    {
+      "title": "ASTRONEER",
+      "source": "switch",
+      "mins": 100,
+      "lastPlayed": "2026-12-19"
+    },
+    {
+      "title": "Super Mario Bros. 3",
+      "source": "ra",
+      "lastPlayed": "2026-12-25"
     },
     {
       "title": "Pokémon Mystery Dungeon: Red Rescue Team",
