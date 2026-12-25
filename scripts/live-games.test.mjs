@@ -463,6 +463,16 @@ await test("boxes tick themselves only while the marks add up to the game's own 
   const marks = S.BOXES.flatMap(([, , ...f]) => f.map(x => x.slice(0, 2).join(".")));
   assert.equal(new Set(marks).size, marks.length, "two boxes share a mark");
 });
+await test("Tadpole Pond: the song he can play next, with its notes only where he plays it", () => {
+  const bay = [0x14, 1, 0, 44, 33], pond = [0x41, 0, 0, 63, 37], MET = [0x7051, 1], ONE = [0x7051, 4], MINE = [0x7057, 4], TWO = [0x7054, 5], STAR = [0x7089, 0], THREE = [0x7054, 6], SUNG = [0x7052, 1];
+  const see = (room, ...flags) => { const h = S.view(look({ flags, in: room }), { esc: String }); return [(h.match(/lv-song"><p><b>(.*?)<\/b><span>(.*?)</) || []).slice(1).join(", "), [...h.matchAll(/<li style="--n:(\d)"><span>(\w+)/g)].map(x => x[2]).join(" "), (h.match(/<dt>Song<\/dt><dd>(.*?)<\/dd>/) || [])[1] || ""]; };
+  assert.deepEqual(see(bay), ["", "", ""], "before Frogfucius"); assert.deepEqual(see(bay, MET), ["Frogfucius’ Suite No. 18, wins the Alto Card", "So La Mi Re Do Re Do Re", ""]);
+  assert.deepEqual(see(pond, MET), ["", "", "Toadofsky is ready for Frogfucius’ Suite No. 18"]); assert.deepEqual(see(bay, MET, ONE), ["", "", "Come back after the Moleville mine cart ride"]);
+  assert.deepEqual(see(bay, MET, ONE, MINE, SUNG), ["", "", "Step out and back in for Moleville Blues"]); assert.deepEqual(see(bay, MET, ONE, MINE), ["Moleville Blues, wins the Tenor Card", "Mi Do So Do Re La Ti Do", ""]);
+  assert.deepEqual(see(bay, MET, ONE, MINE, TWO), ["", "", "Hear it from the star in Monstro Town first"]); assert.deepEqual(see(bay, MET, ONE, MINE, TWO, STAR), ["Monstro Town star’s song, wins the Soprano Card", "La Ti Do Re So Do Re Mi", ""]);
+  assert.deepEqual(see(bay, MET, ONE, MINE, TWO, STAR, THREE), ["", "", ""], "all three done"); assert.deepEqual(see([0x58, 24, 1, 39, 14], MET), ["", "", ""], "somewhere else");
+  assert.equal(look({ battle: 1, flags: [MET], in: bay }).song, null); assert.deepEqual(plain(look({ flags: [MET], in: bay }).den.boxes), []);
+});
 await test("a hidden box in the room lights its line up, and goes out when it's opened or he leaves", () => {
   const lit = (s, opts = {}) => (S.view(s, { esc: String, ...opts }).match(/<div class="(here[^"]*)"><dt>(.*?)<\/dt><dd>(.*?)<\/dd>/) || []).slice(1).join("|"), at = { flags: [], boxes: 0, chests: [] };
   const inn = [0x58, 24, 1, 39, 14], maze = [0x30, 1, 29, 24, 48, 0x96A], pass = [0x55, 0, 0, 45, 25];
