@@ -29,7 +29,8 @@ final class WidgetArt {
         w = Math.max(1, Math.round(w * fit)); h = Math.max(1, Math.round(h * fit));
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas k = new Canvas(b);
-        float u = Math.min(w, h) / 378f, pad = 18 * u, round = 12 * u;
+        boolean flat = w > h * 1.8f;   // one tile high: only the big cover
+        float u = flat ? h / 200f : Math.min(w, h) / 378f, pad = 18 * u, round = 12 * u;
         Path card = new Path();
         card.addRoundRect(new RectF(0, 0, w, h), round, round, Path.Direction.CW);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -48,7 +49,7 @@ final class WidgetArt {
         }
 
         int more = games.size() - 1;
-        float row = more > 0 && h > 300 * u ? 70 * u : 0, label = row > 0 ? 25 * u : 0;   // no room in a flat one
+        float row = more > 0 && !flat ? 70 * u : 0, label = row > 0 ? 25 * u : 0;
         float hero = row > 0 ? h - pad - label - row - 14 * u : h;
         Tracker.Game g = games.get(0);
         cover(c, k, p, t, g, new RectF(0, 0, w, hero), round, .3f, u);
@@ -65,7 +66,7 @@ final class WidgetArt {
         t.setShadowLayer(6 * u, 0, 1 * u, 0xcc000000);
         t.setTextSize(18 * u); t.setColor(SOFT);
         k.drawText(Tracker.platform(g.platform), pad, y, t);
-        String done = Tracker.progress(g, true);
+        String done = Tracker.progress(g);
         k.drawText(done, w - pad - t.measureText(done), y, t);
         t.setTextSize(27 * u); t.setColor(WHITE);
         k.drawText(TextUtils.ellipsize(g.title, t, w - 2 * pad, TextUtils.TruncateAt.END).toString(), pad, y - 24 * u, t);
@@ -78,8 +79,8 @@ final class WidgetArt {
             float x = pad + i * (each + gap);
             cover(c, k, p, t, o, new RectF(x, top, x + each, top + row), 9 * u, .3f, u);
             t.setTextSize(16 * u); t.setColor(SOFT);
-            String s = Tracker.progress(o, false);
-            if (s.isEmpty()) s = Tracker.platform(o.platform);
+            String s = Tracker.progress(o);
+            if (s.isEmpty() || t.measureText(s) > each) s = Tracker.platform(o.platform);
             s = TextUtils.ellipsize(s, t, each, TextUtils.TruncateAt.END).toString();
             k.drawText(s, x + (each - t.measureText(s)) / 2, h - pad + 1 * u, t);
         }

@@ -209,13 +209,20 @@ public class BridgeTest {
         });
         test("the widget: a percentage, else hours, and logged hours say so", () -> {
             Tracker.Game g = new Tracker.Game(); g.title = "FF7";
-            eq("", Tracker.progress(g, true));
+            eq("", Tracker.progress(g));
             eq("Now playing: FF7", Tracker.aloud(java.util.Arrays.asList(g)));
-            g.logged = 12.4; eq("12.4h logged", Tracker.progress(g, true)); eq("12.4h", Tracker.progress(g, false));
-            g.hours = 40; eq("40h", Tracker.progress(g, true));
-            g.percent = 0; eq("0%", Tracker.progress(g, true));
+            g.logged = 12.4; eq("12.4h logged", Tracker.progress(g));
+            g.hours = 40; eq("40h", Tracker.progress(g));
+            g.percent = 0; eq("0%", Tracker.progress(g));
             eq("Now playing: FF7 0%", Tracker.aloud(java.util.Arrays.asList(g)));
             eq("Switch 2", Tracker.platform("switch2")); eq("vita", Tracker.platform("vita"));
+        });
+        test("the widget: no percentage for a casual game, no hours for an idle one", () -> {
+            Tracker.Game g = new Tracker.Game(); g.percent = 50; g.hours = 9; g.logged = 3;
+            Tracker.rules(g, false, "Idler RPG"); eq("50%", Tracker.progress(g));
+            Tracker.rules(g, true, "Puzzle"); eq("9h", Tracker.progress(g));
+            Tracker.rules(g, false, "Casual, Idle"); eq("", Tracker.progress(g));
+            g.logged = 3; Tracker.rules(g, false, "idle"); eq("", Tracker.progress(g));
         });
         test("everything RetroArch ever heard was a question", () -> {
             eq(true, ra.heard.size() > 5);

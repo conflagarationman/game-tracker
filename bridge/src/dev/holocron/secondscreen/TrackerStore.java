@@ -50,6 +50,7 @@ final class TrackerStore {
             g.percent = o.isNull("achPct") ? -1 : (int) Math.floor(o.optDouble("achPct", -1));
             g.hours = o.isNull("actualHours") ? 0 : o.optDouble("actualHours", 0);
             g.logged = o.isNull("trackedH") ? 0 : o.optDouble("trackedH", 0);
+            Tracker.rules(g, o.optBoolean("casual"), o.optString("g"));
             g.cover = art.optString(g.title.toLowerCase(Locale.ROOT));
             playing.add(g);
         }
@@ -100,6 +101,7 @@ final class TrackerStore {
             try (InputStream in = h.getInputStream()) {
                 byte[] b = new byte[16384];
                 for (int n; (n = in.read(b)) > 0; ) {
+                    if (Thread.interrupted()) throw new IOException("stopped");
                     out.write(b, 0, n);
                     if (out.size() > MAX) throw new IOException("too big");
                 }

@@ -20,13 +20,19 @@ final class Tracker {
         return l.size() > most ? new ArrayList<>(l.subList(0, most)) : l;
     }
 
-    /** "85%", or hours when there's no percentage. Logged hours aren't a total, so there's room for saying so or not. */
-    static String progress(Game g, boolean room) {
+    /** The tracker's own rules: a casual game shows no percentage, an idle one (a desk pet, a clicker) no hours. */
+    static void rules(Game g, boolean casual, String genre) {
+        if (casual) g.percent = -1;
+        if (genre.toLowerCase(java.util.Locale.ROOT).matches("(?s).*\\bidle\\b.*")) g.hours = g.logged = 0;
+    }
+
+    /** "85%", or hours when there's no percentage. Logged hours aren't a total and always say so. */
+    static String progress(Game g) {
         if (g.percent >= 0) return g.percent + "%";
         double h = g.hours > 0 ? g.hours : g.logged;
         if (h <= 0) return "";
         String s = h == Math.rint(h) ? String.valueOf((long) h) : String.valueOf(Math.round(h * 10) / 10.0);
-        return s + "h" + (room && g.hours <= 0 ? " logged" : "");
+        return s + "h" + (g.hours <= 0 ? " logged" : "");
     }
 
     /** The site's own names (PL in index.html). */
@@ -50,7 +56,7 @@ final class Tracker {
     static String aloud(List<Game> l) {
         if (l.isEmpty()) return "Game tracker: nothing being played";
         StringBuilder s = new StringBuilder("Now playing: ");
-        for (int i = 0; i < l.size(); i++) s.append(i > 0 ? ", " : "").append(l.get(i).title).append(progress(l.get(i), true).isEmpty() ? "" : " " + progress(l.get(i), true));
+        for (int i = 0; i < l.size(); i++) s.append(i > 0 ? ", " : "").append(l.get(i).title).append(progress(l.get(i)).isEmpty() ? "" : " " + progress(l.get(i)));
         return s.toString();
     }
 }

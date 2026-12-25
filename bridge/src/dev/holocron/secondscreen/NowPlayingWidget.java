@@ -18,7 +18,6 @@ public class NowPlayingWidget extends AppWidgetProvider {
     static final int REPEAT = 1, ONCE = 2;
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-        paint(c);
         JobScheduler jobs = c.getSystemService(JobScheduler.class);
         // Not updatePeriodMillis: that wakes a sleeping device. A job waits until it's awake.
         if (jobs.getPendingJob(REPEAT) == null) jobs.schedule(job(c, REPEAT).setPeriodic(30 * 60_000).build());
@@ -26,7 +25,7 @@ public class NowPlayingWidget extends AppWidgetProvider {
         PendingResult busy = goAsync();
         new Thread(() -> {
             boolean[] done = {false};
-            Thread get = new Thread(() -> { if (TrackerStore.fetch(c)) { paint(c); done[0] = true; } }, "widget");
+            Thread get = new Thread(() -> { paint(c); if (TrackerStore.fetch(c)) { paint(c); done[0] = true; } }, "widget");
             get.start();
             try { get.join(8_000); } catch (InterruptedException e) { /* the job below takes over */ }   // Android calls ten seconds a freeze
             if (!done[0]) jobs.schedule(job(c, ONCE).build());
