@@ -55,6 +55,22 @@ the bottom screen.
 Both were tried on an emulator with two screens and a stand-in for RetroArch (Android 13, 2026-12-24). On a Thor the
 icons were tried with a game already running (same day), not yet from closed.
 
+### Now playing, on a home screen (1.7)
+
+A widget with the tracker's Now Playing: the last game played as a big cover, up to three more below it. Tapping it
+opens the tracker. It has nothing to do with the bridge, which can stay off.
+
+In Cocoon: select a tile, Start, **New**, **New widget**, **Android widget**, **Now playing**, **Create**. It takes that tile's
+place; the D-pad moves it, A drops it, B is done. Go two pages away and back once, because Cocoon keeps showing the first
+picture until then.
+
+- It reads `games.json` and `covers.json` from the public GitHub Pages copy, when it's added and then about every half
+  hour while the device is awake. Nothing is sent. Offline it keeps the last picture.
+- Android holds back an app nobody has ever opened: open Second Screen once, or only the first numbers come.
+- Switching presets in Cocoon 3.13 loses it (it says "Tap to bind", and tapping does nothing): remove it and add it again.
+
+Tried in Cocoon 3.13 on an emulator (Android 13, 2026-12-25), not yet on a Thor. The letters are Nunito (`NUNITO-OFL.txt`).
+
 ### The page's own window (1.4)
 
 On the bottom screen the page is a window of the app (`PageActivity.java`, a WebView) and fills the screen.

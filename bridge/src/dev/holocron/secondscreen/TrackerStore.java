@@ -1,0 +1,123 @@
+package dev.holocron.secondscreen;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** The tracker's public lists and the few covers the widget needs, kept on the device. */
+final class TrackerStore {
+    static final int SHOWN = 4, MAX = 8 << 20;
+
+    private static File dir(Context c) { File d = new File(c.getFilesDir(), "widget"); d.mkdirs(); return d; }
+    private static File cover(Context c, String url) { return new File(dir(c), "cover-" + Integer.toHexString(url.hashCode())); }
+
+    /** Null until the first fetch. */
+    static List<Tracker.Game> read(Context c) {
+        try { return parse(text(new File(dir(c), "games.json")), text(new File(dir(c), "covers.json"))); }
+        catch (IOException | JSONException e) { return null; }
+    }
+
+    private static String text(File f) throws IOException { return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); }
+
+    private static List<Tracker.Game> parse(String games, String covers) throws JSONException {
+        JSONArray all = new JSONArray(games);
+        JSONObject art = new JSONObject(covers);
+        List<Tracker.Game> playing = new ArrayList<>();
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject o = all.getJSONObject(i);
+            if (!"playing".equals(o.optString("s"))) continue;
+            Tracker.Game g = new Tracker.Game();
+            g.title = o.getString("t");
+            g.platform = o.optString("p");
+            g.last = o.isNull("lastPlayed") ? "" : o.optString("lastPlayed");
+            g.percent = o.isNull("achPct") ? -1 : (int) Math.floor(o.optDouble("achPct", -1));
+            g.hours = o.isNull("actualHours") ? 0 : o.optDouble("actualHours", 0);
+            g.logged = o.isNull("trackedH") ? 0 : o.optDouble("trackedH", 0);
+            g.cover = art.optString(g.title.toLowerCase(Locale.ROOT));
+            playing.add(g);
+        }
+        return Tracker.now(playing, SHOWN);
+    }
+
+    /** One at a time: the widget and its job can ask together. */
+    static synchronized boolean fetch(Context c) {
+        try {
+            byte[] games = get(Tracker.DATA + "games.json"), covers = get(Tracker.DATA + "covers.json");
+            List<Tracker.Game> now = parse(new String(games, StandardCharsets.UTF_8), new String(covers, StandardCharsets.UTF_8));   // before it replaces a good copy
+            Set<String> keep = new HashSet<>();
+            for (Tracker.Game g : now) {
+                if (!g.cover.startsWith("https://")) continue;
+                File f = cover(c, g.cover);
+                keep.add(f.getName());
+                if (f.exists()) continue;
+                try {
+                    byte[] b = get(g.cover);
+                    BitmapFactory.Options o = new BitmapFactory.Options();
+                    o.inJustDecodeBounds = true;
+                    BitmapFactory.decodeByteArray(b, 0, b.length, o);
+                    if (o.outWidth > 0) write(f, b);
+                } catch (IOException e) { /* its title stands in, and the next round tries again */ }
+            }
+            write(new File(dir(c), "covers.json"), covers);
+            write(new File(dir(c), "games.json"), games);
+            File[] old = dir(c).listFiles((d, n) -> n.startsWith("cover-") && !keep.contains(n));
+            if (old != null) for (File f : old) f.delete();
+            return true;
+        } catch (IOException | JSONException e) { return false; }
+    }
+
+    /** Whole or not at all: a repaint can come in the middle. */
+    private static void write(File f, byte[] b) throws IOException {
+        File part = new File(f.getPath() + ".part");
+        Files.write(part.toPath(), b);
+        Files.move(part.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private static byte[] get(String url) throws IOException {
+        HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+        h.setConnectTimeout(10_000);
+        h.setReadTimeout(15_000);
+        try {
+            if (h.getResponseCode() != 200) throw new IOException("answered " + h.getResponseCode());
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            try (InputStream in = h.getInputStream()) {
+                byte[] b = new byte[16384];
+                for (int n; (n = in.read(b)) > 0; ) {
+                    out.write(b, 0, n);
+                    if (out.size() > MAX) throw new IOException("too big");
+                }
+            }
+            return out.toByteArray();
+        } finally { h.disconnect(); }
+    }
+
+    /** The cover at roughly the size it's drawn, or null. */
+    static Bitmap picture(Context c, Tracker.Game g, int w, int h) {
+        if (g.cover.isEmpty()) return null;
+        String f = cover(c, g.cover).getPath();
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(f, o);
+        if (o.outWidth <= 0) return null;
+        for (o.inSampleSize = 1; o.outWidth / (o.inSampleSize * 2) >= w && o.outHeight / (o.inSampleSize * 2) >= h; ) o.inSampleSize *= 2;
+        o.inJustDecodeBounds = false;
+        return BitmapFactory.decodeFile(f, o);
+    }
+}
