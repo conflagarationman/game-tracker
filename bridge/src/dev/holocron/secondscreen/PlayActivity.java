@@ -30,7 +30,7 @@ public class PlayActivity extends Activity {
         catch (PackageManager.NameNotFoundException e) { finish(); return; }
         if (game == null) { finish(); return; }
         new Thread(() -> {
-            String status = Bridge.status(Bridge.RETROARCH_PORT), other = Bridge.otherThan(name, status);
+            String status = Bridge.status(Bridge.RETROARCH_PORT);
             int phase = Bridge.phase(status);
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
@@ -38,17 +38,24 @@ public class PlayActivity extends Activity {
                 if (phase != Bridge.IN_GAME) page.putExtra(MainActivity.AT, game.getString("page"));   // else the page finds out which game that is
                 Screens.go(this, page, Screens.bottom(this), null);
                 play(this, game, Bridge.mayLoad(phase));
-                if (!other.isEmpty()) Toast.makeText(getApplicationContext(), "Close " + other + " first, it's still running.", Toast.LENGTH_LONG).show();
+                closeFirst(getApplicationContext(), name, status);
                 finish();
             });
             if (phase == Bridge.MENU || phase == Bridge.IN_GAME) return;
             Context app = getApplicationContext();
             for (long end = System.currentTimeMillis() + 10000; System.currentTimeMillis() < end; Screens.pause(300)) {
-                int now = Bridge.phase(Bridge.RETROARCH_PORT);   // starting up it refuses first, then may say nothing
+                String then = Bridge.status(Bridge.RETROARCH_PORT);   // starting up it refuses first, then may say nothing
+                int now = Bridge.phase(then);
                 if (Bridge.mayLoad(now)) play(app, game, true);
+                if (now == Bridge.IN_GAME) runOnUiThread(() -> closeFirst(app, name, then));   // a game in the background only answers once it's in front
                 if (now == Bridge.MENU || now == Bridge.IN_GAME) return;
             }
         }, "play").start();
+    }
+
+    private static void closeFirst(Context c, String name, String status) {
+        String other = Bridge.otherThan(name, status);
+        if (!other.isEmpty()) Toast.makeText(c, "Close " + other + " first, it's still running.", Toast.LENGTH_LONG).show();
     }
 
     private static void play(Context c, Bundle game, boolean load) {

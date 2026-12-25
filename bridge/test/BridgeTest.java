@@ -156,6 +156,7 @@ public class BridgeTest {
             String rpg = "GET_STATUS PLAYING super_nes,Super Mario RPG - Legend of the Seven Stars (USA),crc32=1b8a0625", smb3 = "GET_STATUS PAUSED nes,Super Mario Bros. 3 (USA) (Rev 1)";
             eq("", Bridge.otherThan("Super Mario RPG", rpg)); eq("", Bridge.otherThan("Super Mario Bros. 3", smb3)); eq("", Bridge.otherThan("Super Mario RPG", "GET_STATUS CONTENTLESS")); eq("", Bridge.otherThan("Super Mario RPG", null));
             eq("Super Mario RPG", Bridge.otherThan("Super Mario Bros. 3", rpg)); eq("Super Mario Bros. 3", Bridge.otherThan("Super Mario RPG", smb3));
+            eq("[Hack] Some Game", Bridge.otherThan("Super Mario RPG", "GET_STATUS PLAYING nes,[Hack] Some Game,crc32=00000000"));
             eq(Bridge.CLOSED, Bridge.phase((String) null)); eq(Bridge.ASLEEP, Bridge.phase(""));
         });
         test("only the tracker's own site gets the app's window", () -> {

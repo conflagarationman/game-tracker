@@ -215,7 +215,9 @@ public final class Bridge {
     /** The name of a running game that isn't the one asked for, "" when there's none. Names are how the file starts, up to the first bracket or dash. */
     static String otherThan(String name, String status) {
         String game = game(status);
-        return game.isEmpty() || game.startsWith(name) ? "" : game.replaceAll("\\s*([(\\[,]| - ).*", "");
+        if (game.isEmpty() || game.startsWith(name)) return "";
+        String brief = game.replaceAll("\\s*([(\\[,]| - ).*", "");
+        return brief.isEmpty() ? game.replaceAll(",crc32=.*", "") : brief;   // "[BIOS] Something" starts with a bracket
     }
 
     /** RetroArch's own words; null when it's closed, empty when it's silent. */
