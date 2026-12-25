@@ -505,7 +505,7 @@ function liveHelp(m) {
   return say(m.begin || 'Load your save and it shows up here.');
 }
 // An art pack: { v: 1, ref: the game's RetroAchievements id, art: { name: [width, height, PNG data URL] } }.
-const artOf = (pack, ref, names = /^([fb][0-4]|u[0-2]|glove|bg|frame|logo)$/) => pack && pack.v === 1 && pack.ref === ref && pack.art && typeof pack.art === 'object' ? Object.entries(pack.art).filter(([k, a]) => names.test(k) && Array.isArray(a) && [a[0], a[1]].every(n => Number.isInteger(n) && n > 0 && n <= 512) && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(a[2])) : [];
+const artOf = (pack, ref, names = /^([fbmzhw][0-4]|u[0-2]|glove|bg|frame|logo)$/) => pack && pack.v === 1 && pack.ref === ref && pack.art && typeof pack.art === 'object' ? Object.entries(pack.art).filter(([k, a]) => names.test(k) && Array.isArray(a) && [a[0], a[1]].every(n => Number.isInteger(n) && n > 0 && n <= 512) && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(a[2])) : [];
 const packs = () => { try { return JSON.parse(localStorage.getItem('gt_look_art') || '{}') || {}; } catch (e) { return {}; } };
 function wearArt(look) {
   const root = document.documentElement, m = modOf();

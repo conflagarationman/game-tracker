@@ -333,13 +333,21 @@
 [data-look="smrpg"] .who .st-sleep{--tint:#8d8ab0;--mix:multiply;--st-b:url(looks/smrpg/st-sleep.svg);}
 [data-look="smrpg"] .who .st-poison.st-sleep{--tint:#9a4dff;--mix:color;}
 [data-look="smrpg"] .who .st-mute{--st-c:url(looks/smrpg/st-mute.svg);}
-[data-look="smrpg"] .who :is(.st-mushroom,.st-scarecrow){background-image:none!important;background-color:#1a1a1a!important;}
-[data-look="smrpg"] .who .st-poison:is(.st-mushroom,.st-scarecrow){background-color:#6a2fc0!important;}   /* poisoned as well */
-[data-look="smrpg"] .who .st-mushroom{--st-d:url(looks/smrpg/st-mushroom.svg);}
-[data-look="smrpg"] .who .st-scarecrow{--st-d:url(looks/smrpg/st-scarecrow.svg);}
+[data-look="smrpg"]:not([data-art~="w0"]) .who :is(.st-mushroom,.st-scarecrow){background-image:none!important;background-color:#1a1a1a!important;}
+[data-look="smrpg"]:not([data-art~="w0"]) .who .st-poison:is(.st-mushroom,.st-scarecrow){background-color:#6a2fc0!important;}   /* poisoned as well */
+[data-look="smrpg"]:not([data-art~="w0"]) .who .st-mushroom{--st-d:url(looks/smrpg/st-mushroom.svg);}
+[data-look="smrpg"]:not([data-art~="w0"]) .who .st-scarecrow{--st-d:url(looks/smrpg/st-scarecrow.svg);}
 /* His hat keeps his own colour, so you can still tell who it is. */
-[data-look="smrpg"] .who .px.st-scarecrow[class]::before{inset:auto;left:50%;top:50%;width:43px;height:43px;margin:-21.5px;border-radius:0;background:var(--hat,#e0261c);mix-blend-mode:normal;-webkit-mask:url(looks/smrpg/st-hat.svg) 0 0/100% 100%;mask:url(looks/smrpg/st-hat.svg) 0 0/100% 100%;}
+[data-look="smrpg"]:not([data-art~="w0"]) .who .px.st-scarecrow[class]::before{inset:auto;left:50%;top:50%;width:43px;height:43px;margin:-21.5px;border-radius:0;background:var(--hat,#e0261c);mix-blend-mode:normal;-webkit-mask:url(looks/smrpg/st-hat.svg) 0 0/100% 100%;mask:url(looks/smrpg/st-hat.svg) 0 0/100% 100%;}
 [data-look="smrpg"] .who .px1{--hat:#f05ab8;} [data-look="smrpg"] .who .px2{--hat:#2f9a34;} [data-look="smrpg"] .who .px3{--hat:#1795ea;} [data-look="smrpg"] .who .px4{--hat:#b0356e;}
+/* With his art pack on they're the game's own: gagged (m), asleep (z), the mushroom (h) and the scarecrow (w), one of each for all five. */
+[data-look="smrpg"] .who .px0{--m:var(--art-m0);--z:var(--art-z0);--h:var(--art-h0);--w:var(--art-w0);} [data-look="smrpg"] .who .px1{--m:var(--art-m1);--z:var(--art-z1);--h:var(--art-h1);--w:var(--art-w1);} [data-look="smrpg"] .who .px2{--m:var(--art-m2);--z:var(--art-z2);--h:var(--art-h2);--w:var(--art-w2);} [data-look="smrpg"] .who .px3{--m:var(--art-m3);--z:var(--art-z3);--h:var(--art-h3);--w:var(--art-w3);} [data-look="smrpg"] .who .px4{--m:var(--art-m4);--z:var(--art-z4);--h:var(--art-h4);--w:var(--art-w4);}
+[data-look="smrpg"][data-art~="w0"] .who .px:is(.st-mute:not(.st-poison,.st-fear,.st-berserk),.st-sleep,.st-mushroom,.st-scarecrow){background:#1a1a1a var(--own) center/43px 43px no-repeat;}
+[data-look="smrpg"][data-art~="w0"] .who .st-sleep{--own:var(--z);}
+[data-look="smrpg"][data-art~="w0"] .who .st-sleep:not(.st-poison){--tint:none;}
+[data-look="smrpg"][data-art~="w0"] .who .st-mute:not(.st-poison,.st-fear,.st-berserk){--own:var(--m);--st-c:none;}   /* under a tint his gag is hard to see, so ours goes on top */
+[data-look="smrpg"][data-art~="w0"] .who .st-scarecrow{--own:var(--w);}
+[data-look="smrpg"][data-art~="w0"] .who .st-mushroom{--own:var(--h);}
 @media (prefers-reduced-motion:no-preference){[data-look="smrpg"] .who .st-fear{animation:st-fear .24s steps(2,jump-none) infinite alternate;}@keyframes st-fear{from{transform:translateX(-1px);}to{transform:translateX(1px);}}}
 @media (max-width:430px){[data-look="smrpg"] :is(.lv-xp,.lv-hit){display:none;}[data-look="smrpg"] .lv-stats :is(th,td){padding:2px 1px;}[data-look="smrpg"] .lv-stats td{font-size:.66rem;}[data-look="smrpg"] .lv-stats thead th{font-size:.68rem;}[data-look="smrpg"] .lv-stats tbody th{font-size:.84rem;}[data-look="smrpg"] .lv-stats th .px{margin-right:4px;}[data-look="smrpg"] .lv-stats td span{display:block;margin:0 0 1px;font-size:.74rem;}[data-look="smrpg"] .who p:first-of-type{flex-wrap:wrap;}}
 @media (max-width:500px){[data-look="smrpg"] .lv-party.rest{grid-template-columns:1fr 1fr;}[data-look="smrpg"] .rest .who p>b{font-size:.92rem;}[data-look="smrpg"] .rest .who em{font-size:.55rem;}[data-look="smrpg"] .lv-g .bdg{display:none;}[data-look="smrpg"] .lv-g :is(p,.bar){grid-column:1/-1;}[data-look="smrpg"] .lv-g em{font-size:.55rem;}[data-look="smrpg"] .lv-g em b{font-size:.82rem;}}
