@@ -198,6 +198,32 @@ public class BridgeTest {
             eq(here + "localStorage.setItem('fh_session',\"a.B-1_\");localStorage.setItem('fh_sites',\"[\\\"games\\\"]\")}", Site.remember("a.B-1_", "[\"games\"]"));
             eq(here + "localStorage.setItem('fh_session',\"\\\");x()//\\\\\\u000a\\u2028\");localStorage.setItem('fh_sites',\"\")}", Site.remember("\");x()//\\\n\u2028", ""));
         });
+        test("the widget: last played first, the tracker's order on the same day, and only as many as fit", () -> {
+            List<Tracker.Game> l = new java.util.ArrayList<>();
+            for (String[] g : new String[][] {{"FF7", "2026-12-22"}, {"RPG", "2026-12-25"}, {"Mini", "2026-12-23"}, {"Yotei", "2026-12-22"}, {"New", ""}}) { Tracker.Game o = new Tracker.Game(); o.title = g[0]; o.last = g[1]; l.add(o); }
+            StringBuilder order = new StringBuilder();
+            for (Tracker.Game g : Tracker.now(l, 4)) order.append(g.title).append(' ');
+            eq("RPG Mini FF7 Yotei ", order.toString());
+            eq(5, l.size());
+            eq(0, Tracker.now(new java.util.ArrayList<>(), 4).size());
+        });
+        test("the widget: a percentage, else hours, and logged hours say so", () -> {
+            Tracker.Game g = new Tracker.Game(); g.title = "FF7";
+            eq("", Tracker.progress(g));
+            eq("Now playing: FF7", Tracker.aloud(java.util.Arrays.asList(g)));
+            g.logged = 12.4; eq("12.4h logged", Tracker.progress(g));
+            g.hours = 40; eq("40h", Tracker.progress(g));
+            g.percent = 0; eq("0%", Tracker.progress(g));
+            eq("Now playing: FF7 0%", Tracker.aloud(java.util.Arrays.asList(g)));
+            eq("Switch 2", Tracker.platform("switch2")); eq("vita", Tracker.platform("vita"));
+        });
+        test("the widget: no percentage for a casual game, no hours for an idle one", () -> {
+            Tracker.Game g = new Tracker.Game(); g.percent = 50; g.hours = 9; g.logged = 3;
+            Tracker.rules(g, false, "Idler RPG"); eq("50%", Tracker.progress(g));
+            Tracker.rules(g, true, "Puzzle"); eq("9h", Tracker.progress(g));
+            Tracker.rules(g, false, "Casual, Idle"); eq("", Tracker.progress(g));
+            g.logged = 3; Tracker.rules(g, false, "idle"); eq("", Tracker.progress(g));
+        });
         test("everything RetroArch ever heard was a question", () -> {
             eq(true, ra.heard.size() > 5);
             for (String q : ra.heard) eq(true, q.equals("GET_STATUS") || q.startsWith("READ_CORE_RAM "));

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.holocron.secondscreen" android:versionCode="8" android:versionName="1.6">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.holocron.secondscreen" android:versionCode="9" android:versionName="1.7">
   <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="33"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -41,5 +41,11 @@
       <meta-data android:name="page" android:value="#id=231"/>
     </activity-alias>
     <service android:name=".BridgeService" android:exported="false"/>
+    <!-- The tracker's Now Playing, for a home screen. -->
+    <receiver android:name=".NowPlayingWidget" android:exported="true" android:label="Now playing">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/now_playing"/>
+    </receiver>
+    <service android:name=".WidgetJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
   </application>
 </manifest>
