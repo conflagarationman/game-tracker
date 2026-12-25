@@ -161,6 +161,19 @@ public class BridgeTest {
             eq("[Hack] Some Game", Bridge.otherThan("Super Mario RPG", "GET_STATUS PLAYING nes,[Hack] Some Game,crc32=00000000"));
             eq(Bridge.CLOSED, Bridge.phase((String) null)); eq(Bridge.ASLEEP, Bridge.phase(""));
         });
+        test("every game's icon has a file, a core and a page, and is named the way its file starts", () -> {
+            String xml = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("AndroidManifest.xml")), "UTF-8");
+            java.util.regex.Matcher icon = java.util.regex.Pattern.compile("(?s)<activity-alias .*?android:label=\"([^\"]+)\" android:icon=\"@drawable/([a-z0-9_]+)\".*?</activity-alias>").matcher(xml);
+            int n = 0;
+            for (; icon.find(); n++) {
+                String all = icon.group(); java.util.Map<String, String> has = new java.util.HashMap<>();
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("meta-data android:name=\"(\\w+)\" android:value=\"([^\"]*)\"").matcher(all);
+                while (m.find()) has.put(m.group(1), m.group(2));
+                eq(true, has.get("rom").startsWith(icon.group(1) + " ")); eq(true, has.get("rom").matches(".+\\.(zip|nes|sfc)")); eq(true, has.get("core").matches("snes9x|fceumm")); eq(true, has.get("page").matches("|#id=\\d+"));
+                eq(true, new java.io.File("res/drawable/" + icon.group(2) + ".xml").exists());
+            }
+            eq(3, n);
+        });
         test("only the tracker's own site gets the app's window", () -> {
             for (String u : new String[] {Site.PAGE, Site.PAGE + "#id=56", SITE + "/", SITE + "/game-tracker/index.html"}) eq(true, Site.ours(u));
             for (String u : new String[] {null, "", SITE, SITE + ".evil.example/", SITE + "@evil.example/", SITE + ":8443/", "http" + SITE.substring(5) + "/", "https://evil.example/" + SITE + "/", "javascript:1", "file:///sdcard/x", "content://x/y", "about:blank"}) eq(false, Site.ours(u));
