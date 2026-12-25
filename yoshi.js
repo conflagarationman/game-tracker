@@ -323,7 +323,7 @@
     if (adding(mode)) return at ? { ...at, ...base } : { ...base, kind: 'map', battle: false };
     if (!inLevel(mode)) return null;
     const run = { red: m.u16(RED), stars: Math.floor((m.u16(STARS) || 0) / 10), flowers: m.u16(FLOWERS) };
-    if (run.red == null) return at;
+    if (run.red == null) return at && (at.held || 0) < HOLD ? { ...at, held: (at.held || 0) + 1 } : null;
     if (run.red > 99 || run.flowers > 20 || st > 71) return null;
     const same = at && run.red + run.flowers >= at.red + at.flowers;   // the same go at it
     const s = { ...base, kind: 'level', battle: false, quick: true, stage: st, ...run, eggs: (m.u16(EGGS) || 0) / 2, room: null };
@@ -362,19 +362,19 @@
     // its own, and so is a flashing egg he carries to another room; whatever none of those explain is lost once
     // the game has been played on for a few seconds. Its clock stands still in a pause.
     const out = (types) => { let n = 0; for (let k = 0; k < SLOTS; k++) if (m.u8(ALIVE + k * 4) && m.u8(NUMBER + k * 4) === 0xFF && types.includes(m.u16(TYPE + k * 4))) n++; return n; };
-    const open = (red, got) => Math.max(0, count(red, (no) => all(no, red) - s.rooms[no][red ? 'red' : 'flowers']) - got), was = s.gap, now = m.u16(CLOCK);
+    const open = (red, got) => Math.max(0, count(red, (no) => all(no, red) - s.rooms[no][red ? 'red' : 'flowers']) - got), was = s.gap, had = s.gone, now = m.u16(CLOCK);
     s.gone = vague ? [0, 0] : [open(true, s.red), open(false, s.flowers)];
     const gap = [Math.max(0, s.gone[0] - out(OUT_RED)), Math.max(0, s.gone[1] - out(OUT_FLOWER))]; s.gap = gap.join();
     if (s.gap !== was || s.since == null || now < s.since) s.since = now;
     if (!s.lost) s.lost = [0, 0];
     if (now - s.since >= SURE) s.lost = s.lost.map((n, k) => Math.max(n, gap[k]));   // the game marks a lost one itself, so this holds when he leaves the room and comes back
-    // It turned up after all: only once fewer are missing for a second. Another coin in the air, or one counted a look before its mark, says nothing.
-    s.low = s.gone.map((n, k) => n >= s.lost[k] ? null : s.low && s.low[k] != null && now >= s.low[k] ? s.low[k] : now);
+    // It turned up after all: only once the same smaller number is missing for a second. Another coin in the air, or one counted a look before its mark, says nothing.
+    s.low = s.gone.map((n, k) => n >= s.lost[k] ? null : s.low && s.low[k] != null && had && had[k] === n && now >= s.low[k] ? s.low[k] : now);
     s.lost = s.lost.map((n, k) => s.low[k] != null && now - s.low[k] >= 60 ? s.gone[k] : n);
     const most = (red, of) => Math.min(of, count(red, all) - s.lost[red ? 0 : 1]);
     s.most = path.length ? need.stars + most(true, need.red) + 10 * most(false, need.flowers) : null;   // practice has nothing to find
     // What the other rooms still have, spare ones too (3-Extra and 5-7 have one more than he needs).
-    const others = path.filter(no => no !== r.no); s.away = { red: s.red >= need.red ? 0 : others.reduce((n, no) => n + s.rooms[no].red, 0), flowers: s.flowers >= need.flowers ? 0 : others.reduce((n, no) => n + s.rooms[no].flowers, 0) };
+    const others = path.filter(no => no !== r.no); s.away = vague ? null : { red: s.red >= need.red ? 0 : others.reduce((n, no) => n + s.rooms[no].red, 0), flowers: s.flowers >= need.flowers ? 0 : others.reduce((n, no) => n + s.rooms[no].flowers, 0) };
     return s;
   }
 
@@ -417,7 +417,7 @@
 
   function map(s, foot) {
     const r = s.room, [x, y] = frame(s), inside = (p) => p.x + .5 >= x && p.x + .5 < x + WIDE && p.y + .5 >= y && p.y + .5 < y + HIGH;
-    const keep = (v, from, size) => Math.max(from + 1.5, Math.min(from + size - 1.5, v)).toFixed(1);   // jumping over the top or down a hole: at the edge
+    const keep = (v, from, size, r = 1.5) => Math.max(from + r, Math.min(from + size - r, v)).toFixed(1);   // jumping over the top or down a hole: at the edge
     const off = { left: [], right: [], up: [], down: [] };
     for (const p of r.left) if (!inside(p)) { const dx = p.x < x ? p.x - x : p.x >= x + WIDE ? p.x - x - WIDE + 1 : 0, dy = p.y < y ? p.y - y : p.y >= y + HIGH ? p.y - y - HIGH + 1 : 0; off[Math.abs(dx) >= Math.abs(dy) ? dx < 0 ? 'left' : 'right' : dy < 0 ? 'up' : 'down'].push(p); }
     const count = (xs) => ({ red: xs.filter(p => p.red).length, flowers: xs.filter(p => !p.red).length });
@@ -430,7 +430,7 @@
       return `<span class="yi-door${!e.game && !(o && (o.red || o.flowers)) ? ' done' : ''}" style="left:${px.toFixed(1)}%;top:${py.toFixed(1)}%">${e.game ? 'Game' : o && (o.red || o.flowers) ? tally(o) : '✓'}</span>`; }).join('');
     const [bx0, by0, bx1, by1] = r.box || [0, 0, 1, 1], wide = bx1 - bx0 > WIDE + 8 || by1 - by0 > HIGH + 12;
     // The whole room in small, with the window marked on it.
-    const pad = 3, all = wide && r.box ? `<svg class="yi-all" viewBox="${bx0 - pad} ${Math.max(0, by0 - 8)} ${bx1 - bx0 + pad * 2} ${by1 - Math.max(0, by0 - 8)}" aria-hidden="true"><use href="#yi-g" class="ground"/><rect class="frame" x="${x}" y="${y}" width="${WIDE}" height="${HIGH}" rx="2"/>${r.left.map(p => `<circle class="${p.red ? 'red' : 'flower'}" cx="${p.x + .5}" cy="${p.y + .5}" r="2.2"/>`).join('')}<circle class="me" cx="${(s.x + 1).toFixed(1)}" cy="${(s.y + 1).toFixed(1)}" r="2.8"/></svg>` : '';
+    const pad = 3, all = wide && r.box ? `<svg class="yi-all" viewBox="${bx0 - pad} ${Math.max(0, by0 - 8)} ${bx1 - bx0 + pad * 2} ${by1 - Math.max(0, by0 - 8)}" aria-hidden="true"><use href="#yi-g" class="ground"/><rect class="frame" x="${x}" y="${y}" width="${WIDE}" height="${HIGH}" rx="2"/>${r.left.map(p => `<circle class="${p.red ? 'red' : 'flower'}" cx="${p.x + .5}" cy="${p.y + .5}" r="2.2"/>`).join('')}<circle class="me" cx="${keep(s.x + 1, bx0 - pad, bx1 - bx0 + pad * 2, 2.8)}" cy="${keep(s.y + 1, Math.max(0, by0 - 8), by1 - Math.max(0, by0 - 8), 2.8)}" r="2.8"/></svg>` : '';
     return `<div class="yi-map"><svg class="yi-near" viewBox="${x} ${y} ${WIDE} ${HIGH}" role="img" aria-label="Map of the room around Yoshi">${r.d ? `<defs><path id="yi-g" d="${r.d}"/></defs><use href="#yi-g" class="grass" y="-.45"/><use href="#yi-g" class="ground"/>` : ''}${r.left.filter(inside).map(p => dot(p, 1.050)).join('')}<g class="me" transform="translate(${keep(s.x + 1, x, WIDE)} ${keep(s.y + 1, y, HIGH)})">${EGG}</g></svg>${doors}${edges}</div>${foot(all)}`;
   }
 
@@ -448,7 +448,7 @@
         const here = { red: r.left.filter(p => p.red).length, flowers: r.left.filter(p => !p.red).length }, away = s.away;
         const say = (o) => o.red || o.flowers ? tally(o) : '<i>nothing</i>';
         const next = r.left.map(p => [p, Math.hypot(p.x - s.x, p.y - s.y)]).sort((a, b) => a[1] - b[1])[0], tip = next && next[1] < 40 && HOW[next[0].k];
-        const foot = (all) => `<div class="yi-foot${all ? ' two' : ''}"><p class="yi-where"><span>Here ${say(here)}</span><span>Elsewhere ${say(away)}</span></p>${all}</div>`;
+        const foot = (all) => `<div class="yi-foot${all ? ' two' : ''}"><p class="yi-where"><span>Here ${say(here)}</span>${away ? `<span>Elsewhere ${say(away)}</span>` : ''}</p>${all}</div>`;
         where = `${r.no == null ? '<p class="lv-note">This room isn’t in the list, so there’s no map of it.</p>' : map(s, foot)}${tip ? `<p class="yi-tip"><b>Nearest ${next[0].red ? 'red coin' : 'flower'}</b> ${esc(tip)}</p>` : ''}`;
       }
       const extra = todo(s.stage).map(a => `<dt>Goal here</dt><dd><b>${esc(a.n)}</b> ${esc(a.d || '')}</dd>`).join('');

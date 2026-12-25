@@ -113,7 +113,7 @@ await test("not lost: a pause with the coin in the air, a coin that's still abou
 });
 await test("half an answer never costs him a coin or moves Yoshi", () => {
   const coin = itemsOf(0).find(p => p.k === "r"), at = { marks: [[0, coin.x, coin.y]], out: [0x115], at: [60, 100] }; let s = look(at, look({}), 5);
-  for (const gone of [0x20F00, 0x21360, 0x2008C, 0x357, 0x22600]) { let t = s; for (let k = 0; k < 20; k++) t = once(at, t, (a) => a === gone); assert.equal(t.most, 100, `without ${gone.toString(16)}`); assert.deepEqual([t.x, t.y], [60, 100]); assert.ok(!/at most this time|NaN/.test(html(t))); }
+  for (const gone of [0x20F00, 0x21360, 0x2008C, 0x357, 0x22600]) { let t = s; for (let k = 0; k < (gone === 0x357 ? 10 : 20); k++) t = once(at, t, (a) => a === gone); assert.equal(t.most, 100, `without ${gone.toString(16)}`); assert.deepEqual([t.x, t.y], [60, 100]); assert.ok(!/at most this time|NaN/.test(html(t))); }
   assert.equal(look({ stage: 11, key: 0x123456, items: [] }, null, 20).most, null, "practice"); assert.ok(!/at most this time/.test(html(look({ stage: 11, key: 0x123456, items: [] }, null, 20))));
 });
 await test("Elsewhere is what the other rooms really have, spares and all", () => {
@@ -183,13 +183,17 @@ await test("the old room stays up until the new one is here whole, and it's read
   let t = a; const dark = (x) => x >= 0x18000 && x < 0x20000; for (let k = 0; k < 12; k++) t = once({ room: 58 }, t, dark); assert.equal(t.room.no, 58, "it never comes: show what there is"); assert.ok(!/NaN|undefined/.test(html(t)));
 });
 await test("a lost coin stays lost while another one is in the air or counted a look early", () => {
-  const [a, b] = itemsOf(0).filter(p => p.k === "r"), m = [[0, a.x, a.y]], both = [...m, [0, b.x, b.y]], lost = look({ marks: m }, look({}), 20); assert.equal(lost.most, 99);
+  const [a, b, c] = itemsOf(0).filter(p => p.k === "r"), m = [[0, a.x, a.y]], both = [...m, [0, b.x, b.y]], lost = look({ marks: m }, look({}), 20); assert.equal(lost.most, 99);
   assert.equal(look({ marks: both, out: [0x115] }, lost, 5).most, 99, "in the air"); assert.equal(once({ marks: m, red: 1 }, lost).most, 99, "counted before its mark");
   assert.equal(look({ marks: m, red: 1 }, lost, 5).most, 100, "it was that one after all");
+  let two = look({ marks: both }, look({}), 20); assert.equal(two.most, 98); two = once({ marks: both, red: 1 }, once({ marks: both, red: 1 }, two));
+  two = once({ marks: both, red: 2 }, two); assert.equal(two.most, 98, "one look clears nothing");   // the third coin, counted before its mark
+  assert.equal(look({ marks: [...both, [0, c.x, c.y]], red: 2 }, two, 5).most, 99, "one of the two turned up");
 });
 await test("a lost answer about where he is keeps the page up, but not for good", () => {
   const s = look({ red: 3 }); let t = s; for (let k = 0; k < 8; k++) { t = once({ red: 3 }, t, (a) => a < 0x300); assert.ok(t && t.room, `look ${k}`); }
   assert.equal(once({ red: 3 }, t).held, 0); for (let k = 0; k < 8; k++) t = once({}, t, (a) => a < 0x300); assert.equal(t, null);
+  t = s; for (let k = 0; k < 20; k++) t = once({ red: 3 }, t, (a) => a === 0x357); assert.equal(t, null, "the counters never come back");
 });
 await test("tips for bonus items and egg blocks; the pipe rooms five levels share; over the top of a room", () => {
   const near = (st, no, k) => { const p = itemsOf(no).find(p => p.k === k); return text(html(look({ stage: st, room: no, at: [p.x, p.y] }))); };
@@ -197,6 +201,7 @@ await test("tips for bonus items and egg blocks; the pipe rooms five levels shar
   for (const no of [54, 55]) { const s = look({ stage: 0, room: no, items: [] }); assert.equal(s.room.no, no); assert.ok(!/isn’t in the list/.test(html(s))); }
   assert.deepEqual(plain(look({ exits: [[(itemsOf(0)[0].y >> 4) * 16 + (itemsOf(0)[0].x >> 4), 54, 7, 0]] }).room.exits.map(e => e.to)), [54]);
   const m = yoshiMemory({ clock: 1 }); m[0x20090] = 0xE0; m[0x20091] = 0xFF; const r = Y.ranges(null), s = Y.decode(L.reader(r, answer(m, r)), look({})); assert.equal(s.y, -2);
+  const small = html(s).match(/class="yi-all" viewBox="(\S+) (\S+) (\S+) (\S+)".*?<circle class="me" cx="(\S+)" cy="(\S+)"/); assert.ok(small, "no small map here"); const [x, y, w, h, cx, cy] = small.slice(1).map(Number); assert.ok(cx >= x && cx <= x + w && cy >= y && cy <= y + h, `on the small map: ${cx} ${cy}`);
 });
 await test("marks: the address and bit the game itself set when each of these was picked up", () => {
   // Room, tile, address, bit: seen in the running game, not worked out from the module's own table.
@@ -205,6 +210,7 @@ await test("marks: the address and bit the game itself set when each of these wa
 await test("6-8 opened where two doors share a mark: no guess, and nothing called lost", () => {
   const p = itemsOf(211).find(p => itemsOf(216).some(q => { const a = Y.BY_NO[211].find(z => z.i === p.i), b = Y.BY_NO[216].find(z => z.i === q.i); return a.page === b.page && a.id === b.id && (a.x & 15) === (b.x & 15); }));
   const s = look({ stage: 67, room: 151, red: 0, marks: [[211, p.x, p.y]] }, null, 30); assert.equal(s.door, undefined); assert.equal(s.most, 100);
+  assert.equal(s.away, null); assert.match(text(html(s)), /Here/); assert.ok(!/Elsewhere|NaN|null/.test(text(html(s))), "a guess at what's behind the door");
 });
 
 console.log(`\n${pass}/${pass + fail} passing`);
