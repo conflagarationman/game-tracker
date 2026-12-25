@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-24T17:13:47+00:00",
+ "generated": "2026-12-25T13:21:23+00:00",
  "inbox": [
   "page:chronicletwo-dual-screen",
   "page:isat-android",
@@ -50,24 +50,9 @@
   "page:dragon-ball-z-infinite-world-budokai-4",
   "post:1yhryuz",
   "post:1ygwohf",
-  "post:1yh1t61",
-  "post:1yfx0v2"
+  "post:1yh1t61"
  ],
  "items": {
-  "page:ayn-thor-wow-launcher": {
-   "cat": "app",
-   "date": "2026-10-09",
-   "detail": "A launcher that plays Classic, Retail, and Forever versions of World of Warcraft on the AYN Thor with a bottom-screen control pad.",
-   "first_seen": "2026-12-17",
-   "game": "AYN Thor WoW Launcher",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:ayn thor wow launcher",
-   "source": "GAFT",
-   "title": "AYN Thor WoW Launcher",
-   "url": "https://andreyvelsk.github.io/GAFT/project/ayn-thor-wow-launcher/"
-  },
   "page:balatro": {
    "cat": "game",
    "date": "2026-08-02",
@@ -95,20 +80,6 @@
    "source": "GAFT",
    "title": "Banjo - Kazooie",
    "url": "https://andreyvelsk.github.io/GAFT/project/banjo-kazooie/"
-  },
-  "page:bluejay": {
-   "cat": "app",
-   "date": "2026-09-05",
-   "detail": "A dual screen media app for the AYN Thor \u2014 YouTube, Twitch and more on the top screen, with playback controls, comments and queue on the second screen",
-   "first_seen": "2026-12-17",
-   "game": "Bluejay",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:bluejay",
-   "source": "GAFT",
-   "title": "Bluejay",
-   "url": "https://andreyvelsk.github.io/GAFT/project/bluejay/"
   },
   "page:boxxy": {
    "cat": "emulator",
@@ -165,20 +136,6 @@
    "source": "GAFT",
    "title": "Cinderbox Dual Screen",
    "url": "https://andreyvelsk.github.io/GAFT/project/cinderbox-ds/"
-  },
-  "page:civilization-6": {
-   "cat": "companion",
-   "date": "2026-06-15",
-   "detail": "Setup for playing Civilization 6 with an offline companion app",
-   "first_seen": "2026-12-17",
-   "game": "Civilization 6 + Civilopedia app",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:civilization 6 civilopedia app",
-   "source": "GAFT",
-   "title": "Civilization 6 + Civilopedia app",
-   "url": "https://andreyvelsk.github.io/GAFT/project/civilization-6/"
   },
   "page:ctr": {
    "cat": "game",
@@ -250,48 +207,6 @@
    "title": "Dragon Ball Z: Infinite World and Budokai 4",
    "url": "https://andreyvelsk.github.io/GAFT/project/dragon-ball-z-infinite-world-budokai-4/"
   },
-  "page:ds-forever": {
-   "cat": "companion",
-   "date": "2026-10-14",
-   "detail": "A two-screen, controller-first companion that brings World of Warcraft: Forever to the AYN Thor's bottom screen, locally or streamed from a PC.",
-   "first_seen": "2026-12-17",
-   "game": "DS Forever",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:ds forever",
-   "source": "GAFT",
-   "title": "DS Forever",
-   "url": "https://andreyvelsk.github.io/GAFT/project/ds-forever/"
-  },
-  "page:dualscreen-launcher": {
-   "cat": "tool",
-   "date": "2026-09-07",
-   "detail": "An Android game launcher that adds dual-screen mods and configs for supported PC and Switch games",
-   "first_seen": "2026-12-17",
-   "game": "DualScreen Launcher",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:dualscreen launcher",
-   "source": "GAFT",
-   "title": "DualScreen Launcher",
-   "url": "https://andreyvelsk.github.io/GAFT/project/dualscreen-launcher/"
-  },
-  "page:dualscreendex": {
-   "cat": "companion",
-   "date": "2026-06-15",
-   "detail": "Automatically detect the Pok\u00e9mon currently on your screen and display their stats, weaknesses, and resistances instantly.",
-   "first_seen": "2026-12-17",
-   "game": "Pokemon game + DualScreenDex",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:pokemon game dualscreendex",
-   "source": "GAFT",
-   "title": "Pokemon game + DualScreenDex",
-   "url": "https://andreyvelsk.github.io/GAFT/project/dualscreendex/"
-  },
   "page:dualsouls": {
    "cat": "game",
    "date": "2026-08-29",
@@ -362,20 +277,6 @@
    "title": "Emulnk",
    "url": "https://andreyvelsk.github.io/GAFT/project/emulnk/"
   },
-  "page:fallout-4": {
-   "cat": "companion",
-   "date": "2026-06-15",
-   "detail": "Playing game using official companion game app - looks perfect on Ayn Thor!",
-   "first_seen": "2026-12-17",
-   "game": "Fallout 4 + Pipboy App",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:fallout 4 pipboy app",
-   "source": "GAFT",
-   "title": "Fallout 4 + Pipboy App",
-   "url": "https://andreyvelsk.github.io/GAFT/project/fallout-4/"
-  },
   "page:faster-than-light-dual-screen-edition": {
    "cat": "game",
    "date": "2026-11-21",
@@ -404,20 +305,6 @@
    "title": "FFXII Thor Companion",
    "url": "https://andreyvelsk.github.io/GAFT/project/ffxii-thor-companion/"
   },
-  "page:gba-duo": {
-   "cat": "companion",
-   "date": "2026-10-16",
-   "detail": "Play GBA, GBC and GB games on the top screen with a live, customizable companion on the bottom.",
-   "first_seen": "2026-12-17",
-   "game": "GBA Duo",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:gba duo",
-   "source": "GAFT",
-   "title": "GBA Duo",
-   "url": "https://andreyvelsk.github.io/GAFT/project/gba-duo/"
-  },
   "page:golden-eye": {
    "cat": "game",
    "date": "2026-08-11",
@@ -431,20 +318,6 @@
    "source": "GAFT",
    "title": "GoldenEye 007",
    "url": "https://andreyvelsk.github.io/GAFT/project/golden-eye/"
-  },
-  "page:grand-theft-companion": {
-   "cat": "companion",
-   "date": "2026-10-12",
-   "detail": "A live HUD companion that shows your GTA IV and V stats on the AYN Thor's bottom screen while you play.",
-   "first_seen": "2026-12-17",
-   "game": "Grand Theft Companion",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:grand theft companion",
-   "source": "GAFT",
-   "title": "Grand Theft Companion",
-   "url": "https://andreyvelsk.github.io/GAFT/project/grand-theft-companion/"
   },
   "page:harvest-moon": {
    "cat": "game",
@@ -460,20 +333,6 @@
    "title": "Harvest Moon 64",
    "url": "https://andreyvelsk.github.io/GAFT/project/harvest-moon/"
   },
-  "page:how-to": {
-   "cat": "page",
-   "date": "2026-06-15",
-   "detail": "Step-by-step guide on how to contribute a new project to the Games & Apps for AYN Thor collection via GitHub Pull Request.",
-   "first_seen": "2026-12-17",
-   "game": "How to Add a Project",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:how to add a project",
-   "source": "GAFT",
-   "title": "How to Add a Project",
-   "url": "https://andreyvelsk.github.io/GAFT/project/how-to/"
-  },
   "page:isat-android": {
    "cat": "game",
    "date": "2026-12-23",
@@ -487,20 +346,6 @@
    "source": "GAFT",
    "title": "ISAT-android",
    "url": "https://andreyvelsk.github.io/GAFT/project/isat-android/"
-  },
-  "page:jesty-thor-fix": {
-   "cat": "tool",
-   "date": "2026-09-28",
-   "detail": "A free, open-source utility that truly powers off the Thor's bottom display, stops AYN Dashboard from pinning CPU clocks, and shows live CPU/display telemetry.",
-   "first_seen": "2026-12-17",
-   "game": "Jesty Thor Fix",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:jesty thor fix",
-   "source": "GAFT",
-   "title": "Jesty Thor Fix",
-   "url": "https://andreyvelsk.github.io/GAFT/project/jesty-thor-fix/"
   },
   "page:kanto-gear": {
    "cat": "game",
@@ -530,20 +375,6 @@
    "title": "Knight of Lodis Recomp",
    "url": "https://andreyvelsk.github.io/GAFT/project/knight-of-lodis-recomp/"
   },
-  "page:megingiard": {
-   "cat": "companion",
-   "date": "2026-06-19",
-   "detail": "Allows you to customize the bottom screen with screen mirroring, virtual keyboard/mouse controls, custom gamepad inputs, and macro execution.",
-   "first_seen": "2026-12-17",
-   "game": "Megingiard",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:megingiard",
-   "source": "GAFT",
-   "title": "Megingiard",
-   "url": "https://andreyvelsk.github.io/GAFT/project/megingiard/"
-  },
   "page:metroid-prime-hunters": {
    "cat": "game",
    "date": "2026-09-05",
@@ -557,20 +388,6 @@
    "source": "GAFT",
    "title": "Metroid Prime Hunters",
    "url": "https://andreyvelsk.github.io/GAFT/project/metroid-prime-hunters/"
-  },
-  "page:mhp3rd-companion": {
-   "cat": "companion",
-   "date": "2026-10-09",
-   "detail": "An offline companion app for Monster Hunter Portable 3rd that puts the game's data on the AYN Thor's second screen.",
-   "first_seen": "2026-12-17",
-   "game": "MHP3rd Companion",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:mhp3rd companion",
-   "source": "GAFT",
-   "title": "MHP3rd Companion",
-   "url": "https://andreyvelsk.github.io/GAFT/project/mhp3rd-companion/"
   },
   "page:minecraft": {
    "cat": "game",
@@ -656,34 +473,6 @@
    "title": "Paint Splash",
    "url": "https://andreyvelsk.github.io/GAFT/project/paint-splash/"
   },
-  "page:pixel-guide": {
-   "cat": "companion",
-   "date": "2026-10-04",
-   "detail": "A free companion app that shows guides, PDFs, maps, manuals and web content on the AYN Thor's second screen while you play.",
-   "first_seen": "2026-12-17",
-   "game": "Pixel Guide",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:pixel guide",
-   "source": "GAFT",
-   "title": "Pixel Guide",
-   "url": "https://andreyvelsk.github.io/GAFT/project/pixel-guide/"
-  },
-  "page:pixel-navigator": {
-   "cat": "companion",
-   "date": "2026-09-26",
-   "detail": "Android map companion for emulated games \u2014 maps, player tracking and BattleDex for dozens of Pok\u00e9mon ROM hacks, Zelda and more, ideal for the Thor's second screen.",
-   "first_seen": "2026-12-17",
-   "game": "Pixel Navigator",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:pixel navigator",
-   "source": "GAFT",
-   "title": "Pixel Navigator",
-   "url": "https://andreyvelsk.github.io/GAFT/project/pixel-navigator/"
-  },
   "page:pokedaisy": {
    "cat": "emulator",
    "date": "2026-10-07",
@@ -697,34 +486,6 @@
    "source": "GAFT",
    "title": "PokeDaisy",
    "url": "https://andreyvelsk.github.io/GAFT/project/pokedaisy/"
-  },
-  "page:pokemmo-companion": {
-   "cat": "companion",
-   "date": "2026-10-03",
-   "detail": "A companion app for PokeMMO that watches the game on the Thor's top screen and shows alerts, battle help and Pok\u00e9dex tools on the bottom screen.",
-   "first_seen": "2026-12-17",
-   "game": "PokeMMO Companion",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:pokemmo companion",
-   "source": "GAFT",
-   "title": "PokeMMO Companion",
-   "url": "https://andreyvelsk.github.io/GAFT/project/pokemmo-companion/"
-  },
-  "page:pokemon-emerald-companion": {
-   "cat": "companion",
-   "date": "2026-09-26",
-   "detail": "Companion app for the Thor's bottom screen that reads Pok\u00e9mon Emerald's memory via RetroArch and shows live party, battle, IVs/EVs, encounters and map info.",
-   "first_seen": "2026-12-17",
-   "game": "Pok\u00e9mon Emerald Companion",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:pok mon emerald companion",
-   "source": "GAFT",
-   "title": "Pok\u00e9mon Emerald Companion",
-   "url": "https://andreyvelsk.github.io/GAFT/project/pokemon-emerald-companion/"
   },
   "page:ppsspp-duo": {
    "cat": "emulator",
@@ -838,20 +599,6 @@
    "title": "Sephiria Companion",
    "url": "https://andreyvelsk.github.io/GAFT/project/sephiria-companion/"
   },
-  "page:showdown-ds": {
-   "cat": "companion",
-   "date": "2026-09-26",
-   "detail": "Native Android Pok\u00e9mon Showdown! client for the AYN Thor dual screens: live battles, replays and teams with two-screen playback.",
-   "first_seen": "2026-12-17",
-   "game": "Showdown!",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:showdown",
-   "source": "GAFT",
-   "title": "Showdown!",
-   "url": "https://andreyvelsk.github.io/GAFT/project/showdown-ds/"
-  },
   "page:silksong": {
    "cat": "game",
    "date": "2026-08-29",
@@ -879,34 +626,6 @@
    "source": "GAFT",
    "title": "Sisyphus",
    "url": "https://andreyvelsk.github.io/GAFT/project/sisyphus/"
-  },
-  "page:skyrim": {
-   "cat": "companion",
-   "date": "2026-06-15",
-   "detail": "Companion app, inspired by pipboy app",
-   "first_seen": "2026-12-17",
-   "game": "The Elder Scrolls V: Skyrim + companion app",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:the elder scrolls v skyrim companion app",
-   "source": "GAFT",
-   "title": "The Elder Scrolls V: Skyrim + companion app",
-   "url": "https://andreyvelsk.github.io/GAFT/project/skyrim/"
-  },
-  "page:sleepmanager": {
-   "cat": "tool",
-   "date": "2026-09-27",
-   "detail": "Android sleep/wake manager that cuts standby battery drain on the AYN Thor and other handhelds.",
-   "first_seen": "2026-12-17",
-   "game": "SleepManager",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:sleepmanager",
-   "source": "GAFT",
-   "title": "SleepManager",
-   "url": "https://andreyvelsk.github.io/GAFT/project/sleepmanager/"
   },
   "page:square-ds": {
    "cat": "app",
@@ -964,76 +683,6 @@
    "title": "Thor RTS",
    "url": "https://andreyvelsk.github.io/GAFT/project/thor-rts/"
   },
-  "page:thor-speedrunsplits": {
-   "cat": "companion",
-   "date": "2026-10-09",
-   "detail": "A speedrunning built for dual-screen handhelds like the AYN Thor and Retroid Pocket Duo",
-   "first_seen": "2026-12-17",
-   "game": "Thor-SpeedrunSplits",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:thor speedrunsplits",
-   "source": "GAFT",
-   "title": "Thor-SpeedrunSplits",
-   "url": "https://andreyvelsk.github.io/GAFT/project/thor-speedrunsplits/"
-  },
-  "page:thordirstat": {
-   "cat": "app",
-   "date": "2026-10-11",
-   "detail": "A free WinDirStat for the AYN Thor that shows exactly what's filling your storage.",
-   "first_seen": "2026-12-17",
-   "game": "ThorDirStat",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:thordirstat",
-   "source": "GAFT",
-   "title": "ThorDirStat",
-   "url": "https://andreyvelsk.github.io/GAFT/project/thordirstat/"
-  },
-  "page:thornotes": {
-   "cat": "companion",
-   "date": "2026-06-19",
-   "detail": "Small bottom-screen notebook app",
-   "first_seen": "2026-12-17",
-   "game": "ThorNotes",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:thornotes",
-   "source": "GAFT",
-   "title": "ThorNotes",
-   "url": "https://andreyvelsk.github.io/GAFT/project/thornotes/"
-  },
-  "page:thorstream": {
-   "cat": "app",
-   "date": "2026-09-29",
-   "detail": "A Twitch viewer built for the AYN Thor's dual screens \u2014 stream on one screen, chat with 7TV emotes on the other.",
-   "first_seen": "2026-12-17",
-   "game": "ThorStream",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:thorstream",
-   "source": "GAFT",
-   "title": "ThorStream",
-   "url": "https://andreyvelsk.github.io/GAFT/project/thorstream/"
-  },
-  "page:thortranslate": {
-   "cat": "companion",
-   "date": "2026-06-15",
-   "detail": "Android app that translates and explains foreign-language game screens using AI vision.",
-   "first_seen": "2026-12-17",
-   "game": "ThorLens",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:thorlens",
-   "source": "GAFT",
-   "title": "ThorLens",
-   "url": "https://andreyvelsk.github.io/GAFT/project/thortranslate/"
-  },
   "page:tomba-2": {
    "cat": "game",
    "date": "2026-09-12",
@@ -1075,20 +724,6 @@
    "source": "GAFT",
    "title": "Voimathor",
    "url": "https://andreyvelsk.github.io/GAFT/project/voimathor/"
-  },
-  "page:wayfinder": {
-   "cat": "tool",
-   "date": "2026-09-29",
-   "detail": "Wayfinder moves apps between the AYN Thor's two screens, sends the controller where you want it, and puts the Thor's settings one press away.",
-   "first_seen": "2026-12-17",
-   "game": "Wayfinder",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:wayfinder",
-   "source": "GAFT",
-   "title": "Wayfinder",
-   "url": "https://andreyvelsk.github.io/GAFT/project/wayfinder/"
   },
   "page:wiids": {
    "cat": "game",
@@ -1160,20 +795,6 @@
    "title": "The Legend of Zelda: The Wind Waker HD",
    "url": "https://andreyvelsk.github.io/GAFT/project/zelda-wind-waker-hd/"
   },
-  "page:zomboidds": {
-   "cat": "companion",
-   "date": "2026-09-26",
-   "detail": "Dual-screen companion app for Project Zomboid (Build 42) via Zomdroid: the game on the top screen, inventory, crafting, status, map and vehicle controls on the Thor's bottom screen.",
-   "first_seen": "2026-12-17",
-   "game": "ZomboidDS",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:zomboidds",
-   "source": "GAFT",
-   "title": "ZomboidDS",
-   "url": "https://andreyvelsk.github.io/GAFT/project/zomboidds/"
-  },
   "post:1y12wmv": {
    "cat": "",
    "date": "2026-11-20",
@@ -1229,20 +850,6 @@
    "source": "GAFT queue",
    "title": "I recompiled TOTK for native Android on my AYN Thor- I think I like it more than in Eden",
    "url": "https://www.reddit.com/r/AynThor/comments/1y3tqqm/i_recompiled_totk_for_native_android_on_my_ayn/"
-  },
-  "post:1yfx0v2": {
-   "cat": "",
-   "date": "2026-12-08",
-   "detail": "",
-   "first_seen": "2026-12-10",
-   "game": "I added native dual-screen support to my Android game specifically for the AYN Thor",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:i added native dual screen support to my android game specifically for the ayn thor",
-   "source": "GAFT queue",
-   "title": "I added native dual-screen support to my Android game specifically for the AYN Thor",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yfx0v2/i_added_native_dualscreen_support_to_my_android/"
   },
   "post:1ygwohf": {
    "cat": "",
@@ -1436,34 +1043,7 @@
   "page:voimathor",
   "post:1ymy7pl",
   "post:1yn3z4l",
-  "post:1yn98pp",
-  "page:gba-duo",
-  "page:ds-forever",
-  "page:grand-theft-companion",
-  "page:thordirstat",
-  "page:ayn-thor-wow-launcher",
-  "page:mhp3rd-companion",
-  "page:thor-speedrunsplits",
-  "page:pixel-guide",
-  "page:pokemmo-companion",
-  "page:thorstream",
-  "page:wayfinder",
-  "page:jesty-thor-fix",
-  "page:sleepmanager",
-  "page:pixel-navigator",
-  "page:pokemon-emerald-companion",
-  "page:showdown-ds",
-  "page:zomboidds",
-  "page:dualscreen-launcher",
-  "page:bluejay",
-  "page:megingiard",
-  "page:thornotes",
-  "page:civilization-6",
-  "page:dualscreendex",
-  "page:fallout-4",
-  "page:how-to",
-  "page:skyrim",
-  "page:thortranslate"
+  "post:1yn98pp"
  ],
  "tinker": [
   {
