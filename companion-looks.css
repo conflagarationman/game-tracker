@@ -379,7 +379,10 @@
 .yi-top>.yi-lost{color:var(--bad);font-weight:700;} .yi-top>.yi-lost b{color:var(--bad);}
 
 .yi-map{position:relative;border:2px solid var(--line,var(--border2));border-radius:12px;overflow:hidden;background:linear-gradient(#a9dff0,#e2f6ee);}
-.yi-near{display:block;width:100%;}
+.yi-near{display:block;width:100%;} canvas.yi-near{aspect-ratio:64/23;}
+/* With an art pack: the game's own pictures of what counts (they stand in its pause screen). */
+[data-look="yoshi"][data-art~="ic"] .yi-i{width:28px;height:28px;margin:-4px 0;background:var(--art-ic) no-repeat;background-size:840px 168px;background-position:calc(var(--n)*-70px - 21px) -28px;image-rendering:pixelated;filter:drop-shadow(1px 0 var(--line)) drop-shadow(-1px 0 var(--line)) drop-shadow(0 1px var(--line)) drop-shadow(0 -1px var(--line));} [data-look="yoshi"][data-art~="ic"] .yi-i>*{display:none;}
+.yi-i.star{--n:7;} .yi-i.red{--n:8;} .yi-i.flower{--n:9;}
 .yi .ground{fill:var(--earth,#c79554);}
 .yi .grass{fill:var(--grass,#4fae3f);}
 .yi .red{fill:var(--red,#d42a38);stroke:var(--red-dk,#7c0f1b);stroke-width:.28;} .yi .red .in{fill:#ffb3a8;stroke:none;} .yi .red .tip{fill:var(--line,#5b3417);stroke:none;}

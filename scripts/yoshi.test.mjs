@@ -20,7 +20,7 @@ export function yoshiMemory(over = {}) {
   w16(0x379, o.lives); w16(0x37B, o.coins); w16(0x3B4, o.red); w16(0x3B6, o.stars * 10); w16(0x3B8, o.flowers);
   const items = o.items || itemsOf(o.room), used = [...new Set([...items.map(p => [p.x, p.y]), o.at, ...o.more || []].map(([x, y]) => (y >> 4) * 16 + (x >> 4)))].sort((a, b) => a - b), ids = new Map(), at = (x, y) => (y >> 4) * 16 + (x >> 4), id = (x, y) => ids.get(at(x, y)), known = (no, x, y) => Y.BY_NO[no].find(p => p.x === x && p.y === y);
   if (!o.items) for (const p of Y.BY_NO[o.room]) ids.set(at(p.x, p.y), p.id); for (const s of used) if (!ids.has(s)) { let n = 0; while ([...ids.values()].includes(n)) n++; ids.set(s, n); }
-  m.fill(0x80, 0x20CAA, 0x20CAA + 128); for (const s of used) m[0x20CAA + s] = ids.get(s);
+  m.fill(0x80, 0x20CAA, 0x20CAA + 128); for (const s of used) m[0x20CAA + s] = ids.get(s) | (o.bit && ids.get(s) ? 0x80 : 0);
   const tile = (x, y, v) => w16(0x18000 + id(x, y) * 512 + ((y & 15) * 16 + (x & 15)) * 2, v);
   for (const s of used) for (let k = 0; k < 16; k++) tile((s & 15) * 16 + k, (s >> 4) * 16 + 15, 0x0101);
   for (const p of items) if (p.k === "r") tile(p.x, p.y, 0x6000); else if (p.k === "p" && !o.pounded.includes(p.i + "," + p.x)) tile(p.x, p.y, 0xA300);
@@ -211,6 +211,34 @@ await test("6-8 opened where two doors share a mark: no guess, and nothing calle
   const p = itemsOf(211).find(p => itemsOf(216).some(q => { const a = Y.BY_NO[211].find(z => z.i === p.i), b = Y.BY_NO[216].find(z => z.i === q.i); return a.page === b.page && a.id === b.id && (a.x & 15) === (b.x & 15); }));
   const s = look({ stage: 67, room: 151, red: 0, marks: [[211, p.x, p.y]] }, null, 30); assert.equal(s.door, undefined); assert.equal(s.most, 100);
   assert.equal(s.away, null); assert.match(text(html(s)), /Here/); assert.ok(!/Elsewhere|NaN|null/.test(text(html(s))), "a guess at what's behind the door");
+});
+await test("without an art pack the page is the one it always was; with one, both maps are painted and the rest stays", async () => {
+  const s = look({ red: 3 }), before = html(s); assert.match(before, /<svg class="yi-near"/); assert.match(before, /<svg class="yi-all"/);
+  vm.runInContext(await readFile(new URL("../yoshi-stage.js", import.meta.url), "utf8"), ctx); const real = ctx.GTYoshiStage;
+  try {
+    assert.equal(html(s), before, "the stage alone changes nothing"); assert.deepEqual(Object.keys(plain(real.SIZE)).filter(k => !Y.pack.test(k)), []); assert.deepEqual(plain(Y.whole()), plain(real.SIZE));
+    ctx.GTYoshiStage = { ...real, on: (no) => no === s.room.no }; const cut = (h) => h.replace(/<(svg|canvas) class="yi-(near|all)".*?<\/\1>/g, "[$2]"), after = html(s);
+    assert.match(after, /<canvas class="yi-near" role="img" aria-label="Map of the room around Yoshi">/); assert.match(after, /<canvas class="yi-all"/); assert.ok(!/<svg class="yi-(near|all)"/.test(after)); assert.equal(cut(after), cut(before), "counters, doors and arrows are the same");
+    ctx.GTYoshiStage = { ...real, on: () => false }; assert.equal(html(s), before, "a room the pack leaves out keeps our drawing");
+  } finally { delete ctx.GTYoshiStage; }
+});
+await test("a tile out of a pack: four pictures, turned over and coloured the way its list says", async () => {
+  vm.runInContext(await readFile(new URL("../yoshi-stage.js", import.meta.url), "utf8"), ctx); const { pixels } = ctx.GTYoshiStage; delete ctx.GTYoshiStage;
+  const N = 127 * 64, pack = { pix: [new Uint8Array(512 * 512), new Uint8Array(512 * 512)], set: new Uint8Array(512 * 512), def: new Uint8Array(512 * 128), room: new Uint8Array(768), pal: new Uint32Array(128 * 256) }, no = 9, tile = 0x0203;
+  pack.room[no] = 1; pack.room[256 + no] = 2;   // the second set, the third colours
+  pack.pix[0][5 * 8] = 3 * 17; pack.pix[1][64 * 8 * 8 + 7] = 4 * 17;   // picture 5: its top left pixel; picture 4096 + 64: its top right one
+  pack.set[2048 + 1] = 5; pack.set[2048 + 2] = 64; pack.set[2048 + 1024 + 2] = 16;
+  pack.def[4] = 0x50; const at = (0x50 >> 3) + 3, put = (k, w) => { pack.def[512 + k * 2 * N + at] = w & 255; pack.def[512 + (k * 2 + 1) * N + at] = w >> 8; };   // page 2 starts 80 bytes in
+  put(0, 1); put(1, 1 | 0x4000 | 5 << 10); put(2, 2 | 0x8000); put(3, 7); pack.pal[2 * 128 + 3] = 111; pack.pal[2 * 128 + 5 * 16 + 3] = 222; pack.pal[2 * 128 + 4] = 333;
+  const tiles = new Uint8Array(2048), cell = 512 + (2 * 16 + 1) * 2; tiles[cell] = tile & 255; tiles[cell + 1] = tile >> 8; tiles[cell + 2] = 9; tiles[cell + 3] = 0xF0;   // its neighbour is no tile the game has
+  const out = pixels(pack, { no, tiles }, 1, new Uint32Array(65536)), found = {}; out.forEach((v, i) => { if (v) found[`${i % 256},${i >> 8}`] = v; });
+  assert.deepEqual(found, { "16,32": 111, "31,32": 222, "23,47": 333 });
+});
+
+await test("a screen's number can carry a mark: its ground is drawn and its posts are read all the same", () => {
+  const no = Number(Object.keys(Y.BY_NO).find(n => Y.BY_NO[n].some(p => p.k === "p" && p.id))), st = Number(Object.keys(Y.ROOMS_OF).find(k => Y.ROOMS_OF[k].includes(no))), p = itemsOf(no).find(p => p.k === "p"), o = { stage: st, room: no };
+  const a = look(o), b = look({ ...o, bit: true }); assert.ok(b.room.ids.some(v => v > 128)); assert.equal(b.room.d, a.room.d); assert.deepEqual(plain(b.room.left), plain(a.room.left));
+  assert.equal(look({ ...o, bit: true, pounded: [`${p.i},${p.x}`] }).room.left.length, a.room.left.length - 1);
 });
 
 console.log(`\n${pass}/${pass + fail} passing`);
