@@ -2860,7 +2860,12 @@ await test("live tab: with an art pack, mute, sleep, mushroom and scarecrow are 
   await page.evaluate(() => { const dot = (n) => { const c = Object.assign(document.createElement("canvas"), { width: 24, height: 24 }), x = c.getContext("2d"); x.fillStyle = `hsl(${n * 14} 80% 50%)`; x.fillRect(0, 0, 24, 24); return [24, 24, c.toDataURL()]; };
     localStorage.setItem("gt_look_art", JSON.stringify({ smrpg: { v: 1, ref: 471, art: Object.fromEntries([..."fmzhw"].flatMap((k, a) => [0, 1, 2, 3, 4].map(i => [k + i, dot(a * 5 + i)]))) } })); wearArt("smrpg"); });
   const clean = await at(0); assert.equal(clean.own, "f0");
-  for (const [st, own, ours, purple] of [[1, "m0", "", 0], [2, "z0", "st-sleep", 0], [32, "h0", "", 0], [64, "w0", "", 0], [5, "f0", "st-mute", 1], [3, "m0", "st-sleep", 0], [6, "z0", "st-sleep", 1], [68, "w0", "", 1], [36, "h0", "", 1], [8, "f0", "st-fear", 0], [16, "f0", "st-berserk", 0]]) assert.deepEqual(await at(st), { own, ours, hat: false, purple: !!purple, at: clean.at }, `status ${st}`);
+  for (const [st, own, ours, purple] of [[1, "m0", "", 0], [2, "z0", "st-sleep", 0], [32, "h0", "", 0], [64, "w0", "", 0], [5, "f0", "st-mute", 1], [3, "m0", "st-sleep", 0], [6, "z0", "st-sleep", 1], [33, "h0", "st-mute", 0], [65, "w0", "st-mute", 0], [68, "w0", "", 1], [36, "h0", "", 1], [8, "f0", "st-fear", 0], [16, "f0", "st-berserk", 0]]) assert.deepEqual(await at(st), { own, ours, hat: false, purple: !!purple, at: clean.at }, `status ${st}`);
+  // Every member's own, and one that isn't in the pack leaves the face.
+  const each = () => page.evaluate(() => { const i = document.createElement("i"), box = document.querySelector(".lv-party .who"), art = getComputedStyle(document.documentElement), out = {}; box.append(i);
+    for (const [st, k] of [["mute", "m"], ["sleep", "z"], ["mushroom", "h"], ["scarecrow", "w"]]) for (let n = 0; n < 5; n++) { i.className = `px px${n} st-${st}`; const b = getComputedStyle(i).backgroundImage.replace(/"/g, ""); out[k + n] = ["f", "m", "z", "h", "w"].map(x => x + n).find(x => art.getPropertyValue(`--art-${x}`) === b) || null; } i.remove(); return out; });
+  for (const [k, v] of Object.entries(await each())) assert.equal(v, k);
+  await page.evaluate(() => document.documentElement.style.removeProperty("--art-w3")); assert.equal((await each()).w3, "f3");
   assert.deepEqual(errors, []); await ctx.close();
 });
 
