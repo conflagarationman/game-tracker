@@ -327,6 +327,7 @@
 [data-look="smrpg"] .who .st-poison.st-sleep{--tint:#9a4dff;--mix:color;}
 [data-look="smrpg"] .who .st-mute{--st-c:url(looks/smrpg/st-mute.svg);}
 [data-look="smrpg"] .who :is(.st-mushroom,.st-scarecrow){background-image:none!important;background-color:#1a1a1a!important;}
+[data-look="smrpg"] .who .st-poison:is(.st-mushroom,.st-scarecrow){background-color:#6a2fc0!important;}   /* poisoned as well */
 [data-look="smrpg"] .who .st-mushroom{--st-d:url(looks/smrpg/st-mushroom.svg);}
 [data-look="smrpg"] .who .st-scarecrow{--st-d:url(looks/smrpg/st-scarecrow.svg);}
 /* His hat keeps his own colour, so you can still tell who it is. */
