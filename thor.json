@@ -1,6 +1,8 @@
 {
- "generated": "2026-12-26T13:30:27+00:00",
+ "generated": "2026-12-26T15:29:23+00:00",
  "inbox": [
+  "page:gba-ds",
+  "page:openfusion-pocket",
   "page:chronicletwo-dual-screen",
   "page:isat-android",
   "page:omori-dual-space",
@@ -287,6 +289,20 @@
    "title": "FFXII Thor Companion",
    "url": "https://andreyvelsk.github.io/GAFT/project/ffxii-thor-companion/"
   },
+  "page:gba-ds": {
+   "cat": "emulator",
+   "date": "2026-10-26",
+   "detail": "A Game Boy Advance emulator with a second-screen experience for maps, HUDs and other game information",
+   "first_seen": "2026-12-26",
+   "game": "GBA DS",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:gba ds",
+   "source": "GAFT",
+   "title": "GBA DS",
+   "url": "https://andreyvelsk.github.io/GAFT/project/gba-ds/"
+  },
   "page:golden-eye": {
    "cat": "game",
    "date": "2026-08-11",
@@ -426,6 +442,20 @@
    "source": "GAFT",
    "title": "Omori Dual Space",
    "url": "https://andreyvelsk.github.io/GAFT/project/omori-dual-space/"
+  },
+  "page:openfusion-pocket": {
+   "cat": "game",
+   "date": "2026-10-26",
+   "detail": "An unofficial native Android client for FusionFall with optional dual-screen companion panels.",
+   "first_seen": "2026-12-26",
+   "game": "OpenFusion:Pocket",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:openfusion pocket",
+   "source": "GAFT",
+   "title": "OpenFusion:Pocket",
+   "url": "https://andreyvelsk.github.io/GAFT/project/openfusion-pocket/"
   },
   "page:padport": {
    "cat": "emulator",
@@ -875,19 +905,19 @@
    "title": "DSnes 0.4.0: a live second screen for SNES games on dual-screen Android handhelds (AYN Thor, AYANEO Pocket DS)",
    "url": "https://www.reddit.com/r/AynThor/comments/1yjkqe2/dsnes_040_a_live_second_screen_for_snes_games_on/"
   },
-  "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.9g": {
+  "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.7": {
    "cat": "",
-   "date": "2026-12-24",
-   "detail": "Version 0.9.9g",
-   "first_seen": "2026-12-24",
+   "date": "2026-10-26",
+   "detail": "v0.9.7 - just some deku little fixes",
+   "first_seen": "2026-12-26",
    "game": "Wind Waker HD for Android",
    "hope": false,
    "kind": "release",
    "link_ok": true,
    "mute_key": "ra:wind waker hd for android",
    "source": "GreenNaugahyde/ZeldaWWHDRecompAndroid",
-   "title": "Wind Waker HD for Android v0.9.9g",
-   "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.9g"
+   "title": "Wind Waker HD for Android v0.9.7",
+   "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.7"
   },
   "release:SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED:1.7": {
    "cat": "",
@@ -937,12 +967,12 @@
   },
   {
    "game": "Wind Waker HD for Android",
-   "latest": "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.9g",
+   "latest": "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.7",
    "link_ok": true,
    "mute_key": "ra:wind waker hd for android",
    "since": "2026-11-28",
    "updated": true,
-   "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.9g"
+   "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.7"
   },
   {
    "game": "Dark Souls II: Scholar of the First Sin",
