@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-26T15:29:23+00:00",
+ "generated": "2026-12-26T15:59:27+00:00",
  "inbox": [
   "page:gba-ds",
   "page:openfusion-pocket",
@@ -905,10 +905,10 @@
    "title": "DSnes 0.4.0: a live second screen for SNES games on dual-screen Android handhelds (AYN Thor, AYANEO Pocket DS)",
    "url": "https://www.reddit.com/r/AynThor/comments/1yjkqe2/dsnes_040_a_live_second_screen_for_snes_games_on/"
   },
-  "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.7": {
+  "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.8": {
    "cat": "",
    "date": "2026-10-26",
-   "detail": "v0.9.7 - just some deku little fixes",
+   "detail": "v0.9.8 - more deku problems solved",
    "first_seen": "2026-12-26",
    "game": "Wind Waker HD for Android",
    "hope": false,
@@ -916,8 +916,8 @@
    "link_ok": true,
    "mute_key": "ra:wind waker hd for android",
    "source": "GreenNaugahyde/ZeldaWWHDRecompAndroid",
-   "title": "Wind Waker HD for Android v0.9.7",
-   "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.7"
+   "title": "Wind Waker HD for Android v0.9.8",
+   "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.8"
   },
   "release:SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED:1.7": {
    "cat": "",
@@ -967,12 +967,12 @@
   },
   {
    "game": "Wind Waker HD for Android",
-   "latest": "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.7",
+   "latest": "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.8",
    "link_ok": true,
    "mute_key": "ra:wind waker hd for android",
    "since": "2026-11-28",
    "updated": true,
-   "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.7"
+   "url": "https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid/releases/tag/v0.9.8"
   },
   {
    "game": "Dark Souls II: Scholar of the First Sin",
