@@ -20,10 +20,7 @@
       "mins": 274
     },
     "527": {
-      "mins": 226
-    },
-    "534": {
-      "mins": 15
+      "mins": 343
     },
     "537": {
       "mins": 100,
@@ -57,12 +54,6 @@
       "t": "Placid Duck Simulator",
       "s": "done",
       "mins": 274
-    },
-    {
-      "id": 534,
-      "t": "Marvin's Mittens",
-      "s": "soon",
-      "mins": 15
     }
   ],
   "untracked": [

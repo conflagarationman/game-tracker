@@ -1466,5 +1466,12 @@
   {"src":"steam","id":566,"key":"steam:4992070:MrDuckEnding","ts":1797907013,"name":"Ohhhh, Maaaan","game":"Sort Them Ducks","pct":18.9},
   {"src":"steam","id":566,"key":"steam:4992070:CopyBigDuck","ts":1797907122,"name":"Send Help","game":"Sort Them Ducks","pct":17},
   {"src":"steam","id":566,"key":"steam:4992070:NormalEnding","ts":1797907196,"name":"Nice Choice","game":"Sort Them Ducks","pct":44.6},
-  {"src":"ra","id":null,"key":"ra:11791","ts":1797913577,"name":"Thrust Into a New World...","game":"Pokémon Mystery Dungeon: Red Rescue Team","pct":99,"hc":false}
+  {"src":"ra","id":null,"key":"ra:11791","ts":1797913577,"name":"Thrust Into a New World...","game":"Pokémon Mystery Dungeon: Red Rescue Team","pct":99,"hc":false},
+  {"src":"steam","id":527,"key":"steam:1634860:BeatBoss2","ts":1798253767,"name":"The Corruption","game":"Minishoot' Adventures","pct":71.4},
+  {"src":"steam","id":527,"key":"steam:1634860:BeatBossSnaker","ts":1798256934,"name":"The Desert Guardian","game":"Minishoot' Adventures","pct":70.6},
+  {"src":"steam","id":527,"key":"steam:1634860:WakeUpTurtle","ts":1798259804,"name":"Ancient Friend","game":"Minishoot' Adventures","pct":67.2},
+  {"src":"steam","id":527,"key":"steam:1634860:DestroyCoconuts","ts":1798259898,"name":"Go nuts","game":"Minishoot' Adventures","pct":67.1},
+  {"src":"steam","id":527,"key":"steam:1634860:BeatBoss3","ts":1798261755,"name":"The Forsaken Beast","game":"Minishoot' Adventures","pct":65.3},
+  {"src":"steam","id":527,"key":"steam:1634860:BeatBossBeach","ts":1798261942,"name":"Sus Winkle","game":"Minishoot' Adventures","pct":62.9},
+  {"src":"steam","id":527,"key":"steam:1634860:DowngradeOnce","ts":1798265115,"name":"Second Thoughts","game":"Minishoot' Adventures","pct":73.9}
 ]}
