@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-25T13:21:23+00:00",
+ "generated": "2026-12-26T13:30:27+00:00",
  "inbox": [
   "page:chronicletwo-dual-screen",
   "page:isat-android",
@@ -46,11 +46,7 @@
   "post:1yjio5p",
   "post:1yjkot3",
   "post:1yjkqe2",
-  "post:1yift5a",
-  "page:dragon-ball-z-infinite-world-budokai-4",
-  "post:1yhryuz",
-  "post:1ygwohf",
-  "post:1yh1t61"
+  "post:1yift5a"
  ],
  "items": {
   "page:balatro": {
@@ -192,20 +188,6 @@
    "source": "GAFT",
    "title": "DOOM (1993)",
    "url": "https://andreyvelsk.github.io/GAFT/project/doom/"
-  },
-  "page:dragon-ball-z-infinite-world-budokai-4": {
-   "cat": "game",
-   "date": "2026-12-10",
-   "detail": "A native recompilation of Dragon Ball Z: Infinite World and the Budokai 4 fan mod that runs on the AYN Thor's two screens without an emulator.",
-   "first_seen": "2026-12-11",
-   "game": "Dragon Ball Z: Infinite World and Budokai 4",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:dragon ball z infinite world and budokai 4",
-   "source": "GAFT",
-   "title": "Dragon Ball Z: Infinite World and Budokai 4",
-   "url": "https://andreyvelsk.github.io/GAFT/project/dragon-ball-z-infinite-world-budokai-4/"
   },
   "page:dualsouls": {
    "cat": "game",
@@ -711,20 +693,6 @@
    "title": "Torchlight Rekindled",
    "url": "https://andreyvelsk.github.io/GAFT/project/torchlight-rekindled/"
   },
-  "page:voimathor": {
-   "cat": "tool",
-   "date": "2026-12-18",
-   "detail": "A customizable bottom panel and system control app for the AYN Thor.",
-   "first_seen": "2026-12-18",
-   "game": "Voimathor",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:voimathor",
-   "source": "GAFT",
-   "title": "Voimathor",
-   "url": "https://andreyvelsk.github.io/GAFT/project/voimathor/"
-  },
   "page:wiids": {
    "cat": "game",
    "date": "2026-10-23",
@@ -851,48 +819,6 @@
    "title": "I recompiled TOTK for native Android on my AYN Thor- I think I like it more than in Eden",
    "url": "https://www.reddit.com/r/AynThor/comments/1y3tqqm/i_recompiled_totk_for_native_android_on_my_ayn/"
   },
-  "post:1ygwohf": {
-   "cat": "",
-   "date": "2026-12-09",
-   "detail": "",
-   "first_seen": "2026-12-11",
-   "game": "DualCheevos - I made a free RetroAchievements companion for dual-screen handhelds (AYN Thor and others)",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:dualcheevos i made a free retroachievements companion for dual screen handhelds ayn thor and others",
-   "source": "GAFT queue",
-   "title": "DualCheevos - I made a free RetroAchievements companion for dual-screen handhelds (AYN Thor and others)",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ygwohf/dualcheevos_i_made_a_free_retroachievements/"
-  },
-  "post:1yh1t61": {
-   "cat": "",
-   "date": "2026-12-09",
-   "detail": "",
-   "first_seen": "2026-12-11",
-   "game": "Dragon Ball Z Infinite World and Budokai 4 for Ayn Thor (Native dual screen)",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:dragon ball z infinite world and budokai 4 for ayn thor native dual screen",
-   "source": "GAFT queue",
-   "title": "Dragon Ball Z Infinite World and Budokai 4 for Ayn Thor (Native dual screen)",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yh1t61/dragon_ball_z_infinite_world_and_budokai_4_for/"
-  },
-  "post:1yhryuz": {
-   "cat": "",
-   "date": "2026-12-10",
-   "detail": "",
-   "first_seen": "2026-12-11",
-   "game": "Native Android ports of Resident Evil 2 and 3 (PC): RE2 is out, and RE3 got a big update",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:native android ports of resident evil 2 and 3 pc re2 is out and re3 got a big update",
-   "source": "GAFT queue",
-   "title": "Native Android ports of Resident Evil 2 and 3 (PC): RE2 is out, and RE3 got a big update",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yhryuz/native_android_ports_of_resident_evil_2_and_3_pc/"
-  },
   "post:1yift5a": {
    "cat": "",
    "date": "2026-12-11",
@@ -949,48 +875,6 @@
    "title": "DSnes 0.4.0: a live second screen for SNES games on dual-screen Android handhelds (AYN Thor, AYANEO Pocket DS)",
    "url": "https://www.reddit.com/r/AynThor/comments/1yjkqe2/dsnes_040_a_live_second_screen_for_snes_games_on/"
   },
-  "post:1ymy7pl": {
-   "cat": "",
-   "date": "2026-12-17",
-   "detail": "",
-   "first_seen": "2026-12-18",
-   "game": "Voimathor, a new bottom panel experience for your AYN Thor (Lite not supported)",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:voimathor a new bottom panel experience for your ayn thor lite not supported",
-   "source": "GAFT queue",
-   "title": "Voimathor, a new bottom panel experience for your AYN Thor (Lite not supported)",
-   "url": "https://www.reddit.com/r/AynThor/comments/1ymy7pl/voimathor_a_new_bottom_panel_experience_for_your/"
-  },
-  "post:1yn3z4l": {
-   "cat": "",
-   "date": "2026-12-17",
-   "detail": "",
-   "first_seen": "2026-12-18",
-   "game": "I built Heimdall \u2014 a free, open-source, no-root power/thermal & A/B benchmark app for Android handhelds (tested on Odin 2 Portal)",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:i built heimdall a free open source no root power thermal a b benchmark app for android handhelds tested on odin 2 portal",
-   "source": "GAFT queue",
-   "title": "I built Heimdall \u2014 a free, open-source, no-root power/thermal & A/B benchmark app for Android handhelds (tested on Odin 2 Portal)",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yn3z4l/i_built_heimdall_a_free_opensource_noroot/"
-  },
-  "post:1yn98pp": {
-   "cat": "",
-   "date": "2026-12-17",
-   "detail": "",
-   "first_seen": "2026-12-18",
-   "game": "AYN Thor (closed): CAD model, STL and 3D scan",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:ayn thor closed cad model stl and 3d scan",
-   "source": "GAFT queue",
-   "title": "AYN Thor (closed): CAD model, STL and 3D scan",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yn98pp/ayn_thor_closed_cad_model_stl_and_3d_scan/"
-  },
   "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.9g": {
    "cat": "",
    "date": "2026-12-24",
@@ -1039,11 +923,7 @@
   "page:ffxii-thor-companion",
   "page:multishot",
   "page:sephiria-companion",
-  "page:square-ds",
-  "page:voimathor",
-  "post:1ymy7pl",
-  "post:1yn3z4l",
-  "post:1yn98pp"
+  "page:square-ds"
  ],
  "tinker": [
   {
