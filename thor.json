@@ -1,6 +1,9 @@
 {
- "generated": "2026-12-26T15:59:27+00:00",
+ "generated": "2026-12-26T19:30:15+00:00",
  "inbox": [
+  "page:ufo50-twinport",
+  "page:void-stranger-twinport",
+  "page:zeroranger-twinport",
   "page:gba-ds",
   "page:openfusion-pocket",
   "page:chronicletwo-dual-screen",
@@ -723,6 +726,34 @@
    "title": "Torchlight Rekindled",
    "url": "https://andreyvelsk.github.io/GAFT/project/torchlight-rekindled/"
   },
+  "page:ufo50-twinport": {
+   "cat": "game",
+   "date": "2026-12-25",
+   "detail": "Native Android port of UFO 50 that runs from your own Steam copy, with a second-screen companion on dual-screen handhelds.",
+   "first_seen": "2026-12-26",
+   "game": "UFO 50 (Twinport)",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:ufo 50 twinport",
+   "source": "GAFT",
+   "title": "UFO 50 (Twinport)",
+   "url": "https://andreyvelsk.github.io/GAFT/project/ufo50-twinport/"
+  },
+  "page:void-stranger-twinport": {
+   "cat": "game",
+   "date": "2026-12-25",
+   "detail": "Native Android port of Void Stranger that runs from your own Steam copy, with a second-screen companion on dual-screen handhelds.",
+   "first_seen": "2026-12-26",
+   "game": "Void Stranger (Twinport)",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:void stranger twinport",
+   "source": "GAFT",
+   "title": "Void Stranger (Twinport)",
+   "url": "https://andreyvelsk.github.io/GAFT/project/void-stranger-twinport/"
+  },
   "page:wiids": {
    "cat": "game",
    "date": "2026-10-23",
@@ -792,6 +823,20 @@
    "source": "GAFT",
    "title": "The Legend of Zelda: The Wind Waker HD",
    "url": "https://andreyvelsk.github.io/GAFT/project/zelda-wind-waker-hd/"
+  },
+  "page:zeroranger-twinport": {
+   "cat": "game",
+   "date": "2026-12-25",
+   "detail": "Native Android port of ZeroRanger that runs from your own Steam copy, with a second-screen companion on dual-screen handhelds.",
+   "first_seen": "2026-12-26",
+   "game": "ZeroRanger (Twinport)",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:zeroranger twinport",
+   "source": "GAFT",
+   "title": "ZeroRanger (Twinport)",
+   "url": "https://andreyvelsk.github.io/GAFT/project/zeroranger-twinport/"
   },
   "post:1y12wmv": {
    "cat": "",
