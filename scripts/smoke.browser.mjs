@@ -2232,7 +2232,9 @@ function fakeBridge(b) {
 }
 const RPG = { state: "PLAYING", system: "super_nes", game: "Super Mario RPG (USA)", crc: "1b8a0625" };
 const rpgLeft = [{ n: "Hidden Treasure Hunter", d: "Take the contents of every Surprise Box", pct: 4, miss: 1, b: "11111" }, { n: "Frog Coin Collector", d: "Acquire 100 Frog Coins", pct: 6, b: "22222" }, { n: "Where's My Super Suit", d: "Perform 100 consecutive Super Jumps", pct: 3 }, { n: "Goomba Thumper", d: "Score 35", pct: 9, soft: 1 }];
-const rpgPage = async (page, state, b) => { await companionWorker(state)(page); await fakeBridge(b)(page); await rpgArt(page);
+// games.json is the real one, and with no game running the page shows the last one he played: here that's always Mario RPG.
+const rpgLast = (page) => page.route("**/games.json*", r => r.fulfill({ json: JSON.parse(readFileSync(join(ROOT, "games.json"), "utf8")).map(g => g.id === 56 ? { ...g, s: "playing", lastPlayed: "2099-01-01" } : g) }));
+const rpgPage = async (page, state, b) => { await rpgLast(page); await companionWorker(state)(page); await fakeBridge(b)(page); await rpgArt(page);
   await page.route(/workers\.dev\/companion\/live/, route => { const ref = new URL(route.request().url()).searchParams.get("ref");
     return route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { now: { ra: null, steam: null }, off: [], failed: [], game: ref === "471" ? { src: "ra", ref: 471, title: "x", n: [95, 99], left: rpgLeft, mins: 60, box: "/Images/12345.png" } : null } }); }); };
 // Pretend badges and box art, so no test needs the network or shows real game art. "22222" is one that won't load.
