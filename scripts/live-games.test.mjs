@@ -597,12 +597,12 @@ await test("Midas River's barrels: the same beat every lap, the fish on two and 
   assert.equal(say(840), "Tap B once", "no fish on lap one"); assert.equal(say(1020 + 840), "Tap B over the fish"); assert.equal(say(2040 + 840), "Tap B over the fish"); assert.equal(say(3060 + 600), "Done!");
   assert.deepEqual([run([barrel(1020 + 100)]).mini.lap, run([barrel(1020 + 100)]).mini.at, run([barrel(-5)]).mini.lap], [2, 100, 1]); assert.equal(run([{ raw: barrel(0).raw.filter(([a]) => a !== 0x23044) }]).mini, null, "the same place without the game");
 });
-await test("the mine cart: where he is on the track, against the ride that made it in 2:11, and the clock at the end", () => {
-  const s = run([cart(1, 916, 312, 212, 1)]); assert.ok(Math.abs(s.mini.at - 916) < 3, s.mini.at); assert.match(show(s), /0:15\.2/); assert.match(show(s), /Level with the 2:11 ride/);
-  const late = run([cart(1, 916 + 120, 312, 212)]); assert.match(show(late), /class="good">2 s behind the 2:11 ride/); assert.match(show(run([cart(1, 916 + 360, 312, 212)])), /class="bad">6 s behind/);
+await test("the mine cart: where he is on the track, against the achievement's 2:16, and the clock at the end", () => {
+  const s = run([cart(1, 916, 312, 212, 1)]); assert.ok(Math.abs(s.mini.at - 916) < 3, s.mini.at); assert.match(show(s), /0:15\.2/); assert.match(show(s), /class="good">0.5 s ahead of 2:16 pace/, 'the 2:11 ride is five seconds ahead at the end, half a second here');
+  const late = run([cart(1, 916 + 120, 312, 212)]); assert.match(show(late), /class="bad">1.4 s behind 2:16 pace/); assert.match(show(run([cart(1, 916 + 360, 312, 212)])), /class="bad">5.4 s behind/);
   assert.match(show(run([cart(1, 820, 312, 116 + 0)])), /lv-side/); assert.match(show(run([cart(4, 7000, 1500, 0, 2)])), /Boost: X/); assert.doesNotMatch(show(run([cart(4, 7000, 1500, 0, 2, 128)])), /Boost: X/);
   const pts = S.MINI.WAY[3].pts, t3 = S.MINI.WAY[3].t; pts.slice(1, -1).forEach(([x, y], i) => { const m = run([cart(3, t3 + (i + 1) * 30 + 120, x, y)]).mini; assert.ok(Math.abs(m.at - t3 - (i + 1) * 30) < 60, `opened at ${(i + 1) / 2} s: ${m.at - t3}`); });   // first look anywhere on it, two seconds behind
-  assert.match(show(run([cart(1, 916 + 284, 312, 212)])), /good">4.7 s[^]*Up to 4.7 s behind/); assert.equal(run([{ ...cart(1, 916, 312, 212), music: 0x10 }]).mini, null, "the same bytes anywhere else"); assert.equal(run([cart(5, 7874, 848, 307)]).mini, null, "an old ride's clock");
+  assert.match(show(run([cart(1, 916 + 33, 312, 212)])), /Right on 2:16 pace/); assert.equal(run([{ ...cart(1, 916, 312, 212), music: 0x10 }]).mini, null, "the same bytes anywhere else"); assert.equal(run([cart(5, 7874, 848, 307)]).mini, null, "an old ride's clock");
   const end = run([cart(4, 7850, 9500, 0), cart(5, 7874, 848, 307)]); assert.match(show(end), /2:11\.2[^]*Under 2:16/); assert.match(show(run([cart(4, 8300, 9500, 0), cart(5, 8400, 848, 307)])), /2:20\.0[^]*4 s over/);
   assert.match(show(run([cart(4, 8100, 9500, 0), cart(5, 8160, 848, 307)])), /over 2:16/, "2:16 itself isn't under it");
 });

@@ -23,7 +23,8 @@
   const LAP = 1020, START = 121, LAST = 595, BEATS = [[32, null, 1], [61, 173, 4], [271, null, 0], [302, 374, 3], [494, null, 0], [525, 595, 3], [728, 836, 4], [870, null, 2]];
   const beatsOf = (lap) => BEATS.filter(([at, , kind]) => (kind !== 2 || lap === 2 || lap === 3) && (lap < 4 || at < LAST));
 
-  // The best ride the script found, 2:11.2: where it was every half second, and when it did what. Parts 1 and 3 are seen
+  // The best ride the script found, 2:11.2: where it was every half second, and when it did what. He's held against the
+  // achievement's 2:16, so against this ride with its clock stretched to end right there. Parts 1 and 3 are seen
   // from behind and have a place on a map, 2 and 4 from the side and only a distance.
   const RIDE = { 1: [16, '8,995 8,940 8,880 8,816 8,716 8,596 8,476 8,356 8,262 8,196 56,184 116,184 136,224 136,284 136,344 164,376 184,416 184,476 184,536 184,596 184,656 236,664 280,648 280,588 280,528 280,468 280,408 280,348 281,296 312,272 312,212 328,227 328,332 328,452 328,572 328,675 402,680 456,672 456,612 456,552 456,492 464,440 524,440 584,440 600,396 600,336 600,276 600,216 588,168 528,168 468,168 408,168 392,124 392,64 396,8 456,8 516,8 576,8 636,8 696,8 756,8 816,8 873,8 870,24 810,24 750,24 712,46 712,106 712,166 712,226 712,286 712,346 712,406 712,466 712,526 712,586 712,646 712,706 712,766 712,826 712,886 712,946 750,968 810,968 870,968 904,952 944,936 968,900 968,840'], 2: [2690, '4 147 383 619 856 1089 1325 1561 1798 2001 2198 2434 2671 2907 3132 3313 3541 3777 4000 4181 4414 4650 4886 5120 5316 5547 5783 6019 6254 6450 6591 6711 6831'],
     3: [3690, '8,996 23,968 80,968 140,968 200,968 260,968 322,968 328,876 328,756 328,636 328,532 328,495 328,500 317,520 312,566 254,568 194,568 168,619 168,736 168,855 133,904 88,868 88,755 88,635 88,515 88,396 88,306 91,248 120,204 120,89 185,72 252,72 280,104 324,120 376,128 376,188 384,232 392,186 392,126 408,143 408,202 424,228 424,170 426,120 440,186 440,300 440,420 440,540 440,634 440,719 440,836 440,955 472,962 472,881 472,767 506,712 536,758 536,818 547,856 552,776 552,656 552,536 552,416 552,344 552,344 539,360 536,295 536,197 536,104 605,104 680,104 787,104 840,130 852,168 856,122 856,62 878,24 904,68 904,176 870,232 793,232 734,232 680,249 680,356 680,476 680,596 680,699 680,783 680,844 680,904 620,904 600,944 608,1000 712,1000 827,1000 922,1000 930,952 936,994 968,978 968,918'], 4: [6700, '70 189 309 429 549 669 789 909 1029 1154 1362 1598 1834 2067 2280 2516 2752 2988 3222 3458 3694 3930 4167 4403 4639 4875 5110 5336 5572 5808 6045 6278 6514 6750 6987 7223 7459 7695 7932 8162'] }, END = 7874;
@@ -54,7 +55,7 @@
       if (part === 5) return { ...w, part, t, over: true };
       const pos = part % 2 ? [m.u16(CART + 0x0F), m.u16(CART + 0x12)] : [m.u16(CART + 0x5D)], at = along(part, pos, w && w.part === part && t >= w.t ? w.at : null, t);
       const last = at != null && at >= WAY[part].t + (WAY[part].pts.length - 1) * STEP - 1;   // rolling out of a part: the clock stands still
-      return { k: 'cart', part, t, pos, at, stock, fast, end: at == null || last ? w ? w.end : null : t + END - at };
+      return { k: 'cart', part, t, pos, at, stock, fast, gap: at == null || last ? w ? w.gap : null : t - at * TARGET / END };
     }
     if (map === 0x77 && set === 5 && m.u8(FIRST + 1) === 7 && GROUPS.includes(flags)) {
       const w = same('fall'), group = GROUPS.indexOf(flags), y = ((m.u16(RIVER) - 3225 & 0xFFF) - 10) / 16, had = FROGS.map((_, i) => m.bit(VAR(0x7079), 4 + i));
@@ -112,13 +113,12 @@
     if (g.over) return `<div class="lv-mini cart over"><b class="lv-n">${clock(g.t)}</b><p class="lv-say${g.t < TARGET ? '' : ' bad'}">${g.t < TARGET ? 'Under 2:16. That’s the one!' : `${s1((g.t - TARGET) / 60)} s over 2:16`}</p></div>`;
     const { pts } = WAY[g.part], at = g.at ?? WAY[g.part].t, soon = (ts, by = 100) => within(g.part, ts).find(t => t > at + 4 && t < at + by), map = g.part % 2 === 1;
     const call = map && soon(BRAKES) ? ['brake', 'Brake, a tap'] : soon(MUSHROOMS, 80) ? ['mush', 'Mushroom: jump'] : g.stock && !g.fast && (soon(BOOSTS, 40) || g.part === 4) ? ['boost', 'Boost: X'] : g.fast ? ['fast', 'Boosting'] : ['', map ? 'No brake here' : 'Jump the gaps'];
-    const gap = s1((g.end - END) / 60);
     const mark = (cls, ts, r) => within(g.part, ts).map(t => { const [x, y] = spot(g.part, t); return map ? `<circle class="${cls}${t < at ? ' past' : ''}" cx="${s1(x)}" cy="${s1(y)}" r="${r}"/>` : `<circle class="${cls}" cx="${s1(x)}" cy="90" r="42"/>`; }).join('');
-    const line = (from, to) => pts.slice(from, to).map(p => p.join()).join(' '), T = WAY[g.part].t;
+    const off = Math.floor(Math.abs(g.gap) / 6) / 10, line = (from, to) => pts.slice(from, to).map(p => p.join()).join(' '), T = WAY[g.part].t;
     const pic = map ? `<svg viewBox="-45 -45 1090 1090" role="img" aria-label="The track"><polyline class="track" points="${line(0)}"/>${within(g.part, BOOSTS).map(t => `<polyline class="fast" points="${line((t - T) / STEP | 0, ((t - T) / STEP | 0) + 6)}"/>`).join('')}${mark('brake', BRAKES, 20)}${mark('mush', MUSHROOMS, 26)}<circle class="me" cx="${g.pos[0]}" cy="${g.pos[1]}" r="34"/></svg>`
       : `<svg viewBox="${Math.round(g.pos[0] - 300)} 0 3000 180" role="img" aria-label="Mushrooms ahead"><path class="track" d="M0 140H${pts[pts.length - 1][0] + 200}"/>${mark('mush', MUSHROOMS)}<circle class="me" cx="${g.pos[0]}" cy="90" r="52"/></svg>`;
-    return `<div class="lv-mini cart${map ? '' : ' flat'}">${pic}<div class="lv-side"><b class="lv-n">${clock(g.t)}</b>${g.end == null ? '' : `<p class="${g.end < TARGET ? 'good' : 'bad'}">${gap >= .1 ? `${gap} s behind` : gap <= -.1 ? `${-gap} s ahead of` : 'Level with'} the 2:11 ride</p>`}
-      <strong class="${call[0]}">${call[1]}</strong><p><b>${g.stock}</b> mushroom${g.stock === 1 ? '' : 's'}</p><p class="lv-foot"><span>Part ${g.part} of 4. Up to ${Math.floor((TARGET - END) / 6) / 10} s behind still makes 2:16.${map ? ' Red: brake. Blue: mushroom. Orange: boost.' : ''}</span></p></div></div>`;
+    return `<div class="lv-mini cart${map ? '' : ' flat'}">${pic}<div class="lv-side"><b class="lv-n">${clock(g.t)}</b>${g.gap == null ? '' : `<p class="${g.gap < 0 ? 'good' : 'bad'}">${off < .1 ? 'Right on 2:16 pace' : `${off} s ${g.gap < 0 ? 'ahead of' : 'behind'} 2:16 pace`}</p>`}
+      <strong class="${call[0]}">${call[1]}</strong><p><b>${g.stock}</b> mushroom${g.stock === 1 ? '' : 's'}</p><p class="lv-foot"><span>Part ${g.part} of 4.${map ? ' Red: brake. Blue: mushroom. Orange: boost.' : ''}</span></p></div></div>`;
   }
 
   function thump(g) {
