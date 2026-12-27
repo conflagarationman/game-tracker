@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 const ctx = vm.createContext({ AbortController, setTimeout, clearTimeout });
-for (const f of ["pick.js", "hunts.js", "live-games.js", "smrpg.js", "yoshi.js", "companion.js"]) vm.runInContext(await readFile(new URL("../" + f, import.meta.url), "utf8"), ctx);
+for (const f of ["pick.js", "hunts.js", "live-games.js", "smrpg-mini.js", "smrpg.js", "yoshi.js", "companion.js"]) vm.runInContext(await readFile(new URL("../" + f, import.meta.url), "utf8"), ctx);
 const L = ctx.GTLive, Y = ctx.GTYoshi, plain = (x) => JSON.parse(JSON.stringify(x));
 let pass = 0, fail = 0;
 const test = async (name, fn) => { try { await fn(); pass++; console.log(`PASS  ${name}`); } catch (e) { fail++; console.log(`FAIL  ${name}\n        ${e.message}`); } };

@@ -144,8 +144,40 @@
 [data-look="smrpg"] .lv-jumps b{font-family:var(--num);font-weight:400;font-size:2.4rem;text-shadow:var(--edge);}
 [data-look="smrpg"] .lv-chain.over>b{font-size:clamp(4.4rem,18vw,6rem);}
 [data-look="smrpg"] .lv-chain strong{font-family:var(--px);font-weight:500;font-size:2.4rem;text-shadow:var(--edge);}
+[data-look="smrpg"] .lv-thump{gap:14px;padding-top:8px;}
 [data-look="smrpg"] .lv-chain>b{font-family:var(--num);font-weight:400;font-size:clamp(6rem,27vw,9.5rem);line-height:1;text-shadow:0 5px 0 var(--ink),5px 0 0 var(--ink),-5px 0 0 var(--ink),0 -5px 0 var(--ink),0 10px 0 var(--ink);}
 [data-look="smrpg"] .lv-note{line-height:1.35;margin:2px 0 6px;}
+
+/* The timed games (smrpg-mini.js): Midas River, the mine cart, Goomba Thumping. Drawn for a glance: one big thing each. */
+[data-look="smrpg"] .lv-mini{display:grid;gap:6px;}
+[data-look="smrpg"] .lv-mini .lv-n{font-family:var(--num);font-weight:400;font-size:2.1rem;line-height:1;color:var(--gold);text-shadow:var(--edge);white-space:nowrap;}
+[data-look="smrpg"] .lv-mini .lv-n small{font-size:.8rem;color:var(--muted);text-shadow:none;}
+[data-look="smrpg"] .lv-mini .lv-line{display:flex;align-items:center;gap:14px;}
+[data-look="smrpg"] .lv-mini .lv-line p{display:grid;line-height:1.2;} [data-look="smrpg"] .lv-mini .lv-line p b{font-family:var(--px);font-weight:500;font-size:1.35rem;color:var(--text);} [data-look="smrpg"] .lv-mini .lv-line p span{color:var(--muted);}
+[data-look="smrpg"] .lv-mini svg{display:block;width:100%;border:2px solid #f4f5ff;border-radius:9px;background:#15131d;box-shadow:0 0 0 1px #120c26;}
+[data-look="smrpg"] .lv-mini svg text{font:700 .8px 'Nunito',sans-serif;text-anchor:middle;fill:#15131d;}
+[data-look="smrpg"] .lv-mini .lv-say{font-weight:800;line-height:1.25;} [data-look="smrpg"] .lv-mini :is(.bad,.lv-say.bad){color:var(--bad);} [data-look="smrpg"] .lv-mini .good{color:var(--ok);}
+[data-look="smrpg"] .lv-mini .lv-foot{display:flex;justify-content:space-between;gap:12px;font-size:.8rem;line-height:1.3;color:var(--muted);} [data-look="smrpg"] .lv-mini .lv-foot em{font-style:normal;white-space:nowrap;}
+[data-look="smrpg"] .fall svg{max-height:46vh;} [data-look="smrpg"] .fall .way{fill:none;stroke:#8d79cf;stroke-width:.14;stroke-dasharray:.35 .3;}
+[data-look="smrpg"] .fall .coin circle{fill:var(--gold);} [data-look="smrpg"] .fall .frog circle{fill:var(--ok);} [data-look="smrpg"] .fall .hard circle{stroke:var(--bad);stroke-width:.2;} [data-look="smrpg"] .fall .next circle{stroke:#fff;stroke-width:.28;r:.95px;} [data-look="smrpg"] .fall .past{opacity:.28;}
+[data-look="smrpg"] .fall .hole circle{fill:#000;stroke:var(--bad);stroke-width:.14;} [data-look="smrpg"] .lv-mini .hole text{font-size:.68px;fill:var(--bad);}
+[data-look="smrpg"] .fall path.edge{stroke:var(--bad);stroke-width:.1;stroke-dasharray:.6 .4;} [data-look="smrpg"] .lv-mini text.edge{text-anchor:end;font-size:.72px;fill:var(--bad);}
+[data-look="smrpg"] .fall .you{stroke:#fff;stroke-width:.08;opacity:.6;} [data-look="smrpg"] .fall .me{fill:#fff;}
+[data-look="smrpg"] .lv-road{--k:2px;position:relative;height:clamp(112px,34vh,170px);overflow:hidden;border:2px solid #f4f5ff;border-radius:9px;background:#15131d;box-shadow:0 0 0 1px #120c26;}
+[data-look="smrpg"] .lv-road .hit{position:absolute;z-index:1;left:90px;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;}
+[data-look="smrpg"] .lv-road .run{position:absolute;inset:0;left:90px;transform:translateX(calc(var(--at)*var(--k)*-1));}
+@media (prefers-reduced-motion:no-preference){[data-look="smrpg"] .lv-road .run{animation:lv-run 1s linear forwards;}}
+@keyframes lv-run{to{transform:translateX(calc((var(--at) + 60)*var(--k)*-1));}}
+[data-look="smrpg"] .lv-road span{position:absolute;top:50%;left:calc(var(--x)*var(--k));height:64px;margin-top:-32px;display:grid;place-items:center;border-radius:9px;font:400 .95rem/1 var(--num);color:#2a1a02;white-space:nowrap;}
+[data-look="smrpg"] .lv-road .hold{width:calc(var(--w)*var(--k));background:var(--gold);}
+[data-look="smrpg"] .lv-road .tap{width:44px;margin-left:-6px;background:#7fd3ff;} [data-look="smrpg"] .lv-road .swap{background:var(--ok);}
+[data-look="smrpg"] .lv-mini.cart{grid-template-columns:minmax(0,1fr) 190px;gap:14px;align-items:center;} [data-look="smrpg"] .lv-mini.cart.over, [data-look="smrpg"] .lv-mini.cart.flat{grid-template-columns:none;}
+[data-look="smrpg"] .cart svg{max-height:74vh;} [data-look="smrpg"] .cart.flat svg{height:120px;} [data-look="smrpg"] .cart .lv-side{display:grid;gap:9px;} [data-look="smrpg"] .cart .lv-side p{line-height:1.2;} [data-look="smrpg"] .cart .lv-n{font-size:1.6rem;} [data-look="smrpg"] .cart.over{justify-items:center;padding:40px 0;gap:18px;} [data-look="smrpg"] .cart.over .lv-n{font-size:3rem;} [data-look="smrpg"] .cart.flat .lv-side{grid-template-columns:1fr 1fr;align-items:center;}
+[data-look="smrpg"] .cart .track{fill:none;stroke:#8d79cf;stroke-width:16;stroke-linejoin:round;stroke-linecap:round;} [data-look="smrpg"] .cart .fast{fill:none;stroke:#ff9d3c;stroke-width:16;stroke-linejoin:round;stroke-linecap:round;}
+[data-look="smrpg"] .cart circle.brake{fill:var(--bad);} [data-look="smrpg"] .cart circle.mush{fill:#7fd3ff;stroke:#15131d;stroke-width:6;} [data-look="smrpg"] .cart circle.past{opacity:.3;} [data-look="smrpg"] .cart circle.me{fill:#fff;stroke:#15131d;stroke-width:10;}
+[data-look="smrpg"] .cart strong{display:grid;place-items:center;min-height:58px;padding:6px 8px;border:2px solid var(--border2);border-radius:9px;background:var(--surface);font-family:var(--px);font-weight:500;font-size:1.3rem;line-height:1.1;text-align:center;}
+[data-look="smrpg"] .cart strong.brake{background:var(--bad);color:#2a0502;border-color:#fff;} [data-look="smrpg"] .cart strong.mush{background:#7fd3ff;color:#06263a;border-color:#fff;} [data-look="smrpg"] .cart strong.boost{background:#ff9d3c;color:#2a1302;border-color:#fff;}
+
 [data-look="smrpg"] .lv-area{font-family:var(--px);font-weight:500;font-size:1.1rem;line-height:1.1;margin:7px 0 3px;text-shadow:var(--edge);}
 [data-look="smrpg"] .lv-area small{font-family:'Nunito',sans-serif;text-shadow:none;}
 [data-look="smrpg"] .lv-items span{border-color:#5d5874;background:#211f2b;}
