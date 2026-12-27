@@ -142,6 +142,7 @@
 [data-look="smrpg"] .lv-purse b{font-family:var(--num);font-weight:400;font-size:.82rem;line-height:1;}
 [data-look="smrpg"] .lv-jumps{margin-bottom:4px;}
 [data-look="smrpg"] .lv-jumps b{font-family:var(--num);font-weight:400;font-size:2.4rem;text-shadow:var(--edge);}
+[data-look="smrpg"] .lv-chain>b{font-family:var(--num);font-weight:400;font-size:clamp(6rem,27vw,9.5rem);line-height:1;text-shadow:0 5px 0 var(--ink),5px 0 0 var(--ink),-5px 0 0 var(--ink),0 -5px 0 var(--ink),0 10px 0 var(--ink);}
 [data-look="smrpg"] .lv-note{line-height:1.35;margin:2px 0 6px;}
 [data-look="smrpg"] .lv-area{font-family:var(--px);font-weight:500;font-size:1.1rem;line-height:1.1;margin:7px 0 3px;text-shadow:var(--edge);}
 [data-look="smrpg"] .lv-area small{font-family:'Nunito',sans-serif;text-shadow:none;}

@@ -2232,7 +2232,9 @@ function fakeBridge(b) {
 }
 const RPG = { state: "PLAYING", system: "super_nes", game: "Super Mario RPG (USA)", crc: "1b8a0625" };
 const rpgLeft = [{ n: "Hidden Treasure Hunter", d: "Take the contents of every Surprise Box", pct: 4, miss: 1, b: "11111" }, { n: "Frog Coin Collector", d: "Acquire 100 Frog Coins", pct: 6, b: "22222" }, { n: "Where's My Super Suit", d: "Perform 100 consecutive Super Jumps", pct: 3 }, { n: "Goomba Thumper", d: "Score 35", pct: 9, soft: 1 }];
-const rpgPage = async (page, state, b) => { await companionWorker(state)(page); await fakeBridge(b)(page); await rpgArt(page);
+// games.json is the real one, and with no game running the page shows the last one he played: here that's always Mario RPG.
+const rpgLast = (page) => page.route("**/games.json*", r => r.fulfill({ json: JSON.parse(readFileSync(join(ROOT, "games.json"), "utf8")).map(g => g.id === 56 ? { ...g, s: "playing", lastPlayed: "2099-01-01" } : g) }));
+const rpgPage = async (page, state, b) => { await rpgLast(page); await companionWorker(state)(page); await fakeBridge(b)(page); await rpgArt(page);
   await page.route(/workers\.dev\/companion\/live/, route => { const ref = new URL(route.request().url()).searchParams.get("ref");
     return route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { now: { ra: null, steam: null }, off: [], failed: [], game: ref === "471" ? { src: "ra", ref: 471, title: "x", n: [95, 99], left: rpgLeft, mins: 60, box: "/Images/12345.png" } : null } }); }); };
 // Pretend badges and box art, so no test needs the network or shows real game art. "22222" is one that won't load.
@@ -2260,6 +2262,7 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   await page.waitForSelector('[data-live="foes"]');
   ok(!/Culex|weak to/.test(await page.innerText("#live")), "enemies given away without asking");
   for (const j of [2, 4, 6, 8]) { b.game = { ...b.game, jumps: j }; await page.waitForTimeout(700); }
+  await page.waitForFunction(() => { const b = document.querySelector(".lv-chain > b"); return b && b.textContent === "8"; }); ok(await noSideScroll(page), "sideways scroll in a chain"); await shot(page, "live-chain");
   assert.match(await page.innerText(".lv-jumps"), /^8/);
   // A fight that starts while he's reading further down opens at the party, and lets him scroll after that.
   b.game = {}; await page.waitForSelector(".lv-stats"); await page.setViewportSize({ width: 413, height: 300 }); await page.evaluate(() => scrollTo(0, 9999)); ok(await page.evaluate(() => scrollY > 100), "nothing to scroll");

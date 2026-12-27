@@ -324,8 +324,10 @@
 
     const { up, owed } = levelUps(party, battle, active, known, foes, prev);
     const best = m.u8(JUMP_BEST), keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
+    // A chain lands every 0.75 s, so four looks in a row without a move mean it's over; a lost answer isn't a look. `mark` is the best from before this try.
+    const still = jumps == null ? 0 : moved ? 0 : was.still + (m.u8(JUMPS) == null ? 0 : 1), mark = jumps == null ? null : was.jumps == null || raw < was.raw ? was.best : was.mark;
     const at = den(m, prev, battle);
-    return { ...tale(m, prev, battle, [...keys, ...items]), den: at, song: battle ? null : song(m, at), who: { saved, places, young, told }, battle, locked, party, bench, foes, up, owed, raw, jumps, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, saved: fp, fpMax, power: m.u8(JUMP_POWER),
+    return { ...tale(m, prev, battle, [...keys, ...items]), den: at, song: battle ? null : song(m, at), who: { saved, places, young, told }, battle, locked, party, bench, foes, up, owed, raw, jumps, still, mark, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, saved: fp, fpMax, power: m.u8(JUMP_POWER),
       best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
       held: [...m.list(GEAR, 30), ...m.list(BAG, 29), ...m.list(KEYS, 15), ...WHO.flatMap((_, i) => [12, 13, 14].map(o => m.u8(CHAR + i * STEP + o)))] };
   }
@@ -472,6 +474,15 @@
     const wants = (n) => !left || left.some(a => a.n === n);
     const tags = (xs) => xs.map(x => `<b class="${x.toLowerCase()}">${x}</b>`).join(' ');
     const elems = (f) => [f.weak.length ? `weak to ${tags(f.weak)}` : 'no weakness', f.blocks.length ? `blocks ${f.blocks.join(', ')}` : ''].filter(Boolean).join(' · ');
+    // While a Super Jump chain runs, the count is all there is: big enough to catch from the corner of his eye. The press
+    // window gets shorter up to jump 14 and then stays at 3 frames, measured in the game. A full 100 stays up a little longer.
+    if (s.battle && s.jumps && s.still < (s.jumps >= 100 ? 12 : 4)) {
+      const n = Math.min(100, s.jumps), mark = s.mark || 0, tight = n >= 14, next = [30, mark + 1, 100].filter(x => x > n && x <= 100).sort((a, b) => a - b)[0];
+      const say = n >= 100 ? 'All 100!' : next === 100 ? `${100 - n} to go` : next === 30 ? `${30 - n} to 30` : `${next - n} to a new best`;
+      return `<div class="lv-chain${tight ? ' tight' : ''}"><b>${n}</b>
+        <div class="lv-track"><i style="width:${n}%"></i>${[14, 30, 100].map(x => `<span${n >= x ? ' class="on"' : ''} style="left:${x}%">${x}</span>`).join('')}${mark > 1 && mark < 100 ? `<u style="left:${Math.max(4, Math.min(94, mark))}%">best ${mark}</u>` : ''}</div>
+        <p><span>${tight ? 'Tightest now, same beat to 100' : 'Tighter each jump until 14'}</span><em>${mark && n > mark && n < 100 ? 'New best! ' : ''}${say}</em></p></div>`;
+    }
     if (s.battle) {
       // Enemies that are the same in every way share a row, with a bar for each.
       const packs = []; for (const f of s.foes) { const k = [f.n, f.max, f.weak, f.blocks].join('|'), p = packs.find(x => x.k === k); if (p) p.all.push(f); else packs.push({ k, f, all: [f] }); }
