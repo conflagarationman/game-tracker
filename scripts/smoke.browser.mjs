@@ -2908,6 +2908,23 @@ await test("live tab: fits the Thor's bottom screen in the field and in a battle
   }
 });
 
+// The four timed games, with the bytes that tell them apart. What the numbers mean is live-games.test.mjs's business.
+await test("live tab: a timed game takes over, fits the Thor's bottom screen, and is gone when it can't be read", async () => {
+  const two = (v) => [v & 255, v >> 8], T = { fall: { raw: [[0x3C0, [0x77]], [0x222DA, [5, 7]], [0x23043, [6]], [0x23079, [0x30]], [0x2302A, [13]], [0x230B3, [65]], [0xC2, two(26 * 16 + 10 + 3225)]] },
+    barrels: { raw: [[0x3C0, [0x3B]], [0x23044, [8]], [0x2302A, [45]], [0x230B3, [65]], [0xC2, two(500)]] }, cart: { music: 0x23, raw: [[0xA00, [0, 1]], [0xA09, two(916)], [0xA0F, two(312)], [0xA12, two(212)], [0xA14, [2]], [0xA18, [64]]] },
+    flat: { music: 0x23, raw: [[0xA00, [0, 2]], [0xA09, two(2913)], [0xA5D, two(700)], [0xA14, [2]], [0xA18, [64]]] }, thump: { raw: [[0x3C0, [0x30]], [0x64, [1, 0, 0x35, 0]], [0x23044, [0x40]], [0x23024, [8]], [0x23026, [22]]] } };
+  const state = freshState(), field = { boxes: 0, chests: [] }, b = { asked: [], ra: RPG, game: field }, { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
+  for (const height of [468, 412]) { await page.setViewportSize({ width: 538, height }); for (const [n, game] of Object.entries(T)) {
+    b.game = field; await page.waitForSelector("#live .lv-goals"); b.game = game; const sel = { flat: ".lv-mini.flat", thump: ".lv-thump" }[n] || `.lv-mini.${n}`; await page.waitForSelector(sel);
+    ok(await page.locator(".lv-party, .lv-art").count() === 0, `${n}: something else is up too`); ok(await noSideScroll(page), `${n}: sideways scroll`);
+    const end = await page.evaluate((sel) => document.querySelector(sel).getBoundingClientRect().bottom, sel); ok(end <= height + 4, `${n}: ends at ${end} of ${height}`); if (height === 468) await shot(page, `live-timed-${n}`);
+  } }
+  assert.equal(JSON.stringify(await page.evaluate(() => { remember(true); const s = JSON.parse(localStorage.getItem("gt_left_off"))[471].s; return [!!rt.state.mini, s.mini, s.quick]; })), "[true,null,false]", "saved as where he left off");
+  await page.emulateMedia({ reducedMotion: "reduce" }); b.game = field; await page.waitForSelector("#live .lv-goals"); b.game = T.barrels; await page.waitForSelector(".lv-road .run"); assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".lv-road .run")).animationName), "none");
+  b.dark = true; await page.waitForSelector(".lv-mini", { state: "detached", timeout: 4000 }); b.dark = false; await page.waitForSelector(".lv-mini"); b.down = true; await page.waitForSelector(".lv-mini", { state: "detached", timeout: 7000 });
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
 await test("second screen: a guide leads with the next step and what's worth grabbing on the way", async () => {
   const card = (n, over = {}) => ({ n, r: "Do " + n, nudge: "Nudge " + n, hint: "Hint " + n, full: ["Full " + n], ...over });
   const hunt = { id: 9103, made: "2026-12-22", sources: ["A"], beat: { grab: ["Quick One"], parts: [{ t: "One", d: "d", a: [card("Find the door"), card("Beat the boss", { ach: "Boss Down", flag: "Save first." }), card("See the credits")] }] },

@@ -33,13 +33,14 @@
   const spot = (part, t) => { const { t: t0, pts } = WAY[part], i = Math.max(0, Math.min(pts.length - 1.001, (t - t0) / STEP)), a = pts[i | 0], b = pts[(i | 0) + 1]; return a.map((v, k) => v + (b[k] - v) * (i % 1)); };
   const within = (part, ts) => { const { t, pts } = WAY[part]; return ts.filter(x => x >= t && x < t + pts.length * STEP); };
 
-  // How far along the script's ride he is, as its clock there. Looks close to where he was first, since the track crosses itself.
-  function along(part, pos, was) {
+  // How far along the script's ride he is, as its clock there. The track crosses itself, so where he was a look ago decides,
+  // and with no look before, his clock breaks a near tie.
+  function along(part, pos, was, now) {
     const { t, pts } = WAY[part];
     const near = (from, to) => { let best = null; for (let i = Math.max(0, from); i < Math.min(pts.length - 1, to); i++) {
       const a = pts[i], d = a.map((v, k) => pts[i + 1][k] - v), len = d.reduce((n, v) => n + v * v, 0), f = len ? Math.max(0, Math.min(1, d.reduce((n, v, k) => n + v * (pos[k] - a[k]), 0) / len)) : 0;
-      const off = Math.hypot(...a.map((v, k) => v + d[k] * f - pos[k])); if (!best || off < best.off) best = { off, at: t + (i + f) * STEP }; } return best; };
-    const i = was == null ? -1 : (was - t) / STEP | 0, close = i < 0 ? null : near(i - 1, i + 8), first = i < 0 ? near(0, 12) : null, any = [close, first].find(x => x && x.off < 90) || near(0, pts.length);
+      const off = Math.hypot(...a.map((v, k) => v + d[k] * f - pos[k])), at = t + (i + f) * STEP, far = off + (was == null ? Math.abs(at - now) / 40 : 0); if (!best || far < best.far) best = { off, far, at }; } return best; };
+    const i = was == null ? -1 : (was - t) / STEP | 0, close = i < 0 ? null : near(i - 1, i + 8), any = close && close.off < 90 ? close : near(0, pts.length);
     return any.off < 150 ? any.at : was ?? null;
   }
 
@@ -51,17 +52,19 @@
     if (music === 0x23 && m.u8(CART) === 0 && part >= 1 && part <= 5 && t < 36000 && (part < 5 || same('cart'))) {
       const w = same('cart'), stock = m.u8(CART + 0x14), fast = m.u8(CART + 0x18) > 74;
       if (part === 5) return { ...w, part, t, over: true };
-      const pos = part % 2 ? [m.u16(CART + 0x0F), m.u16(CART + 0x12)] : [m.u16(CART + 0x5D)], at = along(part, pos, w && w.part === part && t >= w.t ? w.at : null);
+      const pos = part % 2 ? [m.u16(CART + 0x0F), m.u16(CART + 0x12)] : [m.u16(CART + 0x5D)], at = along(part, pos, w && w.part === part && t >= w.t ? w.at : null, t);
       const last = at != null && at >= WAY[part].t + (WAY[part].pts.length - 1) * STEP - 1;   // rolling out of a part: the clock stands still
       return { k: 'cart', part, t, pos, at, stock, fast, end: at == null || last ? w ? w.end : null : t + END - at };
     }
     if (map === 0x77 && set === 5 && m.u8(FIRST + 1) === 7 && GROUPS.includes(flags)) {
       const w = same('fall'), group = GROUPS.indexOf(flags), y = ((m.u16(RIVER) - 3225 & 0xFFF) - 10) / 16, had = FROGS.map((_, i) => m.bit(VAR(0x7079), 4 + i));
       if (y > 70) return w;
-      const looks = w && w.group === group ? w.looks + 1 : 0, open = FROGS.filter((_, i) => !had[i]), pays = (n) => !open.includes(n);
-      // The count runs up to 1.6 seconds behind, so what a group left behind is only said a little after the next one starts.
-      const due = COINS.filter((_, i) => i < group * 9 && pays(i + 1)).length, gone = looks < 8 ? w && w.gone || 0 : looks === 8 ? Math.max(w.gone, due - coins) : w.gone;
-      return { k: 'fall', y, group, coins, record, open, looks, gone, behind: Math.max(0, COINS.filter(([, cy], i) => pays(i + 1) && (i < group * 9 && looks >= 8 || i >= group * 9 && i < group * 9 + 9 && cy < y - 3)).length - coins - gone) };
+      // A Frog Coin taken on this run still doesn't count on it, so which ones pay is settled as it starts.
+      const open = w ? w.open : FROGS.filter((_, i) => !had[i]), pays = (n) => !open.includes(n);
+      // The count can run behind while he falls, but the game brings it up to date before it moves on to the next group, and
+      // that group's first coin is a second away: the look that sees the change knows what was missed. It never comes back.
+      const due = COINS.filter((_, i) => i < group * 9 && pays(i + 1)).length, gone = w && w.group === group ? w.gone : Math.max(0, due - coins);
+      return { k: 'fall', y, group, coins, record, open, gone, behind: Math.max(0, due + COINS.filter(([, cy], i) => pays(i + 1) && i >= group * 9 && i < group * 9 + 9 && cy < y - 3).length - coins - gone) };
     }
     if (map === 0x3B && m.u8(EDGES) === 0 && more & 8) {
       const at = m.u16(RIVER) - START; if (at < -60 || at > 3 * LAP + LAST + 160) return null;
@@ -115,7 +118,7 @@
     const pic = map ? `<svg viewBox="-45 -45 1090 1090" role="img" aria-label="The track"><polyline class="track" points="${line(0)}"/>${within(g.part, BOOSTS).map(t => `<polyline class="fast" points="${line((t - T) / STEP | 0, ((t - T) / STEP | 0) + 6)}"/>`).join('')}${mark('brake', BRAKES, 20)}${mark('mush', MUSHROOMS, 26)}<circle class="me" cx="${g.pos[0]}" cy="${g.pos[1]}" r="34"/></svg>`
       : `<svg viewBox="${Math.round(g.pos[0] - 300)} 0 3000 180" role="img" aria-label="Mushrooms ahead"><path class="track" d="M0 140H${pts[pts.length - 1][0] + 200}"/>${mark('mush', MUSHROOMS)}<circle class="me" cx="${g.pos[0]}" cy="90" r="52"/></svg>`;
     return `<div class="lv-mini cart${map ? '' : ' flat'}">${pic}<div class="lv-side"><b class="lv-n">${clock(g.t)}</b>${g.end == null ? '' : `<p class="${g.end < TARGET ? 'good' : 'bad'}">${gap >= .1 ? `${gap} s behind` : gap <= -.1 ? `${-gap} s ahead of` : 'Level with'} the 2:11 ride</p>`}
-      <strong class="${call[0]}">${call[1]}</strong><p><b>${g.stock}</b> mushroom${g.stock === 1 ? '' : 's'}</p><p class="lv-foot"><span>Part ${g.part} of 4. Up to ${s1((TARGET - END) / 60)} s behind still makes 2:16.${map ? ' Red: brake. Blue: mushroom. Orange: boost.' : ''}</span></p></div></div>`;
+      <strong class="${call[0]}">${call[1]}</strong><p><b>${g.stock}</b> mushroom${g.stock === 1 ? '' : 's'}</p><p class="lv-foot"><span>Part ${g.part} of 4. Up to ${Math.floor((TARGET - END) / 6) / 10} s behind still makes 2:16.${map ? ' Red: brake. Blue: mushroom. Orange: boost.' : ''}</span></p></div></div>`;
   }
 
   function thump(g) {
