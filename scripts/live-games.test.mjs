@@ -292,7 +292,7 @@ await test("a running chain fills the screen, and the fight comes back when it e
   assert.match(step(5), /^5 14 30 100 best 15 Tighter each jump until 14 11 to a new best$/);
   step(10); assert.match(step(14), /Tightest now, same beat to 100 2 to a new best/);
   assert.match(step(16, { best: 16 }), /best 15 .*New best! 14 to 30/, "the best from before this try, even if the game has moved it");
-  for (let i = 0; i < 3; i++) step(16); assert.ok(big(), "between two jumps, or a lost answer"); assert.match(step(16), /16 Super Jumps this try/); assert.ok(!big(), "it ended");
+  for (let i = 0; i < 3; i++) step(16); for (let i = 0; i < 5; i++) { const a = answer(memory({ battle: 1, jumps: 16 }), S.ranges(s)); a.e013 = null; s = S.decode(L.reader(S.ranges(s), a), s); } assert.ok(big(), "between two jumps, and through lost answers"); assert.match(step(16), /16 Super Jumps this try/); assert.ok(!big(), "it ended");
   step(0); step(2); step(90); assert.ok(!big(), "a state was loaded");
   step(0); for (let i = 2; i <= 98; i += 4) step(i); assert.match(step(100), /All 100!$/); for (let i = 0; i < 8; i++) step(100); assert.ok(big(), "a full 100 stays up longer");
 });

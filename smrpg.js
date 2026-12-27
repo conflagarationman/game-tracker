@@ -324,8 +324,8 @@
 
     const { up, owed } = levelUps(party, battle, active, known, foes, prev);
     const best = m.u8(JUMP_BEST), keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
-    // A chain lands every 0.75 s, so four looks in a row without a move mean it's over. `mark` is the best from before this try.
-    const still = jumps == null ? 0 : moved ? 0 : was.still + 1, mark = jumps == null ? null : was.jumps == null || raw < was.raw ? was.best : was.mark;
+    // A chain lands every 0.75 s, so four looks in a row without a move mean it's over; a lost answer isn't a look. `mark` is the best from before this try.
+    const still = jumps == null ? 0 : moved ? 0 : was.still + (m.u8(JUMPS) == null ? 0 : 1), mark = jumps == null ? null : was.jumps == null || raw < was.raw ? was.best : was.mark;
     const at = den(m, prev, battle);
     return { ...tale(m, prev, battle, [...keys, ...items]), den: at, song: battle ? null : song(m, at), who: { saved, places, young, told }, battle, locked, party, bench, foes, up, owed, raw, jumps, still, mark, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, saved: fp, fpMax, power: m.u8(JUMP_POWER),
       best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
@@ -479,7 +479,7 @@
     if (s.battle && s.jumps && s.still < (s.jumps >= 100 ? 12 : 4)) {
       const n = Math.min(100, s.jumps), mark = s.mark || 0, tight = n >= 14, next = [30, mark + 1, 100].filter(x => x > n && x <= 100).sort((a, b) => a - b)[0];
       const say = n >= 100 ? 'All 100!' : next === 100 ? `${100 - n} to go` : next === 30 ? `${30 - n} to 30` : `${next - n} to a new best`;
-      return `<div class="lv-chain${tight ? ' tight' : ''}" role="img" aria-label="${n} Super Jumps in a row"><b>${n}</b>
+      return `<div class="lv-chain${tight ? ' tight' : ''}"><b>${n}</b>
         <div class="lv-track"><i style="width:${n}%"></i>${[14, 30, 100].map(x => `<span${n >= x ? ' class="on"' : ''} style="left:${x}%">${x}</span>`).join('')}${mark > 1 && mark < 100 ? `<u style="left:${Math.max(4, Math.min(94, mark))}%">best ${mark}</u>` : ''}</div>
         <p><span>${tight ? 'Tightest now, same beat to 100' : 'Tighter each jump until 14'}</span><em>${mark && n > mark && n < 100 ? 'New best! ' : ''}${say}</em></p></div>`;
     }

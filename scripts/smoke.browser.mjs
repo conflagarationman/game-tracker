@@ -2260,7 +2260,7 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   await page.waitForSelector('[data-live="foes"]');
   ok(!/Culex|weak to/.test(await page.innerText("#live")), "enemies given away without asking");
   for (const j of [2, 4, 6, 8]) { b.game = { ...b.game, jumps: j }; await page.waitForTimeout(700); }
-  assert.match(await page.innerText(".lv-chain"), /^8/); ok(await noSideScroll(page), "sideways scroll in a chain"); await shot(page, "live-chain");
+  await page.waitForFunction(() => { const b = document.querySelector(".lv-chain > b"); return b && b.textContent === "8"; }); ok(await noSideScroll(page), "sideways scroll in a chain"); await shot(page, "live-chain");
   assert.match(await page.innerText(".lv-jumps"), /^8/);
   // A fight that starts while he's reading further down opens at the party, and lets him scroll after that.
   b.game = {}; await page.waitForSelector(".lv-stats"); await page.setViewportSize({ width: 413, height: 300 }); await page.evaluate(() => scrollTo(0, 9999)); ok(await page.evaluate(() => scrollY > 100), "nothing to scroll");
