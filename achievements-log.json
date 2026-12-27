@@ -1473,5 +1473,9 @@
   {"src":"steam","id":527,"key":"steam:1634860:DestroyCoconuts","ts":1798259898,"name":"Go nuts","game":"Minishoot' Adventures","pct":67.1},
   {"src":"steam","id":527,"key":"steam:1634860:BeatBoss3","ts":1798261755,"name":"The Forsaken Beast","game":"Minishoot' Adventures","pct":65.3},
   {"src":"steam","id":527,"key":"steam:1634860:BeatBossBeach","ts":1798261942,"name":"Sus Winkle","game":"Minishoot' Adventures","pct":62.9},
-  {"src":"steam","id":527,"key":"steam:1634860:DowngradeOnce","ts":1798265115,"name":"Second Thoughts","game":"Minishoot' Adventures","pct":73.9}
+  {"src":"steam","id":527,"key":"steam:1634860:DowngradeOnce","ts":1798265115,"name":"Second Thoughts","game":"Minishoot' Adventures","pct":73.9},
+  {"src":"ra","id":56,"key":"ra:5817","ts":1798338970,"name":"Curtain Sneak","game":"Super Mario RPG: Legend of the Seven Stars","pct":20.6,"hc":true},
+  {"src":"ra","id":56,"key":"ra:147245","ts":1798343774,"name":"When Are You Turning Red?","game":"Super Mario RPG: Legend of the Seven Stars","pct":7.7,"hc":true},
+  {"src":"ra","id":231,"key":"ra:6095","ts":1798344893,"name":"Egg Savior","game":"Super Mario World 2: Yoshi's Island","pct":15.5,"hc":true},
+  {"src":"ra","id":56,"key":"ra:120118","ts":1798345535,"name":"Where's My Super Suit","game":"Super Mario RPG: Legend of the Seven Stars","pct":2.8,"hc":true}
 ]}
