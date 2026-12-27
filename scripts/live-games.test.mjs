@@ -280,10 +280,21 @@ await test("enemies that haven't joined the fight yet aren't given away; beaten 
 await test("the Super Jump count shows once it moves, starts over with each try, and goes when the fight ends", () => {   // $7EE013, followed through 100 of them in a row
   let s = null; const step = (o) => { s = look({ battle: 1, ...o }, s); return s.jumps; };
   assert.deepEqual([97, 97, 0, 1, 2, 4, 5, 5].map(j => step({ jumps: j })), [null, null, null, null, 2, 4, 5, 5], "left over from the last fight, then a new try");
+  for (let i = 0; i < 4; i++) step({ jumps: 5 });
   assert.match(S.view(s, { esc: String }), /<b>5<\/b><span>Super Jumps this try, best 42/);
   const gap = answer(memory({ battle: 1, jumps: 5 }), S.ranges(s)); gap.e013 = null; s = S.decode(L.reader(S.ranges(s), gap), s); assert.equal(s.jumps, 5, "one lost answer"); assert.equal(step({ jumps: 5 }), 5);
   assert.equal(step({ jumps: 3 }), 3, "the next try, seen late"); assert.equal(step({ jumps: 60 }), null, "a state was loaded");
   assert.equal(step({ battle: 0 }), null); assert.equal(step({ jumps: 60 }), null, "the next fight");
+});
+await test("a running chain fills the screen, and the fight comes back when it ends", () => {
+  let s = null; const step = (jumps, o) => { s = look({ battle: 1, best: 15, jumps, ...o }, s); return S.view(s, { esc: String }).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(); }, big = () => /lv-chain/.test(S.view(s, { esc: String }));
+  step(0); step(1); assert.ok(!big(), "one jump is not a chain yet");
+  assert.match(step(5), /^5 14 30 100 best 15 Tighter each jump until 14 11 to a new best$/);
+  step(10); assert.match(step(14), /Tightest now, same beat to 100 2 to a new best/);
+  assert.match(step(16, { best: 16 }), /best 15 .*New best! 14 to 30/, "the best from before this try, even if the game has moved it");
+  for (let i = 0; i < 3; i++) step(16); assert.ok(big(), "between two jumps, or a lost answer"); assert.match(step(16), /16 Super Jumps this try/); assert.ok(!big(), "it ended");
+  step(0); step(2); step(90); assert.ok(!big(), "a state was loaded");
+  step(0); for (let i = 2; i <= 98; i += 4) step(i); assert.match(step(100), /All 100!$/); for (let i = 0; i < 8; i++) step(100); assert.ok(big(), "a full 100 stays up longer");
 });
 await test("goals: what's still locked first, by how close; earned ones are marked", () => {
   const s = look(), all = [{ n: "Hidden Treasure Hunter" }, { n: "Where's My Super Suit" }, { n: "Flower Power Wizard" }, { n: "Frog Coin Collector" }];
