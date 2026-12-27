@@ -275,6 +275,7 @@ body.typing .head{position:relative;}   /* a keyboard is up: stuck to the top it
 <script src="pick.js"></script>
 <script src="hunts.js"></script>
 <script src="live-games.js"></script>
+<script src="smrpg-mini.js"></script>
 <script src="smrpg.js"></script>
 <script src="yoshi.js"></script>
 <script src="yoshi-stage.js"></script>
@@ -544,14 +545,14 @@ function paintLive() {
   if (!m || Date.now() - held < 500) return;   // swapping the page under a finger would lose the tap
   const ticked = (mem.boxes || {})[m.ref] || [];
   const step = liveOn() && !rt.state.battle && (route() || {}).story;
-  const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, boxes: boxesOpen, ticked, coach: rt.coach, next: step ? step.r : '' }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !m.plain && !rt.state.battle && !boxesOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : leftOff(m) || liveHelp(m);
+  const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, boxes: boxesOpen, ticked, coach: rt.coach, next: step ? step.r : '' }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !m.plain && !rt.state.battle && !rt.state.mini && !boxesOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : leftOff(m) || liveHelp(m);
   if (el._html !== html) {   // a fold he opened stays open
     const open = [...el.querySelectorAll('details[open]')].map(d => d.className);
     el.innerHTML = html; el._html = html; el.querySelectorAll('details').forEach(d => { if (open.includes(d.className)) d.open = true; });
   }
   if (liveOn() && m.paint) m.paint(el, rt.state);
   const at = step ? step.n : ''; if (!(liveOn() && rt.state.battle) && at !== wasAt) { wasAt = at; paintNext(); paintList(); }   // the story moved on, or can't be read any more: so does the guide on the other tab
-  const was = fighting; fighting = !!(liveOn() && rt.state.battle);
+  const was = fighting; fighting = !!(liveOn() && (rt.state.battle || rt.state.mini));
   if (fighting && !was && !boxesOpen && tab() === 'live') window.scrollTo(0, 0);   // a fight starts at the party, wherever he had read to; the box list keeps its place
 }
 // A hidden box opened since the last look. `cheered`: the ones shown since the game was started, so a save state

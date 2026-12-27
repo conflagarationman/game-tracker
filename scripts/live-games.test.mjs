@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 const ctx = vm.createContext({ AbortController, AbortSignal, setTimeout, clearTimeout });
-for (const f of ["pick.js", "hunts.js", "live-games.js", "smrpg.js", "companion.js"]) vm.runInContext(await readFile(new URL("../" + f, import.meta.url), "utf8"), ctx);
+for (const f of ["pick.js", "hunts.js", "live-games.js", "smrpg-mini.js", "smrpg.js", "companion.js"]) vm.runInContext(await readFile(new URL("../" + f, import.meta.url), "utf8"), ctx);
 const L = ctx.GTLive, S = ctx.GTSmrpg, C = ctx.GTCompanion, plain = (x) => JSON.parse(JSON.stringify(x));
 let pass = 0, fail = 0;
 const test = async (name, fn) => { try { await fn(); pass++; console.log(`PASS  ${name}`); } catch (e) { fail++; console.log(`FAIL  ${name}\n        ${e.message}`); } };
@@ -39,6 +39,7 @@ export function memory(over = {}) {
   if (o.chests) { m.fill(0xFF, 0x23D80, 0x23D98); for (const n of o.chests) m[0x23D80 + (n >> 3)] &= ~(1 << (n & 7)); }
   // in: the room he's in, as [picture set, left, top, right, bottom, its first object's script, that object's column]
   if (o.in) { const [set, l, t, r, b, script = 0, col = 0] = o.in; m[0x3CC] = set; m[0x64] = l; m[0x66] = t; m[0x68] = r + 1; m[0x6A] = b + 1; w16(0x222F2, script); m[0x222DA] = col; }
+  for (const [a, bytes] of o.raw || []) m.set(bytes, a);
   if (o.battle) for (let a = 0x23040; a < 0x23100; a++) if (a !== 0x230C8) m[a] ^= 0xA5;   // a real fight uses the story's memory for its own sums
   return m;
 }
@@ -212,7 +213,7 @@ await test("half an answer in a fight changes nothing: without the battle flag i
   for (const k of ["1f800", "1d04", "fa00"]) { const b = answer(memory(o), r); b[k] = null; assert.equal(S.decode(L.reader(r, b), s).coins, 512, "one lost answer blanked the page"); }
 });
 await test("save flags out of reach: the rest still shows", () => {
-  const r = S.ranges(null), a = answer(memory(), r); a["23040"] = null;
+  const r = S.ranges(null), a = answer(memory(), r); a["23020"] = null;
   const s = S.decode(L.reader(r, a), null);
   assert.deepEqual([s.coins, s.boxes, s.thump, s.tip], [512, null, null, null]);
   assert.ok(!S.goals(s, null).some(g => g.boxes));
@@ -463,7 +464,7 @@ await test("the Feather, Exor's shield and the Pipe Vault boxes say what the gam
   assert.deepEqual(plain(S.BOXES.filter(b => b[0] === "Pipe Vault").map(b => b[1].split(",")[0])), ["Third room", "Third room"]);
 });
 await test("missables: flags out of reach means no warnings and saying so, never a wrong all-clear", () => {
-  const r = S.ranges(null), a = answer(memory(), r); a["23040"] = null;
+  const r = S.ranges(null), a = answer(memory(), r); a["23020"] = null;
   const s = S.decode(L.reader(r, a), null);
   assert.equal(s.miss, null); assert.deepEqual(plain(S.warn(s, null)), []);
   assert.match(S.view(s, { esc: String }), /no missable warnings right now/);
@@ -561,6 +562,52 @@ await test("reading: what lies close together goes in one piece, and in its own 
   for (let k = 0; k < 5; k++) { dead = (a, n) => a === 0x4000 && n > 8; await L.read(want); dead = () => false; asked.length = 0; await L.read(want); assert.equal(asked[0].length, 2, "a lost answer now and then changes nothing"); }
   let go = 0; dead = (a, n) => a === 0x4000 && n > 8; ctx.fetch = async (u) => { if (go++) throw new Error("gone"); return all(u); }; same(await L.read(want), [0x4000, 0x4100]); ctx.fetch = all;
   delete ctx.fetch;
+});
+// The timed games. The numbers are the game's own as they were seen in an emulator; what's around them is made up.
+const u2 = (v) => [v & 255, v >> 8 & 255], coin = (n, more = []) => [[0x2302A, [n]], [0x230B3, [65]], ...more];
+const fall = (y, group, coins, frogs = 0xF0) => ({ raw: coin(coins, [[0x3C0, [0x77]], [0x222DA, [5, 7]], [0x23043, [[2, 6, 14, 30][group]]], [0x23079, [frogs]], [0xC2, u2(Math.round(y * 16 + 10 + 3225) & 0xFFF)]]) });
+const barrel = (at, coins = 36) => ({ raw: coin(coins, [[0x3C0, [0x3B]], [0x23044, [8]], [0xC2, u2(at + 121)]]) });
+const cart = (part, t, x, y, stock = 0, speed = 64) => ({ music: 0x23, raw: [[0xA00, [0, part]], [0xA09, u2(t)], [0xA14, [stock]], [0xA18, [speed]], ...part % 2 ? [[0xA0F, u2(x)], [0xA12, u2(y)]] : [[0xA5D, u2(x)]]] });
+const thump = (n, left, on = 0x40) => ({ raw: [[0x3C0, [0x30]], [0x64, [1, 0, 0x35, 0, 0x13, 0, 0x3F, 0]], [0x23044, [on]], [0x23024, [n]], [0x23026, [left]]] });
+const run = (looks) => looks.reduce((s, o) => look(o, s), look()), show = (s) => S.view(s, { esc: String });
+await test("a timed game takes over by itself, asks for little while it runs, and gives the page back after", () => {
+  assert.equal(look().mini, null); assert.equal(look().quick, false);
+  const s = run([barrel(0)]); assert.deepEqual([s.mini.k, s.quick, s.party.length, s.coins], ["barrels", true, 5, 512]);
+  const r = S.ranges(s); assert.ok(r.length < 6 && !r.some(([a]) => a === 0x1F800)); for (const [a, n] of r) assert.ok(n <= 2048 && (a + n <= 0x20000 || a >= 0x20000 && a + n <= 0x24000));
+  const over = look({}, s); assert.deepEqual([over.mini, over.quick], [null, false]); assert.ok(S.ranges(over).some(([a]) => a === 0x1F800));
+  const back = look({ coins: 600 }, over); assert.deepEqual([back.coins, back.mini], [600, null]); assert.match(show(back), /lv-party/);
+  let lost = s; for (let i = 0; i < 3; i++) { lost = S.decode(L.reader(S.ranges(lost), {}), lost); assert.equal(lost.mini.k, "barrels", "a lost answer"); }
+  assert.equal(S.decode(L.reader(S.ranges(lost), {}), lost).mini, null, "nothing for a second");
+  assert.equal(look(cart(1, 916, 312, 212)).mini.k, "cart", "the page opened in the middle of a ride"); assert.equal(plain(S.warn(s, null)).length, 0);
+});
+await test("Midas River's fall: the next coin, the Frog Coins that don't count yet, and what's missed for good", () => {
+  let s = run([fall(8.2, 0, 1, 0x30)]); assert.deepEqual([s.mini.coins, plain(s.mini.open), s.mini.gone], [1, [22, 31], 0]);
+  assert.match(show(s), /Next: coin 2</); assert.match(show(s), /2 right, 1 down/); assert.match(show(s), /22 and 31: not counted the first time, so 98/);
+  assert.match(show(run([fall(12.5, 0, 4)])), /Next: coin 5</); assert.doesNotMatch(show(run([fall(12.5, 0, 4)])), /not counted/);
+  assert.equal(run([fall(19.4, 0, 5)]).mini.behind, 1, "six are well above him"); assert.match(show(run([fall(19.4, 0, 5)])), /1 missed above you/);
+  const nine = (n) => run([fall(19.5, 0, n), ...Array(10).fill(fall(20.4, 1, n))]).mini;
+  assert.deepEqual([nine(9).gone, nine(8).gone, nine(8).behind], [0, 1, 0]); assert.equal(run([fall(19.5, 0, 8), ...Array(5).fill(fall(20.4, 1, 8))]).mini.gone, 0, "the count runs behind");
+  assert.match(show(run([fall(59.8, 3, 35)])), /Next: coin 36</); assert.match(show(run([fall(60.1, 3, 36)])), /Barrels next/);
+  const next = (...a) => +show(run([fall(...a)])).match(/coin (\d+)</)[1]; assert.deepEqual([next(25.2, 1, 12), next(25.2, 1, 13), next(50.4, 3, 29), next(50.4, 3, 30), next(27, 1, 12), next(13, 0, 3)], [13, 14, 30, 31, 15, 5], "level with the one before: the count says when he has it");
+});
+await test("Midas River's barrels: the same beat every lap, the fish on two and three, the last one short", () => {
+  const say = (at) => show(run([barrel(at)])).match(/<p><b>(.*?)<\/b>/)[1];
+  assert.deepEqual([0, 40, 100, 200, 280, 400, 700].map(say), ["Tap B once", "Hold R2 for 4 hops", "Hold R2 for 4 hops", "Tap B to switch lanes", "Hold R2 for 3 hops", "Tap B to switch lanes", "Hold R2 for 4 hops"]);
+  assert.equal(say(840), "Tap B once", "no fish on lap one"); assert.equal(say(1020 + 840), "Tap B over the fish"); assert.equal(say(2040 + 840), "Tap B over the fish"); assert.equal(say(3060 + 600), "Done!");
+  assert.deepEqual([run([barrel(1020 + 100)]).mini.lap, run([barrel(1020 + 100)]).mini.at, run([barrel(-5)]).mini.lap], [2, 100, 1]); assert.equal(run([{ raw: barrel(0).raw.filter(([a]) => a !== 0x23044) }]).mini, null, "the same place without the game");
+});
+await test("the mine cart: where he is on the track, against the ride that made it in 2:11, and the clock at the end", () => {
+  const s = run([cart(1, 916, 312, 212, 1)]); assert.ok(Math.abs(s.mini.at - 916) < 3, s.mini.at); assert.match(show(s), /0:15\.2/); assert.match(show(s), /Level with the 2:11 ride/);
+  const late = run([cart(1, 916 + 120, 312, 212)]); assert.match(show(late), /class="good">2 s behind the 2:11 ride/); assert.match(show(run([cart(1, 916 + 360, 312, 212)])), /class="bad">6 s behind/);
+  assert.match(show(run([cart(1, 820, 312, 116 + 0)])), /lv-side/); assert.match(show(run([cart(4, 7000, 1500, 0, 2)])), /Boost: X/); assert.doesNotMatch(show(run([cart(4, 7000, 1500, 0, 2, 128)])), /Boost: X/);
+  assert.equal(run([{ ...cart(1, 916, 312, 212), music: 0x10 }]).mini, null, "the same bytes anywhere else"); assert.equal(run([cart(5, 7874, 848, 307)]).mini, null, "an old ride's clock");
+  const end = run([cart(4, 7850, 9500, 0), cart(5, 7874, 848, 307)]); assert.match(show(end), /2:11\.2[^]*Under 2:16/); assert.match(show(run([cart(4, 8300, 9500, 0), cart(5, 8400, 848, 307)])), /2:20\.0[^]*4 s over/);
+  assert.match(show(run([cart(4, 8100, 9500, 0), cart(5, 8160, 848, 307)])), /over 2:16/, "2:16 itself isn't under it");
+});
+await test("Goomba Thumping: the count, 20 before the clock shows 10, then 35", () => {
+  const at = (n, left) => show(run([thump(n, left)])); assert.match(at(8, 22), /<b>8<\/b>[^]*12 more before the clock shows 10[^]*clock 22/);
+  assert.match(at(21, 14), /20 in time/); assert.match(at(24, 6), /11 to go/); assert.match(at(35, 3), /That’s 35!/); assert.match(at(255, 28), /<b>-1<\/b>/, "a Spikey first"); assert.match(at(8, 22), /best 24/);
+  assert.equal(run([thump(8, 22, 0)]).mini, null, "in the room, not playing");
 });
 console.log(`\n${pass}/${pass + fail} passing`);
 process.exit(fail ? 1 : 0);

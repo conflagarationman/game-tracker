@@ -16,6 +16,7 @@
 //                                    against the 100+ box addresses SMRPG_apworld knows.
 //   which story flag opens or ends a missable (MISS): read out of the original game's event scripts.
 //   $7E0064, $7E03C0, $4022DA (0x222DA)   which room he's in, for the hidden boxes: see BOX_ROOMS.
+//   $7E0A00                          the mine cart's own memory; the timed games are in smrpg-mini.js.
 //   $7E0724                          the commands an enemy has locked: see LOCK. Followed through the recorded Bowyer fight.
 // Item and enemy names by id: smrpg_web_randomizer (MIT).
 (function (root) {
@@ -127,7 +128,7 @@
   const SUNG = flag(0x7052, 1);   // he leaves after a song, until Mario has been out of the room
   // The two rooms there, told the same way as the ones with a box: the music pond, and the way in.
   const POND = [[[], 0x14, 1, 0, 44, 33], [[], 0x41, 0, 0, 63, 37]], ROOMS = [...BOX_ROOMS, ...POND];
-  const EDGES = 0x64, MAP = 0x3C0, FIRST = 0x222DA;   // FIRST: the column the room's first object stands in; its script number is 0x18 on
+  const EDGES = 0x64, MAP = 0x3C0, CART = 0xA00, FIRST = 0x222DA;   // FIRST: the column the room's first object stands in; its script number is 0x18 on
 
   // What can be missed for good, by its exact name on RetroAchievements, and the story flags around it:
   //   soon: the place is next. now: he's there, or about to pass the point. gone: too late. got: done.
@@ -272,10 +273,15 @@
   // Bowyer and a few others set it: he shoots the A, Y or X button. Only asked for in a fight.
   const LOCK = 0x724;
   // A fight stays in its room and the saved party in its save, so those aren't asked for until it's over.
-  const ranges = (prev) => [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 1], [SLOTS, 0x600], [VAR(0x7040), 0xC0], [CHESTS, 24], [ORDER, 17], ...prev && prev.battle ? [[LOCK, 1]] : [[SAVED, 6], [EDGES, 8], [MAP, 19], [FIRST, 26]]];
+  // The timed games (smrpg-mini.js) are looked for on the field, and while one runs only its own memory is asked for, so it's quick.
+  const MINI = root.GTSmrpgMini;
+  const ranges = (prev) => prev && prev.mini ? MINI.RANGES : [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 1], [SLOTS, 0x600], [VAR(0x7020), 0xE0], [CHESTS, 24], [ORDER, 17], ...prev && prev.battle ? [[LOCK, 1]] : [[SAVED, 6], [EDGES, MAP + 19 - EDGES], [CART, 0x60], [FIRST, 26]]];
 
   // Null unless a save is really being played: before that this memory is junk or the title demo.
   function decode(m, prev) {
+    // In a timed game everything else stands still, so the last look at it is kept. As one ends, the rest is asked for again.
+    const mini = MINI && !(prev && prev.battle) ? MINI.read(m, prev && prev.mini) : null;
+    if (prev && (mini || prev.mini && m.u8(CHAR) == null)) return { ...prev, mini, quick: !!mini };
     // Half an answer: without these the rest can't be read right. The last good look stands for a few more.
     if ([CHAR, MUSIC, BATTLE, SLOTS].some(a => m.u8(a) == null)) return prev && (prev.half || 0) < 5 ? { ...prev, half: (prev.half || 0) + 1 } : null;
     const lv = m.u8(CHAR), fp = m.u8(FP), fpMax = m.u8(FP_MAX), music = m.u8(MUSIC);
@@ -328,7 +334,7 @@
     const ended = jumps != null && raw === 255 ? (was.ended || 0) + 1 : 0;
     const mark = jumps == null ? null : was.jumps == null ? Math.max((best ?? was.best) || 0, was.top || 0) : was.mark, top = battle ? Math.max(was && was.top || 0, jumps || 0) : 0;
     const at = den(m, prev, battle);
-    return { ...tale(m, prev, battle, [...keys, ...items]), den: at, song: battle ? null : song(m, at), who: { saved, places, young, told }, battle, locked, party, bench, foes, up, owed, raw, jumps, ended, mark, top, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, saved: fp, fpMax, power: m.u8(JUMP_POWER),
+    return { mini, quick: !!mini, ...tale(m, prev, battle, [...keys, ...items]), den: at, song: battle ? null : song(m, at), who: { saved, places, young, told }, battle, locked, party, bench, foes, up, owed, raw, jumps, ended, mark, top, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, saved: fp, fpMax, power: m.u8(JUMP_POWER),
       best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
       held: [...m.list(GEAR, 30), ...m.list(BAG, 29), ...m.list(KEYS, 15), ...WHO.flatMap((_, i) => [12, 13, 14].map(o => m.u8(CHAR + i * STEP + o)))] };
   }
@@ -428,7 +434,7 @@
   }
   const here = (s, x) => !!x.fight && s.battle && s.foes.some(f => f.n === x.fight && !f.down);
   const had = (x, left) => !!left && !left.some(a => a.n === x.a);   // earned already: after the ones he still needs
-  const warn = (s, left) => missables(s, left, true).filter(x => x.level === 'now' || x.level === 'soon').sort((a, b) => had(a, left) - had(b, left) || (a.level === 'soon') - (b.level === 'soon'))
+  const warn = (s, left) => s && s.mini ? [] : missables(s, left, true).filter(x => x.level === 'now' || x.level === 'soon').sort((a, b) => had(a, left) - had(b, left) || (a.level === 'soon') - (b.level === 'soon'))
     .map(x => ({ a: x.a, t: x.t || x.a, level: x.level, before: here(s, x) ? 'In this fight' : x.level === 'now' ? x.last : x.next, how: (here(s, x) && x.there || x.how) + (x.not && (!left || left.some(a => a.n === x.not)) ? ` One save gets this or ${x.not}, not both.` : ''), maybe: !!x.maybe, fight: here(s, x), ways: x.ways || null }));
 
   // The guide's steps the game itself says are done.
@@ -436,6 +442,7 @@
 
   // opts: { esc, left, foes: show enemies, boxes: show the box list, ticked: [box numbers], next: the guide's next story step }
   function view(s, { esc, left = null, foes = false, boxes = false, ticked = [], next = '', coach = null }) {
+    if (s.mini && !boxes) return MINI.view(s.mini);
     const bar = (at, of, cls = '') => `<div class="bar ${cls}"><i style="width:${of ? Math.max(0, Math.min(100, at / of * 100)) : 0}%"></i></div>`;
     // Experience: a thin line for how far along this level is, and what's still to go in words. In a fight only the line, to keep it calm.
     const xp = (p) => { const to = EXP[p.lv - 1], from = EXP[p.lv - 2] || 0; return to && p.exp != null ? { left: Math.max(0, to - p.exp), at: p.exp - from, of: to - from } : null; };
