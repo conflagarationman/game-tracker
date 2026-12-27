@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-27T13:08:03+00:00",
+ "generated": "2026-12-27T15:07:30+00:00",
  "inbox": [
   "page:slay-the-spire-2-dual-screen",
   "page:ufo50-twinport",
@@ -769,6 +769,20 @@
    "title": "Void Stranger (Twinport)",
    "url": "https://andreyvelsk.github.io/GAFT/project/void-stranger-twinport/"
   },
+  "page:walkthor": {
+   "cat": "app",
+   "date": "2026-10-27",
+   "detail": "A free, open-source game frontend and home screen for the AYN Thor that turns the bottom screen into a second screen with guides, mirrors, stats, captions, controllers and shortcuts.",
+   "first_seen": "2026-12-27",
+   "game": "WalkThor",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:walkthor",
+   "source": "GAFT",
+   "title": "WalkThor",
+   "url": "https://andreyvelsk.github.io/GAFT/project/walkthor/"
+  },
   "page:wiids": {
    "cat": "game",
    "date": "2026-10-23",
@@ -1009,6 +1023,7 @@
   }
  },
  "more": [
+  "page:walkthor",
   "page:sisyphus",
   "page:ffxii-thor-companion",
   "page:multishot",
