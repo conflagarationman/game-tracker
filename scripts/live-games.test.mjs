@@ -25,7 +25,7 @@ export function memory(over = {}) {
   if (o.saved) m.set([...o.saved.length ? [o.saved.length, ...o.saved] : Array(6).fill(0xFF), 0, 0, 0, 0, 0].slice(0, 6), 0x1FBC2);   // the party as it was saved, [] for a new game
   for (const [i, bits] of Object.entries(o.spells || {})) for (let k = 0; k < 4; k++) m[0x1F800 + i * 20 + 16 + k] = bits >> 8 * k & 255;   // specials learned
   m[0x1F8BD] = o.power || 0;
-  m[0x1D04] = o.music; m[0x3021] = o.battle; m[0xE013] = o.jumps;
+  m[0x1D04] = o.music; m[0x3021] = o.battle; m[0x22CEB] = o.jumps;
   for (let k = 0; k < 12; k++) m[0xFA00 + k * 128] = 0x80;
   m[0xFA00] = o.casts || 0;   // Jumps in this fight
   m[0xFA0C] = o.fpNow ?? o.fp; m[0xFA0D] = o.fpNowMax ?? o.fpMax;   // a fight's own FP
@@ -277,24 +277,28 @@ await test("enemies that haven't joined the fight yet aren't given away; beaten 
   const s = look({ battle: 1, foes: [[165, 557, 800], [146, 180, 180, 0xC0], [146, 0, 180, 0xC0]] });
   assert.deepEqual(plain(s.foes), [{ n: "Yaridovich", hp: 557, max: 800, down: false, weak: [], blocks: [] }, { n: "Drill Bit", hp: 0, max: 180, down: true, weak: [], blocks: [] }]);
 });
-await test("the Super Jump count shows once it moves, starts over with each try, and goes when the fight ends", () => {   // $7EE013, followed through 100 of them in a row
+await test("the Super Jump count climbs from 0 with each try and says at once when one is missed", () => {   // $22CEB: followed through whole tries on Beast and in his own
   let s = null; const step = (o) => { s = look({ battle: 1, ...o }, s); return s.jumps; };
-  assert.deepEqual([97, 97, 0, 1, 2, 4, 5, 5].map(j => step({ jumps: j })), [null, null, null, null, 2, 4, 5, 5], "left over from the last fight, then a new try");
-  for (let i = 0; i < 4; i++) step({ jumps: 5 });
-  assert.match(S.view(s, { esc: String }), /<b>5<\/b><span>Super Jumps this try, best 42/);
-  const gap = answer(memory({ battle: 1, jumps: 5 }), S.ranges(s)); gap.e013 = null; s = S.decode(L.reader(S.ranges(s), gap), s); assert.equal(s.jumps, 5, "one lost answer"); assert.equal(step({ jumps: 5 }), 5);
-  assert.equal(step({ jumps: 3 }), 3, "the next try, seen late"); assert.equal(step({ jumps: 60 }), null, "a state was loaded");
-  assert.equal(step({ battle: 0 }), null); assert.equal(step({ jumps: 60 }), null, "the next fight");
+  assert.deepEqual([96, 96, 0, 1, 2, 4, 5, 5].map(j => step({ jumps: j })), [null, null, null, null, 2, 4, 5, 5], "whatever was there first, then a try");
+  const lost = () => { const a = answer(memory({ battle: 1, jumps: 5 }), S.ranges(s)); a["22ceb"] = null; s = S.decode(L.reader(S.ranges(s), a), s); };
+  for (let i = 0; i < 5; i++) lost(); assert.deepEqual([s.jumps, s.ended], [5, 0], "lost answers");
+  assert.deepEqual([step({ jumps: 6 }), step({ jumps: 255 }), s.ended, step({ jumps: 255 }), s.ended], [6, 6, 1, 6, 2], "missed");
+  for (let i = 0; i < 12; i++) step({ jumps: 255 }); assert.match(S.view(s, { esc: String, coach: { v: "late", f: 2, n: 6, lean: 0 } }), /<b>6<\/b><span>Super Jumps this try, best 42. Too late by 2 frames/);
+  assert.deepEqual([step({ jumps: 0 }), step({ jumps: 255 })], [null, null], "the next try starts over"); assert.equal(step({ jumps: 60 }), null, "a state was loaded");
+  assert.equal(step({ battle: 0, jumps: 61 }), null); assert.equal(step({ jumps: 62 }), null, "the next fight");
 });
-await test("a running chain fills the screen, and the fight comes back when it ends", () => {
-  let s = null; const step = (jumps, o) => { s = look({ battle: 1, best: 15, jumps, ...o }, s); return S.view(s, { esc: String }).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(); }, big = () => /lv-chain/.test(S.view(s, { esc: String }));
+await test("a running chain fills the screen, a miss says what the coach saw, and then the fight comes back", () => {
+  let s = null; const text = (coach = null) => S.view(s, { esc: String, coach }).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), step = (jumps, coach) => { s = look({ battle: 1, best: 15, jumps }, s); return text(coach); }, big = () => /lv-chain/.test(S.view(s, { esc: String }));
   step(0); step(1); assert.ok(!big(), "one jump is not a chain yet");
-  assert.match(step(5), /^5 14 30 100 best 15 Tighter each jump until 14 11 to a new best$/);
-  step(10); assert.match(step(14), /Tightest now, same beat to 100 2 to a new best/);
-  assert.match(step(16, { best: 16 }), /best 15 .*New best! 14 to 30/, "the best from before this try, even if the game has moved it");
-  for (let i = 0; i < 3; i++) step(16); for (let i = 0; i < 5; i++) { const a = answer(memory({ battle: 1, jumps: 16 }), S.ranges(s)); a.e013 = null; s = S.decode(L.reader(S.ranges(s), a), s); } assert.ok(big(), "between two jumps, and through lost answers"); assert.match(step(16), /16 Super Jumps this try/); assert.ok(!big(), "it ended");
-  step(0); step(2); step(90); assert.ok(!big(), "a state was loaded");
-  step(0); for (let i = 2; i <= 98; i += 4) step(i); assert.match(step(100), /All 100!$/); for (let i = 0; i < 8; i++) step(100); assert.ok(big(), "a full 100 stays up longer");
+  for (const j of [2, 3, 4]) step(j); assert.match(step(5), /^5 14 30 100 best 15 Tighter each jump until 14 11 to a new best$/);
+  for (let j = 6; j < 14; j++) step(j); assert.match(step(14), /Tightest now, same beat to 100 2 to a new best/); step(15);
+  assert.match(step(16), /best 15 .*New best! 14 to 30/); for (let i = 0; i < 2; i++) step(16); assert.ok(big(), "between two jumps");
+  assert.match(step(255), /^16 14 30 100 best 15 Missed New best!$/, "no coach running");
+  assert.match(text({ v: "early", f: 1, n: 17, lean: 14 }), /^17 Too early by 1 frame 14 30 100 best 15 Your good ones run early too. Let the whole beat come later. New best!$/, "the coach's count is the exact one");
+  assert.match(text({ v: "early", f: 2, n: 16, lean: 3 }), /Too early by 2 frames .* Wait a hair longer/); assert.match(text({ v: "twice", f: 0, n: 16, lean: 0 }), /Pressed twice .* One per jump/); assert.match(text({ v: "none", f: 0, n: 16, lean: 0 }), /No press /);
+  for (let i = 0; i < 11; i++) step(255); assert.ok(!big(), "the fight comes back"); assert.match(text(), /16 Super Jumps this try, best 16/);
+  step(0); step(1); assert.match(step(2), /best 16 .* 15 to a new best/, "the last try's best counts before the game saves it");
+  for (let i = 3; i <= 99; i++) step(i); assert.match(step(100), /All 100!$/); step(255); assert.match(text({ v: "none", n: 100 }), /All 100!$/);
 });
 await test("goals: what's still locked first, by how close; earned ones are marked", () => {
   const s = look(), all = [{ n: "Hidden Treasure Hunter" }, { n: "Where's My Super Suit" }, { n: "Flower Power Wizard" }, { n: "Frog Coin Collector" }];
