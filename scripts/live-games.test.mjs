@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import assert from "node:assert/strict";
-const ctx = vm.createContext({ AbortController, setTimeout, clearTimeout });
+const ctx = vm.createContext({ AbortController, AbortSignal, setTimeout, clearTimeout });
 for (const f of ["pick.js", "hunts.js", "live-games.js", "smrpg.js", "companion.js"]) vm.runInContext(await readFile(new URL("../" + f, import.meta.url), "utf8"), ctx);
 const L = ctx.GTLive, S = ctx.GTSmrpg, C = ctx.GTCompanion, plain = (x) => JSON.parse(JSON.stringify(x));
 let pass = 0, fail = 0;
@@ -287,12 +287,17 @@ await test("the Super Jump count climbs from 0 with each try and says at once wh
   assert.deepEqual([step({ jumps: 0 }), step({ jumps: 255 })], [null, null], "the next try starts over"); assert.equal(step({ jumps: 60 }), null, "a state was loaded");
   assert.equal(step({ battle: 0, jumps: 61 }), null); assert.equal(step({ jumps: 62 }), null, "the next fight");
 });
+await test("the coach's answer reaches the page only when it can be one", async () => {
+  const say = (x) => { ctx.fetch = async () => ({ json: async () => x }); return L.coach(); }, good = { n: 16, v: "early", f: 1, off: 35, lean: 14, age: 300 };
+  assert.deepEqual(plain(await say(good)), { v: "early", n: 16, f: 1, lean: 14 });
+  for (const bad of [null, {}, { ...good, f: "<img src=x>" }, { ...good, n: 101 }, { ...good, v: "constructor" }, { ...good, age: 9000 }, { ...good, lean: null }]) assert.equal(await say(bad), null, JSON.stringify(bad));
+});
 await test("a running chain fills the screen, a miss says what the coach saw, and then the fight comes back", () => {
   let s = null; const text = (coach = null) => S.view(s, { esc: String, coach }).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), step = (jumps, coach) => { s = look({ battle: 1, best: 15, jumps }, s); return text(coach); }, big = () => /lv-chain/.test(S.view(s, { esc: String }));
   step(0); step(1); assert.ok(!big(), "one jump is not a chain yet");
   for (const j of [2, 3, 4]) step(j); assert.match(step(5), /^5 14 30 100 best 15 Tighter each jump until 14 11 to a new best$/);
   for (let j = 6; j < 14; j++) step(j); assert.match(step(14), /Tightest now, same beat to 100 2 to a new best/); step(15);
-  assert.match(step(16), /best 15 .*New best! 14 to 30/); for (let i = 0; i < 2; i++) step(16); assert.ok(big(), "between two jumps");
+  assert.match(step(16), /best 15 .*New best! 14 to 30/); for (let i = 0; i < 20; i++) step(16); assert.ok(big(), "between two jumps, or paused"); assert.equal(s.ended, 0);
   assert.match(step(255), /^16 14 30 100 best 15 Missed New best!$/, "no coach running");
   assert.match(text({ v: "early", f: 1, n: 17, lean: 14 }), /^17 Too early by 1 frame 14 30 100 best 15 Your good ones run early too. Let the whole beat come later. New best!$/, "the coach's count is the exact one");
   assert.match(text({ v: "early", f: 2, n: 16, lean: 3 }), /Too early by 2 frames .* Wait a hair longer/); assert.match(text({ v: "twice", f: 0, n: 16, lean: 0 }), /Pressed twice .* One per jump/); assert.match(text({ v: "none", f: 0, n: 16, lean: 0 }), /No press /);

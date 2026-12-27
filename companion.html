@@ -630,7 +630,10 @@ async function bridgeTick() {
     if (rt.mod) {
       const ranges = rt.mod.ranges(rt.state), mem1 = await GTLive.read(ranges);
       if (ranges.some(([a]) => mem1.u8(a) != null)) { const was = rt.state; rt.state = rt.mod.decode(mem1, was); rt.seen = Date.now(); rt.why = '';
-        const e = rt.state && rt.state.ended; if (!e) rt.coach = null; else if (e < 4 && !rt.coach) GTLive.coach().then(x => { if (x) { rt.coach = x; paintLive(); } });   // a chain just ended
+        const e = rt.state && rt.state.ended; if (!e) rt.coach = null; else if (e < 4 && !rt.coach) GTLive.coach().then(x => {   // a chain just ended. Only an answer about this one: his count can be a jump behind the coach's
+          const s = rt.state; if (!x || rt.coach || !s || !s.ended || x.n < s.jumps || x.n > s.jumps + 2) return;
+          s.jumps = x.n; s.top = Math.max(s.top || 0, x.n); rt.coach = x; paintLive();
+        });
         rt.part = !rt.state && rt.mod.lacks && rt.mod.lacks(mem1) ? rt.part || Date.now() : 0; tally(was); }
       else if (Date.now() - rt.seen > 15000) { rt.state = null; rt.why = 'memory'; }
       wait = !rt.state ? 2000 : rt.state.quick ? 250 : rt.state.battle ? 500 : 1000;   // quick: a game where he's on a map
