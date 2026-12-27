@@ -47,8 +47,8 @@
 
   // What he's in right now: { k: 'fall' | 'barrels' | 'cart' | 'thump', … } or null.
   function read(m, was) {
-    const map = m.u8(MAP), set = m.u8(FIRST), flags = m.u8(VAR(0x7043)), more = m.u8(VAR(0x7044)), music = m.u8(MUSIC), same = (k) => was && was.k === k ? was : null;
-    if ([map, set, flags, more, music, m.u8(CART), m.u16(RIVER)].some(v => v == null)) return was && (was.lost || 0) < 3 ? { ...was, lost: (was.lost || 0) + 1 } : null;   // a lost answer
+    const map = m.u8(MAP), set = m.u8(FIRST), flags = m.u8(VAR(0x7043)), more = m.u8(VAR(0x7044)), music = m.u8(MUSIC), same = (k) => was && was.k === k ? was : null, still = () => was && (was.lost || 0) < 3 ? { ...was, lost: (was.lost || 0) + 1 } : null;   // a lost answer: the last look stands for three more
+    if ([map, set, flags, more, music, m.u8(CART), m.u16(RIVER)].some(v => v == null)) return still();
     const coins = m.u8(VAR(0x702A)), record = m.u8(VAR(0x70B3)), part = m.u8(CART + 1), t = m.u16(CART + 9);
     if (music === 0x23 && m.u8(CART) === 0 && part >= 1 && part <= 5 && t < 36000 && (part < 5 || same('cart'))) {
       const w = same('cart'), stock = m.u8(CART + 0x14), fast = m.u8(CART + 0x18) > 74;
@@ -59,13 +59,15 @@
     }
     if (map === 0x77 && set === 5 && m.u8(FIRST + 1) === 7 && GROUPS.includes(flags)) {
       const w = same('fall'), group = GROUPS.indexOf(flags), y = ((m.u16(RIVER) - 3225 & 0xFFF) - 10) / 16, had = FROGS.map((_, i) => m.bit(VAR(0x7079), 4 + i));
-      if (y > 70) return w;
+      if (y > 70) return still();
       // A Frog Coin taken on this run still doesn't count on it, so which ones pay is settled as it starts.
       const open = w ? w.open : FROGS.filter((_, i) => !had[i]), pays = (n) => !open.includes(n);
       // The count can run behind while he falls, but the game brings it up to date before it moves on to the next group, and
       // that group's first coin is a second away: the look that sees the change knows what was missed. It never comes back.
       const due = COINS.filter((_, i) => i < group * 9 && pays(i + 1)).length, gone = w && w.group === group ? w.gone : Math.max(0, due - coins);
-      return { k: 'fall', y, group, coins, record, open, gone, behind: Math.max(0, due + COINS.filter(([, cy], i) => pays(i + 1) && i >= group * 9 && i < group * 9 + 9 && cy < y - 3).length - coins - gone) };
+      // `late`: the page came in halfway, or didn't see a group change. Then more can be missed than it knows of.
+      const late = w ? w.late || w.group !== group && (w.group !== group - 1 || !!w.lost) : group > 0 || y > 10;
+      return { k: 'fall', y, group, coins, record, open, gone, late, behind: Math.max(0, due + COINS.filter(([, cy], i) => pays(i + 1) && i >= group * 9 && i < group * 9 + 9 && cy < y - 3).length - coins - gone) };
     }
     if (map === 0x3B && m.u8(EDGES) === 0 && more & 8) {
       const at = m.u16(RIVER) - START; if (at < -60 || at > 3 * LAP + LAST + 160) return null;
@@ -88,7 +90,7 @@
   function fall(g) {
     const next = nextOf(g), top = Math.max(5, Math.min(48, g.y - 3)), name = (i) => g.open.includes(i + 1) ? 'Frog Coin' : 'coin', most = 100 - g.open.length;
     const way = (i) => { const [x, y] = COINS[i], [px, py] = COINS[i - 1] || [15, 5], dx = x - px, dy = y - py; return [dx ? `${Math.abs(dx)} ${dx > 0 ? 'right' : 'left'}` : 'straight', dy > 0 ? `${dy} down` : dy < 0 ? `${-dy} up` : ''].filter(Boolean).join(', '); };
-    const say = g.gone ? `${g.gone} missed for good. ${most - g.gone} is the most this run.` : g.behind ? `${g.behind} missed above you. Tap B to climb back.` : next < 0 ? 'That was the last one. Barrels next.' : HARD.includes(next + 1) ? 'Hard one. Tap B to hold still, then steer.' : 'Tap B 4 times a second to hold still.';
+    const say = g.gone ? g.late ? `At least ${g.gone} missed for good.` : `${g.gone} missed for good. ${most - g.gone} is the most this run.` : g.behind ? `${g.behind} missed above you. Tap B to climb back.` : next < 0 ? 'That was the last one. Barrels next.' : HARD.includes(next + 1) ? 'Hard one. Tap B to hold still, then steer.' : 'Tap B 4 times a second to hold still.';
     return `<div class="lv-mini fall"><div class="lv-line"><b class="lv-n">${g.coins}<small>/36</small></b><p><b>${next < 0 ? 'Done' : `Next: ${name(next)} ${next + 1}`}</b><span>${next < 0 ? '' : way(next)}</span></p></div>
       <svg viewBox="2 ${s1(top)} 26 14.5" role="img" aria-label="The next coins"><polyline class="way" points="${COINS.map(([x, y]) => `${x + .5},${y + .5}`).join(' ')}"/>
         ${LINES.map(y => `<path class="edge" d="M2 ${y}H28"/><text class="edge" x="27.8" y="${y - .25}">last chance above</text>`).join('')}
@@ -96,13 +98,13 @@
         ${COINS.map(([x, y], i) => `<g class="coin${g.open.includes(i + 1) ? ' frog' : ''}${HARD.includes(i + 1) ? ' hard' : ''}${i === next ? ' next' : next < 0 || i < next ? ' past' : ''}"><circle cx="${x + .5}" cy="${y + .5}" r=".72"/><text x="${x + .5}" y="${y + .82}">${i + 1}</text></g>`).join('')}
         <path class="you" d="M2 ${s1(g.y + .5)}H28"/><path class="me" d="M2 ${s1(g.y - .1)}l1 .6l-1 .6z"/></svg>
       <p class="lv-say${g.gone || g.behind ? ' bad' : ''}">${say}</p>
-      <p class="lv-foot"><span>${g.open.length ? `Green Frog Coin${g.open.length > 1 ? 's' : ''} ${g.open.join(' and ')}: not counted the first time, so ${most} is the most now. Take ${g.open.length > 1 ? 'them' : 'it'} for next time.` : 'All 36 here, then 64 on the barrels.'}</span>${g.record == null ? '' : `<em>best ${g.record}</em>`}</p></div>`;
+      <p class="lv-foot"><span>${g.open.length ? `Green Frog Coin${g.open.length > 1 ? 's' : ''} ${g.open.join(' and ')}: not counted the first time${g.late ? '' : `, so ${most - g.gone} is the most now`}. Take ${g.open.length > 1 ? 'them' : 'it'} for next time.` : 'All 36 here, then 64 on the barrels.'}</span>${g.record == null ? '' : `<em>best ${g.record}</em>`}</p></div>`;
   }
 
   const WHAT = (b) => b[1] != null ? `Hold R2 for ${b[2]} hops` : b[2] === 0 ? 'Tap B to switch lanes' : b[2] === 2 ? 'Tap B over the fish' : 'Tap B once';
   function barrels(g) {
     const here = beatsOf(g.lap), all = [...here.map(b => [b, 0]), ...g.lap < 4 ? beatsOf(g.lap + 1).map(b => [b, LAP]) : []];
-    const now = here.find(b => b[1] != null && g.at >= b[0] - 6 && g.at < b[1]), then = all.filter(([b, by]) => b[0] + by > g.at + 6)[0];
+    const now = here.find(b => b[1] != null && g.at >= b[0] - 6 && g.at < b[1]), then = all.filter(([b, by]) => b[0] + by >= g.at && b !== now)[0];
     return `<div class="lv-mini barrels"><div class="lv-line"><b class="lv-n">${g.coins}<small>/100</small></b><p><b>${now ? WHAT(now) : then ? WHAT(then[0]) : 'Done!'}</b><span>${now ? then ? `then ${WHAT(then[0]).toLowerCase().replace('tap b', 'tap B').replace('r2', 'R2')}` : 'last one' : then ? `in ${s1(Math.max(0, then[0][0] + then[1] - g.at) / 60)} s` : ''}</span></p></div>
       <div class="lv-road"><i class="hit"></i><div class="run" style="--at:${Math.round(g.at)}">${all.map(([b, by]) => `<span class="${b[1] == null ? b[2] === 0 ? 'tap swap' : 'tap' : 'hold'}" style="--x:${b[0] + by}${b[1] == null ? '' : `;--w:${b[1] - b[0]}`}">${b[1] == null ? 'B' : `R2 ×${b[2]}`}</span>`).join('')}</div></div>
       <p class="lv-say">Press as it reaches the line. Trust the barrels over this.</p>
@@ -112,7 +114,8 @@
   function cart(g) {
     if (g.over) return `<div class="lv-mini cart over"><b class="lv-n">${clock(g.t)}</b><p class="lv-say${g.t < TARGET ? '' : ' bad'}">${g.t < TARGET ? 'Under 2:16. That’s the one!' : `${s1((g.t - TARGET) / 60)} s over 2:16`}</p></div>`;
     const { pts } = WAY[g.part], at = g.at ?? WAY[g.part].t, soon = (ts, by = 100) => within(g.part, ts).find(t => t > at + 4 && t < at + by), map = g.part % 2 === 1;
-    const call = map && soon(BRAKES) ? ['brake', 'Brake, a tap'] : soon(MUSHROOMS, 80) ? ['mush', 'Mushroom: jump'] : g.stock && !g.fast && (soon(BOOSTS, 40) || g.part === 4) ? ['boost', 'Boost: X'] : g.fast ? ['fast', 'Boosting'] : ['', map ? 'No brake here' : 'Jump the gaps'];
+    const brake = map ? soon(BRAKES) : null, mush = soon(MUSHROOMS, 80);   // the one that comes first
+    const call = brake && !(mush < brake) ? ['brake', 'Brake, a tap'] : mush ? ['mush', 'Mushroom: jump'] : g.stock && !g.fast && (soon(BOOSTS, 40) || g.part === 4) ? ['boost', 'Boost: X'] : g.fast ? ['fast', 'Boosting'] : ['', map ? 'No brake here' : 'Jump the gaps'];
     const mark = (cls, ts, r) => within(g.part, ts).map(t => { const [x, y] = spot(g.part, t); return map ? `<circle class="${cls}${t < at ? ' past' : ''}" cx="${s1(x)}" cy="${s1(y)}" r="${r}"/>` : `<circle class="${cls}" cx="${s1(x)}" cy="90" r="42"/>`; }).join('');
     const off = Math.floor(Math.abs(g.gap) / 6) / 10, line = (from, to) => pts.slice(from, to).map(p => p.join()).join(' '), T = WAY[g.part].t;
     const pic = map ? `<svg viewBox="-45 -45 1090 1090" role="img" aria-label="The track"><polyline class="track" points="${line(0)}"/>${within(g.part, BOOSTS).map(t => `<polyline class="fast" points="${line((t - T) / STEP | 0, ((t - T) / STEP | 0) + 6)}"/>`).join('')}${mark('brake', BRAKES, 20)}${mark('mush', MUSHROOMS, 26)}<circle class="me" cx="${g.pos[0]}" cy="${g.pos[1]}" r="34"/></svg>`

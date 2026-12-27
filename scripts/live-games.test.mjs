@@ -586,15 +586,17 @@ await test("Midas River's fall: the next coin, the Frog Coins that don't count y
   assert.match(show(run([fall(12.5, 0, 4)])), /Next: coin 5</); assert.doesNotMatch(show(run([fall(12.5, 0, 4)])), /not counted/);
   assert.equal(run([fall(19.4, 0, 5)]).mini.behind, 1, "six are well above him"); assert.match(show(run([fall(19.4, 0, 5)])), /1 missed above you/);
   const nine = (n, ...more) => run([fall(18.9, 0, n - 1), fall(19.4, 1, n), ...more]).mini;   // the count catches up as the group changes
-  assert.deepEqual([nine(9).gone, nine(8).gone, nine(8).behind], [0, 1, 0]); assert.equal(nine(8, fall(21, 1, 9), fall(24.5, 1, 9)).gone, 1, "the next coin doesn't make up for it"); assert.match(show(run([fall(19, 0, 8), fall(19.4, 1, 8)])), /1 missed for good\. 99 is/);
-  assert.match(show(run([fall(37, 2, 20, 0x30), fall(39, 2, 20, 0x70)])), /98 is the most now/, "a Frog Coin taken on this run doesn't count on it"); assert.equal(run([fall(39, 2, 20, 0x70)]).mini.open.length, 1, "on the next one it does");
+  assert.deepEqual([nine(9).gone, nine(8).gone, nine(8).behind], [0, 1, 0]); assert.equal(nine(8, fall(21, 1, 9), fall(24.5, 1, 9)).gone, 1, "the next coin doesn't make up for it"); assert.match(show(run([fall(8, 0, 0), fall(19, 0, 8), fall(19.4, 1, 8)])), /1 missed for good\. 99 is/);
+  assert.match(show(run([fall(8, 0, 0, 0x30), fall(19.4, 1, 9, 0x30), fall(33.4, 2, 18, 0x30), fall(39, 2, 20, 0x70)])), /98 is the most now/, "a Frog Coin taken on this run doesn't count on it"); assert.equal(run([fall(39, 2, 20, 0x70)]).mini.open.length, 1, "on the next one it does");
+  const half = [fall(39, 2, 17, 0x70)]; assert.match(show(run(half)), /At least 1 missed for good/, "opened halfway"); assert.doesNotMatch(show(run(half)), /is the most/); assert.match(show(run([fall(8, 0, 0, 0x30), fall(19, 0, 7, 0x30), fall(19.4, 1, 7, 0x30)])), /2 missed for good\. 96 is[^]*so 96 is/);
+  assert.equal(run([fall(19, 0, 9), ...Array(4).fill(fall(100, 0, 9))]).mini, null, "nowhere on the river");
   assert.match(show(run([fall(59.8, 3, 35)])), /Next: coin 36</); assert.match(show(run([fall(60.1, 3, 36)])), /Barrels next/);
   const next = (...a) => +show(run([fall(...a)])).match(/coin (\d+)</)[1]; assert.deepEqual([next(25.2, 1, 12), next(25.2, 1, 13), next(50.4, 3, 29), next(50.4, 3, 30), next(27, 1, 12), next(13, 0, 3)], [13, 14, 30, 31, 15, 5], "level with the one before: the count says when he has it");
 });
 await test("Midas River's barrels: the same beat every lap, the fish on two and three, the last one short", () => {
   const say = (at) => show(run([barrel(at)])).match(/<p><b>(.*?)<\/b>/)[1];
   assert.deepEqual([0, 40, 100, 200, 280, 400, 700].map(say), ["Tap B once", "Hold R2 for 4 hops", "Hold R2 for 4 hops", "Tap B to switch lanes", "Hold R2 for 3 hops", "Tap B to switch lanes", "Hold R2 for 4 hops"]);
-  assert.equal(say(840), "Tap B once", "no fish on lap one"); assert.equal(say(1020 + 840), "Tap B over the fish"); assert.equal(say(2040 + 840), "Tap B over the fish"); assert.equal(say(3060 + 600), "Done!");
+  assert.deepEqual([26, 32, 33, 268, 274].map(say), ["Tap B once", "Tap B once", "Hold R2 for 4 hops", "Tap B to switch lanes", "Hold R2 for 3 hops"], "a tap stays up until it is due"); assert.equal(say(840), "Tap B once", "no fish on lap one"); assert.equal(say(1020 + 840), "Tap B over the fish"); assert.equal(say(2040 + 840), "Tap B over the fish"); assert.equal(say(3060 + 600), "Done!");
   assert.deepEqual([run([barrel(1020 + 100)]).mini.lap, run([barrel(1020 + 100)]).mini.at, run([barrel(-5)]).mini.lap], [2, 100, 1]); assert.equal(run([{ raw: barrel(0).raw.filter(([a]) => a !== 0x23044) }]).mini, null, "the same place without the game");
 });
 await test("the mine cart: where he is on the track, against the achievement's 2:16, and the clock at the end", () => {
@@ -602,7 +604,8 @@ await test("the mine cart: where he is on the track, against the achievement's 2
   const late = run([cart(1, 916 + 120, 312, 212)]); assert.match(show(late), /class="bad">1.4 s behind 2:16 pace/); assert.match(show(run([cart(1, 916 + 360, 312, 212)])), /class="bad">5.4 s behind/);
   assert.match(show(run([cart(1, 820, 312, 116 + 0)])), /lv-side/); assert.match(show(run([cart(4, 7000, 1500, 0, 2)])), /Boost: X/); assert.doesNotMatch(show(run([cart(4, 7000, 1500, 0, 2, 128)])), /Boost: X/);
   const pts = S.MINI.WAY[3].pts, t3 = S.MINI.WAY[3].t; pts.slice(1, -1).forEach(([x, y], i) => { const m = run([cart(3, t3 + (i + 1) * 30 + 120, x, y)]).mini; assert.ok(Math.abs(m.at - t3 - (i + 1) * 30) < 60, `opened at ${(i + 1) / 2} s: ${m.at - t3}`); });   // first look anywhere on it, two seconds behind
-  assert.match(show(run([cart(1, 916 + 33, 312, 212)])), /Right on 2:16 pace/); assert.equal(run([{ ...cart(1, 916, 312, 212), music: 0x10 }]).mini, null, "the same bytes anywhere else"); assert.equal(run([cart(5, 7874, 848, 307)]).mini, null, "an old ride's clock");
+  assert.match(show(run([cart(1, 916 + 33, 312, 212)])), /Right on 2:16 pace/); const on3 = (t) => { const i = (t - t3) / 30, a = pts[i | 0], b = pts[(i | 0) + 1]; return show(run([cart(3, t, ...a.map((v, k) => Math.round(v + (b[k] - v) * (i % 1))))])); }; assert.match(on3(4850), /class="mush"/, 'a mushroom before the brake'); assert.match(on3(4885), /class="brake"/);
+  assert.equal(run([{ ...cart(1, 916, 312, 212), music: 0x10 }]).mini, null, "the same bytes anywhere else"); assert.equal(run([cart(5, 7874, 848, 307)]).mini, null, "an old ride's clock");
   const end = run([cart(4, 7850, 9500, 0), cart(5, 7874, 848, 307)]); assert.match(show(end), /2:11\.2[^]*Under 2:16/); assert.match(show(run([cart(4, 8300, 9500, 0), cart(5, 8400, 848, 307)])), /2:20\.0[^]*4 s over/);
   assert.match(show(run([cart(4, 8100, 9500, 0), cart(5, 8160, 848, 307)])), /over 2:16/, "2:16 itself isn't under it");
 });
