@@ -1,6 +1,7 @@
 {
- "generated": "2026-12-26T19:30:15+00:00",
+ "generated": "2026-12-27T13:08:03+00:00",
  "inbox": [
+  "page:slay-the-spire-2-dual-screen",
   "page:ufo50-twinport",
   "page:void-stranger-twinport",
   "page:zeroranger-twinport",
@@ -641,6 +642,20 @@
    "source": "GAFT",
    "title": "Sisyphus",
    "url": "https://andreyvelsk.github.io/GAFT/project/sisyphus/"
+  },
+  "page:slay-the-spire-2-dual-screen": {
+   "cat": "game",
+   "date": "2026-12-27",
+   "detail": "Play Slay the Spire 2 on the AYN Thor's two screens, with the run map and card piles on the lower touchscreen.",
+   "first_seen": "2026-12-27",
+   "game": "Slay the Spire 2 \u2014 Dual Screen",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:slay the spire 2 dual screen",
+   "source": "GAFT",
+   "title": "Slay the Spire 2 \u2014 Dual Screen",
+   "url": "https://andreyvelsk.github.io/GAFT/project/slay-the-spire-2-dual-screen/"
   },
   "page:square-ds": {
    "cat": "app",
