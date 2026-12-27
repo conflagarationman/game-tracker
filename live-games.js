@@ -67,5 +67,10 @@
     if (!ra || !/^(PLAYING|PAUSED)$/.test(ra.state)) return null;
     return games.find(m => ra.crc ? m.crc.includes(ra.crc) : m.file.test(ra.game || '') && !(m.not && m.not.test(ra.game))) || null;
   };
-  root.GTLive = { games, register: (m) => { games.push(m); }, bytes, reader, joined, status, read, forRef, forStatus };
+  // What the jump coach saw at the last miss, or null: it's a helper started from Beast, so most of the time nobody answers.
+  const coach = async () => fetch('http://127.0.0.1:55381/', { signal: AbortSignal.timeout(800), cache: 'no-store' }).then(r => r.json()).then(x => {
+    const n = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;   // it goes on the page, so only what it can mean gets through
+    return x && /^(early|late|twice|none)$/.test(x.v) && n(x.n, 1, 100) && n(x.f, 0, 60) && n(x.lean, -400, 400) && n(x.age, 0, 4000) ? { v: x.v, n: x.n, f: x.f, lean: x.lean } : null;
+  }).catch(() => null);
+  root.GTLive = { coach, games, register: (m) => { games.push(m); }, bytes, reader, joined, status, read, forRef, forStatus };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

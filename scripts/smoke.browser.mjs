@@ -2261,9 +2261,12 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   b.game = { battle: 1, slotHp: 30, foes: [[255, 4000, 4096]], jumps: 0 };
   await page.waitForSelector('[data-live="foes"]');
   ok(!/Culex|weak to/.test(await page.innerText("#live")), "enemies given away without asking");
+  // A miss: the count stays, with what the coach saw, and the coach is asked only then.
+  let coached = 0; await page.route("http://127.0.0.1:55381/**", r => { coached++; return r.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { n: 9, v: "early", f: 2, off: 40, lean: 14, age: 300 } }); });
   for (const j of [2, 4, 6, 8]) { b.game = { ...b.game, jumps: j }; await page.waitForTimeout(700); }
   await page.waitForFunction(() => { const b = document.querySelector(".lv-chain > b"); return b && b.textContent === "8"; }); ok(await noSideScroll(page), "sideways scroll in a chain"); await shot(page, "live-chain");
-  assert.match(await page.innerText(".lv-jumps"), /^8/);
+  ok(coached === 0, "asked the coach during a chain"); b.game = { ...b.game, jumps: 255 }; await page.waitForSelector(".lv-chain strong"); assert.match(await page.innerText(".lv-chain"), /^9\s*Too early\s*by 2 frames/); ok(coached === 1, `the coach was asked ${coached} times`); ok(await noSideScroll(page), "sideways scroll after a miss"); await shot(page, "live-miss");
+  assert.match(await page.innerText(".lv-jumps"), /^9\s*Super Jumps.*Too early by 2 frames/);
   // A fight that starts while he's reading further down opens at the party, and lets him scroll after that.
   b.game = {}; await page.waitForSelector(".lv-stats"); await page.setViewportSize({ width: 413, height: 300 }); await page.evaluate(() => scrollTo(0, 9999)); ok(await page.evaluate(() => scrollY > 100), "nothing to scroll");
   b.game = { battle: 1, slotHp: 30, foes: [[255, 4000, 4096, 0, 0x90, 0x60], [6, 9, 16, 0, 0xF0], [6, 0, 16, 0xC0, 0x40]], jumps: 0 };

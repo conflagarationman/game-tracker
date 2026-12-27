@@ -75,7 +75,7 @@
   };
   const CHAR = 0x1F800, STEP = 20, ORDER = 0x820, JOINED = 0x830, SAVED = 0x1FBC2, GEAR = 0x1F864, BAG = 0x1F882, KEYS = 0x1F8A0;
   const COINS = 0x1F8AF, FP = 0x1F8B1, FP_MAX = 0x1F8B2, FROG = 0x1F8B3, JUMP_POWER = 0x1F8BD, JUMP_BEST = 0x1F8C0;
-  const MUSIC = 0x1D04, BATTLE = 0x3021, JUMPS = 0xE013, SLOTS = 0xFA00, SLOT = 0x80, FP_NOW = 0xFA0C, CHESTS = 0x23D80;
+  const MUSIC = 0x1D04, BATTLE = 0x3021, JUMPS = 0x22CEB, SLOTS = 0xFA00, SLOT = 0x80, FP_NOW = 0xFA0C, CHESTS = 0x23D80;
   const VAR = (v) => 0x23000 + (v - 0x7000);   // the game's own names for its saved variables
   // A saved yes/no as [address, bit, the value that means yes].
   const flag = (v, b) => [VAR(v), b, true];
@@ -314,20 +314,21 @@
     // shows. Until an enemy stands it still holds the last fight's number (after a Star none ever does), and once the record moves, that's the one to go by. Its own max has to agree too.
     const paid = battle && (foes.some(f => !f.down) || !!(prev && prev.battle && prev.paid && prev.saved === fp)), now = m.u8(FP_NOW), left = paid && now != null && now <= fpMax && m.u8(FP_NOW + 1) === fpMax ? now : fp;
 
-    // How many Super Jumps this try has landed. The number stays from one fight to the next until the next try starts
-    // it over, so it counts once it moves; a leap is another state being loaded.
-    const was = prev && prev.battle ? prev : null, raw = m.u8(JUMPS) ?? (was && was.raw), moved = was && was.raw != null && raw !== was.raw;
-    const jumps = !battle || !was || raw == null ? null : !moved ? was.jumps : raw < 2 || raw - was.raw > 5 ? null : raw;
+    // How many Super Jumps this try has landed: 0 as it starts, one more with each, 255 the moment one is missed. Other
+    // moves use the spot too, so it has to climb by one before it counts; between two looks it can climb by two.
+    const was = prev && prev.battle ? prev : null, raw = battle ? m.u8(JUMPS) ?? (was && was.raw) : null, up1 = was && was.raw != null && raw > was.raw && raw - was.raw < 3 && raw <= 100;
+    const jumps = !was || raw == null ? null : up1 && raw > 1 ? raw : raw === was.raw || (raw === 255 && was.raw <= 100) ? was.jumps : null;
 
     const locked = battle ? (m.u8(LOCK) ?? (prev && prev.battle && prev.locked) ?? 0) & 7 : 0;   // a lost answer: what it was
     if (battle) for (const p of party) if (p.in) p.hit = bestHit(m, p, there.filter(s => !s.down && s.hp > 0 && !s.st.includes('Invincible')), left, locked);
 
     const { up, owed } = levelUps(party, battle, active, known, foes, prev);
     const best = m.u8(JUMP_BEST), keys = bag(m.list(KEYS, 15)), items = bag(m.list(BAG, 29));
-    // A chain lands every 0.75 s, so four looks in a row without a move mean it's over; a lost answer isn't a look. `mark` is the best from before this try.
-    const still = jumps == null ? 0 : moved ? 0 : was.still + (m.u8(JUMPS) == null ? 0 : 1), mark = jumps == null ? null : was.jumps == null || raw < was.raw ? was.best : was.mark;
+    // `ended` counts the looks since a miss; a paused game isn't one. `mark` is the best from before this try; the game's own record waits for the fight to end.
+    const ended = jumps != null && raw === 255 ? (was.ended || 0) + 1 : 0;
+    const mark = jumps == null ? null : was.jumps == null ? Math.max((best ?? was.best) || 0, was.top || 0) : was.mark, top = battle ? Math.max(was && was.top || 0, jumps || 0) : 0;
     const at = den(m, prev, battle);
-    return { ...tale(m, prev, battle, [...keys, ...items]), den: at, song: battle ? null : song(m, at), who: { saved, places, young, told }, battle, locked, party, bench, foes, up, owed, raw, jumps, still, mark, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, saved: fp, fpMax, power: m.u8(JUMP_POWER),
+    return { ...tale(m, prev, battle, [...keys, ...items]), den: at, song: battle ? null : song(m, at), who: { saved, places, young, told }, battle, locked, party, bench, foes, up, owed, raw, jumps, ended, mark, top, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, saved: fp, fpMax, power: m.u8(JUMP_POWER),
       best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
       held: [...m.list(GEAR, 30), ...m.list(BAG, 29), ...m.list(KEYS, 15), ...WHO.flatMap((_, i) => [12, 13, 14].map(o => m.u8(CHAR + i * STEP + o)))] };
   }
@@ -434,7 +435,7 @@
   const done = (s) => s && s.story || [];
 
   // opts: { esc, left, foes: show enemies, boxes: show the box list, ticked: [box numbers], next: the guide's next story step }
-  function view(s, { esc, left = null, foes = false, boxes = false, ticked = [], next = '' }) {
+  function view(s, { esc, left = null, foes = false, boxes = false, ticked = [], next = '', coach = null }) {
     const bar = (at, of, cls = '') => `<div class="bar ${cls}"><i style="width:${of ? Math.max(0, Math.min(100, at / of * 100)) : 0}%"></i></div>`;
     // Experience: a thin line for how far along this level is, and what's still to go in words. In a fight only the line, to keep it calm.
     const xp = (p) => { const to = EXP[p.lv - 1], from = EXP[p.lv - 2] || 0; return to && p.exp != null ? { left: Math.max(0, to - p.exp), at: p.exp - from, of: to - from } : null; };
@@ -475,13 +476,16 @@
     const tags = (xs) => xs.map(x => `<b class="${x.toLowerCase()}">${x}</b>`).join(' ');
     const elems = (f) => [f.weak.length ? `weak to ${tags(f.weak)}` : 'no weakness', f.blocks.length ? `blocks ${f.blocks.join(', ')}` : ''].filter(Boolean).join(' · ');
     // While a Super Jump chain runs, the count is all there is: big enough to catch from the corner of his eye. The press
-    // window gets shorter up to jump 14 and then stays at 3 frames, measured in the game. A full 100 stays up a little longer.
-    if (s.battle && s.jumps && s.still < (s.jumps >= 100 ? 12 : 4)) {
-      const n = Math.min(100, s.jumps), mark = s.mark || 0, tight = n >= 14, next = [30, mark + 1, 100].filter(x => x > n && x <= 100).sort((a, b) => a - b)[0];
-      const say = n >= 100 ? 'All 100!' : next === 100 ? `${100 - n} to go` : next === 30 ? `${30 - n} to 30` : `${next - n} to a new best`;
-      return `<div class="lv-chain${tight ? ' tight' : ''}"><b>${n}</b>
+    // window gets shorter up to jump 14 and then stays at 3 frames, measured in the game. After a miss it stays a few
+    // seconds, with what the coach saw: a helper on the Thor that times his presses (GTLive.coach), there only when it runs.
+    const c = s.jumps && s.ended ? coach : null, call = c && { early: 'Too early', late: 'Too late', twice: 'Pressed twice', none: 'No press' }[c.v], by = c && c.f ? ` by ${c.f} frame${c.f > 1 ? 's' : ''}` : '';
+    if (s.battle && s.jumps && s.ended < 12) {
+      const n = Math.min(100, Math.max(s.jumps, c && c.n || 0)), mark = s.mark || 0, tight = n >= 14, next = [30, mark + 1, 100].filter(x => x > n && x <= 100).sort((a, b) => a - b)[0];
+      const say = n >= 100 ? 'All 100!' : next === 100 ? `${100 - n} to go` : next === 30 ? `${30 - n} to 30` : `${next - n} to a new best`, over = s.ended && n < 100;
+      const tip = !call ? '' : c.v === 'early' ? (c.lean > 10 ? 'Your good ones run early too. Let the whole beat come later.' : 'Wait a hair longer.') : c.v === 'late' ? (c.lean < -10 ? 'Your good ones run late too. Press before you see him land.' : 'Press a hair sooner, before you see him land.') : c.v === 'twice' ? 'Two quick presses cancel out. One per jump.' : 'Keep the beat going.';
+      return `<div class="lv-chain${tight ? ' tight' : ''}${over ? ' over' : ''}"><b>${n}</b>${call && over ? `<strong>${call}<small>${by}</small></strong>` : ''}
         <div class="lv-track"><i style="width:${n}%"></i>${[14, 30, 100].map(x => `<span${n >= x ? ' class="on"' : ''} style="left:${x}%">${x}</span>`).join('')}${mark > 1 && mark < 100 ? `<u style="left:${Math.max(4, Math.min(94, mark))}%">best ${mark}</u>` : ''}</div>
-        <p><span>${tight ? 'Tightest now, same beat to 100' : 'Tighter each jump until 14'}</span><em>${mark && n > mark && n < 100 ? 'New best! ' : ''}${say}</em></p></div>`;
+        <p><span>${over ? tip || 'Missed' : tight ? 'Tightest now, same beat to 100' : 'Tighter each jump until 14'}</span><em>${mark && n > mark && n < 100 ? 'New best! ' : ''}${over && mark && n > mark ? '' : say}</em></p></div>`;
     }
     if (s.battle) {
       // Enemies that are the same in every way share a row, with a bar for each.
@@ -494,7 +498,7 @@
       const goal = Object.keys(HERE).filter(a => wants(a) && s.foes.some(f => f.n === HERE[a][0] && !(HERE[a][2] && f.down))).map(a => { const [, what, takes] = HERE[a], it = takes && s.bag.find(x => x.n === takes);
         const row = `<dt>${it ? 'Goal here!' : 'Goal'}</dt><dd>${esc(what)}${it ? ` You have ${it.x || 1}.` : takes ? ' None in your bag.' : ''}</dd>`;
         return it ? `<div class="here">${row}</div>` : row; }).join('');
-      return `${s.jumps ? `<div class="lv-jumps"><b>${s.jumps}</b><span>Super Jumps this try${s.best ? `, best ${s.best}` : ''}</span></div>` : ''}
+      return `${s.jumps ? `<div class="lv-jumps"><b>${s.jumps}</b><span>Super Jumps this try${s.best ? `, best ${Math.max(s.best, s.top || 0)}` : ''}${call ? `. ${call}${by}` : ''}</span></div>` : ''}
       ${team}
       ${goal ? `<dl class="lv-way">${goal}</dl>` : ''}
       ${foes ? `<div class="lv-foes${packs.length < 4 ? ' few' : ''}">${packs.map(foe).join('')}</div>` : ''}

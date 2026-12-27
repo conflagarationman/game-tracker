@@ -177,6 +177,8 @@ button.lv-g{border-color:var(--border2);cursor:pointer;}
 .lv-track span{top:18px;} .lv-track u{bottom:18px;color:var(--text);}
 .lv-track span:last-of-type{transform:translateX(-100%);} .lv-track .on{color:var(--done);}
 .lv-chain p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;width:100%;margin:0;color:var(--muted);}
+.lv-chain strong{font-size:1.9rem;line-height:1;color:var(--warn);} .lv-chain strong small{font-size:1.1rem;font-weight:600;}
+.lv-chain.over{gap:16px;padding-top:14px;} .lv-chain.over>b{font-size:clamp(5rem,22vw,7.5rem);color:var(--muted);}
 .lv-chain em{font-style:normal;font-weight:700;color:var(--text);}
 .lv-area{font-size:.88rem;font-weight:700;margin:12px 0 4px;}
 .lv-area small{color:var(--muted);font-weight:400;margin-left:8px;}
@@ -542,7 +544,7 @@ function paintLive() {
   if (!m || Date.now() - held < 500) return;   // swapping the page under a finger would lose the tap
   const ticked = (mem.boxes || {})[m.ref] || [];
   const step = liveOn() && !rt.state.battle && (route() || {}).story;
-  const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, boxes: boxesOpen, ticked, next: step ? step.r : '' }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !m.plain && !rt.state.battle && !boxesOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : leftOff(m) || liveHelp(m);
+  const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, boxes: boxesOpen, ticked, coach: rt.coach, next: step ? step.r : '' }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !m.plain && !rt.state.battle && !boxesOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : leftOff(m) || liveHelp(m);
   if (el._html !== html) {   // a fold he opened stays open
     const open = [...el.querySelectorAll('details[open]')].map(d => d.className);
     el.innerHTML = html; el._html = html; el.querySelectorAll('details').forEach(d => { if (open.includes(d.className)) d.open = true; });
@@ -627,7 +629,12 @@ async function bridgeTick() {
     }
     if (rt.mod) {
       const ranges = rt.mod.ranges(rt.state), mem1 = await GTLive.read(ranges);
-      if (ranges.some(([a]) => mem1.u8(a) != null)) { const was = rt.state; rt.state = rt.mod.decode(mem1, was); rt.seen = Date.now(); rt.why = ''; rt.part = !rt.state && rt.mod.lacks && rt.mod.lacks(mem1) ? rt.part || Date.now() : 0; tally(was); }
+      if (ranges.some(([a]) => mem1.u8(a) != null)) { const was = rt.state; rt.state = rt.mod.decode(mem1, was); rt.seen = Date.now(); rt.why = '';
+        const e = rt.state && rt.state.ended; if (!e) rt.coach = null; else if (e < 4 && !rt.coach) GTLive.coach().catch(() => null).then(x => {   // a chain just ended. Only an answer about this one: his count can be a jump behind the coach's
+          const s = rt.state; if (!x || rt.coach || !s || !s.ended || x.n < s.jumps || x.n > s.jumps + 2) return;
+          s.jumps = x.n; s.top = Math.max(s.top || 0, x.n); rt.coach = x; paintLive();
+        });
+        rt.part = !rt.state && rt.mod.lacks && rt.mod.lacks(mem1) ? rt.part || Date.now() : 0; tally(was); }
       else if (Date.now() - rt.seen > 15000) { rt.state = null; rt.why = 'memory'; }
       wait = !rt.state ? 2000 : rt.state.quick ? 250 : rt.state.battle ? 500 : 1000;   // quick: a game where he's on a map
     }
