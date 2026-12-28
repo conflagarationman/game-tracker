@@ -1477,5 +1477,7 @@
   {"src":"ra","id":56,"key":"ra:5817","ts":1798338970,"name":"Curtain Sneak","game":"Super Mario RPG: Legend of the Seven Stars","pct":20.6,"hc":true},
   {"src":"ra","id":56,"key":"ra:147245","ts":1798343774,"name":"When Are You Turning Red?","game":"Super Mario RPG: Legend of the Seven Stars","pct":7.7,"hc":true},
   {"src":"ra","id":231,"key":"ra:6095","ts":1798344893,"name":"Egg Savior","game":"Super Mario World 2: Yoshi's Island","pct":15.5,"hc":true},
-  {"src":"ra","id":56,"key":"ra:120118","ts":1798345535,"name":"Where's My Super Suit","game":"Super Mario RPG: Legend of the Seven Stars","pct":2.8,"hc":true}
+  {"src":"ra","id":56,"key":"ra:120118","ts":1798345535,"name":"Where's My Super Suit","game":"Super Mario RPG: Legend of the Seven Stars","pct":2.8,"hc":true},
+  {"src":"ra","id":56,"key":"ra:147253","ts":1798481011,"name":"That Was Great!","game":"Super Mario RPG: Legend of the Seven Stars","pct":6.1,"hc":true},
+  {"src":"ra","id":56,"key":"ra:147252","ts":1798481348,"name":"Shogun Sensei","game":"Super Mario RPG: Legend of the Seven Stars","pct":4.7,"hc":true}
 ]}

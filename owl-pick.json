@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-27",
+  "generated": "2026-12-28",
   "pick": {
     "id": 527,
     "t": "Minishoot' Adventures",
@@ -10,12 +10,12 @@
     ]
   },
   "weekend": {
-    "key": "steam:812140",
-    "t": "Assassin's Creed Odyssey",
+    "key": "steam:548430",
+    "t": "Deep Rock Galactic",
     "p": "steam",
     "reasons": [
-      "20h logged · last played Jul 2021"
+      "336h logged · last played Jul 2026"
     ],
-    "week": "2026-W52"
+    "week": "2026-W53"
   }
 }
