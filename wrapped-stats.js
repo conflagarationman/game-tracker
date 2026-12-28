@@ -150,7 +150,9 @@
   // binge, the longest run of days with play, how many days had any, and the favourite weekday.
   // A game's first snapshot is its starting point, not a day's play (lifetime hours from before
   // the log), so it never counts. Idle-genre games are left out, as everywhere else.
-  // Under 0.1h in a day is noise (a launcher opened), not a day of play.
+  // Under 0.1h in a day is noise (a launcher opened), not a day of play. The hair off 0.1 is for
+  // floating point: 12.4 - 12.3 comes out just under 0.1 and is still a day played.
+  const PLAY_MIN = 0.1 - 1e-6;
   const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   function steamDays(ledger, games, year) {
     if (!ledger || !ledger.days) return null;
@@ -166,7 +168,7 @@
         if (h > high[id]) { const g = byId.get(id); if (d >= from && g && !isIdle(g)) per[id] = h - high[id]; high[id] = h; }
       }
       const total = Object.values(per).reduce((a, b) => a + b, 0);
-      if (d >= from && total >= 0.1) days.push({ d, total, per });
+      if (d >= from && total >= PLAY_MIN) days.push({ d, total, per });
     }
     if (!days.length) return null;
     const r1 = (x) => Math.round(x * 10) / 10;

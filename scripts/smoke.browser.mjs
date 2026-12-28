@@ -445,6 +445,52 @@ await test("board tab: locked card without Face ID, never a card; the Thor pill 
   await ctx.close();
 });
 
+// A save the Worker refuses must say so and lose nothing: not the card, not what was typed.
+await test("board: a refused save keeps the find and the typed text, says so, and works on the next try", async () => {
+  let down = true, cards = [], n = 0; const adds = [];
+  const thor = { inbox: ["k1"], more: [], tinker: [], items: { k1: { title: "Test Port for Android", game: "Test Port", mute_key: "ra:test port", url: "https://example.com/p" } } };
+  const { page, errors, ctx } = await open("index.html", 390, { init: () => { localStorage.setItem("fh_session", "t"); localStorage.setItem("fh_sites", '["games"]'); }, routes: async (page) => {
+    await page.route(/\/thor\.json/, r => r.fulfill({ json: thor }));
+    await page.route(/\/thor-decisions\.json/, r => r.fulfill({ json: {} }));
+    await page.route(/workers\.dev/, async r => {
+      const req = r.request(), path = new URL(req.url()).pathname;
+      const send = (json, status = 200) => r.fulfill({ status, json, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" } });
+      if (req.method() === "OPTIONS") return send({});
+      if (path === "/auth/me") return send({ sites: ["games"] });
+      if (path === "/board/save") {
+        adds.push(req.postDataJSON().card.t);
+        await new Promise(done => setTimeout(done, 300));
+        if (down) return send({ error: "GitHub is down" }, 502);
+        cards = [...cards, { ...req.postDataJSON().card, id: "b0000000" + ++n }];
+      }
+      if (path === "/thor/decide") return down ? send({ error: "GitHub is down" }, 502) : send({});
+      return send({ v: 1, updatedAt: "u" + n, copies: [], skip: [], cards });
+    });
+  } });
+  await page.evaluate(() => { location.hash = "#/board"; });
+  const find = page.locator("#board .bd-card.virt"), said = async (k) => { for (let i = 0; i < 50 && errors.length < k; i++) await page.waitForTimeout(100); assert.deepEqual(errors, Array(k).fill("alert: Couldn't save: GitHub is down")); };   // open() keeps alerts with the errors
+  await find.waitFor();
+
+  await find.locator(".bd-no").click(); await said(1);
+  assert.equal(await find.count(), 1, "a refused pass hid the find");
+
+  await page.fill("#bd-in", "My idea"); await page.selectOption("#bd-dev", "deck");
+  await page.evaluate(() => { Board.add(); Board.add(); }); await said(2);   // a double tap is one save
+  assert.deepEqual(adds, ["My idea"]);
+  await page.waitForFunction(() => document.getElementById("bd-go").textContent === "+ Add");
+  assert.deepEqual([await page.inputValue("#bd-in"), await page.inputValue("#bd-dev")], ["My idea", "deck"]);
+
+  down = false;
+  await page.click("#bd-go"); await page.locator("#board .bd-card:not(.virt)").waitFor();
+  assert.equal(await page.inputValue("#bd-in"), "", "the box kept a saved idea");
+  await page.fill("#bd-in", "Second"); await page.evaluate(() => Board.add()); await page.fill("#bd-in", "Third, still typing");
+  await page.waitForFunction(() => document.querySelectorAll("#board .bd-card:not(.virt)").length === 2);
+  assert.equal(await page.inputValue("#bd-in"), "Third, still typing", "a finished save wiped what was typed since");
+  await find.locator(".bd-no").click(); await find.waitFor({ state: "detached" });
+  await said(2);
+  await ctx.close();
+});
+
 await test("library: Everything I own lists library.json, matches tracked games by title, offers + Track for the rest", async () => {
   const { page, errors, ctx } = await open("index.html#/library", 390);
   await page.locator("#vw-owned").click();
@@ -2395,7 +2441,10 @@ await test("live tab: a game's icon or a pick stays until another game starts, a
 
 await test("live tab: never asks before Connect, says what's wrong, works locked", async () => {
   const state = freshState(), b = { asked: [], ra: RPG, game: {}, down: true };
-  const { page, errors, ctx } = await open("companion.html#id=56", 413, { height: 360, init: () => { if (!localStorage.getItem("gt_companion")) localStorage.setItem("gt_companion", '{"tab":"live"}'); }, routes: (page) => rpgPage(page, state, b) });
+  const { page, errors, ctx } = await open("companion.html#id=56", 413, { height: 360, init: () => { if (!localStorage.getItem("gt_companion")) localStorage.setItem("gt_companion", '{"tab":"live"}'); }, routes: async (page) => { await rpgPage(page, state, b);
+    // Made-up locked list and empty log: with the real ones a goal goes each time he earns one (2026-12-28).
+    await page.route("**/achievements-log.json*", r => r.fulfill({ json: { unlocks: [] } }));
+    await page.route("**/ach-locked.json*", r => r.fulfill({ json: { games: { 56: { src: "ra", ref: 471, at: "2026-12-22", n: [94, 99], left: [...rpgLeft, { n: "Flower Power Wizard", d: "Max out your FP at 99", pct: 7 }] } } } })); } });
   await page.waitForSelector('[data-live="connect"]'); await page.waitForTimeout(600);
   assert.deepEqual(b.asked, [], "a device that never tapped Connect gets a permission prompt");
   await shot(page, "live-connect");

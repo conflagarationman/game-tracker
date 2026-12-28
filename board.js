@@ -22,6 +22,7 @@ var Board = (function () {
   var HOST = 'family-holocron.pages.dev';
 
   var data = null, thor = null, busy = false, err = '', editing;
+  var draft = null, adding = Object.create(null);   // what's typed in the add box, kept across redraws and a lock; and the adds being saved
   var F = { dev: 'all', nope: false, more: false };
   try { F.dev = localStorage.getItem('gt_board_dev') || 'all'; } catch (e) {}
 
@@ -136,6 +137,8 @@ var Board = (function () {
 
   function render() {
     var box = el('board'); if (!box) return;
+    var typed = el('bd-in');
+    if (typed) draft = typed.value ? { t: typed.value, dev: el('bd-dev').value } : null;
     if (!unlocked()) { data = editing = null; box.innerHTML = lockedCard(); return; }
     if (!data) {
       box.innerHTML = head() + (err ? '<div class="empty">Couldn\'t load your board: ' + h(err) +
@@ -153,7 +156,7 @@ var Board = (function () {
       '<input type="text" id="bd-in" class="search-box" placeholder="Paste a link or jot an idea" aria-label="Paste a link or jot an idea" autocomplete="off">' +
       '<select id="bd-dev" class="lib-sort" aria-label="Device"><option value="">Any device</option>' + DEV.map(function (d) {
         return '<option value="' + d[0] + '"' + (F.dev === d[0] ? ' selected' : '') + '>' + d[1] + '</option>'; }).join('') + '</select>' +
-      '<button type="submit" class="sh-btn up">+ Add</button></form>' +
+      '<button type="submit" id="bd-go" class="sh-btn up">+ Add</button></form>' +
       '<div class="lib-chips" role="group" aria-label="Device">' + [['all', 'Everything']].concat(devs).map(function (d) {
         return '<button type="button" class="lib-chip" aria-pressed="' + (F.dev === d[0]) + '" onclick="Board.dev(\'' + d[0] + '\')">' + h(d[1]) + '<small>' + count(d[0]) + '</small></button>'; }).join('') + '</div>' +
       '<div class="bd-cols">' + COLS.map(function (col, ci) {
@@ -167,6 +170,7 @@ var Board = (function () {
       '<div class="cr bd-nope-t" role="button" tabindex="0" aria-expanded="' + F.nope + '" onclick="Board.toggleNope()" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();Board.toggleNope()}">' +
       '<span aria-hidden="true">' + (F.nope ? '▼' : '▶') + '</span> Not interested (' + nope.length + ')</div>' +
       (F.nope ? '<ol class="bd-list bd-nope">' + nope.map(function (c) { return cardHtml(c, 0); }).join('') + '</ol>' : '');
+    if (draft) { el('bd-in').value = draft.t; el('bd-dev').value = draft.dev; }
     wireDrag(box);
   }
 
@@ -193,18 +197,20 @@ var Board = (function () {
   function thorDecide(c, d) {
     var body = { key: c.key, t: c.game || c.t, d: d };
     if (c.url && c.url.indexOf('https://') === 0 && c.url.length <= 500) body.url = c.url;
-    return api('/thor/decide', body).catch(function () {});   // the board card is what matters here
+    return api('/thor/decide', body);
   }
 
   function move(r, col) {
     var c = byRef(r); if (!c || c.col === col) return;
     var top = inCol(col, true)[0], o = top ? Math.min(top.o || 0, 0) - 1 : 0;
     if (c.virt && c.col === 'inbox' && col === 'nope') {   // pass on an undecided find: just tell the hub
-      return thorDecide(c, 'pass').then(function () { GTThor.decideLocal(thor, { mute_key: c.key }, 'pass', today()); render(); });
+      return thorDecide(c, 'pass').then(function () { GTThor.decideLocal(thor, { mute_key: c.key }, 'pass', today()); render(); },
+        function (e) { alert('Couldn\'t save: ' + e.message); render(); });
     }
     var card = clean(c); card.col = col; card.o = o;
     var p = put(card, c);
-    if (c.virt && c.col === 'inbox') p.then(function () { thorDecide(c, 'tinker'); });
+    // The saved board card already hides the find here, so telling the hub is best effort.
+    if (c.virt && c.col === 'inbox') p.then(function () { thorDecide(c, 'tinker').catch(function () {}); }, function () {});
     return p;
   }
   function step(r, dir) {
@@ -216,21 +222,25 @@ var Board = (function () {
   }
 
   function add() {
-    var inp = el('bd-in'), v = (inp.value || '').trim(); if (!v) return;
+    var inp = el('bd-in'), v = (inp.value || '').trim(); if (!v || adding[v]) return;
     var dev = el('bd-dev').value, isLink = /^https?:\/\/\S+$/i.test(v);
     var guess = isLink ? guessTitle(v) : v;
     var card = { t: guess.slice(0, 300), col: 'inbox', src: 'me' };
     if (isLink) card.url = v;
     if (dev) card.dev = dev;
-    inp.value = '';
+    adding[v] = true;
+    el('bd-go').textContent = 'Adding…';   // the redraw after the save puts it back
     put(card).then(function (d) {
+      delete adding[v];
+      var box = el('bd-in');   // cleared only now it's saved, and only if nothing new was typed meanwhile
+      if (box && box.value.trim() === v) { box.value = ''; el('bd-dev').value = F.dev === 'all' ? '' : F.dev; }
       if (!isLink) return;
       var mine = d.cards.filter(function (c) { return c.url === v; }).sort(function (a, b) { return (a.o || 0) - (b.o || 0); })[0];
       api('/board/title', { url: v }).then(function (res) {
         var cur = mine && byRef(mine.id);
         if (res.title && cur && cur.url === v && cur.t === guess && res.title !== guess) { var nc = clean(cur); nc.t = res.title; return put(nc, cur, true); }
       }).catch(function () {});
-    });
+    }, function () { delete adding[v]; });   // put() said why; the text is still in the box
   }
 
   // The editor, in the page's shared sheet.
@@ -257,7 +267,7 @@ var Board = (function () {
     var col = el('be-col').value;
     if (col !== c.col) { var top = inCol(col, true)[0]; card.o = top ? Math.min(top.o || 0, 0) - 1 : 0; }
     card.col = col;
-    put(clean(card), c).then(function () { closeSheet(); if (c.virt && c.col === 'inbox') thorDecide(c, col === 'nope' ? 'pass' : 'tinker'); });
+    put(clean(card), c).then(function () { closeSheet(); if (c.virt && c.col === 'inbox') thorDecide(c, col === 'nope' ? 'pass' : 'tinker').catch(function () {}); });
   }
   function remove(id) {
     var c = byRef(id); if (!c || !confirm('Delete "' + c.t + '"?')) return;
