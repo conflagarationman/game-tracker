@@ -26,7 +26,8 @@
 //   $7EFA1E low bits: escape check 0x26AAD, checked with Terrapins and Mukumukus. $7EFA1F bit 0: the fight is Lucky.
 //   $7FF8C1: the Lucky Jewel's uses left plus one, 0 before the first; ten uses watched in Snes9x.
 //   $7056 bit 5: the second Croco fight is won, seen to flip as it ends in the recorded playthrough.
-//   which mark each boss of the Level 3 route leaves (PASSED), and the six Keep doors at $7080: the same recording.
+//   which mark each boss of the Level 3 route leaves (PASSED), and $7080, the reward chest at the end of each of
+//   the six Keep doors: the same recording. Replayed from its save states with only Lamb's Lure, a battle door's fights still count and pay 0 XP.
 // Item and enemy names by id: smrpg_web_randomizer (MIT).
 (function (root) {
   const ITEMS = {
@@ -249,7 +250,7 @@
     31: flag(0x708A, 5), 24: STORY['Bowser\'s Keep doors'], 27: STORY['The giant sword'], 28: flag(0x708F, 7), 29: STORY['The weapon world'], 30: STORY['The factory'] };
   const DOORS = [0, 1, 2, 3, 4, 5].map(b => flag(0x7080, b)), NO_MARK = [6, 19, 25, 32, 33, 34];   // these he ticks himself. 26 has no mark either, but 27 follows it at once
   const BOSS = Object.fromEntries(Object.entries({ 1: [27], 2: [240], 3: [224], 4: [199], 5: [230], 7: [241], 8: [208], 11: [192, 193], 12: [194, 215], 13: [209, 216, 217], 14: [249, 250], 15: [226], 17: [200],
-    18: [202, 204], 20: [135, 205], 21: [56, 251], 22: [219, 220], 23: [207, 210, 211, 228, 229, 245], 31: [179, 195, 196, 218], 24: [33, 144, 212], 26: [52], 27: [187, 190, 191, 233], 28: [197, 198],
+    18: [202, 204], 20: [135, 205], 21: [56, 251], 22: [219, 220], 23: [207, 210, 211, 228, 229, 245], 31: [179, 195, 196, 218], 24: [33, 144, 212], 25: [139], 26: [52], 27: [187, 190, 191, 233], 28: [197, 198],
     29: [221, 222, 223, 243, 252, 253], 30: [50, 51, 74, 76, 114], 32: [149, 150, 151, 152, 255], 33: [162, 234], 34: [181, 182, 236, 237, 238, 239] }).flatMap(([n, ids]) => ids.map(id => [id, Number(n)])));
 
   const STEPS = new Set([...Object.keys(PASSED).map(Number), ...NO_MARK, 9, 10, 16, 26]);   // the ones this page can follow
@@ -324,9 +325,10 @@
     }
     if (ids.includes(208)) return ['This one pays 0 XP'];   // Punchinello: the fight ends by itself, so his bombs never pay
     if (s.froze && r.lucky) return ['Lucky is on. Offered XP: gamble it and lose. Offered coins: reset'];
-    if (s.froze && ids.some(i => JEWEL.includes(i) || HAMMER.includes(i) || i === 47 && !ids.includes(139))) {   // Bahamutt, but not Chester's
+    const chest = r.trapped && ids.includes(139);   // the Chester at the end of a battle door in the Keep: no way to run, and the Lure can't move him
+    if (s.froze && (chest || ids.some(i => JEWEL.includes(i) || HAMMER.includes(i) || i === 47 && !ids.includes(139)))) {   // Bahamutt, but not Chester's
       const on = s.hammer && members.some(p => p.i === 0 && p.in), use = s.jewel == null ? '' : `use the Lucky Jewel (${s.jewel} left)`;
-      if (on && ids.some(i => HAMMER.includes(i))) return ['Before the last hit, land a timed Lucky Hammer hit'];
+      if (on && (chest || ids.some(i => HAMMER.includes(i)))) return ['Before the last hit, land a timed Lucky Hammer hit'];
       if (use) return [`Before the last hit, ${use}`];
       return on ? ['No Lucky Jewel. Before the last hit, land a timed Lucky Hammer hit'] : ['No Lucky Jewel or Lucky Hammer: reset and come back with one', 1];
     }
@@ -334,7 +336,9 @@
     const share = Math.ceil(r.pool / Math.min(3, members.length)), gets = (p) => share * (p.gear[2] === ITEMS[80] ? 2 : 1), lose = members.filter(p => gets(p) > room(p));
     const each = `${share} XP each${members.some(p => gets(p) > share) ? ', double with the Booster' : ''}`;
     if (!share) return ['These pay 0 XP'];
-    if (lose.length) return [`${r.trapped ? 'No way out: reset' : 'Run'}! ${each} puts ${names(lose)} over`, 1];
+    // Where he can't run, taking them away one by one pays nothing.
+    const lure = r.trapped && s.bag.map(x => x.n).find(n => n === ITEMS[143] || n === ITEMS[136]);
+    if (lose.length) return [`${lure ? `Can’t run. Use the ${lure} until they’re gone` : r.trapped ? 'No way out: reset' : 'Run'}! ${each} puts ${names(lose)} over`, 1];
     if (now >= 0) return [`${each}, planned for. Win it`];
     const tight = members.reduce((a, b) => room(a) - gets(a) <= room(b) - gets(b) ? a : b);
     return [`${r.trapped ? 'Can’t run. ' : ''}${each}. A win leaves ${tight.n} ${room(tight) - gets(tight)} to spare`];
@@ -602,7 +606,7 @@
     const facts = [['Party', x.who], ['Bring', x.bring], ['Save', x.save], ['XP after', x.xp], ['Lucky', x.lucky]].filter(([, v]) => v);
     return `<div class="lv-head"><button type="button" class="ib" data-live="route" data-n="0">← Back</button><p>${w && w.at === x ? 'You’re here. ' : ''}<b>${done.length}</b> of ${steps.length} done</p></div>
       <h2 class="lv-step-t"><b>${x.n}</b> ${esc(x.t)}${did ? ' <i>✓</i>' : ''}</h2>${x.have ? `<p class="lv-note">You have this achievement already.${x.skip ? ' Skip it.' : ' The run still needs it.'}</p>` : ''}
-      ${x.n === 25 && s.doors ? `<p class="lv-note"><b>${s.doors}</b> of 6 doors done in this save.</p>` : ''}
+      ${x.n === 25 && s.doors ? `<p class="lv-note"><b>${s.doors}</b> of 6 door chests opened in this save.</p>` : ''}
       <ul class="lv-do">${x.do.map(d => `<li>${esc(d)}</li>`).join('')}</ul>
       ${facts.length ? `<dl class="lv-way">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
       ${own ? `<button type="button" class="ib lv-wide" data-live="routetick" data-n="${x.n}" aria-pressed="${ticks.includes(x.n)}">${ticks.includes(x.n) ? 'Not done after all' : 'Done, pop-up seen'}</button>` : ''}
