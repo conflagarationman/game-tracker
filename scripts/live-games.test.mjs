@@ -72,6 +72,29 @@ await test("a save on the field: party, bag, purse and the counters", () => {
   assert.deepEqual(plain(s.bag), [{ n: "Mushroom", x: 2 }, { n: "Pick Me Up", x: 1 }]);
   assert.deepEqual(plain([s.spare, s.keys]), [[{ n: "Signal Ring", x: 1 }], [{ n: "Room Key", x: 1 }]]);
 });
+// The Level 3 route. The words here are made up: the real ones are a private file.
+await test("the Level 3 route: the step he's on, what's still open, and what to do in a boss fight", () => {
+  const seq = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 31, 25, 24, 26, 27, 28, 29, 30, 32, 33, 34];
+  const file = { v: 1, ref: 471, route: { steps: seq.map(n => ({ n, t: `Step <${n}>`, skip: n === 19, have: n === 1, save: n === 13 ? "Slot 1" : "", lucky: n === 13 ? "Jewel 3" : "", do: [`Do ${n}`, 7], fight: n === 9 ? [] : [`Hit ${n}`] })), rules: ["Never sell it"] } };
+  for (const bad of [null, {}, { ...file, v: 2 }, { ...file, ref: 1 }, { ...file, route: {} }, { ...file, route: { steps: [{ n: 1 }] } }, { ...file, route: { steps: [file.route.steps[0], file.route.steps[0]] } }]) assert.equal(S.route(bad), null);
+  const plan = S.route(file); assert.equal(plan.steps.length, 34); assert.deepEqual(plain(plan.steps[0].do), ["Do 1"], "only text gets in");
+  const MARK = { 1: S.STORY["Mushroom Way"], 2: S.STORY["Chase the thief"], 3: S.STORY["Free the castle"], 4: S.STORY["Kero Sewers"], 5: S.STORY["Button-locking boss"], 7: [0x23056, 5], 12: [0x2304C, 6] };
+  const flags = (ns) => ns.map(n => MARK[n]).map(f => typeof f[0] === "number" ? f : f[0]).map(([a, b]) => [a - 0x23000 + 0x7000, b]);
+  const esc = (x) => String(x).replace(/</g, "&lt;"), at = (s, ticks) => { const w = S.along(s, plan.steps, ticks); return [w.at && w.at.n, plain(w.open.map(x => x.n))]; };
+  assert.deepEqual(at(look({ flags: [] })), [1, []]);
+  assert.deepEqual(at(look({ flags: flags([1, 2, 3, 4, 5]) })), [6, []]); assert.deepEqual(at(look({ flags: flags([1, 2, 3, 4, 5]) }), [6]), [7, []]);
+  assert.deepEqual(at(look({ flags: flags([1, 2]) }), [6]), [3, []], "an older save goes back, whatever he ticked");
+  assert.deepEqual(at(look({ flags: flags([1, 2, 3, 4, 5, 7]) })), [8, [6]], "a race he skipped stays on the list"); assert.deepEqual(at(look({ flags: flags([1, 2, 4, 5, 7]) }), [6]), [8, [3]]);
+  const map = S.view(look({ flags: flags([1, 2, 3, 4, 5, 7, 12]) }), { esc, l3: true, route: plan, next: "the guide's own" });
+  assert.match(map, /data-live="route" data-n="13"><p><b>13<\/b> Step &lt;13> ›<em>Jewel 3<\/em><\/p><span>Save: Slot 1/); assert.doesNotMatch(map, /the guide's own|routefile/);
+  const s = look({ flags: flags([1, 2, 3, 4, 5]) }), page = S.view(s, { esc, l3: true, route: plan, step: 6 });
+  assert.match(page, /You’re here\. <b>6<\/b> of 34 done/); assert.match(page, /<li>Do 6<\/li>[^]*data-live="routetick" data-n="6"[^]*data-n="5"[^]*data-n="7"[^]*Never sell it/);
+  assert.doesNotMatch(S.view(s, { esc, l3: true, route: plan, step: 7 }), /routetick/, "the game marks a boss itself"); assert.match(S.view(s, { esc, l3: true, route: plan, step: 1 }), /have this achievement already\. The run still needs it/);
+  const none = S.view(s, { esc, route: plan }); assert.doesNotMatch(none, /lv-step|routefile/, "only with the Level 3 line on"); assert.match(S.view(s, { esc, l3: true }), /data-live="routefile"/);
+  const fight = (id) => S.view(look({ battle: 1, foes: [[id, 90, 90]] }, s), { esc, l3: true, route: plan, step: 0 });
+  assert.match(fight(224), /lv-plan"><p><b>3<\/b> Step &lt;3>[^]*<li>Hit 3/); assert.match(fight(234), /<b>33<\/b>/); assert.match(fight(237), /<b>34<\/b>/); assert.doesNotMatch(fight(6), /lv-plan/);
+  assert.equal(S.along({ steps: null }, plan.steps), null, "no guess while the story can't be read");
+});
 // The Level 3 run's line. `won`: the boss fights behind him, by the story's own marks.
 const WON = [[0x7052, 6], [0x704D, 3], [0x7082, 0], [0x7055, 2], [0x7083, 6], [0x7056, 5]], won = (n) => ({ flags: WON.slice(0, n) });
 const l3 = (s) => { const x = S.view(s, { esc: String, l3: true }), at = x.indexOf('<div class="lv-l3'); return at < 0 ? '' : x.slice(at, x.indexOf('</div>', at)); };

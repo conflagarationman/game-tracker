@@ -2356,6 +2356,29 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   await ctx.close();
 });
 
+// The Level 3 route with a made-up file: the real one is private.
+await test("live tab: Mario RPG's Level 3 route comes from a picked file, follows the game, and helps in a boss fight", async () => {
+  const seq = [1, 2, 3, 4, 5, 6, 7], file = { v: 1, ref: 471, route: { steps: seq.map(n => ({ n, t: `Made-up step ${n}`, who: "Mario, Mallow", save: "Slot 1", lucky: n === 3 ? "Jewel 1" : "", do: [`Do a thing for ${n} that takes a whole line and then some more words`], fight: [`Hit it for ${n} until it falls over, then stand still`, "Guard"] })), rules: ["A rule"] } };
+  const two = { flags: [[0x7052, 6], [0x704D, 3]], levels: [2, 9, 8, 6, 3], exps: { 0: 24, 4: 48 }, party: [0, 4] }, state = freshState(), b = { asked: [], ra: RPG, game: two };
+  const { page, errors, ctx } = await open("companion.html", 470, { init: connected, routes: (page) => rpgPage(page, state, b) });
+  await page.setViewportSize({ width: 538, height: 468 }); await page.waitForSelector("#live .lv-goals"); assert.equal(await page.locator('[data-live="routefile"], .lv-step').count(), 0, "the route shows without the Level 3 line");
+  await page.click('[data-live="l3"]'); await page.waitForSelector('[data-live="routefile"]');
+  const give = (x) => page.setInputFiles("#route-file", { name: "a.json", mimeType: "application/json", buffer: Buffer.from(typeof x === "string" ? x : JSON.stringify(x)) });
+  for (const no of ["not json", { ...file, ref: 558 }]) { await give(no); await page.waitForFunction(() => /isn’t a route/.test(document.querySelector("#toast").textContent)); assert.equal(await page.locator(".lv-step").count(), 0); await page.evaluate(() => { document.querySelector("#toast").textContent = ""; }); }
+  await give(file); await page.waitForSelector(".lv-step"); assert.match(await page.innerText(".lv-step"), /^3\s*Made-up step 3 ›\s*Jewel 1\s*Save: Slot 1$/); assert.equal(await page.locator('[data-live="routefile"]').count(), 0);
+  const fits = async (what) => { for (const [width, height] of [[538, 468], [413, 360], [360, 560]]) { await page.setViewportSize({ width, height }); ok(await noSideScroll(page), `${what}: sideways scroll at ${width}`); } await page.setViewportSize({ width: 538, height: 468 }); };
+  await fits("map"); await shot(page, "live-route-map"); await page.click(".lv-step"); await page.waitForSelector(".lv-step-t"); assert.match(await page.innerText("#live"), /You’re here\. 2 of 7 done[^]*Do a thing for 3/); await fits("step"); await shot(page, "live-route-step");
+  await page.click('.lv-turn [data-n="4"]'); assert.match(await page.innerText(".lv-step-t"), /^4 /); await page.click(".lv-had summary"); await page.click('.lv-had [data-n="6"]'); assert.match(await page.innerText(".lv-step-t"), /^6 /);
+  await page.click('[data-live="routetick"]'); await page.waitForSelector('[data-live="routetick"][aria-pressed="true"]');
+  // A boss fight closes the step he was reading and puts its lines under the party.
+  b.game = { ...two, battle: 1, slotHp: 30, foes: [[224, 480, 480]] }; await page.waitForSelector(".lv-plan"); assert.match(await page.innerText(".lv-plan"), /^3\s*Made-up step 3\s*Jewel 1\s*Hit it for 3/); assert.equal(await page.locator(".lv-step-t").count(), 0);
+  const low = await page.evaluate(() => Math.round(document.querySelector(".lv-plan").getBoundingClientRect().bottom)); ok(low <= 468, `the fight's lines end at ${low}`); await fits("fight"); await shot(page, "live-route-fight");
+  b.game = { ...two, flags: [...two.flags, [0x7082, 0], [0x7055, 2], [0x7083, 6]] }; await page.waitForFunction(() => /^7/.test((document.querySelector(".lv-step") || {}).innerText || ""));
+  await page.reload(); await page.waitForSelector(".lv-step"); assert.match(await page.innerText(".lv-step"), /^7/, "the route or his tick was lost");
+  b.game = two; await page.waitForFunction(() => /^3/.test(document.querySelector(".lv-step").innerText)); assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 await test("live tab: Yoshi's Island in its own look, with what the room still has, at the Thor's sizes", async () => {
   const items = yoshi.itemsOf(0), coin = items.find(p => p.k === "r"), at = [coin.x - 6, coin.y];
   const state = freshState(), b = { asked: [], memory: yoshi.memory, game: { at, red: 0 }, ra: { state: "PLAYING", system: "super_nes", game: "Super Mario World 2 - Yoshi's Island (USA) (Rev 1)", crc: "cf98ddaa" } };
