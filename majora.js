@@ -166,11 +166,12 @@
   // down; three hearts prove no Container was taken, but more may be Pieces.
   const ACH = (n, p) => D.ACHIEVEMENTS.find(a => a.n === n && a.p === p);
   const MISS = { bombers: ACH('Secret Society of Justice', 5), keg: ACH('Boom Goes The... Spring', 5), curse: ACH('A Curse Released', 50), three: ACH('The Three-Day Challenge', 100) };
-  const book = (s) => !!(s.quest & 1 << 18), keg = (s) => s.items[12] === 12, spring = (s) => !!(s.week[33] & 0x80);   // spring: Snowhead Temple cleared this cycle
+  const book = (s) => !!(s.quest & 1 << 18), keg = (s) => s.items[12] === 12, spring = (s) => !!(s.week[33] & 0x80);   // spring: set by the warp out of Goht's lair (decomp z_door_warp1.c, WEEKEVENTREG_CLEARED_SNOWHEAD_TEMPLE), which z_play.c picks the spring scenes by. Cleared with the cycle. Not yet seen in the running game
   // For the page's card: { a, id, is, t, level: now|soon, before, how, maybe }. id: Got it counts for one save, and for one boss's lair.
-  function warn(s, left) {
+  // daily: the list went by name, so earning one Curse Released took both off it. Then only a finished set means it's his.
+  function warn(s, left, daily = false) {
     if (!s || !s.resets) return [];
-    const wants = (a) => !left || left.some(x => same(x, a)), here = D.REGIONS[s.scene] || '', den = D.DUNGEONS.find(d => here.startsWith(d.k) || here.startsWith(d.boss)), lair = !!den && here.startsWith(den.boss), out = [];
+    const wants = (a) => !left || left.some(x => same(x, a)) || daily && a === MISS.curse && left.length > 0, here = D.REGIONS[s.scene] || '', den = D.DUNGEONS.find(d => here.startsWith(d.k) || here.startsWith(d.boss)), lair = !!den && here.startsWith(den.boss), out = [];
     const put = (k, now, before, how, maybe = false, at = '') => { const a = MISS[k]; if (wants(a)) out.push({ a: a.n, id: [k, s.file || s.name, at].join('@'), is: (x) => same(x, a), t: a.n, level: now ? 'now' : 'soon', before, how, maybe }); };
     const one = s.resets === 1 && wants(MISS.three);
     if (!book(s)) here === 'Observatory' ? put('bombers', true, 'Before you walk out to East Clock Town', `The Bombers hand you the Notebook on the way out, and you only get it once. By the game’s code, a Song of Time in here makes them forget you went in; nobody here has tried it.${one ? ' It would end the Three-Day Challenge.' : ''}`)
@@ -184,9 +185,9 @@
   }
   // The same four on the Now tab, all the time: [name, points, open | done | gone | maybe, why]
   function missable(s) {
-    const n = s.resets, r = { left: J.ra && J.ra.left, n: J.ra && J.ra.n }, paid = 'If RetroAchievements didn’t count it, it’s gone for this save.';
+    const w = run().saw, n = s.resets + (!last && w && w.old ? w.told || 0 : 0), r = { left: J.ra && J.ra.left, n: J.ra && J.ra.n }, paid = 'If RetroAchievements didn’t count it, it’s gone for this save.', likely = 'If RetroAchievements didn’t count it, it’s probably gone for this save. The site doesn’t say why it can be missed.';
     const say = { bombers: book(s) ? ['maybe', `The Notebook is yours. ${paid}`] : ['open', 'Win hide and seek as human Link before you use the Bombers’ Hideout.'],
-      keg: keg(s) ? ['maybe', `The Powder Keg is yours. ${paid}`] : ['open', 'Get your first Powder Keg in spring, after Goht.'],
+      keg: keg(s) ? ['maybe', `The Powder Keg is yours. ${likely}`] : ['open', 'Get your first Powder Keg in spring, after Goht.'],
       curse: s.cap > 3 ? ['maybe', `You have ${s.cap} hearts. One Heart Container ends it; whether 4 Pieces do isn’t proven.`] : ['open', 'Leave every boss’s Heart Container.'],
       three: n > 1 ? ['gone', `${n} Songs of Time on this save, and it allows one.`] : ['open', n ? 'The next Song of Time ends it.' : 'The Song of Time that ends the opening is the only one it allows.'] };
     return Object.entries(MISS).map(([k, a]) => [a.n, a.p, ...(isLeft(a, r) === false ? ['done', 'Earned.'] : say[k])]);
@@ -266,8 +267,8 @@
   }
   const RISK = { open: 'Still open', done: '✓ Earned', gone: 'Gone', maybe: 'Check' };
   function risks() {
-    const s = last || (run().saw || {}).s; if (plainly || !s) return '';
-    return `<h2 class="mj-h">Missable on this save</h2>${s.resets ? '' : '<p class="mj-off">Nothing can be lost during the opening.</p>'}<ul class="mj-risk">${missable(s).map(([n, p, is, why]) => `<li class="${is}"><b>${esc(n)} <em>${p}</em></b><i>${RISK[is]}</i><span>${esc(why)}</span></li>`).join('')}</ul><p class="mj-off">Everything else comes round again.</p>`;
+    const s = last || (run().saw || {}).s; if (plainly || !s || stray) return '';   // another save is running: its warnings are up, and this journal's standing would argue with them
+    return `<h2 class="mj-h">Missable on this save</h2>${s.resets || !last && run().saw.told ? '' : '<p class="mj-off">Nothing can be lost during the opening.</p>'}<ul class="mj-risk">${missable(s).map(([n, p, is, why]) => `<li class="${is}"><b>${esc(n)} <em>${p}</em></b><i>${RISK[is]}</i><span>${esc(why)}</span></li>`).join('')}</ul><p class="mj-off">Everything else comes round again.</p>`;
   }
 
   function chain() {
