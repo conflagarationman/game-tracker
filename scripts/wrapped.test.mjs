@@ -3,6 +3,8 @@
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import assert from "node:assert/strict";
+import { appendLedgerDay } from "./ledger.mjs";
+import { freezeSnapshot } from "./freeze-wrapped.mjs";
 
 const ctx = {};
 vm.createContext(ctx);
@@ -307,6 +309,32 @@ await test("a 1.0 launch counts as that year's release, and priorH leaves the re
   assert.equal(s.played.games.find(x => x.g.t === "Brotato"), undefined);            // 100% run, no priorH, nothing logged
   assert.deepEqual(plain(s.replays.map(x => [x.t, ctx.GTWrapped.returnKind(x)])), [["Palworld", "1.0"], ["Brotato", "100pct"]]);
   assert.equal(ctx.GTWrapped.returnKind({ replay: "bogus" }), null);
+});
+
+await test("hours read off the Thor beat the estimate and count as this year's play; Switch logs don't stand in", () => {
+  const games = [g({ id: 951, t: "Ocarina", p: "ayn", y: 1998, h: "26h", trackedH: 22.8, priorH: 0 }),
+    g({ id: 952, t: "Unfinished", p: "retro", s: "playing", y: 1996, h: "23h", trackedH: 16.4, priorH: 0 }),
+    g({ id: 953, t: "Dropped", p: "ayn", s: "dropped", y: 2025, h: "35h", trackedH: 23.7, priorH: 0 }),
+    g({ id: 954, t: "Half logged", p: "switch", y: 2020, h: "20h", trackedH: 3 }),
+    g({ id: 955, t: "No clock", p: "ayn", y: 1991, h: "15h" })];
+  const ledger = { since: "2026-07-28", days: { "2026-12-30": { 951: 22.8, 952: 16.4, 953: 23.7, 954: 3 }, "2026-12-31": { 951: 22.8, 952: 16.4, 953: 23.7, 954: 3 } } };
+  const s = yearStats(games, 2026, NOW, null, { ledger });
+  assert.deepEqual(plain(games.map(x => ctx.GTWrapped.hours(x))), [22.8, 16.4, 23.7, 20, 15]);
+  assert.deepEqual(plain(s.played.games.map(x => [x.g.t, x.hours])), [["Dropped", 23.7], ["Ocarina", 22.8], ["Unfinished", 16.4]]);
+  assert.equal(s.played.total, 62.9);
+  assert.equal(ctx.GTWrapped.hours(g({ p: "ayn", trackedH: 30, priorH: 12 })), 18);   // a return trip's earlier hours come off
+});
+
+await test("Thor hours go sync -> ledger -> Jan 1 freeze, and next year doesn't count them again", () => {
+  const games = [g({ id: 961, t: "Ocarina", p: "ayn", y: 1998, trackedH: 22.8, priorH: 0 })];
+  const synced = (...days) => days.reduce((l, d) => appendLedgerDay(l, games, d), { version: 1, since: "2026-07-28", days: { "2026-07-28": {} } });
+  const LATER = new Date("2027-02-01T12:00:00Z");
+  const played = (ledger, year) => yearStats(games, year, LATER, null, { ledger }).played.total;
+  const inTime = synced("2026-12-31", "2027-01-01");
+  assert.equal(played(freezeSnapshot({ games, ledger: inTime }, 2026).ledger, 2026), 22.8);
+  assert.equal(played(inTime, 2027), 0);
+  // First synced on Jan 1: too late for 2026, so hours typed in at year's end need a sync by Dec 31.
+  assert.equal(played(freezeSnapshot({ games, ledger: synced("2027-01-01") }, 2026).ledger, 2026), 0);
 });
 
 await test("steamDays: biggest binge, longest streak and favourite weekday from the ledger", () => {

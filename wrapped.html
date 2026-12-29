@@ -372,7 +372,7 @@ function render(){
     <section class="panel" aria-labelledby="h-hours"><h2 id="h-hours">Where the hours went</h2>
       ${share.map(x=>`<div class="srow"><span class="sname" title="${esc(x.g.t)}">${esc(x.g.t)}${RP(x.g)}</span><span class="sval">${Math.round(x.pct)}%${x.real?'':'<span class="dim" title="HowLongToBeat estimate, not tracked playtime">*</span>'}</span>
         <div class="strack"><div style="width:${x.pct/maxS*100}%;background:var(--accent)"></div></div></div>`).join('')||'<div class="note">No hours recorded.</div>'}
-      <p class="note" style="margin-top:0.6rem">Share of ${fmtH(d.totalH)}h across ${d.done.length} finished games. Steam and PS5 hours are real play (lifetime; Steam with ASF card idling taken out); <span class="dim">*</span> is a HowLongToBeat estimate.${d.idleGames.length?` Idle games left out: ${d.idleGames.map(g=>esc(g.t)).join(', ')}.`:''}</p>
+      <p class="note" style="margin-top:0.6rem">Share of ${fmtH(d.totalH)}h across ${d.done.length} finished games. Steam and PS5 hours are real play (lifetime; Steam with ASF card idling taken out), and so are Thor hours read off its own clocks; <span class="dim">*</span> is a HowLongToBeat estimate.${d.idleGames.length?` Idle games left out: ${d.idleGames.map(g=>esc(g.t)).join(', ')}.`:''}</p>
     </section>
     <section class="panel" aria-labelledby="h-eras"><h2 id="h-eras">Old and new</h2>
       <div class="stack" role="img" aria-label="Hours by release age: new ${Math.round(e.new.pct)}%, recent ${Math.round(e.recent.pct)}%, classic ${Math.round(e.classic.pct)}%">
@@ -389,7 +389,7 @@ function render(){
         ${d.played.games[0]?factN('Most played',esc(d.played.games[0].g.t),`${fmtH(d.played.games[0].hours)}h`):''}</div>
       ${d.played.games.slice(0,6).map(x=>`<div class="srow"><span class="sname" title="${esc(x.g.t)}">${esc(x.g.t)}${RP(x.g)}${PTAG(x.g)}</span><span class="sval">${fmtH(x.hours)}h</span>
         <div class="strack"><div style="width:${x.hours/d.played.games[0].hours*100}%;background:var(--accent)"></div></div></div>`).join('')}
-      <p class="note" style="margin-top:0.6rem">Steam (card idling taken out), PS5 and Switch play, from the daily log${d.played.since?` kept since ${fmtDay(d.played.since)}`:''}. PS5 and the Switch joined it in December 2026. A game that came out this year counts its hours from before the log too. A replay, 100% run or 1.0 launch counts only this year’s play: what the log saw, plus earlier hours beyond the ones marked as from before the run.</p>
+      <p class="note" style="margin-top:0.6rem">Steam (card idling taken out), PS5, Switch and some Thor play, from the daily log${d.played.since?` kept since ${fmtDay(d.played.since)}`:''}. PS5, the Switch and the Thor games whose own clocks could be read joined it in December 2026. A game that came out this year counts its hours from before the log too. A replay, 100% run or 1.0 launch counts only this year’s play: what the log saw, plus earlier hours beyond the ones marked as from before the run.</p>
     </section>`:''}
     ${d.unlocks?`<section class="panel" aria-labelledby="h-clock"><h2 id="h-clock">When you played</h2>
       <div class="clock" role="img" aria-label="Unlocks by hour of day, Eastern time. Peak: ${hourName(d.unlocks.peakHour)}">${d.unlocks.hours.map((n,h)=>`<div class="ccol"><div class="cbar${NIGHT_H(h)?' night':''}" style="height:${Math.max(2,n/Math.max(...d.unlocks.hours)*64)}px"></div></div>`).join('')}</div>

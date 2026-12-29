@@ -82,7 +82,9 @@
     "start": null,
     "queued": null,
     "release": null,
-    "igdb": false
+    "igdb": false,
+    "priorH": 0,
+    "trackedH": 23.7
   },
   {
     "id": 62,
@@ -1652,7 +1654,9 @@
     "start": "2026-06-22",
     "queued": null,
     "release": null,
-    "igdb": 1029
+    "igdb": 1029,
+    "priorH": 0,
+    "trackedH": 22.8
   },
   {
     "id": 71,
@@ -1680,7 +1684,9 @@
     "note": null,
     "start": "2026-06-15",
     "queued": "2026-07-28",
-    "release": null
+    "release": null,
+    "priorH": 0,
+    "trackedH": 12.2
   },
   {
     "id": 72,
@@ -2399,7 +2405,9 @@
     "start": null,
     "queued": null,
     "release": null,
-    "igdb": 44031
+    "igdb": 44031,
+    "priorH": 0,
+    "trackedH": 0.3
   },
   {
     "id": 56,
@@ -2428,7 +2436,9 @@
     "start": "2026-12-22",
     "queued": null,
     "release": null,
-    "replay": "100pct"
+    "replay": "100pct",
+    "priorH": 0,
+    "trackedH": 16.4
   },
   {
     "id": 57,
@@ -2484,7 +2494,9 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "priorH": 0,
+    "trackedH": 0.6
   },
   {
     "id": 59,
@@ -2620,7 +2632,9 @@
     "start": null,
     "queued": null,
     "release": null,
-    "igdb": 2923
+    "igdb": 2923,
+    "priorH": 0,
+    "trackedH": 6.9
   },
   {
     "id": 93,
@@ -3278,7 +3292,9 @@
     "g": "RPG",
     "id": 510,
     "y": null,
-    "igdb": false
+    "igdb": false,
+    "priorH": 0,
+    "trackedH": 52.4
   },
   {
     "r": 9,
