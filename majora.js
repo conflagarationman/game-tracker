@@ -168,18 +168,18 @@
   const MISS = { bombers: ACH('Secret Society of Justice', 5), keg: ACH('Boom Goes The... Spring', 5), curse: ACH('A Curse Released', 50), three: ACH('The Three-Day Challenge', 100) };
   const book = (s) => !!(s.quest & 1 << 18), keg = (s) => s.items[12] === 12, spring = (s) => !!(s.week[33] & 0x80);   // spring: set by the warp out of Goht's lair (decomp z_door_warp1.c, WEEKEVENTREG_CLEARED_SNOWHEAD_TEMPLE), which z_play.c picks the spring scenes by. Cleared with the cycle. Not yet seen in the running game
   // For the page's card: { a, id, is, t, level: now|soon, before, how, maybe }. id: Got it counts for one save, and for one boss's lair.
-  // daily: the list went by name, so earning one Curse Released took both off it. Then only a finished set means it's his.
+  // daily: the list went by name, so earning one Curse Released took both off it. A needless warning beats a missing one.
   function warn(s, left, daily = false) {
     if (!s || !s.resets) return [];
-    const wants = (a) => !left || left.some(x => same(x, a)) || daily && a === MISS.curse && left.length > 0, here = D.REGIONS[s.scene] || '', den = D.DUNGEONS.find(d => here.startsWith(d.k) || here.startsWith(d.boss)), lair = !!den && here.startsWith(den.boss), out = [];
+    const wants = (a) => !left || left.some(x => same(x, a)) || daily && a === MISS.curse, here = D.REGIONS[s.scene] || '', den = D.DUNGEONS.find(d => here.startsWith(d.k) || here.startsWith(d.boss)), lair = !!den && here.startsWith(den.boss), out = [];
     const put = (k, now, before, how, maybe = false, at = '') => { const a = MISS[k]; if (wants(a)) out.push({ a: a.n, id: [k, s.file || s.name, at].join('@'), is: (x) => same(x, a), t: a.n, level: now ? 'now' : 'soon', before, how, maybe }); };
     const one = s.resets === 1 && wants(MISS.three);
     if (!book(s)) here === 'Observatory' ? put('bombers', true, 'Before you walk out to East Clock Town', `The Bombers hand you the Notebook on the way out, and you only get it once. By the game’s code, a Song of Time in here makes them forget you went in; nobody here has tried it.${one ? ' It would end the Three-Day Challenge.' : ''}`)
       : put('bombers', false, 'Before you use the Bombers’ Hideout', 'First win hide and seek in North Clock Town as human Link. Walking out of the Hideout hands you the Notebook without it.');
-    if (!keg(s) && s.masks[11]) { const both = one ? ' One save gets this or The Three-Day Challenge, not both.' : '';
+    if (!keg(s) && s.masks[11]) { const both = one ? ' The Three-Day plan here gets its keg in winter, so give that run its own save.' : '';
       spring(s) ? put('keg', false, 'It’s spring: get your first Powder Keg', 'Take the keg test in Goron Village before this cycle ends.' + both, true, 'spring')
         : put('keg', here === 'Goron Village', 'Before your first Powder Keg', 'Leave the keg test until it’s spring: beat Goht, then take it in that same cycle. The keg stays yours through every Song of Time, so there’s only one first time.' + both, true); }
-    if (den) put('curse', lair, lair ? `When ${den.boss} is down` : `Before you beat ${den.boss}`, 'Leave the Heart Container on the floor. Taking one is enough to lose this.', s.cap > 3, lair ? den.boss : '');
+    if (den) put('curse', lair, lair ? `When ${den.boss} is down` : `Before you beat ${den.boss}`, 'Leave the Heart Container on the floor. Taking one is enough to lose this.', s.cap > 3, den.boss);
     if (s.resets === 1) put('three', s.day >= 3, 'Before your next Song of Time', 'This needs the whole game beaten in this one three-day stretch. Playing for everything else? Let it go here and give it a save of its own.');
     return out.sort((a, b) => (a.level === 'soon') - (b.level === 'soon'));
   }

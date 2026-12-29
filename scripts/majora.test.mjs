@@ -187,7 +187,7 @@ await test("missables: the first keg waits for spring, and it can't share a save
   assert.deepEqual(plain(warns({ ...o, masks: [11] })), [`soon ${KEG}`]);
   for (const scene of [69, 74]) { assert.deepEqual(plain(warns({ ...o, masks: [11], scene })), [`now ${KEG}`]); assert.deepEqual(plain(warns({ ...o, masks: [11], scene, week: [[33, 0x80]] })), [`soon ${KEG}`]); }
   assert.deepEqual(plain(warns({ ...o, masks: [11], items: [0, 12] })), []);
-  const k = (n, left) => M.warn(look({ masks: [11], resets: n }), left).find(w => w.t === KEG); assert.match(k(1, null).how, /not both/); assert.ok(!/not both/.test(k(2, null).how)); assert.ok(!/not both/.test(k(1, [{ n: KEG }]).how)); assert.equal(k(1, null).maybe, true);
+  const k = (n, left) => M.warn(look({ masks: [11], resets: n }), left).find(w => w.t === KEG); assert.match(k(1, null).how, /its own save/); assert.ok(!/its own save/.test(k(2, null).how)); assert.ok(!/its own save/.test(k(1, [{ n: KEG }]).how)); assert.equal(k(1, null).maybe, true);
 });
 await test("missables: every boss warns by itself, and only the right Curse Released counts", () => {
   const o = { resets: 2, quest: [12, 18] }, ids = new Set();
@@ -201,7 +201,7 @@ await test("missables: every boss warns by itself, and only the right Curse Rele
   assert.deepEqual(plain(warns(at, [{ n: story.n, d: story.d }])), []); assert.deepEqual(plain(warns(at, [{ n: run.n, d: run.d }])), [`now ${CURSE}`]);
   const g = { id: 313, t: "x" }, set = D.ACHIEVEMENTS.map(a => ({ n: a.n, d: a.d })), daily = (got) => C.listFor({ g, src: "ra", ref: "10679" }, null, { games: { 313: { at: "2026-12-29", n: [0, 96], left: set } } }, got.map(n => ({ id: 313, name: n, ts: 1, hc: true })));
   const l = daily([CURSE]); assert.equal(l.from, "sync"); assert.ok(l.left.every(a => a.n !== CURSE), "the fixture's unlock wasn't matched"); assert.deepEqual(plain(M.warn(look(at), l.left, true).map(w => w.t)), [CURSE]);   // one name, two achievements: which one he has isn't known
-  assert.deepEqual(plain(M.warn(look(at), [], true)), []);
+  assert.equal(M.warn(look(at), [], true).length, 1); assert.equal(M.warn(look(at), []).length, 0); assert.notEqual(M.warn(look({ ...o, scene: 24 }), null)[0].id, M.warn(look({ ...o, scene: 30 }), null)[0].id);
   const w = M.warn(look(at), null)[0]; assert.equal(w.is(run), true); assert.equal(w.is(story), false);
   assert.notEqual(M.warn(look({ file: 1 }), null)[0].id, M.warn(look({ file: 2 }), null)[0].id);   // another save warns again
   assert.equal(M.warn(look({ file: 1 }), null)[0].id, M.warn(look({ file: 1, day: 2, at: "9:00" }), null)[0].id);
