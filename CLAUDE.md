@@ -124,7 +124,8 @@ One flat array. Every record carries every key, `null` for unset.
   "replay": false,        // OPTIONAL (absent = false): "replay" | "100pct" | "1.0" (true = "replay")
   "priorH": null,         // OPTIONAL: hours from before this run (Palworld 75, Brotato 74)
   "trackedH": null,       // OPTIONAL: hours logged, not lifetime. Switch = bot-owned (switch-play.json). ayn/retro
-                          // = typed in from the Thor's own clocks; with priorH 0, all of it is this year's play
+                          // = RetroAchievements' lifetime clock (syncRaHours, only goes up), or typed in from the
+                          // game's own clock when RA has none. priorH 0 = all of it is this year's play
   "igdb": 119171,         // OPTIONAL: pins the IGDB match (an id), or false = not on IGDB. Absent = automatic
   "note": null,
   "start": null,          // YYYY-MM-DD

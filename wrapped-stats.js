@@ -35,7 +35,7 @@
   // Real Steam playtime where the sync has it (already net of ASF card idling, see
   // sync-apis.mjs), else the HowLongToBeat estimate. A return trip's `priorH` (hours from before
   // this run: Palworld's early access, most of Brotato) belongs to earlier years, so it comes off.
-  // Hours read off the Thor (its emulators' and games' own clocks) sit in `trackedH` and stand in for
+  // Thor hours (RetroAchievements' play clock, or typed in from a game's own) sit in `trackedH` and stand in for
   // the estimate too. Switch `trackedH` doesn't: it starts mid-game, when the log began.
   const THOR = new Set(['ayn', 'retro']);
   const thorHours = (g) => THOR.has(g.p) && g.trackedH > 0 ? g.trackedH : 0;

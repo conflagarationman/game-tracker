@@ -112,7 +112,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 219,
@@ -140,7 +141,8 @@
     "note": "Stopped achievement grind",
     "start": "2026-07-11",
     "queued": null,
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 408,
@@ -603,7 +605,8 @@
     "note": null,
     "start": "2026-10-14",
     "queued": "2026-06-22",
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 225,
@@ -791,7 +794,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 10,
@@ -1236,7 +1240,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 232,
@@ -1685,8 +1690,7 @@
     "start": "2026-06-15",
     "queued": "2026-07-28",
     "release": null,
-    "priorH": 0,
-    "trackedH": 12.2
+    "priorH": 0
   },
   {
     "id": 72,
@@ -1743,7 +1747,8 @@
     "start": null,
     "queued": "2026-06-16",
     "release": null,
-    "igdb": 9543
+    "igdb": 9543,
+    "priorH": 0
   },
   {
     "id": 74,
@@ -1771,7 +1776,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 75,
@@ -1799,7 +1805,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 200,
@@ -2295,7 +2302,8 @@
     "start": null,
     "queued": null,
     "release": null,
-    "igdb": 6487
+    "igdb": 6487,
+    "priorH": 0
   },
   {
     "id": 52,
@@ -2406,8 +2414,7 @@
     "queued": null,
     "release": null,
     "igdb": 44031,
-    "priorH": 0,
-    "trackedH": 0.3
+    "priorH": 0
   },
   {
     "id": 56,
@@ -2437,8 +2444,7 @@
     "queued": null,
     "release": null,
     "replay": "100pct",
-    "priorH": 0,
-    "trackedH": 16.4
+    "priorH": 0
   },
   {
     "id": 57,
@@ -2466,7 +2472,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 58,
@@ -2495,8 +2502,7 @@
     "start": null,
     "queued": null,
     "release": null,
-    "priorH": 0,
-    "trackedH": 0.6
+    "priorH": 0
   },
   {
     "id": 59,
@@ -2524,7 +2530,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 60,
@@ -2552,7 +2559,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 90,

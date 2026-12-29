@@ -403,10 +403,11 @@ export async function syncRA(games, log, sink = {}) {
   // actively-played game, which is exactly the case that was broken. A game that has
   // dropped off the recent window is genuinely not recent, so leaving its stored date
   // alone is the right outcome rather than a gap worth N per-game calls to close.
-  const playedByTitle = new Map();
+  const playedByTitle = new Map(), idByTitle = new Map(sink.raGames.map(g => [g.Title, g.GameID]));
   try {
     const recent = await raGet("API_GetUserRecentlyPlayedGames.php", { u: raUser, c: 50 });
     for (const g of Array.isArray(recent) ? recent : []) {
+      if (g.Title && g.GameID) idByTitle.set(g.Title, g.GameID);
       const d = raDateStr(g.LastPlayed);
       if (!d || !g.Title) continue;
       const prev = playedByTitle.get(g.Title);
@@ -461,8 +462,34 @@ export async function syncRA(games, log, sink = {}) {
 
     if (changed) log.push(`RA · ${trackerTitle}: ${parts.join(", ")}`);
   }
+  await syncRaHours(games, matched, idByTitle, playedByTitle, log);
   // RA title -> latest play date, for buildPlayCheck().
   return playedByTitle;
+}
+
+// RetroAchievements' own play clock (UserTotalPlaytime, lifetime seconds) as `trackedH`, one call per
+// game: every matched game without hours yet, then only those played in the last RA_HOURS_DAYS days.
+// Hours only go up, so a number typed in from a game's own clock stays until RA's passes it (play
+// with RA logged out isn't on RA's clock). A failed call keeps what's there.
+export const RA_HOURS_DAYS = 14;
+export async function syncRaHours(games, matched, idByTitle, playedByTitle, log, { now = new Date(), wait = 300 } = {}) {
+  const since = new Date(now.getTime() - RA_HOURS_DAYS * 86400000).toISOString().slice(0, 10);
+  for (const entry of games) {
+    if (!RA_PLATFORMS.has(entry.p)) continue;
+    const title = matched.get(entry.id), gid = title && idByTitle.get(title);
+    if (!gid || (entry.trackedH != null && !(playedByTitle.get(title) >= since))) continue;
+    try {
+      const d = await raGet("API_GetGameInfoAndUserProgress.php", { u: process.env.RA_USER, g: gid });
+      const h = Math.round((Number(d.UserTotalPlaytime) || 0) / 360) / 10;
+      if (h > (entry.trackedH || 0)) {
+        log.push(`RA · ${entry.t}: ${entry.trackedH ?? "no"} -> ${h}h played`);
+        entry.trackedH = h;
+      }
+    } catch (e) {
+      log.push(`RA hours failed for "${entry.t}": ${e.message}`);
+    }
+    await new Promise(r => setTimeout(r, wait));
+  }
 }
 
 // ─── Unlock log (achievements-log.json) ───────────────────

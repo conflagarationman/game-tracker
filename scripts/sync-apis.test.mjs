@@ -4,7 +4,7 @@
 // the fake API responses and mutate `games` correctly. A commented-out placeholder loop
 // (which is what the first version of this idea shipped with, before it was caught and
 // rebuilt) would fail every test here immediately.
-import { syncSteam, syncRA, fillRaPcts, promoteMastery, getRecentlyFarmedAppids, buildPlayCheck, playCheckSummary, resolveRaTitles, summarizeLedger, getAsfLedger, buildAsfIdle, getFarmingNow } from "./sync-apis.mjs";
+import { syncSteam, syncRA, syncRaHours, fillRaPcts, promoteMastery, getRecentlyFarmedAppids, buildPlayCheck, playCheckSummary, resolveRaTitles, summarizeLedger, getAsfLedger, buildAsfIdle, getFarmingNow } from "./sync-apis.mjs";
 import assert from "node:assert/strict";
 
 process.env.STEAM_API_KEY = "fake";
@@ -278,6 +278,39 @@ await test("syncRA sets lastPlayed for a game not yet in the completed-games lis
   const log = [];
   await syncRA(games, log);
   assert.equal(games[0].lastPlayed, "2026-09-11");
+});
+
+await test("syncRA fills hours from RetroAchievements' clock, by the id either list carries", async () => {
+  const asked = [];
+  globalThis.fetch = async (url) => {
+    const u = new URL(url);
+    if (!u.pathname.includes("API_GetGameInfoAndUserProgress")) return raStub({
+      completed: [{ Title: "Tetris", GameID: 11, NumAwarded: "8", MaxPossible: "10" }],
+      recent: [{ Title: "Castlevania: Aria of Sorrow", GameID: 22, LastPlayed: "2026-09-11 08:00:00" }] })(url);
+    asked.push(u.searchParams.get("g"));
+    return new Response(JSON.stringify({ UserTotalPlaytime: u.searchParams.get("g") === "11" ? 5400 : 0 }), { status: 200 });
+  };
+  const games = [baseGame({ id: 7, t: "Tetris", p: "retro" }), baseGame({ id: 8, t: "Castlevania: Aria of Sorrow", p: "ayn" }),
+    baseGame({ id: 9, t: "Tetris", p: "steam" })];
+  await syncRA(games, []);
+  assert.deepEqual(asked, ["11", "22"], "one call per matched Thor game, none for Steam");
+  assert.equal(games[0].trackedH, 1.5);
+  assert.equal(games[1].trackedH, undefined, "no time on RA's clock is not 0 hours");
+});
+
+await test("syncRaHours asks only for missing or lately played games, never lowers hours, survives a failure", async () => {
+  const secs = { 1: 36000, 2: 36000, 3: 36000, 4: 36000 }, asked = [];
+  globalThis.fetch = async (url) => {
+    const g = new URL(url).searchParams.get("g"); asked.push(g);
+    return g === "5" ? new Response("nope", { status: 500 }) : new Response(JSON.stringify({ UserTotalPlaytime: secs[g] }), { status: 200 });
+  };
+  const mk = (id, trackedH) => baseGame({ id, t: `G${id}`, p: "ayn", ...(trackedH == null ? {} : { trackedH }) });
+  const games = [mk(1), mk(2, 4), mk(3, 4), mk(4, 52.4), mk(5, 7)], log = [];
+  await syncRaHours(games, new Map(games.map(g => [g.id, g.t])), new Map(games.map(g => [g.t, g.id])),
+    new Map([["G2", "2026-12-20"], ["G3", "2026-06-01"], ["G4", "2026-12-28"], ["G5", "2026-12-28"]]), log, { now: new Date("2026-12-29T12:00:00Z"), wait: 0 });
+  assert.deepEqual(asked, ["1", "2", "4", "5"], "G3 has hours and wasn't played lately");
+  assert.deepEqual(games.map(g => g.trackedH), [10, 10, 4, 52.4, 7]);
+  assert.ok(log.some(l => l.includes('RA hours failed for "G5"')));
 });
 
 // ─── Play check ───

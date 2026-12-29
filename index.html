@@ -1419,10 +1419,10 @@ function isCold(g){
 // Real hours: Steam and PS5 report lifetime playtime (actualHours). The Switch only reports what
 // Home Assistant has logged since Dec 2026 (trackedH), so it says "logged" and never stands in for
 // a lifetime figure.
-const THOR_P=new Set(['ayn','retro']);   // the Thor's trackedH is typed in from its own clocks
+const THOR_P=new Set(['ayn','retro']);   // their trackedH is RetroAchievements' clock, or typed in from the game's own
 function playedEl(g){
   if(g.actualHours) return `<span class="actual-time" title="Real play time">▶ ${g.actualHours}h</span>`;
-  if(g.trackedH) return `<span class="actual-time" title="${THOR_P.has(g.p)?'Read off the Thor':'Switch play logged since Dec 2026'}">▶ ${g.trackedH}h<span class="hltb-sm"> logged</span></span>`;
+  if(g.trackedH) return `<span class="actual-time" title="${THOR_P.has(g.p)?'Thor play, from RetroAchievements or the game\'s own clock':'Switch play logged since Dec 2026'}">▶ ${g.trackedH}h<span class="hltb-sm"> logged</span></span>`;
   return '';
 }
 function hltbEl(g){
