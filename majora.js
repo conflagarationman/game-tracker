@@ -24,15 +24,16 @@
     return b.reduce((h, x) => Math.imul(h ^ x, 16777619) >>> 0, 2166136261).toString(36);
   }
   function decode(get) {
-    const u8 = (o) => get.u8((S + o) ^ 3), u16 = (o) => u8(o) << 8 | u8(o + 1), u32 = (o) => (u16(o) * 65536 + u16(o + 2));
+    const list = (o, n) => Array.from({ length: n }, (_, i) => u8(o + i)), u8 = (o) => get.u8((S + o) ^ 3), u16 = (o) => u8(o) << 8 | u8(o + 1), u32 = (o) => (u16(o) * 65536 + u16(o + 2));
     for (const [a, n] of ranges()) for (let i = 0; i < n; i++) if (get.u8(a + i) == null) return null;   // half a look says nothing
     if (u32(0x3CA8) !== 0) return null;   // the title, the file list or the credits: not his save
     if (String.fromCharCode(...Array.from({ length: 6 }, (_, i) => u8(0x24 + i))) !== 'ZELDA3') return null;
+    const file = fileOf(list(0xFEC, 20)); if (!file) return null;   // a save that can't be told from another stays out of the journal
     const day = u32(0x18), cap = u16(0x34), form = u8(0x20);
     if (day > 4 || form > 4 || cap < 0x30 || cap > 0x140 || cap % 16) return null;
-    const list = (o, n) => Array.from({ length: n }, (_, i) => u8(o + i)), items = list(0x70, 48), quest = u32(0xBC), tokens = u32(0xEC0), up = u32(0xB8);
+    const items = list(0x70, 48), quest = u32(0xBC), tokens = u32(0xEC0), up = u32(0xB8);
     return {
-      day, min: Math.floor(u16(0x0C) * DAY / 65536), slow: (u32(0x14) | 0) < 0, form, scene: u32(0) >>> 9, resets: u16(0x2A), name: list(0x2C, 8).join('.'), file: fileOf(list(0xFEC, 20)),
+      day, min: Math.floor(u16(0x0C) * DAY / 65536), slow: (u32(0x14) | 0) < 0, form, scene: u32(0) >>> 9, resets: u16(0x2A), name: list(0x2C, 8).join('.'), file,
       cap: cap / 16, health: u16(0x36) / 16, rupees: u16(0x3A), magic: u8(0x40) ? u8(0x41) ? 2 : 1 : 0, armor: !!u8(0x42), owls: u16(0x46),
       sword: u16(0x6C) & 15, shield: u16(0x6C) >> 4 & 15, quiver: up & 7, bombs: up >>> 3 & 7, wallet: up >>> 12 & 3,
       items: items.slice(0, 24), masks: items.slice(24).map(x => x !== 0xFF), quest: quest & 0x0FFFFFFF, pieces: quest >>> 28,
@@ -64,7 +65,8 @@
     J = fresh();
     try { const x = JSON.parse(store().getItem(KEY)); if (x && x.v === 1 && x.runs) for (const k of ['full', 'three']) J.runs[k] = { ...blank(), ...x.runs[k] }; if (x && x.v === 1) { J.on = x.on === 'three' ? 'three' : 'full'; J.ra = x.ra || null; } } catch (e) {}
   }
-  const save = () => { savedAt = Date.now(); try { store().setItem(KEY, JSON.stringify(J)); } catch (e) {} };
+  let unkept = false;
+  const save = () => { savedAt = Date.now(); try { store().setItem(KEY, JSON.stringify(J)); unkept = false; } catch (e) { unkept = true; } };
   const run = () => J.runs[J.on];
 
   // A look at the running game. A new cycle clears this cycle's ticks; what's his for good stays. Another save doesn't
@@ -127,7 +129,7 @@
   const wait = (e) => (e.after || []).map(id => EV[id]).filter(x => !did(x).v);
   // Next up: what can still be done, soonest deadline first. What's open all three days only fills up the end.
   function upcoming(t = time()) {
-    return D.EVENTS.map(e => ({ e, s: status(e, t) })).filter(x => ['now', 'later', 'any'].includes(x.s.is) && !wait(x.e).length && !(chainOf(x.e) && maskOf(15).v && !run().fav[x.e.id]))
+    return D.EVENTS.map(e => ({ e, s: status(e, t) })).filter(x => ['now', 'later', 'any'].includes(x.s.is) && !wait(x.e).length && !(chainOf(x.e) && maskOf(15).v && maskOf(6).v && maskOf(0).v && !run().fav[x.e.id]))
       .sort((a, b) => a.e.long - b.e.long || (a.s.until ?? a.e.spans[0][1]) - (b.s.until ?? b.e.spans[0][1]) || a.e.spans[0][0] - b.e.spans[0][0]);
   }
 
@@ -137,7 +139,7 @@
   const same = (a, b) => norm(a.n) === norm(b.n) && (norm(a.n) !== 'a curse released' || !a.d || !b.d || /heart container/i.test(a.d) === /heart container/i.test(b.d));
   function sheet(list, now = Date.now(), soft = false) {
     const known = list && list.n && list.n[1] > 0 && (list.left.length || list.n[0] >= list.n[1]);
-    if (known && list.from === 'sync' && !(J.ra && J.ra.at >= Date.parse(list.at + 'T17:00:00Z'))) return { by: 'seen', at: Date.parse(list.at + 'T17:00:00Z'), soft, n: list.n, left: list.left };
+    if (known && list.from === 'sync' && !(J.ra && J.ra.at >= Date.parse(list.at + 'T17:00:00Z'))) return { by: 'seen', at: Date.parse(list.at + 'T17:00:00Z'), soft, n: list.n, daily: true, left: list.left };
     if (known && soft) return { by: list.from === 'live' ? 'live' : 'seen', at: now, n: list.n, soft, left: list.left };   // softcore isn't kept: the journal is about hardcore
     if (known && list && list.from === 'live') {
       const x = { n: list.n, left: list.left.map(a => ({ n: a.n, d: a.d || '' })) };
@@ -148,7 +150,7 @@
   }
   // Left, earned, or null: off the list only means earned while the site's set is the one in this file. A renamed one is off it too.
   const sure = (r) => !!r.left && !extras(r).length && r.n[1] === D.ACHIEVEMENTS.length;
-  const isLeft = (a, r) => !r.left ? null : r.left.some(x => same(x, a)) || (sure(r) ? false : null);
+  const isLeft = (a, r) => !r.left ? null : r.left.some(x => same(x, a)) || (sure(r) && !(r.daily && norm(a.n) === 'a curse released') ? false : null);   // the daily list is matched by name, and two share that one
   // Newer ones on the site that this file has never heard of still count.
   const extras = (r) => (r.left || []).filter(x => !D.ACHIEVEMENTS.some(a => same(a, x)));
   function goals(s, left) {
@@ -181,7 +183,7 @@
       <div class="mj-row">${[[-180, '−3h'], [-30, '−30m'], [30, '+30m'], [180, '+3h']].map(([n, l]) => btn('hour', l, `data-k="${n}"`)).join('')}</div></details>`;
     const song = last ? '' : ui.ask === 'song' ? `<div class="mj-ask"><p>Start a new cycle? This cycle’s ticks and fairies clear. Masks, hearts, songs and the like stay.</p>${btn('song', 'Yes, new cycle', 'data-k="yes"', 'ib go')}${btn('song', 'No', 'data-k="no"')}</div>` : btn('song', 'I played the Song of Time', '', 'ib mj-song');
     const other = stray ? `<div class="mj-ask"><p>The running game is another save than this journal’s. Your ticks are left alone.</p>${btn('adopt', 'Use this journal for it')}${btn('preset', J.on === 'three' ? 'Open the Completionist journal' : 'Open the Three-Day journal', `data-k="${J.on === 'three' ? 'full' : 'three'}"`)}</div>` : '';
-    return `<div class="mj-clock"><p>${head}</p>${tag(t.by)}${bar}</div><div class="mj-strip">${where ? `<p class="mj-where">${esc(where)}</p>` : ''}${t.by === 'seen' && r.saw ? `<p class="mj-where">Last seen ${esc(when(r.saw.at))}. The clock isn’t moving here.</p>` : ''}${other}<div class="mj-tools">${set}${song}</div></div>`;
+    return `<div class="mj-clock"><p>${head}</p>${tag(t.by)}${bar}</div><div class="mj-strip">${unkept ? '<p class="mj-bad">This device isn’t keeping the journal: its storage is full or turned off. Ticks are lost when the page closes.</p>' : ''}${where ? `<p class="mj-where">${esc(where)}</p>` : ''}${t.by === 'seen' && r.saw ? `<p class="mj-where">Last seen ${esc(when(r.saw.at))}. The clock isn’t moving here.</p>` : ''}${other}<div class="mj-tools">${set}${song}</div></div>`;
   }
 
   const KIND = { did: 'Done this cycle', have: 'Reward is yours', shut: 'Closed this cycle', gone: 'Gone this cycle', now: 'Open now', later: 'Later', any: '', lack: 'Missing something' };
@@ -191,7 +193,7 @@
     const w = wait(e), fav = !!run().fav[e.id], short = s.is === 'now' ? `until ${at(s.until)}${s.until - time().t <= 120 ? `, ${left(short10(s.until - time().t))} left` : ''}` : s.is === 'later' || s.is === 'lack' && s.from != null && s.from > time().t ? `Day ${dayOf(s.from)}, ${at(s.from)} to ${at(s.until)}` : s.is === 'any' || s.is === 'lack' ? hours(e)[0] : '';
     const off = s.is === 'gone' || s.is === 'shut', rk = e.mask != null ? 'm' + e.mask : e.quest != null ? 'q' + e.quest : 'e' + e.id, rv = reward(e);
     const got = e.chain && e.mask == null ? '' : btn('tick', rv.v ? '✓ Reward is yours' : 'I have the reward for good', `data-kind="got" data-k="${rk}" aria-pressed="${!!rv.v}" ${rv.by === 'live' || rv.v && rv.by !== 'you' ? 'disabled' : ''}`, 'ib');
-    return `<article class="mj-ev ${s.is}"><div class="mj-top"><div><h3>${esc(e.t)}</h3><p class="mj-when"><b>${e.daily && s.is === 'did' ? 'Done today' : KIND[s.is]}</b> ${esc(short)}</p></div>${btn('fav', fav ? '★' : '☆', `data-k="${e.id}" aria-pressed="${fav}" aria-label="Pin ${esc(e.t)}"`, 'mj-star')}${tick('cyc', key(e), { ...did(e) }, `${e.t}: done this cycle`)}</div>
+    return `<article class="mj-ev ${s.is}"><div class="mj-top"><div><h3>${esc(e.t)}</h3><p class="mj-when"><b>${e.daily && s.is === 'did' ? 'Done today' : KIND[s.is]}</b> ${esc(short)}</p></div>${btn('fav', fav ? '★' : '☆', `data-k="${e.id}" aria-pressed="${fav}" aria-label="Pin ${esc(e.t)}"`, 'mj-star')}${e.daily && time().t == null ? '' : tick('cyc', key(e), did(e), `${e.t}: done ${e.daily ? 'today' : 'this cycle'}`)}</div>
       <p class="mj-at">${esc(e.who)}, ${esc(e.at)}${e.gives ? ` → <b>${esc(e.gives)}</b>` : ''}</p>${off ? `<p class="mj-off">${s.why ? esc(s.why) + '. ' : ''}${s.had && !e.chain ? 'You already have what it gives.' : RETRY}</p>` : ''}${w.length && !off && s.is !== 'did' ? `<p class="mj-need">First: ${w.map(x => esc(x.t)).join(', ')}</p>` : ''}
       <details class="mj-more ev-${e.id}"><summary>${say(e.hint)}</summary>${e.need ? `<p><b>Bring:</b> ${say(e.need)}</p>` : ''}<p>${say(e.how)}</p><p class="mj-hours">${hours(e).join('<br>')}</p>${(e.a || []).map(star).join('')}${got}</details></article>`;
   }

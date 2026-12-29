@@ -19,7 +19,7 @@ export function majoraMemory(over = {}) {
   w16(0x34, o.hearts * 16); w16(0x36, o.hearts * 16); w16(0x3A, o.rupees); w8(0x40, o.magic ? 1 : 0); w8(0x41, o.magic > 1 ? 1 : 0); w16(0x46, o.owls); w16(0x6C, 0x11);
   m.fill(0xFF, 0x70, 0xA0); for (const i of o.items) w8(0x70 + i, i); for (const i of o.masks) w8(0x88 + i, 0x32 + i);
   w32(0xBC, (o.quest.reduce((a, b) => a | 1 << b, 0) | o.pieces << 28) >>> 0); o.dungeon.forEach((v, i) => w8(0xC0 + i, v)); o.fairies.forEach((v, i) => w8(0xD4 + i, v));
-  [0, 1, 2, 3, 4, 5, 6, 7, 8 + o.file % 2, 0, 1, 2, 3, 0, 1 + o.file % 3, 1, 2, 3, 4, 5].forEach((v, i) => w8(0xFEC + i, v)); w16(0xEC0, o.tokens[0]); w16(0xEC2, o.tokens[1]); w16(0xEDE, o.bank); for (const [r, b] of o.week) m[0xEF8 + r] |= b; w32(0x3CA8, o.mode);
+  [0, 1, 2, 3, 4, 5, 6, 7, 8 + o.file % 2, 0, 1, 2, 3, 0, 1 + o.file % 3, 1, 2, 3, 4, 5].forEach((v, i) => w8(0xFEC + i, v)); if (o.nofile) m.fill(0, 0xFEC, 0x1000); w16(0xEC0, o.tokens[0]); w16(0xEC2, o.tokens[1]); w16(0xEDE, o.bank); for (const [r, b] of o.week) m[0xEF8 + r] |= b; w32(0x3CA8, o.mode);
   const ram = new Uint8Array(0x1F4000); for (let i = 0; i < m.length; i++) ram[(S + i) ^ 3] = m[i];
   return ram;
 }
@@ -42,7 +42,7 @@ await test("a save is read right through the turned-round words", () => {
   assert.equal(look({ slow: -2 }).slow, true); assert.equal(s.slow, false);
 });
 await test("what isn't his save, or came in half, is nothing at all", () => {
-  for (const o of [{ tag: "ZELDAZ" }, { mode: 1 }, { mode: 2 }, { mode: 3 }, { hearts: 0 }, { day: 9 }, { form: 9 }]) assert.equal(look(o), null, JSON.stringify(o));
+  for (const o of [{ tag: "ZELDAZ" }, { mode: 1 }, { mode: 2 }, { mode: 3 }, { hearts: 0 }, { day: 9 }, { form: 9 }, { nofile: 1 }]) assert.equal(look(o), null, JSON.stringify(o));
   for (let i = 0; i < mod.ranges().length; i++) assert.equal(look({}, i), null, `range ${i}`);
 });
 await test("the bridge's limits: few pieces, none over 2048 bytes or across 8 KB", () => {
@@ -124,6 +124,10 @@ await test("looking at the other route doesn't tie the running save to it, until
 });
 await test("a game for each of three days takes three ticks", () => {
   clock(1, 10); assert.equal(is("honey"), "now"); M.act({ act: "tick", kind: "cyc", k: "ehoney-1" }); assert.equal(is("honey"), "did"); clock(2, 10); assert.equal(is("honey"), "now"); clock(1, 11); assert.equal(is("honey"), "did");
+});
+await test("a device that can't keep the journal says so", () => {
+  const real = localStorage.setItem; localStorage.setItem = () => { throw new Error("full"); }; M.act({ act: "fav", k: "grog" }); assert.match(text(mod.view(null)), /isn’t keeping the journal/);
+  localStorage.setItem = real; M.act({ act: "fav", k: "grog" }); assert.ok(!/isn’t keeping/.test(text(mod.view(null))));
 });
 await test("hearts the game can't tell are never counted as missing", () => { M.ui.bag = "hearts"; assert.match(text(mod.view(look({}), { tab: "bag" })), /0 of 52 confirmed, \d+ not known/); });
 await test("what the game says goes over a tick, and a new cycle he tapped himself isn't counted twice", () => {
