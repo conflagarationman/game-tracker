@@ -2871,12 +2871,13 @@
     "achPct": null,
     "achCount": null,
     "actualHours": null,
-    "lastPlayed": null,
+    "lastPlayed": "2026-12-29",
     "casual": false,
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "trackedH": 0.3
   },
   {
     "id": 314,

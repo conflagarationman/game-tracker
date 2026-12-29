@@ -20,6 +20,10 @@
       "lastPlayed": "2026-12-29",
       "src": "ra"
     },
+    "313": {
+      "lastPlayed": "2026-12-29",
+      "src": "ra"
+    },
     "510": {
       "lastPlayed": "2026-12-29",
       "src": "ra"
@@ -72,6 +76,13 @@
       "src": "ra"
     },
     {
+      "id": 313,
+      "t": "Zelda: Majora's Mask",
+      "s": "done",
+      "lastPlayed": "2026-12-29",
+      "src": "ra"
+    },
+    {
       "id": 510,
       "t": "Pokemon Lazarus",
       "s": "done",
@@ -81,15 +92,15 @@
   ],
   "untracked": [
     {
-      "title": "The Jackbox Survey Scramble",
-      "source": "steam",
-      "mins": 147
-    },
-    {
       "title": "ASTRONEER",
       "source": "switch",
       "mins": 100,
       "lastPlayed": "2026-12-19"
+    },
+    {
+      "title": "The Jackbox Survey Scramble",
+      "source": "steam",
+      "mins": 63
     },
     {
       "title": "Super Mario Bros. 3",
