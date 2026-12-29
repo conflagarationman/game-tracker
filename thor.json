@@ -1,7 +1,8 @@
 {
- "generated": "2026-12-29T13:21:41+00:00",
+ "generated": "2026-12-29T15:21:08+00:00",
  "inbox": [
   "page:elden-ds",
+  "page:zeewolf-style-helicopter-game",
   "page:slay-the-spire-2-dual-screen",
   "page:ufo50-twinport",
   "page:void-stranger-twinport",
@@ -504,20 +505,6 @@
    "title": "Paint Splash",
    "url": "https://andreyvelsk.github.io/GAFT/project/paint-splash/"
   },
-  "page:pokedaisy": {
-   "cat": "emulator",
-   "date": "2026-10-07",
-   "detail": "A Game Boy, Game Boy Color, GBA and DS player for Android handhelds with two screens or one, with a live companion for Pok\u00e9mon games and ROM hacks of every generation from Red to Black 2 and White 2.",
-   "first_seen": "2026-12-17",
-   "game": "PokeDaisy",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:pokedaisy",
-   "source": "GAFT",
-   "title": "PokeDaisy",
-   "url": "https://andreyvelsk.github.io/GAFT/project/pokedaisy/"
-  },
   "page:ppsspp-duo": {
    "cat": "emulator",
    "date": "2026-10-03",
@@ -798,6 +785,20 @@
    "title": "Zedex",
    "url": "https://andreyvelsk.github.io/GAFT/project/zedex/"
   },
+  "page:zeewolf-style-helicopter-game": {
+   "cat": "game",
+   "date": "2026-10-29",
+   "detail": "A Zeewolf-style low-poly helicopter game with bullet time, built for the AYN Thor's dual screens.",
+   "first_seen": "2026-12-29",
+   "game": "Zeewolf-style Helicopter Game",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:zeewolf style helicopter game",
+   "source": "GAFT",
+   "title": "Zeewolf-style Helicopter Game",
+   "url": "https://andreyvelsk.github.io/GAFT/project/zeewolf-style-helicopter-game/"
+  },
   "page:zelda-link-to-the-past": {
    "cat": "game",
    "date": "2026-07-10",
@@ -1007,6 +1008,20 @@
    "source": "igawa6/dusklight",
    "title": "Dusklight v2.0.3-ds-3.0.3",
    "url": "https://github.com/igawa6/dusklight/releases/tag/v2.0.3-ds-3.0.3"
+  },
+  "release:lidor30/pokedaisy:v1.7.2": {
+   "cat": "",
+   "date": "2026-12-22",
+   "detail": "PokeDaisy 1.7.2 has the Android APK, the iPhone and iPad IPA, the Windows zip, the Linux and PortMaster zips, the 3DS .3dsx and CIA, and pokedaisy.nro, the Switch preview. New this time: a Mac app (guide: Install on a Mac) and pokedaisy.vpk, an early preview for a PS Vita that runs homebrew (guide: ",
+   "first_seen": "2026-12-29",
+   "game": "PokeDaisy",
+   "hope": false,
+   "kind": "release",
+   "link_ok": true,
+   "mute_key": "ra:pokedaisy",
+   "source": "https://pokedaisy.com/releases/",
+   "title": "PokeDaisy v1.7.2",
+   "url": "https://pokedaisy.com/releases/v1.7.2/"
   }
  },
  "more": [
@@ -1018,12 +1033,12 @@
  "tinker": [
   {
    "game": "PokeDaisy",
-   "latest": "page:pokedaisy",
+   "latest": "release:lidor30/pokedaisy:v1.7.2",
    "link_ok": true,
    "mute_key": "ra:pokedaisy",
    "since": "2026-11-28",
    "updated": true,
-   "url": "https://andreyvelsk.github.io/GAFT/project/pokedaisy/"
+   "url": "https://pokedaisy.com/releases/v1.7.2/"
   },
   {
    "game": "Wind Waker HD for Android",

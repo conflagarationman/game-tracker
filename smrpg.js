@@ -26,6 +26,8 @@
 //   $7EFA1E low bits: escape check 0x26AAD, checked with Terrapins and Mukumukus. $7EFA1F bit 0: the fight is Lucky.
 //   $7FF8C1: the Lucky Jewel's uses left plus one, 0 before the first; ten uses watched in Snes9x.
 //   $7056 bit 5: the second Croco fight is won, seen to flip as it ends in the recorded playthrough.
+//   which mark each boss of the Level 3 route leaves (PASSED), and $7080, the reward chest at the end of each of
+//   the six Keep doors: the same recording. Replayed from its save states with only Lamb's Lure, a battle door's fights still count and pay 0 XP.
 // Item and enemy names by id: smrpg_web_randomizer (MIT).
 (function (root) {
   const ITEMS = {
@@ -234,7 +236,45 @@
   // Also here: Calamari's tentacles, the Dodo who duels Bowser, and what Magikoopa calls up and hides behind. They pay
   // nothing or little themselves, but their boss pays.
   const JEWEL = [192, 193, 194, 215, 209, 217, 216, 249, 226, 251, 56, 33, 212, 144, 221, 222, 223, 243, 252, 253, 114, 74, 51];
-  const HAMMER = [200, 202, 204, 135, 205, 219, 220, 207, 210, 211, 228, 229, 245, 52, 187, 190, 191, 233, 197, 198, 50, 76];
+  const HAMMER = [200, 202, 204, 135, 205, 219, 220, 207, 210, 211, 228, 229, 245, 52, 187, 190, 191, 233, 197, 198, 50, 76, 114];
+
+  // The route through the Level 3 run, step by step. Its words come from a private file each device adds once, like an
+  // art pack, so nothing of the guides behind it is in this public repo:
+  //   { v: 1, ref: 471, route: { steps: [{ n, t, who, xp, lucky, bring, save, have, skip, do: [], fight: [] }], rules: [] } }
+  // The steps are in the order to play them. n is the achievement's place in the subset, skip a step he needn't do, fight
+  // what to do in the fight itself. Here is only what the game knows: the mark it leaves once a step is done, and which
+  // enemy belongs to which step. Seen to flip once each, right after the fight, in the recorded playthrough.
+  const PASSED = { 1: STORY['Mushroom Way'], 2: STORY['Chase the thief'], 3: STORY['Free the castle'], 4: STORY['Kero Sewers'], 5: STORY['Button-locking boss'], 7: CROCO,
+    8: STORY['Moleville mines'], 11: STORY['Top of the tower'], 12: flag(0x704C, 6), 13: STORY['Sunken Ship puzzles'], 14: STORY['Sunken Ship bosses'], 15: STORY['Back in Seaside Town'],
+    17: STORY['Land\'s End and Monstro Town'], 18: STORY['Bean Valley'], 20: flag(0x705F, 5), 21: STORY['Nimbus Land'], 22: STORY['Barrel Volcano'], 23: STORY['The five-colored team'],
+    31: flag(0x708A, 5), 24: STORY['Bowser\'s Keep doors'], 27: STORY['The giant sword'], 28: flag(0x708F, 7), 29: STORY['The weapon world'], 30: STORY['The factory'] };
+  const DOORS = [0, 1, 2, 3, 4, 5].map(b => flag(0x7080, b)), NO_MARK = [6, 19, 25, 26, 32, 33, 34];   // these he ticks himself
+  const BOSS = Object.fromEntries(Object.entries({ 1: [27], 2: [240], 3: [224], 4: [199], 5: [230], 7: [241], 8: [208], 11: [192, 193], 12: [194, 215], 13: [209, 216, 217], 14: [249, 250], 15: [226], 17: [200],
+    18: [202, 204], 20: [135, 205], 21: [56, 251], 22: [219, 220], 23: [207, 210, 211, 228, 229, 245], 31: [179, 195, 196, 218], 24: [33, 144, 212, 47], 25: [139], 26: [52], 27: [187, 190, 191, 233], 28: [197, 198],
+    29: [221, 222, 223, 243, 252, 253], 30: [50, 51, 74, 76, 114], 32: [149, 150, 151, 152, 255], 33: [162, 234], 34: [181, 182, 236, 237, 238, 239] }).flatMap(([n, ids]) => ids.map(id => [id, Number(n)])));
+
+  const STEPS = new Set([...Object.keys(PASSED).map(Number), ...NO_MARK, 9, 10, 16]);   // the ones this page can follow
+  // The file, checked and with only what the page shows, or null. Every text is escaped where it's drawn.
+  function route(file) {
+    const text = (x, most = 400) => typeof x === 'string' ? x.slice(0, most) : '', lines = (xs) => Array.isArray(xs) ? xs.slice(0, 20).map(x => text(x)).filter(Boolean) : [];
+    const steps = file && file.v === 1 && file.ref === 471 && file.route && Array.isArray(file.route.steps) ? file.route.steps : [];
+    const good = steps.filter(x => x && STEPS.has(x.n) && text(x.t) && [x.have, x.skip].every(y => y == null || typeof y === 'boolean')).map(x => ({ n: x.n, t: text(x.t, 60), who: text(x.who, 80), xp: text(x.xp, 80), lucky: text(x.lucky, 20), bring: text(x.bring), save: text(x.save), have: !!x.have, skip: !!x.skip, do: lines(x.do), fight: lines(x.fight) }));
+    return good.length && good.length === steps.length && new Set(good.map(x => x.n)).size === good.length ? { steps: good, rules: lines(file.route.rules) } : null;
+  }
+  // Where he is on it: { at: the step to do, done: [n], sure: those of them the save itself shows, open: the ones he has gone past without doing }, or null while
+  // the story can't be read. Past is what the game's own marks say, so loading an older save takes him back.
+  function along(s, steps, ticks = []) {
+    if (!s.steps) return null;
+    const own = [...s.steps, ...s.jewel != null ? [9] : [], ...s.power === 125 ? [10] : [], ...s.held.includes(35) ? [16] : [], ...s.held.includes(176) ? [19] : [], ...s.doors === 6 ? [25] : []];
+    const last = steps.reduce((k, x, i) => s.steps.includes(x.n) ? i : k, -1);
+    // A tick counts from the marked step before it on, so one from an earlier save doesn't put him ahead of this one.
+    // It outlives a reset on purpose: Culex is won for the pop-up and then reset away.
+    const due = (i) => steps.slice(0, i).reduce((k, x, j) => PASSED[x.n] ? j : k, -1) <= last, did = (x, i) => x.skip || own.includes(x.n) || NO_MARK.includes(x.n) && ticks.includes(x.n) && due(i);
+    // The Jewel is gone once it's used up, and Boomer leaves nothing: past them is done.
+    const gone = steps.filter((x, i) => i < last && !did(x, i) && (x.n === 9 || x.n === 26)).map(x => x.n), done = steps.filter((x, i) => did(x, i) || gone.includes(x.n)).map(x => x.n);
+    const open = steps.filter((x, i) => i < last && !done.includes(x.n)), at = steps.find((x, i) => i > last && !done.includes(x.n));
+    return { done, sure: steps.filter(x => x.skip || own.includes(x.n) || gone.includes(x.n)).map(x => x.n), open: at ? open : open.slice(1), at: at || open[0] || null };   // at the end, what he left open comes next
+  }
 
   // The low bit can clear one frame before the bonus rises. Ignore that sample.
   // At full power the bit keeps toggling. A reload can genuinely lower the count.
@@ -286,17 +326,20 @@
     }
     if (ids.includes(208)) return ['This one pays 0 XP'];   // Punchinello: the fight ends by itself, so his bombs never pay
     if (s.froze && r.lucky) return ['Lucky is on. Offered XP: gamble it and lose. Offered coins: reset'];
-    if (s.froze && ids.some(i => JEWEL.includes(i) || HAMMER.includes(i) || i === 47 && !ids.includes(139))) {   // Bahamutt, but not Chester's
+    const chest = r.trapped && ids.includes(139);   // the Chester at the end of a battle door in the Keep: no way to run, and the Lure can't move him
+    if (s.froze && (chest || ids.some(i => JEWEL.includes(i) || HAMMER.includes(i) || i === 47 && !ids.includes(139)))) {   // Bahamutt, but not Chester's
       const on = s.hammer && members.some(p => p.i === 0 && p.in), use = s.jewel == null ? '' : `use the Lucky Jewel (${s.jewel} left)`;
-      if (on && ids.some(i => HAMMER.includes(i))) return ['Before the last hit, land a timed Lucky Hammer hit'];
+      if (on && (chest || ids.some(i => HAMMER.includes(i)))) return ['Before the last hit, land a timed Lucky Hammer hit'];
       if (use) return [`Before the last hit, ${use}`];
       return on ? ['No Lucky Jewel. Before the last hit, land a timed Lucky Hammer hit'] : ['No Lucky Jewel or Lucky Hammer: reset and come back with one', 1];
     }
     if (!r || r.pool == null) return ['Can’t read every enemy. Check XP before you save'];
-    const share = Math.ceil(r.pool / Math.min(3, members.length)), gets = (p) => share * (p.gear[2] === ITEMS[80] ? 2 : 1), lose = members.filter(p => gets(p) > room(p));
+    const part = (pool) => Math.ceil(pool / Math.min(3, members.length)), share = part(r.pool), gets = (p, pool = r.pool) => part(pool) * (p.gear[2] === ITEMS[80] ? 2 : 1), lose = members.filter(p => gets(p) > room(p));
     const each = `${share} XP each${members.some(p => gets(p) > share) ? ', double with the Booster' : ''}`;
     if (!share) return ['These pay 0 XP'];
-    if (lose.length) return [`${r.trapped ? 'No way out: reset' : 'Run'}! ${each} puts ${names(lose)} over`, 1];
+    // Where he can't run, taking them away one by one pays nothing. The ones already beaten still pay.
+    const stuck = lose.some(p => gets(p, r.beaten) > room(p)), lure = r.trapped && !stuck && !(s.locked & 4) && s.bag.map(x => x.n).find(n => n === ITEMS[143] || n === ITEMS[136]);
+    if (lose.length) return [`${lure ? `Can’t run. Use the ${lure} until they’re gone` : r.trapped ? 'No way out: reset' : 'Run'}! ${each} puts ${names(lose)} over`, 1];
     if (now >= 0) return [`${each}, planned for. Win it`];
     const tight = members.reduce((a, b) => room(a) - gets(a) <= room(b) - gets(b) ? a : b);
     return [`${r.trapped ? 'Can’t run. ' : ''}${each}. A win leaves ${tight.n} ${room(tight) - gets(tight)} to spare`];
@@ -419,7 +462,7 @@
     const there = enemies.filter(s => s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0) && FOES[s.id]).sort((a, b) => a.x - b.x || a.y - b.y);
     // What the fight pays: beaten ones count too. Not known while one of them can't be read, or one that pays waits to join.
     const sure = enemies.every(s => there.includes(s) || FOES[s.id] && !REWARDS.has(s.id)) && [4, 5, 6, 7, 8, 9, 10, 11].every(k => m.u8(SLOTS + k * SLOT) != null);
-    const reward = enemies.length || !sure ? { ids: there.map(f => f.id), pool: sure ? there.reduce((sum, f) => sum + (REWARDS.get(f.id) || 0), 0) : null,
+    const reward = enemies.length || !sure ? { ids: there.map(f => f.id), pool: sure ? there.reduce((sum, f) => sum + (REWARDS.get(f.id) || 0), 0) : null, beaten: there.reduce((sum, f) => sum + (f.down || !f.hp ? REWARDS.get(f.id) || 0 : 0), 0),
       trapped: (m.u8(SLOTS + 0x1E) & 3) === 3, lucky: !!m.bit(SLOTS + 0x1F, 0) } : null;
     const foes = there.map(s => ({ n: FOES[s.id], hp: s.hp, max: s.max, down: s.down || s.hp === 0, weak: s.weak, blocks: s.blocks }));
 
@@ -497,7 +540,7 @@
   // What the saved variables say: the story so far and the boxes. A fight borrows that memory for its own
   // sums and puts it back before it ends, so until then this is what it was before the fight.
   function tale(m, prev, battle, has) {
-    if (battle) { const { opened = null, off = 0, miss = null, boxes = null, jump30 = null, jump100 = null, tip = null, thump = null, story = null, froze = null } = prev || {}; return { opened, off, miss, boxes, jump30, jump100, tip, thump, story, froze }; }
+    if (battle) { const { opened = null, off = 0, miss = null, boxes = null, jump30 = null, jump100 = null, tip = null, thump = null, story = null, froze = null, steps = null, doors = null } = prev || {}; return { opened, off, miss, boxes, jump30, jump100, tip, thump, story, froze, steps, doors }; }
     const n = m.u8(VAR(0x70C8)), chests = n != null && n <= BOXES.length ? n : null;
     // Which boxes are open. Only believed while the marks add up to the game's own count; opening one
     // changes the two a moment apart, so a short mismatch keeps the last good answer.
@@ -506,7 +549,8 @@
     const opened = agrees ? list : list && prev && prev.opened && off < 5 ? prev.opened : null;
     return { opened, off, miss: standing(m, opened, (n) => has.some(x => x.n === n)), boxes: chests,
       jump30: m.bit(VAR(0x7092), 0), jump100: m.bit(VAR(0x7092), 2), tip: m.bit(VAR(0x7063), 0), thump: m.u8(VAR(0x70EC)),
-      story: n == null ? null : Object.keys(STORY).filter(k => isSet(m, STORY[k])), froze: n == null ? null : isSet(m, CROCO) };
+      story: n == null ? null : Object.keys(STORY).filter(k => isSet(m, STORY[k])), froze: n == null ? null : isSet(m, CROCO),
+      steps: n == null ? null : Object.keys(PASSED).map(Number).filter(k => isSet(m, PASSED[k])), doors: n == null ? null : DOORS.filter(f => isSet(m, f)).length };
   }
 
   // Achievements that take one kind of enemy, said when he meets it: [the enemy, what to do, the item it takes].
@@ -556,9 +600,28 @@
   // The guide's steps the game itself says are done.
   const done = (s) => s && s.story || [];
 
-  // opts: { esc, left, foes: show enemies, boxes: show the box list, ticked: [box numbers], next: the guide's next story step }
-  function view(s, { esc, left = null, foes = false, boxes = false, ticked = [], next = '', coach = null, l3 = false }) {
+  // One step of the Level 3 route, or the list of them, over the whole tab.
+  function routePage(s, { esc, steps, rules, ticks, step }) {
+    const w = along(s, steps, ticks), i = Math.max(0, steps.findIndex(x => x.n === step)), x = steps[i], done = w ? w.done : steps.filter(y => y.skip || ticks.includes(y.n)).map(y => y.n), own = NO_MARK.includes(x.n) && !(w ? w.sure : []).includes(x.n) && !x.skip, did = done.includes(x.n);
+    const to = (y, label, cls = '') => y ? `<button type="button" class="ib ${cls}" data-live="route" data-n="${y.n}">${label}</button>` : '<span></span>';
+    const facts = [['Party', x.who], ['Bring', x.bring], ['Save', x.save], ['XP after', x.xp], ['Lucky', x.lucky]].filter(([, v]) => v);
+    return `<div class="lv-head"><button type="button" class="ib" data-live="route" data-n="0">← Back</button><p>${w && w.at === x ? 'You’re here. ' : ''}<b>${done.length}</b> of ${steps.length} done</p></div>
+      <h2 class="lv-step-t"><b>${x.n}</b> ${esc(x.t)}${did ? ' <i>✓</i>' : ''}</h2>${x.have ? `<p class="lv-note">You have this achievement already.${x.skip ? ' Skip it.' : ' The run still needs it.'}</p>` : ''}
+      ${x.n === 25 && s.doors ? `<p class="lv-note"><b>${s.doors}</b> of 6 door chests opened in this save.</p>` : ''}
+      <ul class="lv-do">${x.do.map(d => `<li>${esc(d)}</li>`).join('')}</ul>
+      ${facts.length ? `<dl class="lv-way">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+      ${own ? `<button type="button" class="ib lv-wide" data-live="routetick" data-n="${x.n}" aria-pressed="${ticks.includes(x.n)}">${ticks.includes(x.n) ? 'Not done after all' : 'Done, pop-up seen'}</button>` : ''}
+      <div class="lv-turn">${to(steps[i - 1], '‹ Before')}${to(steps[i + 1], 'After ›')}</div>
+      <details class="lv-had"><summary>All ${steps.length} steps</summary>${steps.map(y => to(y, `<b>${y.n}</b> ${esc(y.t)}${done.includes(y.n) ? ' <i>✓</i>' : ''}`, 'lv-row')).join('')}</details>
+      ${rules.length ? `<details class="lv-small"><summary>Rules for the whole run</summary><ul class="lv-do">${rules.map(d => `<li>${esc(d)}</li>`).join('')}</ul></details>` : ''}
+      <button type="button" class="ib lv-wide lv-tog" data-live="routefile">Change the route file</button>`;
+  }
+
+  // opts: { esc, left, foes: show enemies, boxes: show the box list, ticked: [box numbers], next: the guide's next story step,
+  //   l3: the Level 3 run is on, route: its checked file, step: the step he opened, ticks: the steps he ticked }
+  function view(s, { esc, left = null, foes = false, boxes = false, ticked = [], next = '', coach = null, l3 = false, route: plan = null, step = 0, ticks = [] }) {
     if (s.mini && !boxes) return MINI.view(s.mini);
+    if (l3 && plan && step && !boxes) return routePage(s, { esc, ...plan, ticks, step });
     const bar = (at, of, cls = '') => `<div class="bar ${cls}"><i style="width:${of ? Math.max(0, Math.min(100, at / of * 100)) : 0}%"></i></div>`;
     // Experience: a thin line for how far along this level is, and what's still to go in words. In a fight only the line, to keep it calm.
     const xp = (p) => { const to = EXP[p.lv - 1], from = EXP[p.lv - 2] || 0; return to && p.exp != null ? { left: Math.max(0, to - p.exp), at: p.exp - from, of: to - from } : null; };
@@ -573,7 +636,11 @@
     const dial = `<div class="lv-fp${share <= 25 ? ' low' : ''}" role="img" aria-label="Flower Points: ${s.fp} of ${s.fpMax}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rim" cx="50" cy="50" r="48"/><circle class="track" cx="50" cy="50" r="40"/><circle class="arc" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${+share.toFixed(2)} 100" transform="rotate(-90 50 50)"/></svg><i class="px px7"></i><b>${s.fp}</b><span>/${s.fpMax}</span></div>`;
     const run = l3 && levelRun(s, s.crew ? s.crew.map(i => s.party[i]) : [...show, ...rest]), meter = l3 ? jumpMeter(s) : '';
     const level = run || meter ? `<div class="lv-l3${run && run[1] ? ' loud' : ''}">${run ? `<p><b>Level 3</b>${typeof run[0] === 'string' ? `<span>${esc(run[0])}</span>` : `<span>XP to spare</span>${run[0].map(([n, x]) => `<span>${esc(n)} <em>${x}</em></span>`).join('')}`}</p>` : ''}${meter}</div>` : '';
-    const team = `${s.battle ? level : ''}<div class="lv-team n${show.length}${s.battle ? ' fight' : ''}"><div><div class="lv-party">${show.map(who).join('')}</div>${purse}</div>${dial}</div>${s.battle ? '' : level}`;
+    // The route's step: on the map the one to do next, in a boss fight what to do in it.
+    const steps = l3 && plan ? plan.steps : [], ids = s.battle && s.reward ? s.reward.ids : [], duel = steps.find(x => x.n === (ids.includes(139) ? 25 : ids.map(id => BOSS[id]).find(Boolean))), way3 = steps.length && !s.battle ? along(s, steps, ticks) : null;
+    const tell = duel && duel.fight.length ? `<div class="lv-plan"><p><b>${duel.n}</b> ${esc(duel.t)}${duel.lucky ? `<em>${esc(duel.lucky)}</em>` : ''}</p><ul>${duel.fight.map(d => `<li>${esc(d)}</li>`).join('')}</ul></div>` : '';
+    const here3 = !steps.length || s.battle ? '' : `<button type="button" class="lv-step" data-live="route" data-n="${way3 && way3.at ? way3.at.n : steps[0].n}">${!way3 ? '<p>The route ›</p>' : way3.at ? `<p><b>${way3.at.n}</b> ${esc(way3.at.t)} ›${way3.at.lucky ? `<em>${esc(way3.at.lucky)}</em>` : way3.at.n === 25 && s.doors ? `<em>${s.doors} of 6</em>` : ''}</p>${way3.at.save ? `<span>Save: ${esc(way3.at.save)}</span>` : ''}` : '<p>Every step is done ›</p>'}${way3 && way3.open.length ? `<span class="open">Still open: ${way3.open.map(x => `${x.n} ${esc(x.t)}`).join(', ')}</span>` : ''}</button>`;
+    const team = `${s.battle ? level : ''}<div class="lv-team n${show.length}${s.battle ? ' fight' : ''}"><div><div class="lv-party">${show.map(who).join('')}</div>${purse}</div>${dial}</div>${s.battle ? tell : here3 + level}`;
     // The boxes still shut in the room he's in.
     const near = (s.den && !s.battle ? s.den.boxes : []).filter(n => !(s.opened || ticked).includes(n) && !(n === 1 && (!s.miss || s.miss[0] === 'gone')));   // box 1 only while the story says it's still there
     if (boxes) {
@@ -629,7 +696,7 @@
       ${foes ? `<div class="lv-foes${packs.length < 4 ? ' few' : ''}">${packs.map(foe).join('')}</div>` : ''}
       <p class="lv-heal${s.locked & 4 ? ' off' : ''}">${heal.length ? heal.map(([k, c, xs]) => `<span><b class="${c}">${k}</b>${xs.map(x => `<span>${esc(x.n)}${x.x > 1 ? ` <b>×${x.x}</b>` : ''}</span>`).join('')}</span>`).join('') : 'No healing items in the bag.'}</p>
       ${s.foes.length ? `<button type="button" class="ib lv-wide lv-tog" data-live="foes" aria-pressed="${foes}">${foes ? 'Hide' : 'Show'} enemy HP and weaknesses</button>${foes ? '' : '<p class="lv-note">Off to start with: the game hides them, and RetroAchievements has no written rule either way.</p>'}` : ''}
-      ${foes && s.foes.length ? '' : `<div class="lv-cast">${show.map(p => `<i class="c${p.i}"></i>`).join('')}</div>`}`;
+      ${foes && s.foes.length || tell ? '' : `<div class="lv-cast">${show.map(p => `<i class="c${p.i}"></i>`).join('')}</div>`}`;
     }
     const G = goals(s, left), open = G.filter(g => !g.earned);
     // The achievement's own picture, linked from RetroAchievements like every badge on the page.
@@ -651,7 +718,7 @@
     // In a room with one, that line comes first, lights up, and says where it is instead.
     const lit = `here${s.den && s.den.fresh ? ' new' : ''}`;
     const line = near.length ? near.length > 1 ? [`${near.length} boxes here!`, BOXES[near[0] - 1][1].replace(': one of two', ''), lit] : ['Box here!', CAVE[near[0]] ? CAVE[near[0]][1] : BOXES[near[0] - 1][1], lit] : shut >= 0 ? ['Box', BOXES[shut].slice(0, 2).join(': ')] : null;
-    const ahead = [near.length ? line : null, next ? ['Next', next] : null, near.length ? null : line].filter(Boolean);
+    const ahead = [near.length ? line : null, next && !here3 ? ['Next', next] : null, near.length ? null : line].filter(Boolean);
     // At the pond the next song: its notes where he plays it, a line anywhere else or while it can't be played.
     const tune = s.song && SONGS[s.song.k], play = tune && s.song.bay && s.song.ready && !s.song.sung;
     if (tune && !play) ahead.unshift(['Song', !s.song.ready ? tune[5] : s.song.bay ? `Step out and back in for ${tune[0]}` : `Toadofsky is ready for ${tune[0]}`]);
@@ -665,9 +732,9 @@
     return `${staff}${team}${way}${open.length ? `<div class="lv-goals">${open.map(goal).join('')}</div>` : ''}${tips.length ? `<p class="lv-note">${tips.map(esc).join('<br>')}</p>` : ''}${missed}
       ${rest.length ? `<div class="lv-party rest">${rest.map(who).join('')}</div>` : ''}${stats}
       ${list('Items', s.bag, `<small>${s.room} free</small>`)}${list('Spare gear', s.spare)}${list('Key items', s.keys)}
-      <button type="button" class="ib lv-wide lv-tog" data-live="l3" aria-pressed="${l3}">${l3 ? 'Turn off the Level 3 run line' : 'Level 3 run: show XP to spare'}</button>`;
+      <button type="button" class="ib lv-wide lv-tog" data-live="l3" aria-pressed="${l3}">${l3 ? 'Turn off the Level 3 run line' : 'Level 3 run: show XP to spare'}</button>${l3 && !plan ? '<button type="button" class="ib lv-wide" data-live="routefile">Add the Level 3 route file</button>' : ''}`;
   }
 
-  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, MINI, BOXES, BOX_ROOMS, CAVE, SONGS, NOTES, MISS, STORY, ranges, decode, found, goals, warn, picks, done, view };
+  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, MINI, BOXES, BOX_ROOMS, CAVE, SONGS, NOTES, MISS, STORY, PASSED, ranges, decode, found, goals, warn, picks, done, route, along, view };
   root.GTLive.register(root.GTSmrpg);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
