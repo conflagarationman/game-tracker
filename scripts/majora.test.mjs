@@ -173,5 +173,17 @@ await test("every tab draws in every state, with no undefined, NaN or 24-hour ti
     for (const h of seen) { assert.ok(!/undefined|NaN|\[object|—/.test(h), (/.{60}(undefined|NaN|\[object|—).{40}/.exec(h) || [])[0]); assert.ok(!/\b(1[3-9]|2[0-3]|0):\d\d/.test(text(h)), (/.{40}\b(1[3-9]|2[0-3]|0):\d\d.{10}/.exec(text(h)) || [])[0]); }
   }
 });
+await test("his own pictures: every piece the page draws is in the pack's sheet, and without a pack it's words", () => {
+  assert.deepEqual(plain(mod.whole()), { ic: [512, 288], map: [216, 128], mask: [128, 112], logo: [144, 64] }); for (const k of Object.keys(mod.whole())) assert.ok(mod.pack.test(k), k);
+  let drawn = 0; const bare = mod.view(null, { tab: "bag" }), book = mod.view(null, { tab: "book" });
+  assert.ok(!/mj-tile/.test(bare) && !/mj-map/.test(book)); assert.match(bare, /Bunny Hood/);
+  try {
+    mod.wear({ ic: 1 }, () => drawn++); mod.wear({ ic: 1 }, () => drawn++); assert.equal(drawn, 1);
+    const masks = mod.view(look({}), { tab: "bag" }), now = mod.view(look({}), { tab: "book" });
+    assert.equal(masks.match(/mj-tile/g).length >= 24, true); assert.equal((masks.match(/data-act="pick"/g) || []).length, 24); assert.match(now, /mj-map/);
+    M.act({ act: "pick", k: "m23" }); assert.match(text(mod.view(look({}), { tab: "bag" })), /Fierce Deity/);
+    for (const tab of ["live", "book", "bag", "todo"]) for (const [, c, r] of (tab === "todo" ? mod.journal.plan({ tab }) || "" : mod.view(look({}), { tab })).matchAll(/--c:(\d+);--r:(\d+)/g)) assert.ok(+c < 16 && +r < 9 && +r * 16 + +c < 132, `${tab} ${c},${r}`);
+  } finally { mod.wear(null); }
+});
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

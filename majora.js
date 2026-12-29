@@ -171,7 +171,30 @@
   const when = (ms) => new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const tick = (kind, key, x, name) => btn('tick', x.v ? '✓' : '', `data-kind="${kind}" data-k="${esc(key)}" aria-pressed="${!!x.v}" aria-label="${esc(name)}" ${x.by === 'live' || x.v && x.by !== 'you' ? 'disabled' : ''}`, 'mj-tick');
 
-  function strip(t = time()) {
+  // ─── The game's own pictures ──────────────────────────────
+  // From his private pack (localStorage gt_look_art, added once per device): `ic`, 16 by 9 pictures of 32 pixels. The first 98 are the
+  // game's items in its own order; then hearts, keys, fairies, sun and moon, and from 112 the notebook's portraits. Without a pack
+  // ic() is there but not shown, and the page reads the same.
+  const MASK = [0x3E, 0x38, 0x47, 0x45, 0x40, 0x32, 0x3A, 0x46, 0x39, 0x42, 0x48, 0x33, 0x3C, 0x3D, 0x37, 0x3F, 0x36, 0x34, 0x43, 0x41, 0x3B, 0x44, 0x49, 0x35];
+  const WHO = { key: 112, promise: 112, midnight: 112, letter: 0x2F, kafei: 113, pendant: 112, mail: 114, sakon: 113, couple: 0x3F, hat: 122, chateau: 119, blast: 115, night: 114, romani: 116, aliens: 116, cremia: 117, mayor: 118, aroma: 119, toto: 120, count: 122, rosa: 123, hand: 0x29, granny: 125, kamaro: 126, grog: 127, gorman: 128, shiro: 129, guru: 130, bombers: 131, fairy: 0x40, deku: 0x32, honey: 6, iron: 0x44, dampe: 0x1E, ocean: 103, stay: 0 };
+  const GIFT = { key: 0x2D, midnight: 0x2F, kafei: 0x30, romani: 111, aliens: 0x18, chateau: 0x25, mayor: 99, count: 99, rosa: 99, hand: 99, granny: 99, deku: 99, honey: 99, iron: 99, dampe: 0x12, ocean: 0x5B, bombers: 0x61 };
+  const KIND_IC = { Story: 0, Items: 1, Masks: 0x32, Hearts: 99, Fairies: 105, Notebook: 0x61, Minigames: 7, Bosses: 0x5D, 'Special runs': 0x35 }, FORM_IC = [0x35, 0x33, 0x34, 0x32, 0x4D];
+  const PIN = { 'Clock Town': [104, 62], Ikana: [170, 48], 'Romani Ranch': [112, 102], 'Termina Field': [160, 72], 'Milk Road': [84, 82], 'Great Bay': [30, 66] };   // on the game's map of 216 by 128 (38 to 114 of it is shown): the game's own markers, moved apart until each can be tapped
+  let dressed = false;
+  const ic = (n, cls = '') => n == null ? '' : `<i class="mj-i ${cls}" style="--c:${n % 16};--r:${n >> 4}" aria-hidden="true"></i>`;
+  function wear(art, done) { const on = !!(art && art.ic); if (on !== dressed) { dressed = on; if (done) done(); } }
+  const tile = (key, n, name, x, act = 'tick', on = false) => `<button type="button" class="mj-tile${x.v ? ' got' : x.v == null ? ' dark' : ''}${on ? ' on' : ''}" data-live="j" data-act="${act}" data-kind="got" data-k="${key}" aria-pressed="${act === 'tick' ? !!x.v : on}" aria-label="${esc(name)}${x.v ? ', yours' : ''}" ${act === 'tick' && (x.by === 'live' || x.v && x.by !== 'you') ? 'disabled' : ''}>${ic(n)}${act === 'tick' || !dressed ? `<span>${esc(name)}</span>` : ''}${x.v ? '<b>✓</b>' : ''}</button>`;
+  const tiles = (list, cls = '') => `<div class="mj-tiles ${cls}">${list.join('')}</div>`;
+
+  function hero(t) {
+    const s = t.s, place = s && D.REGIONS[s.scene], late = t.t != null && END - t.t <= 720;
+    return `<div class="mj-hero${late ? ' late' : ''}"><i class="mj-logo" aria-hidden="true"></i><div><h2>${esc(place || 'Termina Journal')}</h2>${s ? `<p>${ic(FORM_IC[s.form])}${esc(FORMS[s.form])}</p><p>${ic(98)}${Math.ceil(s.health * 4) / 4} of ${s.cap} hearts <span>${s.rupees} rupees</span></p>` : '<p>Three days. One notebook.</p>'}</div><i class="mj-face" aria-hidden="true"></i></div>`;
+  }
+  function map(n) {   // the game's own map, to pick a region on
+    return `<div class="mj-map">${REG.map(x => `<button type="button" data-live="j" data-act="region" data-k="${esc(ui.region === x ? '' : x)}" aria-pressed="${ui.region === x}" style="left:${(PIN[x][0] / 2.16).toFixed(1)}%;top:${((PIN[x][1] - 38) / .76).toFixed(1)}%">${esc(x)} <b>${n(x)}</b></button>`).join('')}</div>`;
+  }
+
+  function strip(t = time(), top = '') {
     const r = run(), s = t.s, tmin = t.t, bar = tmin == null ? '' : `<div class="mj-days" role="img" aria-label="${Math.round(tmin / END * 100)}% of the three days gone"><i style="left:${(tmin / END * 100).toFixed(1)}%"></i></div>`;
     const togo = tmin == null ? 0 : END - tmin, real = Math.round(togo / 60 * 45.5 / 60 * (t.slow ? 3 : 1));
     const head = tmin == null ? '<b>What time is it?</b><span>Set the day and hour below.</span>'
@@ -183,7 +206,7 @@
       <div class="mj-row">${[[-180, '−3h'], [-30, '−30m'], [30, '+30m'], [180, '+3h']].map(([n, l]) => btn('hour', l, `data-k="${n}"`)).join('')}</div></details>`;
     const song = last ? '' : ui.ask === 'song' ? `<div class="mj-ask"><p>Start a new cycle? This cycle’s ticks and fairies clear. Masks, hearts, songs and the like stay.</p>${btn('song', 'Yes, new cycle', 'data-k="yes"', 'ib go')}${btn('song', 'No', 'data-k="no"')}</div>` : btn('song', 'I played the Song of Time', '', 'ib mj-song');
     const other = stray ? `<div class="mj-ask"><p>The running game is another save than this journal’s. Your ticks are left alone.</p>${btn('adopt', 'Use this journal for it')}${btn('preset', J.on === 'three' ? 'Open the Completionist journal' : 'Open the Three-Day journal', `data-k="${J.on === 'three' ? 'full' : 'three'}"`)}</div>` : '';
-    return `<div class="mj-clock"><p>${head}</p>${tag(t.by)}${bar}</div><div class="mj-strip">${unkept ? '<p class="mj-bad">This device isn’t keeping the journal: its storage is full or turned off. Ticks are lost when the page closes.</p>' : ''}${where ? `<p class="mj-where">${esc(where)}</p>` : ''}${t.by === 'seen' && r.saw ? `<p class="mj-where">Last seen ${esc(when(r.saw.at))}. The clock isn’t moving here.</p>` : ''}${other}<div class="mj-tools">${set}${song}</div></div>`;
+    return `<div class="mj-clock"><p>${head}</p>${tag(t.by)}${bar}</div>${top}<div class="mj-strip">${unkept ? '<p class="mj-bad">This device isn’t keeping the journal: its storage is full or turned off. Ticks are lost when the page closes.</p>' : ''}${where && !top ? `<p class="mj-where">${esc(where)}</p>` : ''}${t.by === 'seen' && r.saw ? `<p class="mj-where">Last seen ${esc(when(r.saw.at))}. The clock isn’t moving here.</p>` : ''}${other}<div class="mj-tools">${set}${song}</div></div>`;
   }
 
   const KIND = { did: 'Done this cycle', have: 'Reward is yours', shut: 'Closed this cycle', gone: 'Gone this cycle', now: 'Open now', later: 'Later', any: '', lack: 'Missing something' };
@@ -193,8 +216,8 @@
     const w = wait(e), fav = !!run().fav[e.id], short = s.is === 'now' ? `until ${at(s.until)}${s.until - time().t <= 120 ? `, ${left(short10(s.until - time().t))} left` : ''}` : s.is === 'later' || s.is === 'lack' && s.from != null && s.from > time().t ? `Day ${dayOf(s.from)}, ${at(s.from)} to ${at(s.until)}` : s.is === 'any' || s.is === 'lack' ? hours(e)[0] : '';
     const off = s.is === 'gone' || s.is === 'shut', rk = e.mask != null ? 'm' + e.mask : e.quest != null ? 'q' + e.quest : 'e' + e.id, rv = reward(e);
     const got = e.chain && e.mask == null ? '' : btn('tick', rv.v ? '✓ Reward is yours' : 'I have the reward for good', `data-kind="got" data-k="${rk}" aria-pressed="${!!rv.v}" ${rv.by === 'live' || rv.v && rv.by !== 'you' ? 'disabled' : ''}`, 'ib');
-    return `<article class="mj-ev ${s.is}"><div class="mj-top"><div><h3>${esc(e.t)}</h3><p class="mj-when"><b>${e.daily && s.is === 'did' ? 'Done today' : KIND[s.is]}</b> ${esc(short)}</p></div>${btn('fav', fav ? '★' : '☆', `data-k="${e.id}" aria-pressed="${fav}" aria-label="Pin ${esc(e.t)}"`, 'mj-star')}${e.daily && time().t == null ? '' : tick('cyc', key(e), did(e), `${e.t}: done ${e.daily ? 'today' : 'this cycle'}`)}</div>
-      <p class="mj-at">${esc(e.who)}, ${esc(e.at)}${e.gives ? ` → <b>${esc(e.gives)}</b>` : ''}</p>${off ? `<p class="mj-off">${s.why ? esc(s.why) + '. ' : ''}${s.had && !e.chain ? 'You already have what it gives.' : RETRY}</p>` : ''}${w.length && !off && s.is !== 'did' ? `<p class="mj-need">First: ${w.map(x => esc(x.t)).join(', ')}</p>` : ''}
+    return `<article class="mj-ev ${s.is}"><div class="mj-top">${ic(WHO[e.id], 'who')}<div><h3>${esc(e.t)}</h3><p class="mj-when"><b>${e.daily && s.is === 'did' ? 'Done today' : KIND[s.is]}</b> ${esc(short)}</p></div>${btn('fav', fav ? '★' : '☆', `data-k="${e.id}" aria-pressed="${fav}" aria-label="Pin ${esc(e.t)}"`, 'mj-star')}${e.daily && time().t == null ? '' : tick('cyc', key(e), did(e), `${e.t}: done ${e.daily ? 'today' : 'this cycle'}`)}</div>
+      <p class="mj-at">${esc(e.who)}, ${esc(e.at)}${e.gives ? ` → ${ic(e.mask != null ? MASK[e.mask] : GIFT[e.id], 'gift')}<b>${esc(e.gives)}</b>` : ''}</p>${off ? `<p class="mj-off">${s.why ? esc(s.why) + '. ' : ''}${s.had && !e.chain ? 'You already have what it gives.' : RETRY}</p>` : ''}${w.length && !off && s.is !== 'did' ? `<p class="mj-need">First: ${w.map(x => esc(x.t)).join(', ')}</p>` : ''}
       <details class="mj-more ev-${e.id}"><summary>${say(e.hint)}</summary>${e.need ? `<p><b>Bring:</b> ${say(e.need)}</p>` : ''}<p>${say(e.how)}</p><p class="mj-hours">${hours(e).join('<br>')}</p>${(e.a || []).map(star).join('')}${got}</details></article>`;
   }
 
@@ -202,7 +225,7 @@
     const t = time(), r = run(), up = upcoming(t), pins = D.EVENTS.filter(e => r.fav[e.id]), rest = up.filter(x => !r.fav[x.e.id]), n = ui.more ? rest.length : 3;
     const lost = D.EVENTS.filter(e => !e.chain && status(e, t).is === 'gone' && !status(e, t).had);
     const here = t.s && D.REGIONS[t.s.scene] || '', temple = here && D.DUNGEONS.find(d => here.startsWith(d.k) || here.startsWith(d.boss));
-    return strip(t) + (J.on === 'three' && !plainly ? threeNext(t) : '') + (temple ? dungeon(temple, true) : '')
+    return strip(t, hero(t)) + (J.on === 'three' && !plainly ? threeNext(t) : '') + (temple ? dungeon(temple, true) : '')
       + (pins.length ? `<h2 class="mj-h">Pinned</h2>${pins.map(e => event(e, status(e, t))).join('')}` : '')
       + `<h2 class="mj-h">${t.t == null ? 'On the clock' : 'Next up'}</h2>${rest.slice(0, n).map(x => event(x.e, x.s)).join('') || '<p class="empty">Nothing on the clock is left for this cycle. Explore, or start a new one.</p>'}`
       + (rest.length > 3 ? btn('more', ui.more ? 'Show fewer' : `${rest.length - 3} more`, '', 'ib lv-wide') : '')
@@ -222,11 +245,11 @@
     const pick = { open: x => ['now', 'later', 'any', 'lack'].includes(x.s.is), kafei: x => x.e.chain, gone: x => ['gone', 'shut'].includes(x.s.is), done: x => ['did', 'have'].includes(x.s.is), all: () => true }[f];
     const rows = all.filter(x => pick(x) && (!ui.region || x.e.region === ui.region)).map(x => ({ ...x, k: x.s.from != null ? Math.max(x.s.from, t.t || 0) : x.e.spans[0][0] })).sort((a, b) => a.k - b.k || a.e.spans[0][1] - b.e.spans[0][1]);
     let day = 0;
-    return strip(t) + chips('book', f, [['open', 'Still open'], ['kafei', 'Anju and Kafei'], ['gone', 'Gone'], ['done', 'Done'], ['all', 'All']]) + (f === 'kafei' ? chain() : chips('region', ui.region, [['', 'Everywhere'], ...REG.map(x => [x, x])]))
-      + (rows.map(x => { const d = dayOf(x.k), h = d !== day ? `<h2 class="mj-h">Day ${d}</h2>` : ''; day = d; return h + event(x.e, x.s); }).join('') || '<p class="empty">Nothing here.</p>');
+    return strip(t) + chips('book', f, [['open', 'Still open'], ['kafei', 'Anju and Kafei'], ['gone', 'Gone'], ['done', 'Done'], ['all', 'All']]) + (f === 'kafei' ? chain() : dressed ? map(x => all.filter(y => pick(y) && y.e.region === x).length) : chips('region', ui.region, [['', 'Everywhere'], ...REG.map(x => [x, x])]))
+      + (rows.map(x => { const d = dayOf(x.k), h = d !== day ? `<h2 class="mj-h d${d}">Day ${d}</h2>` : ''; day = d; return h + event(x.e, x.s); }).join('') || '<p class="empty">Nothing here.</p>');
   }
 
-  const line = (kind, key, x, name, sub, more = '', act = '') => `<div class="mj-item${x.v ? ' got' : ''}">${tick(kind, key, x, name)}<div><h3>${esc(name)} ${x.v || x.by === 'live' ? tag(x.by) : ''}</h3><p>${say(sub)}</p>${more}</div>${act}</div>`;
+  const line = (kind, key, x, name, sub, more = '', act = '', n = null) => `<div class="mj-item${x.v ? ' got' : ''}">${tick(kind, key, x, name)}${ic(n)}<div><h3>${esc(name)} ${x.v || x.by === 'live' ? tag(x.by) : ''}</h3><p>${say(sub)}</p>${more}</div>${act}</div>`;
   const tally = (list, of) => { const got = list.filter(x => x.v).length, dark = list.filter(x => x.v == null).length; return !dark ? `${got} of ${of}` : dark === list.length ? `not known yet, ${of} in all` : `${got} of ${of} confirmed, ${dark} not known`; };
   function count(key, name, of, live, kept = false) {
     const r = run(), s = lately(), mine = kept ? r.n[key] : r.cyc['n' + key], v = last ? live(last) : mine ?? (s ? live(s) : null), by = last ? 'live' : mine != null ? 'you' : s ? 'seen' : null;
@@ -238,41 +261,43 @@
     const t = time(), r = run(), s = last || (r.saw && r.saw.s); let html = '';
     if (ui.bag === 'masks') {
       const x = D.MASKS.map(m => maskOf(m.i));
-      html = `<p class="mj-sum"><b>Masks</b> ${tally(x, 24)}</p>` + D.MASKS.map((m, i) => ({ m, x: x[i] })).sort((a, b) => !!a.x.v - !!b.x.v).map(({ m, x }) => {
+      const rows = D.MASKS.map((m, i) => ({ m, x: x[i] })), open = (y) => !y.x.v && y.m.ev && status(EV[y.m.ev], t).is === 'now';
+      const one = rows.find(y => 'm' + y.m.i === ui.pick) || rows.find(open) || rows.find(y => !y.x.v) || rows[0];
+      html = `<p class="mj-sum"><b>Masks</b> ${tally(x, 24)}</p>` + (dressed ? tiles(rows.map(y => tile('m' + y.m.i, MASK[y.m.i], y.m.t, y.x, 'pick', y === one)), 'masks') : '') + (dressed ? [one] : rows.sort((a, b) => !!a.x.v - !!b.x.v)).map(({ m, x }) => {
         const e = m.ev && EV[m.ev], st = e && !x.v && status(e, t), h = st && (st.is === 'now' ? `Open now, until ${at(st.until)}` : st.is === 'later' ? `Day ${dayOf(st.from)}, ${at(st.from)}` : st.is === 'gone' || st.is === 'shut' ? 'Not this cycle. ' + RETRY : '');
-        return line('got', 'm' + m.i, x, m.t, `${m.at}. ${m.how}`, `${h ? `<p class="mj-when">${esc(h)}</p>` : ''}${star(m.a)}`); }).join('');
+        return line('got', 'm' + m.i, x, m.t, `${m.at}. ${m.how}`, `${h ? `<p class="mj-when">${esc(h)}</p>` : ''}${star(m.a)}`, '', MASK[m.i]); }).join('');
     }
     if (ui.bag === 'hearts') {
       const x = D.HEARTS.map(heart), three = r.hearts3, groups = [...new Set(D.HEARTS.map(h => h.at))];
       html = `<p class="mj-sum"><b>Pieces of Heart</b> ${tally(x, 52)}</p>${s ? `<p class="mj-where">${s.cap} hearts, ${s.pieces} of 4 pieces toward the next ${tag(last ? 'live' : 'seen')}</p>` : ''}
         ${three ? '<p class="mj-bad">Three-heart run: leave the four Heart Containers, and never take a 4th Piece. Three pieces don’t add a heart.</p>' : ''}
-        <h2 class="mj-h">Heart Containers</h2>${D.DUNGEONS.map((d, i) => line('got', 'c' + i, own('c' + i, null), `${d.boss}’s Heart Container`, three ? 'Walk past it. Warp out by the light.' : `${d.k}, after the boss`)).join('')}
-        ${groups.map(g => `<h2 class="mj-h">${esc(g)}</h2>` + D.HEARTS.filter(h => h.at === g).map(h => line('got', 'h' + h.i, x[h.i], h.t, h.how + '.', h.need ? `<p class="mj-need">${say(h.need)}</p>` : '')).join('')).join('')}
+        <h2 class="mj-h">Heart Containers</h2>${D.DUNGEONS.map((d, i) => line('got', 'c' + i, own('c' + i, null), `${d.boss}’s Heart Container`, three ? 'Walk past it. Warp out by the light.' : `${d.k}, after the boss`, '', '', 98)).join('')}
+        ${groups.map(g => `<h2 class="mj-h">${esc(g)}</h2>` + D.HEARTS.filter(h => h.at === g).map(h => line('got', 'h' + h.i, x[h.i], h.t, h.how + '.', h.need ? `<p class="mj-need">${say(h.need)}</p>` : '', '', 99)).join('')).join('')}
         <p class="lv-note">The game only marks ${D.HEARTS.filter(h => h.kept).length} of the 52 in a way this page can read. Tick the others yourself.</p>`;
     }
     if (ui.bag === 'fairies') {
       const paid = [s => !!(s.week[23] & 2), s => s.magic === 2, s => s.armor, s => s.items[16] !== 0xFF];
-      html = `<p class="mj-off">Temple fairies go home at the Song of Time. The fountain’s gift is yours for good.</p><div class="mj-counts">${D.DUNGEONS.map((d, i) => { const g = own('g' + i, paid[i]); return fairies(d, i) + line('got', 'g' + i, g, d.gift, `${d.k} fountain, all 15 at once`); }).join('')}</div>
+      html = `<p class="mj-off">Temple fairies go home at the Song of Time. The fountain’s gift is yours for good.</p><div class="mj-counts">${D.DUNGEONS.map((d, i) => { const g = own('g' + i, paid[i]); return fairies(d, i) + line('got', 'g' + i, g, d.gift, `${d.k} fountain, all 15 at once`, '', '', [0x4D, 110, 98, 0x10][i]); }).join('')}</div>
         <h2 class="mj-h">Clock Town</h2>${event(EV.fairy)}<h2 class="mj-h">Spider houses</h2><p class="mj-off">Each house counts to 30 by itself, and both go back to zero at the Song of Time.</p>${count('sw', 'Swamp', 30, s => s.tokens[0])}${count('oc', 'Ocean', 30, s => s.tokens[1])}`;
     }
     if (ui.bag === 'items') {
-      const big = (key, name, vals, f) => { const x = s ? f(s) : r.n[key]; return `<div class="mj-count"><span>${name}</span><b>${x == null ? '?' : esc(vals[x] ?? '?')}</b>${tag(last ? 'live' : s ? 'seen' : x != null ? 'you' : null)}${s ? '' : btn('num', '−', `data-k="${key}" data-of="${vals.length - 1}" data-by="-1" data-kept="1" aria-label="Lower"`) + btn('num', '+', `data-k="${key}" data-of="${vals.length - 1}" data-by="1" data-kept="1" aria-label="Higher"`)}</div>`; };
-      html = `<h2 class="mj-h">Gear</h2>${big('sword', 'Sword', ['None', 'Kokiri', 'Razor', 'Gilded'], s => s.sword)}${big('shield', 'Shield', ['None', 'Hero’s', 'Mirror'], s => s.shield)}${big('quiver', 'Quiver', ['None', '30', '40', '50'], s => s.quiver)}${big('bombs', 'Bomb bag', ['None', '20', '30', '40'], s => s.bombs)}${big('wallet', 'Wallet', ['99', '200', '500'], s => s.wallet)}${big('magic', 'Magic', ['None', 'Normal', 'Double'], s => s.magic)}${count('bot', 'Bottles', 6, s => s.items.slice(18).filter(x => x !== 0xFF).length, true)}
+      const big = (key, name, vals, f, art) => { const x = s ? f(s) : r.n[key]; return `<div class="mj-count">${ic(x ? art[x - 1] ?? art[0] : art[0], x ? '' : 'dim')}<span>${name}</span><b>${x == null ? '?' : esc(vals[x] ?? '?')}</b>${tag(last ? 'live' : s ? 'seen' : x != null ? 'you' : null)}${s ? '' : btn('num', '−', `data-k="${key}" data-of="${vals.length - 1}" data-by="-1" data-kept="1" aria-label="Lower"`) + btn('num', '+', `data-k="${key}" data-of="${vals.length - 1}" data-by="1" data-kept="1" aria-label="Higher"`)}</div>`; };
+      html = `<h2 class="mj-h">Gear</h2>${big('sword', 'Sword', ['None', 'Kokiri', 'Razor', 'Gilded'], s => s.sword, [0x4D, 0x4E, 0x4F])}${big('shield', 'Shield', ['None', 'Hero’s', 'Mirror'], s => s.shield, [0x51, 0x52])}${big('quiver', 'Quiver', ['None', '30', '40', '50'], s => s.quiver, [0x53, 0x54, 0x55])}${big('bombs', 'Bomb bag', ['None', '20', '30', '40'], s => s.bombs, [0x56, 0x57, 0x58])}${big('wallet', 'Wallet', ['99', '200', '500'], s => s.wallet, [0x5A, 0x5B])}${big('magic', 'Magic', ['None', 'Normal', 'Double'], s => s.magic, [110, 110])}${count('bot', 'Bottles', 6, s => s.items.slice(18).filter(x => x !== 0xFF).length, true)}
         ${s ? `<p class="mj-where">${s.rupees} rupees on you, ${s.bank} in the bank ${tag(last ? 'live' : 'seen')}</p>` : ''}${s && s.sword === 2 ? '<p class="mj-bad">The Razor Sword turns back into the Kokiri Sword at the Song of Time. Have it gilded first.</p>' : ''}
-        <h2 class="mj-h">Items</h2>${D.ITEMS.map(([i, n]) => line('got', 'i' + i, slot(i), n, '')).join('')}<h2 class="mj-h">Songs</h2>${D.SONGS.map(([b, n]) => line('got', 'q' + b, quest(b), n, '')).join('')}${line('got', 'q18', quest(18), 'Bombers’ Notebook', '')}
-        <h2 class="mj-h">Remains</h2>${D.DUNGEONS.map((d, i) => line('got', 'q' + i, quest(i), `${d.boss}’s Remains`, d.k)).join('')}<h2 class="mj-h">Owl statues</h2>${D.OWLS.map((n, i) => line('got', 'o' + i, own('o' + i, s => !!(s.owls & 1 << i)), n, '')).join('')}`;
+        <h2 class="mj-h">Items</h2>${tiles(D.ITEMS.map(([i, n]) => tile('i' + i, i, n, slot(i))))}<h2 class="mj-h">Songs</h2>${tiles(D.SONGS.map(([b, n]) => tile('q' + b, 111, n, quest(b))))}
+        <h2 class="mj-h">Remains</h2>${tiles([...D.DUNGEONS.map((d, i) => tile('q' + i, 0x5D + i, `${d.boss}’s Remains`, quest(i))), tile('q18', 0x61, 'Bombers’ Notebook', quest(18))])}<h2 class="mj-h">Owl statues</h2>${tiles(D.OWLS.map((n, i) => tile('o' + i, null, n, own('o' + i, s => !!(s.owls & 1 << i)))))}`;
     }
     if (ui.bag === 'temples') html = D.DUNGEONS.map(d => dungeon(d)).join('');
     return strip(t) + chips('bag', ui.bag, BAG) + html;
   }
   function fairies(d, i) {
     const r = run(), mine = d.fairies.filter((_, k) => r.cyc[`f${i}-${k}`]).length, s = lately(), v = last ? last.fairies[i] : mine || (s ? s.fairies[i] : null), by = last ? 'live' : mine ? 'you' : s ? 'seen' : null;
-    return `<h2 class="mj-h">${esc(d.k)}: ${v == null ? '? ' : v} of 15 ${tag(by)}</h2><details class="mj-more fairy-${i}"><summary>Where the 15 are</summary>${d.fairies.map(([room, how], k) => line('cyc', `f${i}-${k}`, { v: !!r.cyc[`f${i}-${k}`], by: 'you' }, room, how)).join('')}${last ? '<p class="lv-note">The game gives the number, not which ones. Tick them off as you go.</p>' : ''}</details>`;
+    return `<h2 class="mj-h">${ic(104 + i)}${esc(d.k)}: ${v == null ? '? ' : v} of 15 ${tag(by)}</h2><details class="mj-more fairy-${i}"><summary>Where the 15 are</summary>${d.fairies.map(([room, how], k) => line('cyc', `f${i}-${k}`, { v: !!r.cyc[`f${i}-${k}`], by: 'you' }, room, how)).join('')}${last ? '<p class="lv-note">The game gives the number, not which ones. Tick them off as you go.</p>' : ''}</details>`;
   }
   // tag('you') shows in line() for a tick of his own; the live count is the game's.
   function dungeon(d, here) {
     const i = D.DUNGEONS.indexOf(d), s = lately(), f = s ? s.dungeon[i] : null, b = (n, t) => f == null ? '' : `<span class="${f & n ? 'on' : ''}">${t}</span>`, r = run(), step = r.cyc['d' + i] || 0, beaten = own('q' + i, x => !!(x.quest & 1 << i));
-    return `<article class="mj-ev mj-temple"><div class="mj-top"><div><h3>${esc(d.k)}</h3><p class="mj-when">${here ? '<b>You are here</b> ' : ''}${beaten.v ? `${esc(d.boss)}’s Remains are yours ${tag(beaten.by)}` : `Boss: ${esc(d.boss)}`}</p></div></div>
+    return `<article class="mj-ev mj-temple"><div class="mj-top">${ic(0x5D + i, 'who')}<div><h3>${esc(d.k)}</h3><p class="mj-when">${here ? '<b>You are here</b> ' : ''}${beaten.v ? `${esc(d.boss)}’s Remains are yours ${tag(beaten.by)}` : `Boss: ${esc(d.boss)}`}</p></div></div>
       <p class="mj-at"><b>${step >= d.seq.length ? 'All steps ticked' : `Next: ${esc(d.seq[step])}`}</b></p><div class="mj-row">${step ? btn('step', 'Back', `data-k="${i}" data-by="-1"`) : ''}${step < d.seq.length ? btn('step', 'Done, next', `data-k="${i}" data-by="1"`, 'ib go') : ''}</div>
       ${f == null ? '' : `<p class="mj-bits">${b(4, 'Map')}${b(2, 'Compass')}${b(1, 'Boss key')}<span class="on">${s.fairies[i]} of 15 fairies</span></p>`}
       <details class="mj-more walk-${i}"><summary>The whole way through</summary><p><b>To open it:</b> ${esc(d.open)}</p><p><b>Forms:</b> ${esc(d.forms)}. <b>Inside:</b> ${esc(d.item)}</p><ol>${d.seq.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>
@@ -297,7 +322,7 @@
     const from = r.by === 'live' ? `Base set, ${r.n[0]} of ${r.n[1]} earned${r.soft ? '' : ' in hardcore'}. ${tag('live')}` : r.by === 'seen' ? `Base set, ${r.n[0]} of ${r.n[1]} earned when last checked, ${esc(when(r.at))}.` : `Base set, ${D.ACHIEVEMENTS.length} achievements as of ${D.AT}. Which ones are yours isn’t known until this page is unlocked and online once.`;
     const pts = sure(r) ? D.ACHIEVEMENTS.filter(a => isLeft(a, r)).reduce((n, a) => n + a.p, 0) : null;
     const rows = kinds.map(k => { const all = D.ACHIEVEMENTS.filter(a => a.k === k), open = r.left ? all.filter(a => isLeft(a, r)) : all, n = open.length;
-      return `<details class="mj-card k-${k.replace(/\W+/g, '-')}"><summary>${esc(k)} <em>${r.left ? n ? `${n} left` : sure(r) ? 'All done' : 'None on the list' : `${n} in all`}</em></summary>${open.map(a => { const c = D.CARDS.find(x => x.n === a.n && x.p === a.p), e = D.EVENTS.filter(x => (x.a || []).includes(a.n.replace(/'/g, '’')) || (x.a || []).includes(a.n)); return `<div class="mj-a"><p><b>${esc(a.n)}</b> <em>${a.p}</em>${c && c.miss ? ' <span class="mj-m">Can be missed</span>' : ''}</p><p>${esc(a.d)}</p>${e.map(x => `<p class="mj-when">${esc(x.t)}: ${hours(x).join(', or ')}</p>`).join('')}</div>`; }).join('') || `<p>${sure(r) ? 'All yours.' : 'None of these are on the site’s list of what’s left. The set has changed since this guide, so check there.'}</p>`}</details>`; }).join('');
+      return `<details class="mj-card k-${k.replace(/\W+/g, '-')}"><summary>${ic(KIND_IC[k])}${esc(k)} <em>${r.left ? n ? `${n} left` : sure(r) ? 'All done' : 'None on the list' : `${n} in all`}</em></summary>${open.map(a => { const c = D.CARDS.find(x => x.n === a.n && x.p === a.p), e = D.EVENTS.filter(x => (x.a || []).includes(a.n.replace(/'/g, '’')) || (x.a || []).includes(a.n)); return `<div class="mj-a"><p><b>${esc(a.n)}</b> <em>${a.p}</em>${c && c.miss ? ' <span class="mj-m">Can be missed</span>' : ''}</p><p>${esc(a.d)}</p>${e.map(x => `<p class="mj-when">${esc(x.t)}: ${hours(x).join(', or ')}</p>`).join('')}</div>`; }).join('') || `<p>${sure(r) ? 'All yours.' : 'None of these are on the site’s list of what’s left. The set has changed since this guide, so check there.'}</p>`}</details>`; }).join('');
     const kept = run();
     return `<div class="mj-plan"><p class="mj-sum">${from}${pts == null ? '' : ` <b>${pts} points left.</b>`} Bonus sets aren’t counted.</p>
       ${chips('preset', J.on, [['full', 'Completionist'], ['three', 'Three-Day Challenge']])}<p class="mj-off">${three ? 'One Song of Time for the whole save, the opening’s. Play this on its own file: its journal is kept apart.' : 'Everything, over as many cycles as you like. Do the missable ones early.'}</p>
@@ -323,6 +348,7 @@
     if (d.act === 'hearts3') r.hearts3 = k === '1';
     if (d.act === 'num') { const m = d.kept || d.k === 'bot' ? r.n : r.cyc, key = d.kept || d.k === 'bot' ? k : 'n' + k; m[key] = Math.max(0, Math.min(Number(d.of), (m[key] ?? Number(d.from || 0)) + Number(d.by))); }
     if (d.act === 'step') r.cyc['d' + k] = Math.max(0, Math.min(D.DUNGEONS[k].seq.length, (r.cyc['d' + k] || 0) + Number(d.by)));
+    if (d.act === 'pick') ui.pick = k;
     if (d.act === 'more') ui.more = !ui.more;
     if (['book', 'region', 'bag'].includes(d.act)) ui[d.act] = k;
     save();
@@ -330,10 +356,10 @@
   }
 
   load();
-  root.GTMajora = { S, ranges, decode, since, span, status, upcoming, time, own, did, event: (id) => EV[id], see, act, view, plan, sheet, goals, same, words, newCycle, load, state: () => J, ui };
+  root.GTMajora = { S, ranges, decode, since, span, status, upcoming, time, own, did, event: (id) => EV[id], see, act, view, plan, sheet, goals, same, words, newCycle, load, wear, state: () => J, ui };
   root.GTLive.register({
     ref: 10679, id: 313, title: 'Zelda: Majora’s Mask', crc: ['b428d8a7'], file: /majora/i, not: /redux|master|masked quest|random|collector|\((e|j|europe|japan)[^)]*\)|3d\b|recomp/i,
-    ranges, decode, view, goals, look: 'majora', plain: true, core: 'Mupen64Plus-Next', shows: 'day, clock, masks and items', begin: 'Load your save and the journal goes live.',
+    ranges, decode, view, goals, look: 'majora', pack: /^(ic|map|mask|logo)$/, whole: () => ({ ic: [512, 288], map: [216, 128], mask: [128, 112], logo: [144, 64] }), wear, core: 'Mupen64Plus-Next', shows: 'day, clock, masks and items', begin: 'Load your save and the journal goes live.',
     journal: { tabs: { live: 'Now', book: 'Notebook', bag: 'Collections', todo: 'RA' }, act, plan },
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

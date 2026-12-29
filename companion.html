@@ -570,7 +570,7 @@ function put(el, html) {   // a fold he opened stays open, and one he shut stays
 function paintJournal(m, el) {
   const s = liveOn() && Date.now() - rt.seen < 10000 ? rt.state : null;   // an older look isn't live any more, and the journal says so
   el.style.setProperty('--head', document.querySelector('.head').offsetHeight + 'px');
-  put(el, m.view(s, { esc, tab: tab(), casual: !!(view.g && view.g.casual) }) + (s || tab() !== 'live' ? '' : `<details class="mj-more mj-help"><summary>${mem.bridge ? 'Not live right now' : 'Fill this in from the running game'}</summary>${liveHelp(m)}</details>`));
+  put(el, m.view(s, { esc, tab: tab(), casual: !!(view.g && view.g.casual) }) + (s || tab() !== 'live' ? '' : `<details class="mj-more mj-help"><summary>${mem.bridge ? 'Not live right now' : 'Fill this in from the running game'}</summary>${liveHelp(m)}</details>`) + (tab() === 'live' ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : ''));
 }
 function paintPlan() { const j = journal(); if (j && Date.now() - held < 500) return; put($('plan'), j && view && !(view.g && view.g.casual) ? j.plan(list, { esc, soft: !!mem.soft, now: seen || undefined }) : ''); }
 function paintLive() {

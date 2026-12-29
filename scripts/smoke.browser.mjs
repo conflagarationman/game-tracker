@@ -3041,6 +3041,19 @@ const majora = (() => {
 const N64 = { state: "PLAYING", system: "nintendo_64", game: "Legend of Zelda, The - Majora's Mask (USA)", crc: "b428d8a7" };
 const fits = (page) => page.evaluate(() => [...document.querySelectorAll("#live button, #live summary, #plan button, #plan summary, .tabs button")].filter(x => x.offsetParent && x.getBoundingClientRect().height < 36).map(x => x.textContent.trim()));
 
+await test("the journal: his own pictures go on from its Now tab, and it's the same journal with them", async () => {
+  const { page, errors, ctx } = await open("companion.html#id=313", 538, { height: 468, routes: companionWorker(freshState()) });
+  await page.waitForFunction(() => document.documentElement.dataset.look === "majora"); await page.click("#t-live"); assert.match(await page.innerText('[data-live="art"]'), /^Add/);
+  const art = await page.evaluate(() => Object.fromEntries(Object.entries(GTLive.games.find(g => g.look === "majora").whole()).map(([k, [w, h]]) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#4a7"; x.fillRect(0, 0, w, h); return [k, [w, h, c.toDataURL()]]; })));
+  await page.setInputFiles("#art-file", { name: "a.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ v: 1, ref: 10679, art })) });
+  await page.waitForFunction(() => /ic/.test(document.documentElement.dataset.art || "") && /^Change/.test(document.querySelector('[data-live="art"]').textContent));
+  await page.click("#t-book"); const pins = await page.evaluate(() => [...document.querySelectorAll(".mj-map button")].map(x => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })); assert.equal(pins.length, 6);
+  for (const [i, a] of pins.entries()) for (const b of pins.slice(i + 1)) ok(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1], "two places on the map overlap");
+  await page.click('.mj-map button:has-text("Great Bay")'); ok(await page.getAttribute('.mj-map button:has-text("Great Bay")', "aria-pressed") === "true"); await shot(page, "journal-map");
+  await page.click("#t-bag"); assert.equal(await page.locator('[data-act="pick"]').count(), 24); await page.click('[aria-label^="Bunny Hood"]'); await page.click('.mj-item:has-text("Bunny Hood") .mj-tick'); await page.waitForSelector('.mj-tile.got[aria-label^="Bunny Hood"]'); await shot(page, "journal-tiles");
+  for (const k of ["hearts", "fairies", "items", "temples"]) { await page.click(`[data-act="bag"][data-k="${k}"]`); assert.deepEqual(await fits(page), [], k); for (const width of [360, 538]) { await page.setViewportSize({ width, height: 468 }); ok(await noSideScroll(page), `sideways scroll in ${k} at ${width}`); } }
+  await page.reload(); await page.waitForFunction(() => /ic/.test(document.documentElement.dataset.art || "")); assert.deepEqual(errors, []); await ctx.close();
+});
 await test("the journal: works locked, with no bridge and no network, and keeps what he ticks", async () => {
   const state = freshState(), { page, errors, ctx } = await open("companion.html#id=313", 538, { height: 468, routes: companionWorker(state) });
   await page.waitForFunction(() => document.documentElement.dataset.look === "majora");
@@ -3070,10 +3083,10 @@ await test("the journal, live: the clock runs, quiet means last seen, a new cycl
   const state = freshState(), b = { asked: [], ra: N64, memory: majora.memory, game: { day: 1, at: "13:50", masks: [2, 14], scene: 0x6C, week: [[75, 16]] } };
   const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
   const says = (sel, re) => page.waitForFunction(([s, r]) => new RegExp(r).test((document.querySelector(s) || {}).innerText || ""), [sel, re.source], { timeout: 12000 });
-  await says(".mj-clock", /Day 1 · 1:50 PM[\s\S]*Live/); await says("#live", /South Clock Town · Link/); await page.waitForTimeout(300); await shot(page, "journal-live");
+  await says(".mj-clock", /Day 1 · 1:50 PM[\s\S]*Live/); await says("#live", /South Clock Town\s+Link/); await page.waitForTimeout(300); await shot(page, "journal-live");
   await page.click(".mj-ev .mj-more summary"); const fold = await page.getAttribute(".mj-ev .mj-more[open]", "class"); b.game = { ...b.game, at: "14:10" }; await says(".mj-clock", /2:10 PM/); ok(await page.locator(`[class="${fold}"][open]`).count(), "a fold shut by itself");
   await page.click("#t-bag"); ok(await page.isDisabled('.mj-item:has-text("Blast Mask") .mj-tick'), "what the game says can be unticked"); ok(await page.isDisabled('.mj-item:has-text("Stone Mask") .mj-tick'), "a tick would argue with the game");
-  b.game = { day: 2, at: "15:00", scene: 0x1E, form: 1, masks: [2, 14], dungeon: [0, 5, 0, 0], fairies: [0, 6, 0, 0] }; await page.click("#t-live"); await says("#live", /Snowhead Temple · Goron Link[\s\S]*You are here[\s\S]*6 of 15 fairies/); await shot(page, "journal-temple");
+  b.game = { day: 2, at: "15:00", scene: 0x1E, form: 1, masks: [2, 14], dungeon: [0, 5, 0, 0], fairies: [0, 6, 0, 0] }; await page.click("#t-live"); await says("#live", /Snowhead Temple\s+Goron Link[\s\S]*You are here[\s\S]*6 of 15 fairies/); await shot(page, "journal-temple");
   b.down = true; await says(".mj-clock", /Last seen/); await shot(page, "journal-quiet"); b.down = false; await says(".mj-clock", /Live/);
   b.game = { day: 1, at: "6:02", resets: 2, masks: [2, 14] }; await says(".mj-clock", /Day 1 · 6:02 AM/);
   ok(b.asked.every(q => /^\/v1\/(status$|read\?r=)/.test(q)), "asked the bridge for something else"); ok(await noSideScroll(page), "sideways scroll");
