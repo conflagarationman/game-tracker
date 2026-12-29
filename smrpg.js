@@ -268,6 +268,7 @@
     const own = [...s.steps, ...s.jewel != null ? [9] : [], ...s.power === 125 ? [10] : [], ...s.held.includes(35) ? [16] : [], ...s.held.includes(176) ? [19] : [], ...s.doors === 6 ? [25] : []];
     const last = steps.reduce((k, x, i) => s.steps.includes(x.n) ? i : k, -1);
     // A tick counts from the marked step before it on, so one from an earlier save doesn't put him ahead of this one.
+    // It outlives a reset on purpose: Culex is won for the pop-up and then reset away.
     const due = (i) => steps.slice(0, i).reduce((k, x, j) => PASSED[x.n] ? j : k, -1) <= last, did = (x, i) => x.skip || own.includes(x.n) || NO_MARK.includes(x.n) && ticks.includes(x.n) && due(i);
     // The Jewel is gone once it's used up, and Boomer leaves nothing: past them is done.
     const gone = steps.filter((x, i) => i < last && !did(x, i) && (x.n === 9 || x.n === 26)).map(x => x.n), done = steps.filter((x, i) => did(x, i) || gone.includes(x.n)).map(x => x.n);
@@ -337,7 +338,7 @@
     const each = `${share} XP each${members.some(p => gets(p) > share) ? ', double with the Booster' : ''}`;
     if (!share) return ['These pay 0 XP'];
     // Where he can't run, taking them away one by one pays nothing. The ones already beaten still pay.
-    const stuck = lose.some(p => gets(p, r.beaten) > room(p)), lure = r.trapped && !stuck && s.bag.map(x => x.n).find(n => n === ITEMS[143] || n === ITEMS[136]);
+    const stuck = lose.some(p => gets(p, r.beaten) > room(p)), lure = r.trapped && !stuck && !(s.locked & 4) && s.bag.map(x => x.n).find(n => n === ITEMS[143] || n === ITEMS[136]);
     if (lose.length) return [`${lure ? `Can’t run. Use the ${lure} until they’re gone` : r.trapped ? 'No way out: reset' : 'Run'}! ${each} puts ${names(lose)} over`, 1];
     if (now >= 0) return [`${each}, planned for. Win it`];
     const tight = members.reduce((a, b) => room(a) - gets(a) <= room(b) - gets(b) ? a : b);

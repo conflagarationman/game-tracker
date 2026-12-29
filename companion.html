@@ -189,7 +189,7 @@ button.lv-g{border-color:var(--border2);cursor:pointer;}
 .lv-plan ul,.lv-do{margin:3px 0 0;padding-left:1.1em;line-height:1.35;} .lv-do{margin-bottom:12px;} .lv-do li{margin-bottom:6px;}
 .lv-step-t{margin:12px 0 6px;font-size:1.25rem;} .lv-step-t i,.lv-row i{color:var(--ok);font-style:normal;}
 .lv-turn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;}
-.lv-row{display:flex;gap:9px;width:100%;margin-bottom:6px;text-align:left;} .lv-row i{margin-left:auto;}
+.ib.lv-row{display:flex;gap:9px;width:100%;height:auto;min-height:40px;padding-block:8px;margin-bottom:6px;text-align:left;} .lv-row i{margin-left:auto;}
 .lv-chain{display:grid;justify-items:center;gap:26px;padding:22px 14px 14px;text-align:center;}
 .lv-chain>b{font:500 clamp(7rem,34vw,11.5rem)/.9 'DM Mono',monospace;color:var(--text);}
 .lv-chain.tight>b{color:var(--done);}
@@ -573,7 +573,8 @@ async function pickRoute(file) {
   try {
     if (file.size > 200000) throw new Error('too big');
     const x = JSON.parse(await file.text()); if (!m.route(x)) throw new Error('not a route for this game');
-    localStorage.setItem(ROUTE, JSON.stringify({ ...JSON.parse(localStorage.getItem(ROUTE) || '{}'), [m.ref]: x }));
+    routeOf(m); const all = Object.fromEntries(Object.entries(routes).map(([k, r]) => [k, r.file]));
+    try { localStorage.setItem(ROUTE, JSON.stringify({ ...all, [m.ref]: x })); } catch (e) { return toast('No room to keep the route on this device.', true); }
     routes = null; paintLive(); toast('The route is in.');
   } catch (e) { toast(`That file isn’t a route for ${m.title}.`, true); }
 }
