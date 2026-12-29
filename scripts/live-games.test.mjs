@@ -108,8 +108,9 @@ await test("Level 3 in a fight: what a win pays, by enemy, and what it does to w
   assert.match(fight(6, { ...czar, bag: [148] }), /Lucky Jewel \(10 left\)/, "the plain Hammer: the Jewel will do"); assert.match(fight(6, czar), /loud[^]*No Lucky Jewel or Lucky Hammer: reset/);
   // Part of a boss's fight with the boss himself out of sight: still his XP. All seen in real fights on 2026-12-29.
   const saw = (...ids) => fight(6, { bag: [148], foes: ids.map(i => [i, 200, 200]) }), lit = (...ids) => fight(6, { bag: [148], raw: [[0xFA1F, [1]]], foes: ids.map(i => [i, 200, 200]) });
-  assert.match(saw(217, 209, 209), /use the Lucky Jewel/, "Calamari's tentacles"); assert.match(saw(56), /use the Lucky Jewel/, "Dodo against Bowser"); assert.match(saw(212), /use the Lucky Jewel/, "Magikoopa behind King Bomb"); assert.match(saw(47), /use the Lucky Jewel/);
-  assert.match(lit(209), /Lucky is on/); assert.match(lit(56), /Lucky is on/); assert.match(lit(212), /Lucky is on/);
+  assert.match(saw(217, 209, 209), /use the Lucky Jewel/, "Calamari's tentacles"); assert.match(saw(56), /use the Lucky Jewel/, "Dodo against Bowser"); assert.match(saw(212), /use the Lucky Jewel/, "Magikoopa behind King Bomb"); assert.match(saw(47), /use the Lucky Jewel/); assert.match(saw(144), /use the Lucky Jewel/);
+  assert.match(lit(209), /Lucky is on/); assert.match(lit(56), /Lucky is on/); assert.match(lit(212), /Lucky is on/); assert.match(lit(137), /Lucky is on/, "whoever is left");
+  assert.match(fight(6, { exps: [84, 600, 470, 264, 95], foes: [[208, 1200, 1200]] }), /loud[^]*Mario over the limit/, "over is said before what the fight pays");
   assert.match(saw(137), /loud[^]*Run! 24 XP/, "the other Dodo isn't worth a use"); assert.doesNotMatch(saw(139, 47), /Lucky/, "Chester calls a Bahamutt too");
   assert.match(fight(6, { foes: [[160, 10, 10]] }), /Can’t read every enemy/, "nothing he can name");
 });
@@ -122,7 +123,8 @@ await test("Level 3 Jump follows Spikey training, the one-frame carry, escape an
   raw: [[0x1F8BD, [a, b]], [0xE010, [c, d]]] }, s);
   field(104, 1, []);
   assert.doesNotMatch(S.view(s, { esc: String }), /lv-training/, "off to start with");
-  assert.match(html(), /Jump <b>209<\/b>\/250.*1 to 210/);
+  assert.match(html(), /Jump <b>209<\/b>\/250.*1 to 210, before Croco/);
+  field(104, 1, WON.slice(0, 2)); assert.match(html(), /1 to 210<\/strong>/, "Croco is behind him"); field(104, 1, []);
   fight(104, 1, 0, 0, 0);
   assert.doesNotMatch(html(), /lv-training/, "no stale fight scratch at entry");
   fight(104, 1, 104, 1);

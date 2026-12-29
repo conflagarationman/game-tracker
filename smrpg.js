@@ -272,7 +272,6 @@
     if (s.battle && s.foes.length && s.foes.every(f => f.down)) return null;
     if (s.battle && !r) return null;
     if (ids.includes(255)) return ['Win, wait for the pop-up, then reset without saving'];
-    if (ids.includes(208)) return ['This one pays 0 XP'];   // Punchinello: the fight ends by itself, so his bombs never pay
     if (!s.story || s.froze == null) return ['Can’t see the story yet. Check XP before you save'];
     // A boss is behind him once its own mark or a later one is set.
     const past = s.froze ? MUST.length : MUST.reduce((n, [k], i) => s.story.includes(k) ? i + 1 : n, 0);
@@ -285,6 +284,7 @@
       const short = members.filter(p => room(p) < 0);
       return short.length ? [`Too much XP for the bosses to come: ${short.map(p => `${p.n} ${-room(p)}`).join(', ')} over`, 1] : [members.map(p => [p.n, room(p)])];
     }
+    if (ids.includes(208)) return ['This one pays 0 XP'];   // Punchinello: the fight ends by itself, so his bombs never pay
     if (s.froze && r.lucky) return ['Lucky is on. Offered XP: gamble it and lose. Offered coins: reset'];
     if (s.froze && ids.some(i => JEWEL.includes(i) || HAMMER.includes(i) || i === 47 && !ids.includes(139))) {   // Bahamutt, but not Chester's
       const on = s.hammer && members.some(p => p.i === 0 && p.in), use = s.jewel == null ? '' : `use the Lucky Jewel (${s.jewel} left)`;
