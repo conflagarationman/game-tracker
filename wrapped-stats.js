@@ -39,7 +39,11 @@
   // the estimate too. Switch `trackedH` doesn't: it starts mid-game, when the log began.
   const THOR = new Set(['ayn', 'retro']);
   const thorHours = (g) => THOR.has(g.p) && g.trackedH > 0 ? g.trackedH : 0;
-  const hours = (g) => isIdle(g) ? 0 : g.actualHours ? Math.max(0, g.actualHours - (typeof g.priorH === 'number' ? g.priorH : 0)) : thorHours(g) || parseHltb(g.h) || 0;
+  const hours = (g) => {
+    if (isIdle(g)) return 0;
+    const real = g.actualHours || thorHours(g);
+    return real ? Math.max(0, real - (typeof g.priorH === 'number' ? g.priorH : 0)) : (parseHltb(g.h) || 0);
+  };
   // A year the tracker really covers. Years before it (backfilled finishes: 2025 has 3) would make
   // "vs last year" and "best year on record" meaningless, so they're left out of both.
   const MIN_YEAR_FINISHES = 5;

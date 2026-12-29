@@ -3,6 +3,8 @@
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import assert from "node:assert/strict";
+import { appendLedgerDay } from "./ledger.mjs";
+import { freezeSnapshot } from "./freeze-wrapped.mjs";
 
 const ctx = {};
 vm.createContext(ctx);
@@ -320,9 +322,19 @@ await test("hours read off the Thor beat the estimate and count as this year's p
   assert.deepEqual(plain(games.map(x => ctx.GTWrapped.hours(x))), [22.8, 16.4, 23.7, 20, 15]);
   assert.deepEqual(plain(s.played.games.map(x => [x.g.t, x.hours])), [["Dropped", 23.7], ["Ocarina", 22.8], ["Unfinished", 16.4]]);
   assert.equal(s.played.total, 62.9);
-  // Next year's page must not count them again: the ledger already had them on Dec 31.
-  const next = { ...ledger, days: { ...ledger.days, "2027-01-01": { 951: 22.8, 952: 16.4, 953: 23.7, 954: 3 } } };
-  assert.equal(yearStats(games, 2027, new Date("2027-02-01T12:00:00Z"), null, { ledger: next }).played.total, 0);
+  assert.equal(ctx.GTWrapped.hours(g({ p: "ayn", trackedH: 30, priorH: 12 })), 18);   // a return trip's earlier hours come off
+});
+
+await test("Thor hours go sync -> ledger -> Jan 1 freeze, and next year doesn't count them again", () => {
+  const games = [g({ id: 961, t: "Ocarina", p: "ayn", y: 1998, trackedH: 22.8, priorH: 0 })];
+  const synced = (...days) => days.reduce((l, d) => appendLedgerDay(l, games, d), { version: 1, since: "2026-07-28", days: { "2026-07-28": {} } });
+  const LATER = new Date("2027-02-01T12:00:00Z");
+  const played = (ledger, year) => yearStats(games, year, LATER, null, { ledger }).played.total;
+  const inTime = synced("2026-12-31", "2027-01-01");
+  assert.equal(played(freezeSnapshot({ games, ledger: inTime }, 2026).ledger, 2026), 22.8);
+  assert.equal(played(inTime, 2027), 0);
+  // First synced on Jan 1: too late for 2026, so hours typed in at year's end need a sync by Dec 31.
+  assert.equal(played(freezeSnapshot({ games, ledger: synced("2027-01-01") }, 2026).ledger, 2026), 0);
 });
 
 await test("steamDays: biggest binge, longest streak and favourite weekday from the ledger", () => {

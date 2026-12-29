@@ -372,7 +372,7 @@ function render(){
     <section class="panel" aria-labelledby="h-hours"><h2 id="h-hours">Where the hours went</h2>
       ${share.map(x=>`<div class="srow"><span class="sname" title="${esc(x.g.t)}">${esc(x.g.t)}${RP(x.g)}</span><span class="sval">${Math.round(x.pct)}%${x.real?'':'<span class="dim" title="HowLongToBeat estimate, not tracked playtime">*</span>'}</span>
         <div class="strack"><div style="width:${x.pct/maxS*100}%;background:var(--accent)"></div></div></div>`).join('')||'<div class="note">No hours recorded.</div>'}
-      <p class="note" style="margin-top:0.6rem">Share of ${fmtH(d.totalH)}h across ${d.done.length} finished games. Steam and PS5 hours are real play (lifetime; Steam with ASF card idling taken out); <span class="dim">*</span> is a HowLongToBeat estimate.${d.idleGames.length?` Idle games left out: ${d.idleGames.map(g=>esc(g.t)).join(', ')}.`:''}</p>
+      <p class="note" style="margin-top:0.6rem">Share of ${fmtH(d.totalH)}h across ${d.done.length} finished games. Steam and PS5 hours are real play (lifetime; Steam with ASF card idling taken out), and so are Thor hours read off its own clocks; <span class="dim">*</span> is a HowLongToBeat estimate.${d.idleGames.length?` Idle games left out: ${d.idleGames.map(g=>esc(g.t)).join(', ')}.`:''}</p>
     </section>
     <section class="panel" aria-labelledby="h-eras"><h2 id="h-eras">Old and new</h2>
       <div class="stack" role="img" aria-label="Hours by release age: new ${Math.round(e.new.pct)}%, recent ${Math.round(e.recent.pct)}%, classic ${Math.round(e.classic.pct)}%">
