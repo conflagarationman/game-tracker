@@ -1,6 +1,7 @@
 {
- "generated": "2026-12-27T15:07:30+00:00",
+ "generated": "2026-12-29T13:21:41+00:00",
  "inbox": [
+  "page:elden-ds",
   "page:slay-the-spire-2-dual-screen",
   "page:ufo50-twinport",
   "page:void-stranger-twinport",
@@ -250,6 +251,20 @@
    "source": "GAFT",
    "title": "Eden Duo",
    "url": "https://andreyvelsk.github.io/GAFT/project/eden-duo/"
+  },
+  "page:elden-ds": {
+   "cat": "game",
+   "date": "2026-12-28",
+   "detail": "Elden Ring on the AYN Thor with quick slots, a live map and stats on the bottom screen. A dual-screen fork of Elden Native.",
+   "first_seen": "2026-12-29",
+   "game": "Elden DS",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:elden ds",
+   "source": "GAFT",
+   "title": "Elden DS",
+   "url": "https://andreyvelsk.github.io/GAFT/project/elden-ds/"
   },
   "page:emulnk": {
    "cat": "emulator",
@@ -601,20 +616,6 @@
    "title": "Selaco",
    "url": "https://andreyvelsk.github.io/GAFT/project/selaco/"
   },
-  "page:sephiria-companion": {
-   "cat": "companion",
-   "date": "2026-10-21",
-   "detail": "A second-screen companion for the PC game Sephiria that shows a live HUD, floor map, backpack and combo tiers on the AYN Thor's second display. English and Russian interface.",
-   "first_seen": "2026-12-21",
-   "game": "Sephiria Companion",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:sephiria companion",
-   "source": "GAFT",
-   "title": "Sephiria Companion",
-   "url": "https://andreyvelsk.github.io/GAFT/project/sephiria-companion/"
-  },
   "page:silksong": {
    "cat": "game",
    "date": "2026-08-29",
@@ -656,20 +657,6 @@
    "source": "GAFT",
    "title": "Slay the Spire 2 \u2014 Dual Screen",
    "url": "https://andreyvelsk.github.io/GAFT/project/slay-the-spire-2-dual-screen/"
-  },
-  "page:square-ds": {
-   "cat": "app",
-   "date": "2026-10-21",
-   "detail": "An unofficial Spotify Premium and YouTube Music client with a Liquid Glass interface, adapted for the AYN Thor's dual screens.",
-   "first_seen": "2026-12-21",
-   "game": "SquareDS",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:squareds",
-   "source": "GAFT",
-   "title": "SquareDS",
-   "url": "https://andreyvelsk.github.io/GAFT/project/square-ds/"
   },
   "page:stardew-valley": {
    "cat": "game",
@@ -1026,9 +1013,7 @@
   "page:walkthor",
   "page:sisyphus",
   "page:ffxii-thor-companion",
-  "page:multishot",
-  "page:sephiria-companion",
-  "page:square-ds"
+  "page:multishot"
  ],
  "tinker": [
   {
