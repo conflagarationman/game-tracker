@@ -161,6 +161,37 @@
     return all.filter(g => !left || left.some(a => a.n === g.a));
   }
 
+  // The four that one save can lose for good. Nothing can be lost before the opening's own Song of Time. What the save shows:
+  // the Notebook (quest bit 18) and the keg (slot 12) are only ever got for the first time once; Songs of Time never count
+  // down; three hearts prove no Container was taken, but more may be Pieces.
+  const ACH = (n, p) => D.ACHIEVEMENTS.find(a => a.n === n && a.p === p);
+  const MISS = { bombers: ACH('Secret Society of Justice', 5), keg: ACH('Boom Goes The... Spring', 5), curse: ACH('A Curse Released', 50), three: ACH('The Three-Day Challenge', 100) };
+  const book = (s) => !!(s.quest & 1 << 18), keg = (s) => s.items[12] === 12, spring = (s) => !!(s.week[33] & 0x80);   // spring: Snowhead Temple cleared this cycle
+  // For the page's card: { a, id, is, t, level: now|soon, before, how, maybe }. id: Got it counts for one save, and for one boss's lair.
+  function warn(s, left) {
+    if (!s || !s.resets) return [];
+    const wants = (a) => !left || left.some(x => same(x, a)), here = D.REGIONS[s.scene] || '', den = D.DUNGEONS.find(d => here.startsWith(d.k) || here.startsWith(d.boss)), lair = !!den && here.startsWith(den.boss), out = [];
+    const put = (k, now, before, how, maybe = false, at = '') => { const a = MISS[k]; if (wants(a)) out.push({ a: a.n, id: [k, s.file || s.name, at].join('@'), is: (x) => same(x, a), t: a.n, level: now ? 'now' : 'soon', before, how, maybe }); };
+    const one = s.resets === 1 && wants(MISS.three);
+    if (!book(s)) here === 'Observatory' ? put('bombers', true, 'Before you walk out to East Clock Town', `The Bombers hand you the Notebook on the way out, and you only get it once. By the game’s code, a Song of Time in here makes them forget you went in; nobody here has tried it.${one ? ' It would end the Three-Day Challenge.' : ''}`)
+      : put('bombers', false, 'Before you use the Bombers’ Hideout', 'First win hide and seek in North Clock Town as human Link. Walking out of the Hideout hands you the Notebook without it.');
+    if (!keg(s) && s.masks[11]) { const both = one ? ' One save gets this or The Three-Day Challenge, not both.' : '';
+      spring(s) ? put('keg', false, 'It’s spring: get your first Powder Keg', 'Take the keg test in Goron Village before this cycle ends.' + both, true, 'spring')
+        : put('keg', here === 'Goron Village', 'Before your first Powder Keg', 'Leave the keg test until it’s spring: beat Goht, then take it in that same cycle. The keg stays yours through every Song of Time, so there’s only one first time.' + both, true); }
+    if (den) put('curse', lair, lair ? `When ${den.boss} is down` : `Before you beat ${den.boss}`, 'Leave the Heart Container on the floor. Taking one is enough to lose this.', s.cap > 3, lair ? den.boss : '');
+    if (s.resets === 1) put('three', s.day >= 3, 'Before your next Song of Time', 'This needs the whole game beaten in this one three-day stretch. Playing for everything else? Let it go here and give it a save of its own.');
+    return out.sort((a, b) => (a.level === 'soon') - (b.level === 'soon'));
+  }
+  // The same four on the Now tab, all the time: [name, points, open | done | gone | maybe, why]
+  function missable(s) {
+    const n = s.resets, r = { left: J.ra && J.ra.left, n: J.ra && J.ra.n }, paid = 'If RetroAchievements didn’t count it, it’s gone for this save.';
+    const say = { bombers: book(s) ? ['maybe', `The Notebook is yours. ${paid}`] : ['open', 'Win hide and seek as human Link before you use the Bombers’ Hideout.'],
+      keg: keg(s) ? ['maybe', `The Powder Keg is yours. ${paid}`] : ['open', 'Get your first Powder Keg in spring, after Goht.'],
+      curse: s.cap > 3 ? ['maybe', `You have ${s.cap} hearts. One Heart Container ends it; whether 4 Pieces do isn’t proven.`] : ['open', 'Leave every boss’s Heart Container.'],
+      three: n > 1 ? ['gone', `${n} Songs of Time on this save, and it allows one.`] : ['open', n ? 'The next Song of Time ends it.' : 'The Song of Time that ends the opening is the only one it allows.'] };
+    return Object.entries(MISS).map(([k, a]) => [a.n, a.p, ...(isLeft(a, r) === false ? ['done', 'Earned.'] : say[k])]);
+  }
+
   // ─── The page ─────────────────────────────────────────────
   let esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const say = (x) => esc(words(x));
@@ -231,7 +262,12 @@
       + (pins.length ? `<h2 class="mj-h">Pinned</h2>${pins.map(e => event(e, status(e, t))).join('')}` : '')
       + `<h2 class="mj-h">${t.t == null ? 'On the clock' : 'Next up'}</h2>${rest.slice(0, n).map(x => event(x.e, x.s)).join('') || '<p class="empty">Nothing on the clock is left for this cycle. Explore, or start a new one.</p>'}`
       + (rest.length > 3 ? btn('more', ui.more ? 'Show fewer' : `${rest.length - 3} more`, '', 'ib lv-wide') : '')
-      + (lost.length ? `<p class="mj-off mj-lost">${lost.length} gone this cycle, back in the next one. They’re in the Notebook.</p>` : '');
+      + (lost.length ? `<p class="mj-off mj-lost">${lost.length} gone this cycle, back in the next one. They’re in the Notebook.</p>` : '') + risks();
+  }
+  const RISK = { open: 'Still open', done: '✓ Earned', gone: 'Gone', maybe: 'Check' };
+  function risks() {
+    const s = last || (run().saw || {}).s; if (plainly || !s) return '';
+    return `<h2 class="mj-h">Missable on this save</h2>${s.resets ? '' : '<p class="mj-off">Nothing can be lost during the opening.</p>'}<ul class="mj-risk">${missable(s).map(([n, p, is, why]) => `<li class="${is}"><b>${esc(n)} <em>${p}</em></b><i>${RISK[is]}</i><span>${esc(why)}</span></li>`).join('')}</ul><p class="mj-off">Everything else comes round again.</p>`;
   }
 
   function chain() {
@@ -358,10 +394,10 @@
   }
 
   load();
-  root.GTMajora = { S, ranges, decode, since, span, status, upcoming, time, own, did, event: (id) => EV[id], see, act, view, plan, sheet, goals, same, words, newCycle, load, wear, state: () => J, ui };
+  root.GTMajora = { S, ranges, decode, since, span, status, upcoming, time, own, did, event: (id) => EV[id], see, act, view, plan, sheet, goals, warn, missable, same, words, newCycle, load, wear, state: () => J, ui };
   root.GTLive.register({
     ref: 10679, id: 313, title: 'Zelda: Majora’s Mask', crc: ['b428d8a7'], file: /majora/i, not: /redux|master|masked quest|random|collector|\((e|j|europe|japan)[^)]*\)|3d\b|recomp/i,
-    ranges, decode, view, goals, look: 'majora', pack: /^(ic|map|mask|logo)$/, whole: () => ({ ic: [512, 288], map: [216, 128], mask: [128, 112], logo: [144, 64] }), wear, core: 'Mupen64Plus-Next', shows: 'day, clock, masks and items', begin: 'Load your save and the journal goes live.',
+    ranges, decode, view, goals, warn, look: 'majora', pack: /^(ic|map|mask|logo)$/, whole: () => ({ ic: [512, 288], map: [216, 128], mask: [128, 112], logo: [144, 64] }), wear, core: 'Mupen64Plus-Next', shows: 'day, clock, masks and items', begin: 'Load your save and the journal goes live.',
     journal: { tabs: { live: 'Now', book: 'Notebook', bag: 'Collections', todo: 'RA' }, act, plan },
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

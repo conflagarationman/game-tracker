@@ -3119,6 +3119,21 @@ await test("the journal, live: the clock runs, quiet means last seen, a new cycl
   assert.deepEqual(errors, []); await ctx.close();
 });
 
+await test("the journal warns before what one save can lose for good, on every tab, and once more for another save", async () => {
+  const state = freshState(), b = { asked: [], ra: N64, memory: majora.memory, game: { resets: 0, day: 1, form: 3, scene: 0x6C } };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
+  const card = (re) => page.waitForFunction(r => new RegExp(r, "i").test(document.querySelector("#warn").innerText), re, { timeout: 12000 }), none = () => page.waitForFunction(() => !document.querySelector("#warn .warn"), null, { timeout: 12000 });
+  await page.waitForSelector(".mj-risk"); assert.match(await page.innerText("#live"), /Nothing can be lost during the opening/); ok(!await page.locator("#warn .warn").count(), "warned during the opening");
+  b.game = { resets: 1, day: 1, at: "7:00", scene: 0x6C }; await card("Coming up[\\s\\S]*Before you use the Bombers"); await page.waitForTimeout(300); await shot(page, "journal-warn-soon");
+  for (const t of ["book", "bag", "todo", "notes", "live"]) { await page.click("#t-" + t); ok(await page.isVisible("#warn .warn"), "no warning on the tab " + t); ok(await noSideScroll(page), t); }
+  await page.click("#warn [data-heard]"); await card("Before your next Song of Time"); await page.click("#warn [data-heard]"); await none(); assert.equal(await page.locator("#heard button").count(), 2);
+  await page.evaluate(() => scrollTo(0, 9999)); await page.waitForTimeout(100);
+  const under = () => page.evaluate(() => Math.abs(document.querySelector(".mj-clock").getBoundingClientRect().top - document.querySelector(".head").getBoundingClientRect().bottom)); ok(await under() < 2, "the clock hangs where the warning was"); await shot(page, "journal-risk"); await page.reload(); await page.waitForSelector("#heard button"); ok(!await page.locator("#warn .warn").count(), "a reload forgot Got it");
+  b.game = { ...b.game, scene: 0x26 }; await card("Last chance[\\s\\S]*walk out to East Clock Town"); await page.waitForTimeout(300); await page.evaluate(() => scrollTo(0, 9999)); await page.waitForTimeout(100); ok(await under() < 2, "the clock is behind the warning"); await shot(page, "journal-warn-now"); ok(await noSideScroll(page), "sideways scroll");
+  b.game = { ...b.game, scene: 0x6C, quest: [12, 18] }; await none(); b.game = { resets: 1, day: 1, at: "7:00", scene: 0x6C, file: 2 }; await card("Before you use the Bombers");
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
 await test("the journal fits the Thor at any scaling", async () => {
   for (const [w, h] of [[413, 250], [413, 360], [472, 411], [538, 358], [620, 540], [360, 620]]) {
     const { page, errors, ctx } = await open("companion.html#id=313", w, { height: h, routes: companionWorker(freshState()) });
