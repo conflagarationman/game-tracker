@@ -268,14 +268,14 @@
     if (s.half || members.some(p => p.exp == null || !p.lv)) return ['Waiting for the party’s XP'];
     const r = s.battle ? s.reward : null, ids = r ? r.ids : [], names = (ps) => ps.map(p => p.n).join(' and ');
     if (s.battle && s.foes.length && s.foes.every(f => f.down)) return null;
-    if (s.battle && !s.foes.length) return null;
+    if (s.battle && !r) return null;
     if (ids.includes(255)) return ['Win, wait for the pop-up, then reset without saving'];
     if (!s.story || s.froze == null) return ['Can’t see the story yet. Check XP before you save'];
     // A boss is behind him once its own mark or a later one is set.
     const past = s.froze ? MUST.length : MUST.reduce((n, [k], i) => s.story.includes(k) ? i + 1 : n, 0);
     const now = MUST.findIndex(([, id], i) => i >= past && ids.includes(id));
     const owed = (p) => MUST.reduce((n, [, , xp, who], i) => n + (i >= past && i !== now && who.includes(p.i) ? xp : 0), 0);
-    const cap = (p) => EXP[(s.froze ? Math.min(LIMIT[p.i], p.lv) : LIMIT[p.i]) - 1] - 1, room = (p) => cap(p) - p.exp - owed(p);
+    const cap = (p) => EXP[(s.froze ? Math.min(LIMIT[p.i], (s.kept || [])[p.i] || p.lv) : LIMIT[p.i]) - 1] - 1, room = (p) => cap(p) - p.exp - owed(p);
     const over = members.filter(p => p.exp > cap(p));
     if (over.length) return [`${names(over)} over the limit. Load an older save`, 1];
     if (!s.battle) {
@@ -283,9 +283,11 @@
       return short.length ? [`Too much XP for the bosses to come: ${short.map(p => `${p.n} ${-room(p)}`).join(', ')} over`, 1] : [members.map(p => [p.n, room(p)])];
     }
     if (s.froze && ids.some(i => JEWEL.includes(i) || HAMMER.includes(i))) {
-      if (r.lucky) return ['Lucky is on. Gamble the XP, not coins, and check for 0'];
-      if (ids.some(i => HAMMER.includes(i))) return ['Before the last hit, land a timed Lucky Hammer hit'];
-      return s.jewel == null ? ['Get Lucky before the last hit. No Lucky Jewel in the bag', 1] : [`Before the last hit, use the Lucky Jewel (${s.jewel} left)`];
+      if (r.lucky) return ['Lucky is on. Offered XP: gamble it and lose. Offered coins: reset'];
+      const on = s.hammer && members.some(p => p.i === 0 && p.in), use = s.jewel == null ? '' : `use the Lucky Jewel (${s.jewel} left)`;
+      if (on && ids.some(i => HAMMER.includes(i))) return ['Before the last hit, land a timed Lucky Hammer hit'];
+      if (use) return [`Before the last hit, ${use}`];
+      return on ? ['No Lucky Jewel. Before the last hit, land a timed Lucky Hammer hit'] : ['No Lucky Jewel or Lucky Hammer: reset and come back with one', 1];
     }
     if (!r || r.pool == null) return ['Can’t read every enemy. Check XP before you save'];
     const share = Math.ceil(r.pool / Math.min(3, members.length)), gets = (p) => share * (p.gear[2] === ITEMS[80] ? 2 : 1), lose = members.filter(p => gets(p) > room(p));
@@ -414,7 +416,7 @@
     const there = enemies.filter(s => s.max > 0 && s.hp <= s.max && !(s.down && s.hp > 0) && FOES[s.id]).sort((a, b) => a.x - b.x || a.y - b.y);
     // What the fight pays: beaten ones count too. Not known while one of them can't be read, or one that pays waits to join.
     const sure = enemies.every(s => there.includes(s) || FOES[s.id] && !REWARDS.has(s.id)) && [4, 5, 6, 7, 8, 9, 10, 11].every(k => m.u8(SLOTS + k * SLOT) != null);
-    const reward = there.length ? { ids: there.map(f => f.id), pool: sure ? there.reduce((sum, f) => sum + (REWARDS.get(f.id) || 0), 0) : null,
+    const reward = enemies.length || !sure ? { ids: there.map(f => f.id), pool: sure ? there.reduce((sum, f) => sum + (REWARDS.get(f.id) || 0), 0) : null,
       trapped: (m.u8(SLOTS + 0x1E) & 3) === 3, lucky: !!m.bit(SLOTS + 0x1F, 0) } : null;
     const foes = there.map(s => ({ n: FOES[s.id], hp: s.hp, max: s.max, down: s.down || s.hp === 0, weak: s.weak, blocks: s.blocks }));
 
@@ -440,8 +442,12 @@
     const used = m.u8(JEWEL_USES), jewel = items.some(x => x.n === 'Lucky Jewel') && used != null && used <= 10 ? used ? used - 1 : 10 : null;
     const ended = jumps != null && raw === 255 ? (was.ended || 0) + 1 : 0;
     const mark = jumps == null ? null : was.jumps == null ? Math.max((best ?? was.best) || 0, was.top || 0) : was.mark, top = battle ? Math.max(was && was.top || 0, jumps || 0) : 0;
-    const at = den(m, prev, battle);
-    return { mini, quick: !!mini, ...tale(m, prev, battle, [...keys, ...items]), den: at, song: battle ? null : song(m, at), who: { saved, places, young, told }, battle, locked, party, bench, foes, reward, up, owed, raw, jumps, ended, mark, top, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, saved: fp, fpMax, power: m.u8(JUMP_POWER), jumpCount: count, maxLooks, jewel,
+    const at = den(m, prev, battle), story = tale(m, prev, battle, [...keys, ...items]);
+    // The levels after the second Croco fight, the lowest seen: one gained since doesn't raise them, an older save does lower them.
+    const kept = !story.froze ? null : party.map((p, i) => Math.min(p.lv, (prev && prev.kept || [])[i] ?? p.lv));
+    // Everyone the game says has joined, those still at the experience they came with too.
+    const crew = !demo && joined[0] === 0 && new Set(joined).size === joined.length && joined.every(i => party[i]) && have.every(p => p.exp <= START[p.i] || joined.includes(p.i)) && active.every(s => joined.includes(s.id)) ? joined : null;
+    return { mini, quick: !!mini, ...story, kept, crew, hammer: m.u8(CHAR + 12) === 35, den: at, song: battle ? null : song(m, at), who: { saved, places, young, told }, battle, locked, party, bench, foes, reward, up, owed, raw, jumps, ended, mark, top, coins: m.u16(COINS), frog: m.u16(FROG), fp: left, paid, saved: fp, fpMax, power: m.u8(JUMP_POWER), jumpCount: count, maxLooks, jewel,
       best: best != null && best <= 250 ? best : null, bag: items, room: 29 - m.list(BAG, 29).filter(item).length, spare: bag(m.list(GEAR, 30)), keys,
       held: [...m.list(GEAR, 30), ...m.list(BAG, 29), ...m.list(KEYS, 15), ...WHO.flatMap((_, i) => [12, 13, 14].map(o => m.u8(CHAR + i * STEP + o)))] };
   }
@@ -562,7 +568,7 @@
     // FP as a ring, a full circle being the most he has now. The look shows it on the Thor's screen only, and the purse's FP everywhere else.
     const share = s.fpMax ? Math.max(0, Math.min(100, s.fp / s.fpMax * 100)) : 0;
     const dial = `<div class="lv-fp${share <= 25 ? ' low' : ''}" role="img" aria-label="Flower Points: ${s.fp} of ${s.fpMax}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rim" cx="50" cy="50" r="48"/><circle class="track" cx="50" cy="50" r="40"/><circle class="arc" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${+share.toFixed(2)} 100" transform="rotate(-90 50 50)"/></svg><i class="px px7"></i><b>${s.fp}</b><span>/${s.fpMax}</span></div>`;
-    const run = l3 && levelRun(s, [...show, ...rest]), meter = l3 ? jumpMeter(s) : '';
+    const run = l3 && levelRun(s, s.crew ? s.crew.map(i => s.party[i]) : [...show, ...rest]), meter = l3 ? jumpMeter(s) : '';
     const level = run || meter ? `<div class="lv-l3${run && run[1] ? ' loud' : ''}">${run ? `<p><b>Level 3</b>${typeof run[0] === 'string' ? `<span>${esc(run[0])}</span>` : `<span>XP to spare</span>${run[0].map(([n, x]) => `<span>${esc(n)} <em>${x}</em></span>`).join('')}`}</p>` : ''}${meter}</div>` : '';
     const team = `${s.battle ? level : ''}<div class="lv-team n${show.length}${s.battle ? ' fight' : ''}"><div><div class="lv-party">${show.map(who).join('')}</div>${purse}</div>${dial}</div>${s.battle ? '' : level}`;
     // The boxes still shut in the room he's in.

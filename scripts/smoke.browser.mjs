@@ -2304,7 +2304,7 @@ await test("live tab: Mario RPG opens by itself, follows a battle, and counts ha
   await page.setViewportSize({ width: 538, height: 468 }); assert.match(await page.innerText(".lv-party"), /Mario\s*Lv 20\s*245 XP to go\s*150\/180/);
   assert.equal(await page.evaluate(() => { const b = document.querySelector(".lv-party .bar.xp"); return Math.round(b.firstChild.getBoundingClientRect().width / b.getBoundingClientRect().width * 100); }), 50, "the line is half way from 3950 to 4440");
   await page.setViewportSize({ width: 413, height: 472 });
-  assert.match(await page.innerText("#live"), /Goomba Thumping: 24 is the score to beat/);
+  assert.match(await page.innerText("#live"), /Goomba Thumping: prize target 24, 35 earns the achievement/);
   await page.waitForFunction(() => document.querySelector("#ach-text").textContent === "4 left of 99");
   ok(!/Max FP/.test(await page.innerText(".lv-goals")), "shows a goal he already has");
   ok(await noSideScroll(page), "sideways scroll"); await shot(page, "live-field");
