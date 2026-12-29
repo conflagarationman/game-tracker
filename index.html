@@ -1419,9 +1419,10 @@ function isCold(g){
 // Real hours: Steam and PS5 report lifetime playtime (actualHours). The Switch only reports what
 // Home Assistant has logged since Dec 2026 (trackedH), so it says "logged" and never stands in for
 // a lifetime figure.
+const THOR_P=new Set(['ayn','retro']);   // the Thor's trackedH is typed in from its own clocks
 function playedEl(g){
   if(g.actualHours) return `<span class="actual-time" title="Real play time">▶ ${g.actualHours}h</span>`;
-  if(g.trackedH) return `<span class="actual-time" title="Switch play logged since Dec 2026">▶ ${g.trackedH}h<span class="hltb-sm"> logged</span></span>`;
+  if(g.trackedH) return `<span class="actual-time" title="${THOR_P.has(g.p)?'Read off the Thor':'Switch play logged since Dec 2026'}">▶ ${g.trackedH}h<span class="hltb-sm"> logged</span></span>`;
   return '';
 }
 function hltbEl(g){
@@ -3031,7 +3032,7 @@ function openGame(id){
   if (d && d.series) add('Series', esc(d.series));
   add('Released', d && d.released ? esc(fmtDate(d.released)+', '+d.released.slice(0,4)) : (g.y ? String(g.y) : ''));
   add('Length', [g.h ? `⏱ ${esc(g.h)} est` : '', ttbLine(d) ? `IGDB: ${ttbLine(d)}` : ''].filter(Boolean).join('<br>'));
-  if (g.actualHours || g.trackedH) add('Played', `▶ ${g.actualHours || g.trackedH}h${g.actualHours ? '' : ' logged on Switch'}${g.lastPlayed ? ` · last ${esc(fmtDate(g.lastPlayed))}` : ''}`);
+  if (g.actualHours || g.trackedH) add('Played', `▶ ${g.actualHours || g.trackedH}h${g.actualHours ? '' : ` logged on ${THOR_P.has(g.p)?'the Thor':'Switch'}`}${g.lastPlayed ? ` · last ${esc(fmtDate(g.lastPlayed))}` : ''}`);
   else if (g.lastPlayed) add('Played', `last ${esc(fmtDate(g.lastPlayed))}`);
   if (g.achCount) add('Achievements', `${g.achCount[0]}/${g.achCount[1]} (${g.achPct ?? 0}%)`);
   if (g.gotm) add('Club', `GOTM ${esc(g.gotm)}${g.gotmFlair ? ' · flair ✓' : ''}`);

@@ -309,6 +309,22 @@ await test("a 1.0 launch counts as that year's release, and priorH leaves the re
   assert.equal(ctx.GTWrapped.returnKind({ replay: "bogus" }), null);
 });
 
+await test("hours read off the Thor beat the estimate and count as this year's play; Switch logs don't stand in", () => {
+  const games = [g({ id: 951, t: "Ocarina", p: "ayn", y: 1998, h: "26h", trackedH: 22.8, priorH: 0 }),
+    g({ id: 952, t: "Unfinished", p: "retro", s: "playing", y: 1996, h: "23h", trackedH: 16.4, priorH: 0 }),
+    g({ id: 953, t: "Dropped", p: "ayn", s: "dropped", y: 2025, h: "35h", trackedH: 23.7, priorH: 0 }),
+    g({ id: 954, t: "Half logged", p: "switch", y: 2020, h: "20h", trackedH: 3 }),
+    g({ id: 955, t: "No clock", p: "ayn", y: 1991, h: "15h" })];
+  const ledger = { since: "2026-07-28", days: { "2026-12-30": { 951: 22.8, 952: 16.4, 953: 23.7, 954: 3 }, "2026-12-31": { 951: 22.8, 952: 16.4, 953: 23.7, 954: 3 } } };
+  const s = yearStats(games, 2026, NOW, null, { ledger });
+  assert.deepEqual(plain(games.map(x => ctx.GTWrapped.hours(x))), [22.8, 16.4, 23.7, 20, 15]);
+  assert.deepEqual(plain(s.played.games.map(x => [x.g.t, x.hours])), [["Dropped", 23.7], ["Ocarina", 22.8], ["Unfinished", 16.4]]);
+  assert.equal(s.played.total, 62.9);
+  // Next year's page must not count them again: the ledger already had them on Dec 31.
+  const next = { ...ledger, days: { ...ledger.days, "2027-01-01": { 951: 22.8, 952: 16.4, 953: 23.7, 954: 3 } } };
+  assert.equal(yearStats(games, 2027, new Date("2027-02-01T12:00:00Z"), null, { ledger: next }).played.total, 0);
+});
+
 await test("steamDays: biggest binge, longest streak and favourite weekday from the ledger", () => {
   const { steamDays } = ctx.GTWrapped;
   const a = g({ id: 9001, t: "Halo" }), b = g({ id: 9002, t: "Ori" }), idle = g({ id: 9003, t: "Pet", g: "Idle" });
