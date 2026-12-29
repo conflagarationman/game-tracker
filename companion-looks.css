@@ -563,3 +563,69 @@
 @media (min-width:431px) and (max-height:480px){.s3-bar{min-height:36px;margin-bottom:4px;padding-block:0;} .s3-tip,.s3-ship{margin:4px 2px;gap:10px;font-size:.92rem;line-height:1.2;} .s3-row{margin:5px 2px;} .s3-bar .hid i{margin:-4px 0;} [data-art~="ic"] .s3-bar .s3-i.real{margin:-7px 0;}}
 .s3-cards summary{cursor:pointer;height:44px;display:grid;place-items:center;border:2px solid #000;background:var(--screws,none),var(--accent);color:#000;font-weight:800;list-style:none;} .s3-cards summary::-webkit-details-marker{display:none;}
 .s3-cards ol{list-style:none;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:9px 0;} .s3-cards li{position:relative;display:grid;place-items:center;height:min(80px,14.2vh);width:100%;background:#fff;color:#000;font-size:2rem;} .s3-cards li small{position:absolute;right:4px;bottom:2px;font:400 .6rem/1 var(--chip,inherit);} .s3-cards li.gone{opacity:.3;} [data-art~="ic"] .s3-cards .s3-i.real{transform:scale(1.5);}
+
+/* ─── Majora's Mask: Termina Journal ───────────────────────────────────────────────────────
+   The Mask's own colours: its black and rust, the gold of its eyes, the logo's violet, and a clock that burns down the three days. The sky is ours; the game's
+   pictures come from the private pack (majora.js, ic). */
+:root[data-look="majora"]{
+  --bg:#120813;--surface:#22101f;--surface2:#381a30;
+  --border:#5a2a45;--border2:#a8628a;
+  --text:#fff3e2;--muted:#e2c3cf;--dim:#c9a5b6;
+  --accent:#e58bea;--on-accent:#22061f;--info:#f0a35c;--fairy:#f3b6e0;--rupee:#8fdcb4;
+  --playing:#a9f0c4;--playing-bg:#17402c;--done:#e6da5c;--done-bg:#4a3a08;--dropped-bg:#5a1c14;--ok:#9fdc7a;--warn:#ff9a52;--bad:#ff9d86;--dropped:#ffb39e;--heart:#ff6b5e;
+  --page:linear-gradient(#120813,#3a1430);--days:repeating-linear-gradient(90deg,#d6ca51 0 16.67%,#6a1f3f 16.67% 33.33%);--now:#ff7a2e;--glow:#ff8a2ecc;
+  --veil:linear-gradient(90deg,#120813f0 25%,#4a143099 70%,#5a1a20cc);--slot:#2a1224cc;--slot-got:radial-gradient(#a3431f,#4a1638);
+}
+[data-look="majora"] body{font-family:'Nunito',sans-serif;font-weight:600;background:var(--page) fixed;}
+[data-look="majora"] .head{padding-top:max(6px,env(safe-area-inset-top));border-bottom-color:var(--border2);}
+[data-look="majora"] .tabs button{flex:1 1 0;font-size:.95rem;font-weight:800;height:44px;}
+[data-look="majora"] .warn{background:#f2b866;color:#1c1204;}
+[data-look="majora"] .warn.now{background:#a11f2c;color:#ffffff;}
+[data-look="majora"] main{padding-top:0;} [data-look="majora"] #todo,[data-look="majora"] #notes{padding-top:10px;}
+.mj h2,.mj-plan h2{font-size:1.02rem;font-weight:700;font-family:'Cinzel',serif;color:var(--accent);margin:14px 0 4px;}
+.mj h3,.mj-plan h3{font-size:1rem;font-weight:800;line-height:1.25;} .mj p,.mj-plan p{font-size:.9rem;line-height:1.38;}
+.mj-clock{position:sticky;top:var(--head,0);z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0 -12px 6px;padding:5px 12px 7px;background:var(--bg);border-bottom:1px solid var(--border);}
+.mj-clock p{flex:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;} .mj-clock p b{font:700 1.15rem/1.3 'Cinzel',serif;} .mj-clock p span{color:var(--muted);} .mj-clock .late{color:var(--warn);font-weight:800;}
+/* three days, each half light and half dark, and the moon where the clock is */
+.mj-days{position:relative;flex:1 0 100%;height:8px;border-radius:4px;background:var(--days);box-shadow:0 0 0 1px var(--border2);}
+.mj-days i{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);background:var(--now);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--now);}
+.mj-by{flex:none;font-style:normal;font-family:inherit;font-weight:800;font-size:.75rem;line-height:1.3;padding:1px 7px;border-radius:9px;border:1px solid var(--border2);color:var(--muted);white-space:nowrap;}
+.mj-by.live{border-color:var(--ok);color:var(--ok);} .mj-by.you{border-color:var(--accent);color:var(--accent);} .mj-by.seen{border-style:dashed;}
+.mj-where,.mj-off{color:var(--muted);} .mj-need{color:var(--warn);} .mj-bad{margin:6px 0;padding:6px 10px;border-left:3px solid var(--warn);background:var(--surface);color:var(--text);} .mj-ach{color:var(--done);}
+.mj-tools,.mj-row,.mj-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;margin:4px 0;} .mj-set{flex:1;} .mj-set[open]{flex:1 0 100%;} .mj-set summary{list-style:none;height:40px;display:grid;place-items:center;border:1px solid var(--border2);border-radius:10px;background:var(--surface);font-weight:700;font-size:.85rem;cursor:pointer;} .mj-set .mj-row .ib{flex:1;}
+.mj-song{flex:1;} .mj .ib[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);}
+.mj-ask{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px;border:1px solid var(--warn);border-radius:10px;background:var(--surface);} .mj-ask p{flex:1 0 100%;}
+.mj-chip{min-height:40px;padding:0 13px;border:1px solid var(--border2);border-radius:20px;background:none;color:var(--muted);font-weight:700;font-size:.88rem;cursor:pointer;} .mj-chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+.mj-ev{margin:7px 0;padding:7px 10px 3px;border:1px solid var(--border);border-left:4px solid var(--border2);border-radius:10px;background:var(--surface);} .mj-ev.now{border-left-color:var(--ok);} .mj-ev:is(.gone,.shut){border-left-color:var(--warn);} .mj-ev:is(.did,.have){border-left-color:var(--accent);} .mj-temple{border-left-color:var(--info);}
+.mj-top{display:flex;gap:6px;align-items:flex-start;} .mj-top>div{flex:1;min-width:0;} .mj-when{color:var(--muted);} .mj-when b{color:var(--text);} .mj-ev.now .mj-when b{color:var(--ok);} .mj-ev:is(.gone,.shut) .mj-when b{color:var(--warn);}
+.mj-star,.mj-tick{flex:none;width:44px;height:44px;border:1px solid var(--border2);border-radius:10px;background:none;color:var(--accent);font-size:1.25rem;font-weight:800;line-height:1;cursor:pointer;} .mj-star{border-color:transparent;} .mj-tick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);} .mj .mj-tick:disabled{opacity:1;cursor:default;} .mj-tick:disabled[aria-pressed="false"]{border-style:dashed;border-color:var(--border);}
+.mj-more{font-size:.9rem;line-height:1.4;} .mj-more>summary{cursor:pointer;padding:9px 0;color:var(--accent);font-weight:700;} .mj-more>:not(summary){margin-bottom:6px;} .mj-more ol,.mj-chain ol,.mj-card :is(ol,ul){padding-left:1.3rem;} .mj-hours{color:var(--muted);}
+.mj-item{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--border);} .mj-item>div{flex:1;min-width:0;} .mj-item p{color:var(--muted);} .mj-item .mj-ach{color:var(--done);} .mj-item.got h3{color:var(--muted);}
+.mj-count{display:flex;gap:8px;align-items:center;min-height:46px;padding:3px 0;border-bottom:1px solid var(--border);} .mj-count span{flex:1;font-weight:700;} .mj-count b{font-size:1.15rem;} .mj-count small{font-size:.85rem;color:var(--muted);} .mj-count .ib{min-width:44px;height:44px;font-size:1.2rem;}
+.mj-sum{margin:8px 0;} .mj-bits{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--text);} .mj-bits span:not(.on){color:var(--dim);text-decoration:line-through;}
+.mj-chain{padding:4px 12px 10px;border:1px solid var(--accent);border-radius:10px;} .mj-chain h2{margin-top:6px;} .mj-chain h3{margin-top:10px;} .mj-chain ul{padding-left:1.3rem;} .mj-chain li{padding:3px 0;font-size:.92rem;line-height:1.3;} .mj-chain li span{display:block;color:var(--muted);} .mj-chain li em{display:block;font-style:normal;color:var(--warn);} .mj-chain li.did{color:var(--dim);text-decoration:line-through;} .mj-chain li.now b{color:var(--ok);}
+.mj-three{margin:7px 0;padding:7px 12px;border:1px solid var(--accent);border-radius:10px;background:var(--surface2);} .mj-three.bad{border-color:var(--warn);}
+.mj-card{border-bottom:1px solid var(--border);font-size:.9rem;line-height:1.4;} .mj-card>summary{display:flex;align-items:center;gap:6px;min-height:46px;font-weight:800;font-size:.98rem;cursor:pointer;list-style:none;} .mj-card>summary em{margin-left:auto;font-style:normal;color:var(--muted);white-space:nowrap;} .mj-card>:not(summary){margin-bottom:8px;} .mj-card.got>summary{color:var(--dim);} .mj-card a{color:var(--accent);display:inline-block;padding:8px 0;} .mj-d{color:var(--muted);} .mj-steps li{margin-bottom:6px;}
+.mj-a{padding:5px 0;} .mj-a em{font-style:normal;color:var(--muted);} .mj-m{color:var(--warn);font-weight:800;font-size:.82rem;}
+@media (max-width:480px){[data-look="majora"] .tabs button{font-size:.8rem;} .mj-clock p b{font-size:1rem;}}
+/* the band at the top of Now: our night sky, or the game's map, its logo and the Mask */
+.mj-hero{position:relative;display:flex;align-items:center;gap:12px;min-height:92px;margin:-6px -12px 6px;padding:8px 14px;overflow:hidden;border-bottom:1px solid var(--border2);background:#0d1233 url(looks/majora/night.svg) right bottom/cover;text-shadow:0 1px 3px #000,0 0 8px #000;}
+.mj-hero>div{flex:1;min-width:0;} .mj-hero h2{margin:0;color:#fff;font-size:1.25rem;} .mj-hero p{display:flex;align-items:center;gap:6px;color:#fff;} .mj-hero p span{margin-left:8px;}
+.mj-logo,.mj-face{display:none;flex:none;}
+[data-art~="map"] .mj-hero{background:var(--veil),var(--art-map) 50% 45%/118% auto;} [data-art~="map"] .mj-hero.late{background:linear-gradient(90deg,#1a0a1ef0 25%,#5a142499 70%,#5a1424cc),var(--art-map) 50% 45%/118% auto;}
+[data-art~="logo"] .mj-logo{display:block;width:117px;height:52px;background:var(--art-logo) center/contain no-repeat;} [data-art~="mask"] .mj-face{display:block;width:96px;height:84px;margin:-4px 0;background:var(--art-mask) center/contain no-repeat;filter:drop-shadow(0 0 10px var(--glow));} .mj-hero.late .mj-face{filter:drop-shadow(0 0 14px #ff6a3d);}
+.mj-i{--z:28px;display:none;flex:none;width:var(--z);height:var(--z);vertical-align:middle;background:var(--art-ic) calc(var(--c)*var(--z)*-1) calc(var(--r)*var(--z)*-1)/calc(var(--z)*16) auto no-repeat;} [data-art~="ic"] .mj-i{display:inline-block;} .mj-i.dim{filter:grayscale(1);opacity:.4;}
+.mj-i.who{--z:52px;border-radius:8px;margin-right:4px;} .mj-i.gift{--z:26px;margin:-4px 3px -4px 0;} .mj-item>.mj-i{--z:44px;} .mj-hero .mj-i{--z:22px;} .mj-h .mj-i,.mj h2 .mj-i{margin-right:6px;}
+.mj-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:6px;margin:6px 0;} .mj-tiles.masks{grid-template-columns:repeat(8,1fr);} .mj-tiles.masks .mj-tile{min-height:46px;padding:2px;} .mj-tiles.masks .mj-i{--z:40px;}
+.mj-tile{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-height:52px;padding:5px 3px;border:1px solid var(--border);border-radius:10px;background:var(--slot);color:var(--muted);font-size:.78rem;font-weight:700;line-height:1.15;text-align:center;cursor:pointer;} .mj-tile .mj-i{--z:44px;filter:grayscale(1) brightness(.75);opacity:.55;} .mj-tile.dark{border-style:dashed;}
+.mj-tile.got{border-color:var(--accent);background:var(--slot-got);color:var(--text);} .mj-tile.got .mj-i{filter:none;opacity:1;} .mj-tile>b{position:absolute;right:4px;top:1px;color:var(--done);font-size:.9rem;} .mj-tile>b.q{color:var(--muted);} .mj-tile>b.you{color:var(--accent);} .mj-tile.on{outline:3px solid var(--done);outline-offset:-1px;} .mj .mj-tile:disabled{cursor:default;opacity:1;}
+@media (max-width:480px){.mj-tiles.masks{grid-template-columns:repeat(6,1fr);} .mj-logo{display:none!important;}}
+/* the game's map: pins filter the notebook */
+.mj-map{position:relative;aspect-ratio:216/76;margin:6px 0;border:2px solid var(--border2);border-radius:10px;background:var(--art-map) 0 73%/100% auto;overflow:hidden;}
+.mj-map button{position:absolute;transform:translate(-50%,-50%);min-height:36px;padding:0 9px;border:2px solid #17070c;border-radius:18px;background:#ffffd7f2;color:#1b0a14;font-size:.8rem;font-weight:800;white-space:nowrap;cursor:pointer;} .mj-map button b{color:#8a1c2c;} .mj-map button[aria-pressed="true"]{z-index:1;background:var(--accent);box-shadow:0 0 0 3px #fff;}
+[data-art~="ic"] .mj-reg{display:none;} @media (max-width:500px){.mj-map{display:none;} [data-art~="ic"] .mj-reg{display:block;}}   /* too narrow for six places on a map: the plain buttons */
+/* the clock wears the game's sun and moon, the tabs its items */
+[data-art~="ic"] .mj-days{height:12px;}
+[data-look="majora"][data-art~="ic"] .tabs button{display:grid;justify-items:center;align-content:center;gap:1px;height:50px;font-size:.78rem;line-height:1.1;} [data-look="majora"][data-art~="ic"] .tabs button[hidden]{display:none;}
+[data-look="majora"][data-art~="ic"] .tabs button::before{content:'';width:28px;height:28px;background:var(--art-ic) calc(var(--c)*-28px) calc(var(--r)*-28px)/448px auto no-repeat;opacity:.65;} [data-look="majora"][data-art~="ic"] .tabs button[aria-selected="true"]::before{opacity:1;}
+[data-look="majora"] #t-live{--c:0;--r:0;} [data-look="majora"] #t-book{--c:1;--r:6;} [data-look="majora"] #t-bag{--c:2;--r:3;} [data-look="majora"] #t-todo{--c:15;--r:4;} [data-look="majora"] #t-notes{--c:15;--r:2;}

@@ -11,6 +11,8 @@
   - Live tab: for a game with its own module (smrpg.js, yoshi.js), stats read from RetroArch through the bridge
     app on the same device (bridge/, live-games.js). Read only, works locked, and nothing asks for it
     until Connect is tapped once, so no other device sees the browser's permission prompt.
+  - A game's module can be a journal (majora.js): there with no game running, with a Notebook and a Collections tab, his own
+    ticks kept on this device (localStorage `gt_majora`), and a planner over the achievement list.
   - Something about to be missable for good puts a warning in the header, on every tab, before he gets
     there and again at the last chance. Got it folds it to a line he can open again, and so does standing there
     long enough to be seen, for one that's only coming up (paintWarn). Nothing here ever has to be tapped.
@@ -119,7 +121,7 @@ textarea::placeholder{color:var(--dim);}
 .toast{position:fixed;left:12px;right:12px;bottom:12px;z-index:3;background:var(--playing-bg);color:var(--playing);border-radius:12px;padding:12px 14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;}
 .toast.on{opacity:1;}
 .toast.bad{background:var(--dropped-bg);color:var(--dropped);}
-body[data-tab="live"] .meters{display:none;}
+body:is([data-tab="live"],[data-tab="book"],[data-tab="bag"]) .meters{display:none;}
 .top{position:relative;}
 .win{position:absolute;inset:0;z-index:1;display:flex;align-items:center;gap:14px;padding:4px 16px;border:2px solid var(--done);border-radius:12px;background:var(--surface2);overflow:hidden;pointer-events:none;visibility:hidden;}
 .win.on{visibility:visible;}
@@ -267,6 +269,8 @@ body.typing .head{position:relative;}   /* a keyboard is up: stuck to the top it
   </div>
   <div class="tabs" role="tablist">
     <button type="button" role="tab" id="t-live" data-tab="live" aria-controls="live" hidden>Live</button>
+    <button type="button" role="tab" id="t-book" data-tab="book" aria-controls="live" hidden>Notebook</button>
+    <button type="button" role="tab" id="t-bag" data-tab="bag" aria-controls="live" hidden>Collections</button>
     <button type="button" role="tab" id="t-todo" data-tab="todo" aria-controls="todo">Achievements</button>
     <button type="button" role="tab" id="t-notes" data-tab="notes" aria-controls="notes">Notes</button>
   </div>
@@ -280,6 +284,7 @@ body.typing .head{position:relative;}   /* a keyboard is up: stuck to the top it
   <section id="todo" role="tabpanel" aria-labelledby="t-todo">
     <p class="status" id="status"></p>
     <div id="ask"></div>
+    <div id="plan"></div>
     <div id="next"></div>
     <div id="list"></div>
   </section>
@@ -304,6 +309,8 @@ body.typing .head{position:relative;}   /* a keyboard is up: stuck to the top it
 <script src="yoshi-stage.js"></script>
 <script src="smb3.js"></script>
 <script src="smb3-stage.js"></script>
+<script src="majora-data.js"></script>
+<script src="majora.js"></script>
 <script src="companion.js"></script>
 <script>
 const C = GTCompanion, $ = (id) => document.getElementById(id);
@@ -399,7 +406,9 @@ function relist() {
 // ─── Painting ─────────────────────────────────────────────
 const modOf = () => view && GTLive.forRef(view.src, view.ref);
 const liveOn = () => { const m = modOf(); return !!(m && rt.mod === m && rt.state); };
-const tab = () => mem.tab === 'live' && !modOf() ? 'todo' : mem.tab;
+// A journal (majora.js) is there with no game running, has two tabs more and its own names for them.
+const journal = () => (modOf() || {}).journal || null, EXTRA = ['book', 'bag'];
+const tab = () => { const t = EXTRA.includes(mem.tab) && !journal() ? 'live' : mem.tab; return t === 'live' && !modOf() ? 'todo' : t; };
 // What a game's module should count and warn about: null when the list isn't known, nothing when it's just for fun.
 const wanted = () => view.g && view.g.casual ? [] : list && list.from ? list.left : null;
 function paintHead() {
@@ -411,7 +420,7 @@ function paintHead() {
   sel.value = mem.pin && view ? view.key : '';
   $('unlock').hidden = canUse();
   const n = list && list.n, casual = view && view.g && view.g.casual;
-  $('ach-text').innerHTML = !view ? 'No game' : n && n[1] ? `<b>${n[1] - n[0]}</b> left of ${n[1]}` : casual ? 'Just for fun' : 'No achievements here';
+  $('ach-text').innerHTML = !view ? 'No game' : n && n[1] ? `<b>${n[1] - n[0]}</b> left of ${n[1]}` : casual ? 'Just for fun' : journal() ? 'Unlock once to see what’s left' : 'No achievements here';
   $('ach-bar').style.width = n && n[1] ? `${n[0] / n[1] * 100}%` : '0';
   const len = view ? C.length(view, { mins: list && list.mins, igdb: D.igdb, hltb: D.hltb }) : { text: '', share: null };
   $('len-text').innerHTML = esc(len.text) + (len.over ? ' <b>past it</b>' : '');
@@ -420,7 +429,10 @@ function paintHead() {
   const open = view ? C.notesFor(view, doc).filter(x => !x.done).length : 0;
   $('t-notes').textContent = open ? `Notes (${open})` : 'Notes';
   $('t-live').hidden = !modOf();
-  for (const t of ['live', 'todo', 'notes']) { $('t-' + t).setAttribute('aria-selected', String(tab() === t)); $(t).hidden = tab() !== t; }
+  const names = (journal() || {}).tabs || {};
+  for (const t of EXTRA) { $('t-' + t).hidden = !names[t]; $('t-' + t).setAttribute('aria-selected', String(tab() === t)); }
+  $('t-live').textContent = names.live || 'Live'; $('t-todo').textContent = names.todo || 'Achievements';
+  for (const t of ['live', 'todo', 'notes']) { $('t-' + t).setAttribute('aria-selected', String(tab() === t)); $(t).hidden = tab() !== t && !(t === 'live' && EXTRA.includes(tab())); }
   document.body.dataset.tab = tab();
   // The followed game's own look (companion-looks.css); a game without one keeps the tracker's.
   const look = (modOf() || {}).look || '';
@@ -563,6 +575,17 @@ async function pickArt(file) {
     wearArt(m.look); paintLive(); toast('The game’s own pictures are on.');
   } catch (e) { toast(`That file isn’t an art pack for ${m.title}.`, true); }
 }
+function put(el, html) {   // a fold he opened stays open, and one he shut stays shut
+  if (el._html === html) return;
+  const was = new Map([...el.querySelectorAll('details')].map(d => [d.className, d.open]));
+  el.innerHTML = html; el._html = html; el.querySelectorAll('details').forEach(d => { if (was.has(d.className)) d.open = was.get(d.className); });
+}
+function paintJournal(m, el) {
+  const s = liveOn() && Date.now() - rt.seen < 10000 ? rt.state : null;   // an older look isn't live any more, and the journal says so
+  el.style.setProperty('--head', document.querySelector('.head').offsetHeight + 'px');
+  put(el, m.view(s, { esc, tab: tab(), casual: !!(view.g && view.g.casual) }) + (s || tab() !== 'live' ? '' : `<details class="mj-more mj-help"><summary>${mem.bridge ? 'Not live right now' : 'Fill this in from the running game'}</summary>${liveHelp(m)}</details>`) + (tab() === 'live' ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : ''));
+}
+function paintPlan() { const j = journal(); if (j && Date.now() - held < 500) return; put($('plan'), j && view && !(view.g && view.g.casual) ? j.plan(list, { esc, soft: !!mem.soft, now: seen || undefined }) : ''); }
 // The words of a route through a game (smrpg.js says what's in one): a private file, kept on this device only, like an art pack.
 const ROUTE = 'gt_live_route';
 let routes = null, stepOpen = 0;   // routes: the checked files by game, read once. stepOpen: the step he has open
@@ -581,6 +604,7 @@ async function pickRoute(file) {
 function paintLive() {
   const m = modOf(), el = $('live');
   if (!m || Date.now() - held < 500) return;   // swapping the page under a finger would lose the tap
+  if (m.journal) return paintJournal(m, el);
   const ticked = (mem.boxes || {})[m.ref] || [];
   const step = liveOn() && !rt.state.battle && (route() || {}).story;
   const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, l3: !!mem.l3, route: routeOf(m), step: stepOpen, ticks: (mem.steps || {})[m.ref] || [], boxes: boxesOpen, ticked, coach: rt.coach, next: step ? step.r : '' }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !m.plain && !rt.state.battle && !rt.state.mini && !boxesOpen && !stepOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : leftOff(m) || liveHelp(m);
@@ -635,7 +659,7 @@ function paintWarn() {
     <p><b>${esc(w.t)}.</b> <span${w.ways ? ' class="sum"' : ''}>${esc(w.how)}</span></p>${(w.ways || []).map(([ok, n, t]) => `<p class="way ${ok ? 'yes' : 'no'}"><i>${ok ? '✓ Earns it' : '✗ Loses it'}</i><span><b>${esc(n)}:</b> ${esc(t)}</span></p>`).join('')}<button type="button" class="ib" data-heard="${esc(w.a)}" data-level="${w.level}">Got it${fresh.length > 1 ? `<small>1 of ${fresh.length}</small>` : ''}</button></div>` : '');
   put($('heard'), old.length ? `<div class="heard">${old.map(w => `<button type="button" class="${w.level}" data-heard="${esc(w.a)}">⚠ ${w.level === 'now' ? 'Last chance' : 'Coming up'}: ${esc(w.t)}</button>`).join('')}</div>` : '');
 }
-function paint() { paintHead(); paintStatus(); paintNext(); paintList(); paintNotes(); paintLive(); paintWarn(); }
+function paint() { paintHead(); paintStatus(); paintPlan(); paintNext(); paintList(); paintNotes(); paintLive(); paintWarn(); }
 
 // ─── The bridge ───────────────────────────────────────────
 // A game he picked, or whose icon he tapped, stays up until another one starts: that one is what he's playing now.
@@ -744,8 +768,8 @@ $('game').addEventListener('change', (e) => {
   mem.pin = v ? (v.startsWith('id:') ? { key: v } : { key: v, src: view.src, ref: view.ref, title: view.title }) : null;
   setOver(rt.mod ? rt.mod.ref : null); keep(); turn++; choose(true); relist(); paint(); window.scrollTo(0, 0); check();
 });
-document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { mem.tab = b.dataset.tab; keep(); paintHead(); paintLive(); if (mem.tab === 'todo') paintList(); window.scrollTo(0, 0); } });
-for (const id of ['live', 'warn', 'heard']) $(id).addEventListener('pointerdown', () => { held = Date.now(); });
+document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { held = 0; mem.tab = b.dataset.tab; keep(); paintHead(); paintLive(); if (mem.tab === 'todo') { paintPlan(); paintList(); } window.scrollTo(0, 0); } });
+for (const id of ['live', 'plan', 'warn', 'heard']) $(id).addEventListener('pointerdown', () => { held = Date.now(); });
 for (const id of ['warn', 'heard']) $(id).addEventListener('click', (e) => {
   const b = e.target.closest('[data-heard]'), m = modOf(); if (!b || !m) return;
   held = 0;
@@ -754,9 +778,10 @@ for (const id of ['warn', 'heard']) $(id).addEventListener('click', (e) => {
   mem.heard = { ...mem.heard, [m.ref]: { ...(mem.heard || {})[m.ref], [b.dataset.heard]: b.dataset.level || '' } };
   keep(); paintWarn(); if (!b.dataset.level) window.scrollTo(0, 0);
 });
-$('live').addEventListener('click', (e) => {
+for (const id of ['live', 'plan']) $(id).addEventListener('click', (e) => {
   const b = e.target.closest('[data-live]'); if (!b) return;
   held = 0;
+  if (b.dataset.live === 'j') { const j = journal(), top = j && j.act(b.dataset); paintLive(); paintPlan(); if (top && id === 'live') window.scrollTo(0, 0); return; }
   if (b.dataset.live === 'connect') { mem.bridge = true; keep(); }
   if (b.dataset.live === 'connect' || b.dataset.live === 'retry') { rt.why = ''; rt.ra = undefined; rtAsked = 0; bridgeTick(); }
   if (b.dataset.live === 'art') $('art-file').click();
@@ -781,7 +806,7 @@ $('unlock').addEventListener('click', () => inApp ? SecondScreen.signIn() : Fami
 $('list').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'more') shown += PAGE;
-  if (b.dataset.hc) { mem.soft = !mem.soft; keep(); list = null; relist(); paintHead(); }   // a fresh list, so nothing reads as just unlocked
+  if (b.dataset.hc) { mem.soft = !mem.soft; keep(); list = null; relist(); paintHead(); paintPlan(); }   // a fresh list, so nothing reads as just unlocked
   if (b.dataset.only) { only = Number(b.dataset.only); shown = PAGE; }
   paintList();
 });

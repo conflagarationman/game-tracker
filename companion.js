@@ -102,8 +102,8 @@
   // What came off the list since the last look at the same game.
   function justUnlocked(before, after) {
     if (!before || !after || before.from !== 'live' || after.from !== 'live' || after.n[0] <= before.n[0]) return [];
-    const still = new Set(after.left.map(a => a.n));
-    return before.left.filter(a => !still.has(a.n)).map(a => a.n);
+    const id = (a) => a.n + '|' + (a.d || ''), still = new Set(after.left.map(id));   // two can share a name (Majora's Mask has a pair)
+    return before.left.filter(a => !still.has(id(a))).map(a => a.n);
   }
   const guideFor = (view, hunts) => (view.g && (hunts || []).find(x => x.id === view.g.id)) || null;
   function cardsFor(view, hunts) {   // a guide can be only a way to the credits, with no achievement cards
