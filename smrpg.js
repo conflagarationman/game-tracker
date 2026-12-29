@@ -231,7 +231,9 @@
     ['Kero Sewers', 199, 15, [0, 4]], ['Button-locking boss', 230, 20, [0, 3, 4]], ['', 241, 10, [0, 3, 4]]];
   // After it a boss that pays has to end Lucky, for the chance to gamble its XP away: with the Lucky Jewel, which works
   // ten times, or a timed hit of the Lucky Hammer. This shares the ten out.
-  const JEWEL = [192, 193, 194, 215, 216, 249, 226, 251, 137, 33, 221, 222, 223, 243, 252, 253, 114, 74, 51];
+  // Also here: Calamari's tentacles, the Dodo who duels Bowser, and what Magikoopa calls up and hides behind. They pay
+  // nothing or little themselves, but their boss pays.
+  const JEWEL = [192, 193, 194, 215, 209, 217, 216, 249, 226, 251, 56, 33, 212, 144, 221, 222, 223, 243, 252, 253, 114, 74, 51];
   const HAMMER = [200, 202, 204, 135, 205, 219, 220, 207, 210, 211, 228, 229, 245, 52, 187, 190, 191, 233, 197, 198, 50, 76];
 
   // The low bit can clear one frame before the bonus rises. Ignore that sample.
@@ -256,7 +258,7 @@
     // The fight borrows the event bits, so this is the story as last read on the map.
     const passed = s.story && Object.keys(STORY).slice(3).some(k => s.story.includes(k)), shoes = training && s.party[0].gear.includes('Jump Shoes');
     const target = shoes ? 'Jump Shoes off first' : n === 250 ? 'Maxed' : passed ? `${250 - n} to max` :
-      passed == null ? '' : n >= 210 ? 'Mack goal met' : `${210 - n} to Mack (210)`;
+      passed == null ? '' : n >= 210 ? '210 done' : `${210 - n} to 210${s.story.includes('Chase the thief') ? '' : ', before Croco'}`;
     return `<div class="lv-training${training ? ' big' : ''}${n === 250 ? ' full' : ''}${shoes ? ' bad' : ''}">
       <span>Jump <b>${n}</b>/250</span><strong>${target}</strong><span>+${n >> 1} power</span>
       ${training ? `<div class="bar"><i style="width:${n * 0.4}%"></i></div>` : ''}</div>`;
@@ -282,8 +284,9 @@
       const short = members.filter(p => room(p) < 0);
       return short.length ? [`Too much XP for the bosses to come: ${short.map(p => `${p.n} ${-room(p)}`).join(', ')} over`, 1] : [members.map(p => [p.n, room(p)])];
     }
-    if (s.froze && ids.some(i => JEWEL.includes(i) || HAMMER.includes(i))) {
-      if (r.lucky) return ['Lucky is on. Offered XP: gamble it and lose. Offered coins: reset'];
+    if (ids.includes(208)) return ['This one pays 0 XP'];   // Punchinello: the fight ends by itself, so his bombs never pay
+    if (s.froze && r.lucky) return ['Lucky is on. Offered XP: gamble it and lose. Offered coins: reset'];
+    if (s.froze && ids.some(i => JEWEL.includes(i) || HAMMER.includes(i) || i === 47 && !ids.includes(139))) {   // Bahamutt, but not Chester's
       const on = s.hammer && members.some(p => p.i === 0 && p.in), use = s.jewel == null ? '' : `use the Lucky Jewel (${s.jewel} left)`;
       if (on && ids.some(i => HAMMER.includes(i))) return ['Before the last hit, land a timed Lucky Hammer hit'];
       if (use) return [`Before the last hit, ${use}`];
