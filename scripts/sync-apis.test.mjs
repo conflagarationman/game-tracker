@@ -314,6 +314,16 @@ await test("syncRaHours never lowers hours, and reports a failure, a missing clo
     assert.ok(log.some(l => l.includes(want)), want);
 });
 
+await test("syncRaHours refuses a clock that isn't a plain number of seconds", async () => {
+  for (const bad of [null, "", "Infinity", "-5", -5, "1e9", [36000], true, "abc"]) {
+    globalThis.fetch = async () => new Response(JSON.stringify({ UserTotalPlaytime: bad }), { status: 200 });
+    const games = [baseGame({ id: 1, t: "G1", p: "ayn", trackedH: 7 })], log = [];
+    await syncRaHours(games, new Map([[1, "G1"]]), new Map([["G1", new Set([1])]]), log, { wait: 0 });
+    assert.equal(games[0].trackedH, 7, JSON.stringify(bad));
+    assert.ok(log[0].includes("no usable UserTotalPlaytime"), JSON.stringify(bad));
+  }
+});
+
 await test("the Thor games with typed hours match their RetroAchievements titles", () => {
   const m = resolveRaTitles([baseGame({ id: 55, t: "Sesame St: Elmo's Number Journey", p: "ayn" }), baseGame({ id: 56, t: "Super Mario RPG", p: "retro" })],
     ["Sesame Street: Elmo's Number Journey", "Super Mario RPG: Legend of the Seven Stars", "Super Mario RPG: Legend of the Seven Stars [Subset - Lv3 Run]"]);

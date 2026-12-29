@@ -481,7 +481,7 @@ export async function syncRaHours(games, matched, idsByTitle, log, { wait = 300 
     if (ids.length > 1) { log.push(`RA hours skipped for "${entry.t}": RA has it as games ${ids.join(" and ")}`); continue; }
     try {
       const secs = (await raGet("API_GetGameInfoAndUserProgress.php", { u: process.env.RA_USER, g: ids[0] })).UserTotalPlaytime;
-      if (secs == null || secs === "" || !(Number(secs) >= 0)) throw new Error(`no usable UserTotalPlaytime (${secs})`);
+      if (!/^\d+(\.\d+)?$/.test(typeof secs === "number" ? String(secs) : typeof secs === "string" ? secs : "")) throw new Error(`no usable UserTotalPlaytime (${secs})`);
       const h = Math.round(Number(secs) / 360) / 10, had = entry.trackedH ?? 0;
       if (h > had) { log.push(`RA · ${entry.t}: ${entry.trackedH ?? "no"} -> ${h}h played`); entry.trackedH = h; }
       else if (h < had) log.push(`RA · ${entry.t}: keeps ${had}h, RA's clock says ${h}h`);
