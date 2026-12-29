@@ -8,16 +8,20 @@
   ],
   "recent": {
     "56": {
-      "lastPlayed": "2026-12-28",
+      "lastPlayed": "2026-12-29",
       "src": "ra"
     },
     "216": {
-      "mins": 5,
-      "lastPlayed": "2026-12-22",
+      "mins": 45,
+      "lastPlayed": "2026-12-28",
       "src": "switch"
     },
     "231": {
-      "lastPlayed": "2026-12-27",
+      "lastPlayed": "2026-12-29",
+      "src": "ra"
+    },
+    "510": {
+      "lastPlayed": "2026-12-29",
       "src": "ra"
     },
     "516": {
@@ -32,11 +36,12 @@
       "src": "switch"
     },
     "545": {
-      "mins": 25,
-      "lastPlayed": "2026-12-20",
+      "mins": 160,
+      "lastPlayed": "2026-12-28",
       "src": "switch"
     },
     "556": {
+      "mins": 240,
       "lastPlayed": "2026-12-22",
       "src": "ps5"
     },
@@ -63,7 +68,14 @@
       "id": 231,
       "t": "Super Mario World 2: Yoshi's Island",
       "s": "soon",
-      "lastPlayed": "2026-12-27",
+      "lastPlayed": "2026-12-29",
+      "src": "ra"
+    },
+    {
+      "id": 510,
+      "t": "Pokemon Lazarus",
+      "s": "done",
+      "lastPlayed": "2026-12-29",
       "src": "ra"
     }
   ],
@@ -82,7 +94,7 @@
     {
       "title": "Super Mario Bros. 3",
       "source": "ra",
-      "lastPlayed": "2026-12-25"
+      "lastPlayed": "2026-12-29"
     },
     {
       "title": "Pokémon Mystery Dungeon: Red Rescue Team",

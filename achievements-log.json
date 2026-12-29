@@ -1479,5 +1479,10 @@
   {"src":"ra","id":231,"key":"ra:6095","ts":1798344893,"name":"Egg Savior","game":"Super Mario World 2: Yoshi's Island","pct":15.5,"hc":true},
   {"src":"ra","id":56,"key":"ra:120118","ts":1798345535,"name":"Where's My Super Suit","game":"Super Mario RPG: Legend of the Seven Stars","pct":2.8,"hc":true},
   {"src":"ra","id":56,"key":"ra:147253","ts":1798481011,"name":"That Was Great!","game":"Super Mario RPG: Legend of the Seven Stars","pct":6.1,"hc":true},
-  {"src":"ra","id":56,"key":"ra:147252","ts":1798481348,"name":"Shogun Sensei","game":"Super Mario RPG: Legend of the Seven Stars","pct":4.7,"hc":true}
+  {"src":"ra","id":56,"key":"ra:147252","ts":1798481348,"name":"Shogun Sensei","game":"Super Mario RPG: Legend of the Seven Stars","pct":4.7,"hc":true},
+  {"src":"ra","id":231,"key":"ra:186909","ts":1798516395,"name":"Running Blind","game":"Super Mario World 2: Yoshi's Island","pct":9,"hc":true},
+  {"src":"ra","id":231,"key":"ra:186908","ts":1798517222,"name":"Controller Shape","game":"Super Mario World 2: Yoshi's Island","pct":19.2,"hc":true},
+  {"src":"ra","id":231,"key":"ra:1303","ts":1798517262,"name":"One Cat's Worth","game":"Super Mario World 2: Yoshi's Island","pct":61.1,"hc":true},
+  {"src":"ra","id":231,"key":"ra:5960","ts":1798517804,"name":"Dying of Embarrassment","game":"Super Mario World 2: Yoshi's Island","pct":27.1,"hc":true},
+  {"src":"ra","id":null,"key":"ra:559414","ts":1798521537,"name":"Right, Then (Again)...","game":"Super Mario Bros. 3","pct":3.1,"hc":true}
 ]}
