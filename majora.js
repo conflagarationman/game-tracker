@@ -9,8 +9,10 @@
 // Addresses: the save block sits at 0x801EF670 in the USA game, laid out as in the zeldaret/mm decompilation (majora-data.js
 // says which revision). The N64 is big-endian and this core hands memory over in turned-round 4-byte words, so a byte is at
 // its address ^ 3. Checked on 2026-12-29 in RetroArch with Mupen64Plus-Next and the supported ROM: hearts, rupees, items,
-// masks, songs' page, remains and heart pieces all matched the game's own menu. Not checked on screen yet: the clock, the week marks,
-// the fairy and spider counts. The numbers a file is told apart by were found where they should be in a real save the game wrote.
+// masks, songs' page, remains and heart pieces all matched the game's own menu. The same
+// day on the Thor: the core shares its memory there too, and the running clock, place, hearts, rupees, items and masks matched
+// the screen. Not checked on screen yet: the turn of a day, the Song of Time, the week marks, the fairy, spider and bank
+// counts. The numbers a file is told apart by were found where they should be in a real save the game wrote.
 // Never shown, though the memory holds them: codes, lottery numbers and mask orders the game hasn't told him.
 (function (root) {
   const D = root.GTMajoraData, S = 0x1EF670, DAY = 1440, END = 3 * DAY, WEEK = 0xEF8, KEY = 'gt_majora';
