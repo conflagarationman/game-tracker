@@ -4,7 +4,7 @@
 // the fake API responses and mutate `games` correctly. A commented-out placeholder loop
 // (which is what the first version of this idea shipped with, before it was caught and
 // rebuilt) would fail every test here immediately.
-import { syncSteam, syncRA, fillRaPcts, promoteMastery, getRecentlyFarmedAppids, buildPlayCheck, playCheckSummary, resolveRaTitles, summarizeLedger, getAsfLedger, buildAsfIdle, getFarmingNow } from "./sync-apis.mjs";
+import { syncSteam, syncRA, syncRaHours, fillRaPcts, promoteMastery, getRecentlyFarmedAppids, buildPlayCheck, playCheckSummary, resolveRaTitles, summarizeLedger, getAsfLedger, buildAsfIdle, getFarmingNow } from "./sync-apis.mjs";
 import assert from "node:assert/strict";
 
 process.env.STEAM_API_KEY = "fake";
@@ -278,6 +278,56 @@ await test("syncRA sets lastPlayed for a game not yet in the completed-games lis
   const log = [];
   await syncRA(games, log);
   assert.equal(games[0].lastPlayed, "2026-09-11");
+});
+
+await test("syncRA fills hours from RetroAchievements' clock, by the id either list carries", async () => {
+  const asked = [];
+  globalThis.fetch = async (url) => {
+    const u = new URL(url);
+    if (!u.pathname.includes("API_GetGameInfoAndUserProgress")) return raStub({
+      completed: [{ Title: "Tetris", GameID: 11, NumAwarded: "8", MaxPossible: "10" }],
+      recent: [{ Title: "Castlevania: Aria of Sorrow", GameID: 22, LastPlayed: "2026-09-11 08:00:00" }] })(url);
+    asked.push(u.searchParams.get("g"));
+    return new Response(JSON.stringify({ UserTotalPlaytime: u.searchParams.get("g") === "11" ? 5400 : 0 }), { status: 200 });
+  };
+  const games = [baseGame({ id: 7, t: "Tetris", p: "retro" }), baseGame({ id: 8, t: "Castlevania: Aria of Sorrow", p: "ayn" }),
+    baseGame({ id: 9, t: "Tetris", p: "steam" })];
+  await syncRA(games, []);
+  assert.deepEqual(asked, ["11", "22"], "one call per matched Thor game, none for Steam");
+  assert.equal(games[0].trackedH, 1.5);
+  assert.equal(games[1].trackedH, undefined, "no time on RA's clock is not 0 hours");
+});
+
+await test("syncRaHours never lowers hours, and reports a failure, a missing clock and a two-console title", async () => {
+  const answers = { 1: { UserTotalPlaytime: 36000 }, 2: { UserTotalPlaytime: "36000" }, 3: { UserTotalPlaytime: 36000 }, 4: {} }, asked = [];
+  globalThis.fetch = async (url) => {
+    const g = new URL(url).searchParams.get("g"); asked.push(g);
+    return answers[g] ? new Response(JSON.stringify(answers[g]), { status: 200 }) : new Response("nope", { status: 500 });
+  };
+  const mk = (id, trackedH) => baseGame({ id, t: `G${id}`, p: "ayn", ...(trackedH == null ? {} : { trackedH }) });
+  const games = [mk(1), mk(2, 4), mk(3, 52.4), mk(4, 7), mk(5, 7), mk(6, 7)], log = [];
+  const ids = new Map(games.map(g => [g.t, new Set([g.id])])); ids.get("G6").add(66);
+  await syncRaHours(games, new Map(games.map(g => [g.id, g.t])), ids, log, { wait: 0 });
+  assert.deepEqual(asked, ["1", "2", "3", "4", "5"], "an ambiguous title isn't asked about");
+  assert.deepEqual(games.map(g => g.trackedH), [10, 10, 52.4, 7, 7, 7]);
+  for (const want of ["keeps 52.4h, RA's clock says 10h", 'failed for "G4": no usable', 'failed for "G5"', 'skipped for "G6"'])
+    assert.ok(log.some(l => l.includes(want)), want);
+});
+
+await test("syncRaHours refuses a clock that isn't a plain number of seconds", async () => {
+  for (const bad of [null, "", "Infinity", "-5", -5, "1e9", [36000], true, "abc"]) {
+    globalThis.fetch = async () => new Response(JSON.stringify({ UserTotalPlaytime: bad }), { status: 200 });
+    const games = [baseGame({ id: 1, t: "G1", p: "ayn", trackedH: 7 })], log = [];
+    await syncRaHours(games, new Map([[1, "G1"]]), new Map([["G1", new Set([1])]]), log, { wait: 0 });
+    assert.equal(games[0].trackedH, 7, JSON.stringify(bad));
+    assert.ok(log[0].includes("no usable UserTotalPlaytime"), JSON.stringify(bad));
+  }
+});
+
+await test("the Thor games with typed hours match their RetroAchievements titles", () => {
+  const m = resolveRaTitles([baseGame({ id: 55, t: "Sesame St: Elmo's Number Journey", p: "ayn" }), baseGame({ id: 56, t: "Super Mario RPG", p: "retro" })],
+    ["Sesame Street: Elmo's Number Journey", "Super Mario RPG: Legend of the Seven Stars", "Super Mario RPG: Legend of the Seven Stars [Subset - Lv3 Run]"]);
+  assert.deepEqual([...m.values()], ["Sesame Street: Elmo's Number Journey", "Super Mario RPG: Legend of the Seven Stars"]);
 });
 
 // ─── Play check ───

@@ -112,7 +112,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 219,
@@ -140,7 +141,8 @@
     "note": "Stopped achievement grind",
     "start": "2026-07-11",
     "queued": null,
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 408,
@@ -603,7 +605,8 @@
     "note": null,
     "start": "2026-10-14",
     "queued": "2026-06-22",
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 225,
@@ -791,7 +794,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 10,
@@ -1236,7 +1240,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 232,
@@ -1743,7 +1748,8 @@
     "start": null,
     "queued": "2026-06-16",
     "release": null,
-    "igdb": 9543
+    "igdb": 9543,
+    "priorH": 0
   },
   {
     "id": 74,
@@ -1771,7 +1777,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 75,
@@ -1799,7 +1806,8 @@
     "note": null,
     "start": null,
     "queued": "2026-06-16",
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 200,
@@ -2295,7 +2303,8 @@
     "start": null,
     "queued": null,
     "release": null,
-    "igdb": 6487
+    "igdb": 6487,
+    "priorH": 0
   },
   {
     "id": 52,
@@ -2466,7 +2475,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 58,
@@ -2524,7 +2534,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 60,
@@ -2552,7 +2563,8 @@
     "note": null,
     "start": null,
     "queued": null,
-    "release": null
+    "release": null,
+    "priorH": 0
   },
   {
     "id": 90,

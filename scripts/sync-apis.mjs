@@ -403,10 +403,13 @@ export async function syncRA(games, log, sink = {}) {
   // actively-played game, which is exactly the case that was broken. A game that has
   // dropped off the recent window is genuinely not recent, so leaving its stored date
   // alone is the right outcome rather than a gap worth N per-game calls to close.
-  const playedByTitle = new Map();
+  const playedByTitle = new Map(), idsByTitle = new Map();   // title -> its RA game ids (more than one = two consoles)
+  const addId = (g) => { if (g.Title && g.GameID) idsByTitle.set(g.Title, (idsByTitle.get(g.Title) || new Set()).add(Number(g.GameID))); };
+  (Array.isArray(completed) ? completed : []).forEach(addId);
   try {
     const recent = await raGet("API_GetUserRecentlyPlayedGames.php", { u: raUser, c: 50 });
     for (const g of Array.isArray(recent) ? recent : []) {
+      addId(g);
       const d = raDateStr(g.LastPlayed);
       if (!d || !g.Title) continue;
       const prev = playedByTitle.get(g.Title);
@@ -461,8 +464,32 @@ export async function syncRA(games, log, sink = {}) {
 
     if (changed) log.push(`RA · ${trackerTitle}: ${parts.join(", ")}`);
   }
+  await syncRaHours(games, matched, idsByTitle, log);
   // RA title -> latest play date, for buildPlayCheck().
   return playedByTitle;
+}
+
+// RetroAchievements' own play clock (UserTotalPlaytime, lifetime seconds) as `trackedH`, one call a day
+// per matched game. Hours only go up, so a number typed in from a game's own clock stays until RA's
+// passes it (play with RA logged out isn't on RA's clock); the log says when RA has less. A failed
+// or odd answer keeps what's there, and a title RA has on two consoles is skipped, not guessed.
+export async function syncRaHours(games, matched, idsByTitle, log, { wait = 300 } = {}) {
+  for (const entry of games) {
+    if (!RA_PLATFORMS.has(entry.p)) continue;
+    const ids = [...(idsByTitle.get(matched.get(entry.id)) || [])];
+    if (!ids.length) continue;
+    if (ids.length > 1) { log.push(`RA hours skipped for "${entry.t}": RA has it as games ${ids.join(" and ")}`); continue; }
+    try {
+      const secs = (await raGet("API_GetGameInfoAndUserProgress.php", { u: process.env.RA_USER, g: ids[0] })).UserTotalPlaytime;
+      if (!/^\d+(\.\d+)?$/.test(typeof secs === "number" ? String(secs) : typeof secs === "string" ? secs : "")) throw new Error(`no usable UserTotalPlaytime (${secs})`);
+      const h = Math.round(Number(secs) / 360) / 10, had = entry.trackedH ?? 0;
+      if (h > had) { log.push(`RA · ${entry.t}: ${entry.trackedH ?? "no"} -> ${h}h played`); entry.trackedH = h; }
+      else if (h < had) log.push(`RA · ${entry.t}: keeps ${had}h, RA's clock says ${h}h`);
+    } catch (e) {
+      log.push(`RA hours failed for "${entry.t}": ${e.message}`);
+    }
+    await new Promise(r => setTimeout(r, wait));
+  }
 }
 
 // ─── Unlock log (achievements-log.json) ───────────────────
