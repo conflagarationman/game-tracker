@@ -233,7 +233,10 @@ var Board = (function () {
     put(card).then(function (d) {
       delete adding[v];
       var box = el('bd-in');   // cleared only now it's saved, and only if nothing new was typed meanwhile
-      if (box && box.value.trim() === v) { box.value = ''; el('bd-dev').value = F.dev === 'all' ? '' : F.dev; }
+      if (box && box.value.trim() === v) {
+        box.value = '';
+        if (el('bd-dev').value === dev) el('bd-dev').value = F.dev === 'all' ? '' : F.dev;   // a device picked since is for the next one
+      }
       if (!isLink) return;
       var mine = d.cards.filter(function (c) { return c.url === v; }).sort(function (a, b) { return (a.o || 0) - (b.o || 0); })[0];
       api('/board/title', { url: v }).then(function (res) {

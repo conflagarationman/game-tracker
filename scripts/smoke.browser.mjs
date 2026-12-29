@@ -447,7 +447,7 @@ await test("board tab: locked card without Face ID, never a card; the Thor pill 
 
 // A save the Worker refuses must say so and lose nothing: not the card, not what was typed.
 await test("board: a refused save keeps the find and the typed text, says so, and works on the next try", async () => {
-  let down = true, cards = [], n = 0; const adds = [];
+  let down = true, cards = [], n = 0, hold = null; const adds = [];
   const thor = { inbox: ["k1"], more: [], tinker: [], items: { k1: { title: "Test Port for Android", game: "Test Port", mute_key: "ra:test port", url: "https://example.com/p" } } };
   const { page, errors, ctx } = await open("index.html", 390, { init: () => { localStorage.setItem("fh_session", "t"); localStorage.setItem("fh_sites", '["games"]'); }, routes: async (page) => {
     await page.route(/\/thor\.json/, r => r.fulfill({ json: thor }));
@@ -459,7 +459,7 @@ await test("board: a refused save keeps the find and the typed text, says so, an
       if (path === "/auth/me") return send({ sites: ["games"] });
       if (path === "/board/save") {
         adds.push(req.postDataJSON().card.t);
-        await new Promise(done => setTimeout(done, 300));
+        await hold;
         if (down) return send({ error: "GitHub is down" }, 502);
         cards = [...cards, { ...req.postDataJSON().card, id: "b0000000" + ++n }];
       }
@@ -483,8 +483,12 @@ await test("board: a refused save keeps the find and the typed text, says so, an
   down = false;
   await page.click("#bd-go"); await page.locator("#board .bd-card:not(.virt)").waitFor();
   assert.equal(await page.inputValue("#bd-in"), "", "the box kept a saved idea");
-  await page.fill("#bd-in", "Second"); await page.evaluate(() => Board.add()); await page.fill("#bd-in", "Third, still typing");
-  await page.waitForFunction(() => document.querySelectorAll("#board .bd-card:not(.virt)").length === 2);
+  // The save is held open until the box has changed under it.
+  const saved = (k) => page.waitForFunction(k => document.querySelectorAll("#board .bd-card:not(.virt)").length === k, k);
+  let release; const held = () => { hold = new Promise(r => { release = r; }); };
+  held(); await page.fill("#bd-in", "Second"); await page.evaluate(() => Board.add()); await page.selectOption("#bd-dev", "miyoo"); release(); await saved(2);
+  assert.deepEqual([await page.inputValue("#bd-in"), await page.inputValue("#bd-dev")], ["", "miyoo"], "a device picked during the save was dropped");
+  held(); await page.fill("#bd-in", "Another"); await page.evaluate(() => Board.add()); await page.fill("#bd-in", "Third, still typing"); release(); await saved(3);
   assert.equal(await page.inputValue("#bd-in"), "Third, still typing", "a finished save wiped what was typed since");
   await find.locator(".bd-no").click(); await find.waitFor({ state: "detached" });
   await said(2);
