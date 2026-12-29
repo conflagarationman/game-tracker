@@ -570,9 +570,9 @@ function put(el, html) {   // a fold he opened stays open, and one he shut stays
 function paintJournal(m, el) {
   const s = liveOn() && Date.now() - rt.seen < 10000 ? rt.state : null;   // an older look isn't live any more, and the journal says so
   el.style.setProperty('--head', document.querySelector('.head').offsetHeight + 'px');
-  put(el, m.view(s, { esc, tab: tab() }) + (s || tab() !== 'live' ? '' : `<details class="mj-more mj-help"><summary>${mem.bridge ? 'Not live right now' : 'Fill this in from the running game'}</summary>${liveHelp(m)}</details>`));
+  put(el, m.view(s, { esc, tab: tab(), casual: !!(view.g && view.g.casual) }) + (s || tab() !== 'live' ? '' : `<details class="mj-more mj-help"><summary>${mem.bridge ? 'Not live right now' : 'Fill this in from the running game'}</summary>${liveHelp(m)}</details>`));
 }
-function paintPlan() { const j = journal(); if (j && Date.now() - held < 500) return; put($('plan'), j && view ? j.plan(list, { esc, soft: !!mem.soft }) : ''); }
+function paintPlan() { const j = journal(); if (j && Date.now() - held < 500) return; put($('plan'), j && view && !(view.g && view.g.casual) ? j.plan(list, { esc, soft: !!mem.soft, now: seen || undefined }) : ''); }
 function paintLive() {
   const m = modOf(), el = $('live');
   if (!m || Date.now() - held < 500) return;   // swapping the page under a finger would lose the tap
@@ -773,7 +773,7 @@ $('unlock').addEventListener('click', () => inApp ? SecondScreen.signIn() : Fami
 $('list').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'more') shown += PAGE;
-  if (b.dataset.hc) { mem.soft = !mem.soft; keep(); list = null; relist(); paintHead(); }   // a fresh list, so nothing reads as just unlocked
+  if (b.dataset.hc) { mem.soft = !mem.soft; keep(); list = null; relist(); paintHead(); paintPlan(); }   // a fresh list, so nothing reads as just unlocked
   if (b.dataset.only) { only = Number(b.dataset.only); shown = PAGE; }
   paintList();
 });

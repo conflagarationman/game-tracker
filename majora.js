@@ -10,13 +10,19 @@
 // says which revision). The N64 is big-endian and this core hands memory over in turned-round 4-byte words, so a byte is at
 // its address ^ 3. Checked on 2026-12-29 in RetroArch with Mupen64Plus-Next and the supported ROM: hearts, rupees, items,
 // masks, songs' page, remains and heart pieces all matched the game's own menu. Not checked on screen yet: the clock, the week marks,
-// the fairy and spider counts.
+// the fairy and spider counts. The numbers a file is told apart by were found where they should be in a real save the game wrote.
 // Never shown, though the memory holds them: codes, lottery numbers and mask orders the game hasn't told him.
 (function (root) {
   const D = root.GTMajoraData, S = 0x1EF670, DAY = 1440, END = 3 * DAY, WEEK = 0xEF8, KEY = 'gt_majora';
   const FORMS = ['Fierce Deity', 'Goron Link', 'Zora Link', 'Deku Link', 'Link'];
-  const ranges = () => [[S, 0x100], [S + 0xEC0, 4], [S + 0xEDC, 4], [S + WEEK, 100], [S + 0x3CA8, 4]];
+  const ranges = () => [[S, 0x100], [S + 0xEC0, 4], [S + 0xEDC, 4], [S + WEEK, 100], [S + 0xFEC, 20], [S + 0x3CA8, 4]];
 
+  // Which save this is: the twenty numbers the game rolls once, when a file is made, and keeps for good. They're the answers to
+  // puzzles, so only a fingerprint of them leaves this function. Null when they don't look like that.
+  function fileOf(b) {
+    if (!(b.slice(0, 9).every(x => x < 10) && b.slice(9, 15).every((x, i, a) => x < 4 && x !== a[i - 1]) && b.slice(15).every(x => x > 0 && x < 6))) return null;
+    return b.reduce((h, x) => Math.imul(h ^ x, 16777619) >>> 0, 2166136261).toString(36);
+  }
   function decode(get) {
     const u8 = (o) => get.u8((S + o) ^ 3), u16 = (o) => u8(o) << 8 | u8(o + 1), u32 = (o) => (u16(o) * 65536 + u16(o + 2));
     for (const [a, n] of ranges()) for (let i = 0; i < n; i++) if (get.u8(a + i) == null) return null;   // half a look says nothing
@@ -26,7 +32,7 @@
     if (day > 4 || form > 4 || cap < 0x30 || cap > 0x140 || cap % 16) return null;
     const list = (o, n) => Array.from({ length: n }, (_, i) => u8(o + i)), items = list(0x70, 48), quest = u32(0xBC), tokens = u32(0xEC0), up = u32(0xB8);
     return {
-      day, min: Math.floor(u16(0x0C) * DAY / 65536), slow: (u32(0x14) | 0) < 0, form, scene: u32(0) >>> 9, resets: u16(0x2A), name: list(0x2C, 8).join('.'),
+      day, min: Math.floor(u16(0x0C) * DAY / 65536), slow: (u32(0x14) | 0) < 0, form, scene: u32(0) >>> 9, resets: u16(0x2A), name: list(0x2C, 8).join('.'), file: fileOf(list(0xFEC, 20)),
       cap: cap / 16, health: u16(0x36) / 16, rupees: u16(0x3A), magic: u8(0x40) ? u8(0x41) ? 2 : 1 : 0, armor: !!u8(0x42), owls: u16(0x46),
       sword: u16(0x6C) & 15, shield: u16(0x6C) >> 4 & 15, quiver: up & 7, bombs: up >>> 3 & 7, wallet: up >>> 12 & 3,
       items: items.slice(0, 24), masks: items.slice(24).map(x => x !== 0xFF), quest: quest & 0x0FFFFFFF, pieces: quest >>> 28,
@@ -52,7 +58,7 @@
   // cycle only. saw: the last look at the running game. ra: the last list RetroAchievements gave.
   const blank = () => ({ got: {}, cyc: {}, fav: {}, n: {}, clock: null, saw: null, hearts3: false });
   const fresh = () => ({ v: 1, on: 'full', runs: { full: blank(), three: blank() }, ra: null });
-  let J = fresh(), ui = { book: 'open', region: '', bag: 'masks', more: false, ask: '' }, last = null, savedAt = 0, stray = false;
+  let J = fresh(), ui = { book: 'open', region: '', bag: 'masks', more: false, ask: '' }, last = null, savedAt = 0, stray = false, running = null;
   const store = () => { try { return root.localStorage || null; } catch (e) { return null; } };
   function load() {
     J = fresh();
@@ -64,16 +70,19 @@
   // A look at the running game. A new cycle clears this cycle's ticks; what's his for good stays. Another save doesn't
   // write in this journal until he says so.
   function see(s, now = Date.now()) {
+    running = s ? s.file || s.name : null;
     if (!s) { last = null; stray = false; return; }
-    const r = run(), was = r.saw && r.saw.s;
-    stray = !!was && (was.name !== s.name || s.resets < was.resets);
+    const r = run(), was = r.saw && r.saw.s, there = J.runs[J.on === 'three' ? 'full' : 'three'].saw;
+    stray = was ? was.name !== s.name || s.resets < was.resets || was.file !== s.file
+      : !!there && (there.s.file || there.s.name) === running && r.mine !== running;   // only looking at the other route mustn't tie this save to it
     last = stray ? null : s; if (stray) return;
-    const over = was && s.resets > was.resets;
-    if (over) { r.cyc = {}; r.clock = null; }
+    const over = was && s.resets > was.resets + (r.saw.told || 0);   // told: new cycles he tapped himself since the last look. Those are cleared already
+    if (over) r.cyc = {};
+    r.clock = null;   // the game's own time goes over the one he set
     r.saw = { at: now, s };
     if (over || !was || now - savedAt > 20000) save();
   }
-  function newCycle() { const r = run(); r.cyc = {}; r.clock = { day: 1, min: 360 }; if (r.saw) r.saw = { ...r.saw, old: true }; save(); }
+  function newCycle() { const r = run(); r.cyc = {}; r.clock = { day: 1, min: 360 }; if (r.saw) r.saw = { ...r.saw, old: true, told: (r.saw.told || 0) + 1 }; save(); }
 
   // { t: minutes since the first dawn, by: live | you | seen | null, stopped, slow }
   function time() {
@@ -95,7 +104,8 @@
   const maskOf = (i) => own('m' + i, s => s.masks[i]), slot = (i) => own('i' + i, s => s.items[i] !== 0xFF), quest = (b) => own('q' + b, s => !!(s.quest & 1 << b));
   const heart = (h) => own('h' + h.i, h.kept ? h.stuck ? yes(bit(h.kept)) : bit(h.kept) : null);
   const reward = (e) => e.mask != null ? maskOf(e.mask) : e.quest != null ? quest(e.quest) : e.kept ? own('e' + e.id, bit(e.kept)) : e.stuck ? own('e' + e.id, yes(bit(e.stuck))) : own('e' + e.id, null);
-  const did = (e) => { const x = own('e' + e.id, e.flag ? bit(e.flag) : null, false); return x.v ? x : run().cyc['e' + e.id] ? { v: true, by: 'you' } : x; };
+  const key = (e) => 'e' + e.id + (e.daily ? '-' + dayOf(time().t || 0) : '');   // a game to win on each of the three days has a tick for each
+  const did = (e) => { const x = own(key(e), e.flag ? bit(e.flag) : null, false); return x.v || x.by === 'live' ? x : run().cyc[key(e)] ? { v: true, by: 'you' } : x; };
 
   // What an event takes that the journal can check. Unknown isn't missing.
   const NEEDS = { promise: [maskOf, 14], mayor: [maskOf, 15], toto: [maskOf, 12], rosa: [maskOf, 18], granny: [maskOf, 1], grog: [maskOf, 7], gorman: [quest, 14], iron: [maskOf, 21], dampe: [maskOf, 21], ocean: [slot, 15], shiro: [slot, 14], kamaro: [quest, 13], aliens: [slot, 1], cremia: [slot, 1], deku: [maskOf, 5], honey: [slot, 1], sakon: [maskOf, 20] };
@@ -127,16 +137,18 @@
   const same = (a, b) => norm(a.n) === norm(b.n) && (norm(a.n) !== 'a curse released' || !a.d || !b.d || /heart container/i.test(a.d) === /heart container/i.test(b.d));
   function sheet(list, now = Date.now(), soft = false) {
     const known = list && list.n && list.n[1] > 0 && (list.left.length || list.n[0] >= list.n[1]);
-    if (known && list.from === 'sync' && !J.ra) return { by: 'seen', at: Date.parse(list.at + 'T17:00:00Z'), n: list.n, soft, left: list.left };
+    if (known && list.from === 'sync' && !(J.ra && J.ra.at >= Date.parse(list.at + 'T17:00:00Z'))) return { by: 'seen', at: Date.parse(list.at + 'T17:00:00Z'), soft, n: list.n, left: list.left };
     if (known && soft) return { by: list.from === 'live' ? 'live' : 'seen', at: now, n: list.n, soft, left: list.left };   // softcore isn't kept: the journal is about hardcore
     if (known && list && list.from === 'live') {
       const x = { n: list.n, left: list.left.map(a => ({ n: a.n, d: a.d || '' })) };
       const old = J.ra; J.ra = { at: now, ...x }; if (!old || JSON.stringify(old.left) !== JSON.stringify(x.left) || now - old.at > 600000) save();
-      return { by: 'live', ...J.ra };
+      return { by: Date.now() - now > 300000 ? 'seen' : 'live', ...J.ra };   // now: when the site answered, not when this was drawn
     }
     return J.ra ? { by: 'seen', ...J.ra } : { by: null, left: null, n: null };
   }
-  const isLeft = (a, r) => r.left ? r.left.some(x => same(x, a)) : null;
+  // Left, earned, or null: off the list only means earned while the site's set is the one in this file. A renamed one is off it too.
+  const sure = (r) => !!r.left && !extras(r).length && r.n[1] === D.ACHIEVEMENTS.length;
+  const isLeft = (a, r) => !r.left ? null : r.left.some(x => same(x, a)) || (sure(r) ? false : null);
   // Newer ones on the site that this file has never heard of still count.
   const extras = (r) => (r.left || []).filter(x => !D.ACHIEVEMENTS.some(a => same(a, x)));
   function goals(s, left) {
@@ -150,10 +162,12 @@
   const say = (x) => esc(words(x));
   const btn = (act, label, more = '', cls = '') => `<button type="button" class="${cls || 'ib'}" data-live="j" data-act="${act}" ${more}>${label}</button>`;
   const chips = (act, on, list) => `<div class="mj-chips">${list.map(([k, t]) => btn(act, esc(t), `data-k="${esc(k)}" aria-pressed="${on === k}"`, 'mj-chip')).join('')}</div>`;
+  let plainly = false;   // a game he marked just for fun: no achievement talk
+  const star = (n) => plainly ? '' : `<p class="mj-ach">★ ${esc(n)}</p>`;
   const BY = { live: 'Live', you: 'You', seen: 'Last seen', ra: 'RA' };
   const tag = (by) => by ? `<i class="mj-by ${by}">${BY[by]}</i>` : '<i class="mj-by">Not known</i>';
   const when = (ms) => new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  const tick = (kind, key, x, name) => btn('tick', x.v ? '✓' : '', `data-kind="${kind}" data-k="${esc(key)}" aria-pressed="${!!x.v}" aria-label="${esc(name)}" ${x.v && x.by !== 'you' ? 'disabled' : ''}`, 'mj-tick');
+  const tick = (kind, key, x, name) => btn('tick', x.v ? '✓' : '', `data-kind="${kind}" data-k="${esc(key)}" aria-pressed="${!!x.v}" aria-label="${esc(name)}" ${x.by === 'live' || x.v && x.by !== 'you' ? 'disabled' : ''}`, 'mj-tick');
 
   function strip(t = time()) {
     const r = run(), s = t.s, tmin = t.t, bar = tmin == null ? '' : `<div class="mj-days" role="img" aria-label="${Math.round(tmin / END * 100)}% of the three days gone"><i style="left:${(tmin / END * 100).toFixed(1)}%"></i></div>`;
@@ -166,7 +180,7 @@
     const set = last ? '' : `<details class="mj-set"${tmin == null ? ' open' : ''}><summary>Set the time</summary><div class="mj-row">${[1, 2, 3].map(d => btn('day', 'Day ' + d, `data-k="${d}" aria-pressed="${tmin != null && dayOf(tmin) === d}"`)).join('')}</div>
       <div class="mj-row">${[[-180, '−3h'], [-30, '−30m'], [30, '+30m'], [180, '+3h']].map(([n, l]) => btn('hour', l, `data-k="${n}"`)).join('')}</div></details>`;
     const song = last ? '' : ui.ask === 'song' ? `<div class="mj-ask"><p>Start a new cycle? This cycle’s ticks and fairies clear. Masks, hearts, songs and the like stay.</p>${btn('song', 'Yes, new cycle', 'data-k="yes"', 'ib go')}${btn('song', 'No', 'data-k="no"')}</div>` : btn('song', 'I played the Song of Time', '', 'ib mj-song');
-    const other = stray ? `<div class="mj-ask"><p>The game is running another save than this journal. Your ticks are left alone.</p>${btn('adopt', 'Use this journal for it')}${btn('preset', J.on === 'three' ? 'Open the Completionist journal' : 'Open the Three-Day journal', `data-k="${J.on === 'three' ? 'full' : 'three'}"`)}</div>` : '';
+    const other = stray ? `<div class="mj-ask"><p>The running game is another save than this journal’s. Your ticks are left alone.</p>${btn('adopt', 'Use this journal for it')}${btn('preset', J.on === 'three' ? 'Open the Completionist journal' : 'Open the Three-Day journal', `data-k="${J.on === 'three' ? 'full' : 'three'}"`)}</div>` : '';
     return `<div class="mj-clock"><p>${head}</p>${tag(t.by)}${bar}</div><div class="mj-strip">${where ? `<p class="mj-where">${esc(where)}</p>` : ''}${t.by === 'seen' && r.saw ? `<p class="mj-where">Last seen ${esc(when(r.saw.at))}. The clock isn’t moving here.</p>` : ''}${other}<div class="mj-tools">${set}${song}</div></div>`;
   }
 
@@ -176,17 +190,17 @@
   function event(e, s = status(e)) {
     const w = wait(e), fav = !!run().fav[e.id], short = s.is === 'now' ? `until ${at(s.until)}${s.until - time().t <= 120 ? `, ${left(short10(s.until - time().t))} left` : ''}` : s.is === 'later' || s.is === 'lack' && s.from != null && s.from > time().t ? `Day ${dayOf(s.from)}, ${at(s.from)} to ${at(s.until)}` : s.is === 'any' || s.is === 'lack' ? hours(e)[0] : '';
     const off = s.is === 'gone' || s.is === 'shut', rk = e.mask != null ? 'm' + e.mask : e.quest != null ? 'q' + e.quest : 'e' + e.id, rv = reward(e);
-    const got = e.chain && e.mask == null ? '' : btn('tick', rv.v ? '✓ Reward is yours' : 'I have the reward for good', `data-kind="got" data-k="${rk}" aria-pressed="${!!rv.v}" ${rv.v && rv.by !== 'you' ? 'disabled' : ''}`, 'ib');
-    return `<article class="mj-ev ${s.is}"><div class="mj-top"><div><h3>${esc(e.t)}</h3><p class="mj-when"><b>${KIND[s.is]}</b> ${esc(short)}</p></div>${btn('fav', fav ? '★' : '☆', `data-k="${e.id}" aria-pressed="${fav}" aria-label="Pin ${esc(e.t)}"`, 'mj-star')}${tick('cyc', 'e' + e.id, { ...did(e) }, `${e.t}: done this cycle`)}</div>
+    const got = e.chain && e.mask == null ? '' : btn('tick', rv.v ? '✓ Reward is yours' : 'I have the reward for good', `data-kind="got" data-k="${rk}" aria-pressed="${!!rv.v}" ${rv.by === 'live' || rv.v && rv.by !== 'you' ? 'disabled' : ''}`, 'ib');
+    return `<article class="mj-ev ${s.is}"><div class="mj-top"><div><h3>${esc(e.t)}</h3><p class="mj-when"><b>${e.daily && s.is === 'did' ? 'Done today' : KIND[s.is]}</b> ${esc(short)}</p></div>${btn('fav', fav ? '★' : '☆', `data-k="${e.id}" aria-pressed="${fav}" aria-label="Pin ${esc(e.t)}"`, 'mj-star')}${tick('cyc', key(e), { ...did(e) }, `${e.t}: done this cycle`)}</div>
       <p class="mj-at">${esc(e.who)}, ${esc(e.at)}${e.gives ? ` → <b>${esc(e.gives)}</b>` : ''}</p>${off ? `<p class="mj-off">${s.why ? esc(s.why) + '. ' : ''}${s.had && !e.chain ? 'You already have what it gives.' : RETRY}</p>` : ''}${w.length && !off && s.is !== 'did' ? `<p class="mj-need">First: ${w.map(x => esc(x.t)).join(', ')}</p>` : ''}
-      <details class="mj-more ev-${e.id}"><summary>${say(e.hint)}</summary>${e.need ? `<p><b>Bring:</b> ${say(e.need)}</p>` : ''}<p>${say(e.how)}</p><p class="mj-hours">${hours(e).join('<br>')}</p>${(e.a || []).map(n => `<p class="mj-ach">★ ${esc(n)}</p>`).join('')}${got}</details></article>`;
+      <details class="mj-more ev-${e.id}"><summary>${say(e.hint)}</summary>${e.need ? `<p><b>Bring:</b> ${say(e.need)}</p>` : ''}<p>${say(e.how)}</p><p class="mj-hours">${hours(e).join('<br>')}</p>${(e.a || []).map(star).join('')}${got}</details></article>`;
   }
 
   function nowTab() {
     const t = time(), r = run(), up = upcoming(t), pins = D.EVENTS.filter(e => r.fav[e.id]), rest = up.filter(x => !r.fav[x.e.id]), n = ui.more ? rest.length : 3;
     const lost = D.EVENTS.filter(e => !e.chain && status(e, t).is === 'gone' && !status(e, t).had);
     const here = t.s && D.REGIONS[t.s.scene] || '', temple = here && D.DUNGEONS.find(d => here.startsWith(d.k) || here.startsWith(d.boss));
-    return strip(t) + (J.on === 'three' ? threeNext(t) : '') + (temple ? dungeon(temple, true) : '')
+    return strip(t) + (J.on === 'three' && !plainly ? threeNext(t) : '') + (temple ? dungeon(temple, true) : '')
       + (pins.length ? `<h2 class="mj-h">Pinned</h2>${pins.map(e => event(e, status(e, t))).join('')}` : '')
       + `<h2 class="mj-h">${t.t == null ? 'On the clock' : 'Next up'}</h2>${rest.slice(0, n).map(x => event(x.e, x.s)).join('') || '<p class="empty">Nothing on the clock is left for this cycle. Explore, or start a new one.</p>'}`
       + (rest.length > 3 ? btn('more', ui.more ? 'Show fewer' : `${rest.length - 3} more`, '', 'ib lv-wide') : '')
@@ -211,7 +225,7 @@
   }
 
   const line = (kind, key, x, name, sub, more = '', act = '') => `<div class="mj-item${x.v ? ' got' : ''}">${tick(kind, key, x, name)}<div><h3>${esc(name)} ${x.v || x.by === 'live' ? tag(x.by) : ''}</h3><p>${say(sub)}</p>${more}</div>${act}</div>`;
-  const tally = (list, of) => { const got = list.filter(x => x.v).length, known = list.some(x => x.v != null); return known ? `${got} of ${of}` : `not known yet, ${of} in all`; };
+  const tally = (list, of) => { const got = list.filter(x => x.v).length, dark = list.filter(x => x.v == null).length; return !dark ? `${got} of ${of}` : dark === list.length ? `not known yet, ${of} in all` : `${got} of ${of} confirmed, ${dark} not known`; };
   function count(key, name, of, live, kept = false) {
     const r = run(), s = lately(), mine = kept ? r.n[key] : r.cyc['n' + key], v = last ? live(last) : mine ?? (s ? live(s) : null), by = last ? 'live' : mine != null ? 'you' : s ? 'seen' : null;
     const from = `data-from="${v || 0}"`;
@@ -224,7 +238,7 @@
       const x = D.MASKS.map(m => maskOf(m.i));
       html = `<p class="mj-sum"><b>Masks</b> ${tally(x, 24)}</p>` + D.MASKS.map((m, i) => ({ m, x: x[i] })).sort((a, b) => !!a.x.v - !!b.x.v).map(({ m, x }) => {
         const e = m.ev && EV[m.ev], st = e && !x.v && status(e, t), h = st && (st.is === 'now' ? `Open now, until ${at(st.until)}` : st.is === 'later' ? `Day ${dayOf(st.from)}, ${at(st.from)}` : st.is === 'gone' || st.is === 'shut' ? 'Not this cycle. ' + RETRY : '');
-        return line('got', 'm' + m.i, x, m.t, `${m.at}. ${m.how}`, `${h ? `<p class="mj-when">${esc(h)}</p>` : ''}<p class="mj-ach">★ ${esc(m.a)}</p>`); }).join('');
+        return line('got', 'm' + m.i, x, m.t, `${m.at}. ${m.how}`, `${h ? `<p class="mj-when">${esc(h)}</p>` : ''}${star(m.a)}`); }).join('');
     }
     if (ui.bag === 'hearts') {
       const x = D.HEARTS.map(heart), three = r.hearts3, groups = [...new Set(D.HEARTS.map(h => h.at))];
@@ -260,15 +274,15 @@
       <p class="mj-at"><b>${step >= d.seq.length ? 'All steps ticked' : `Next: ${esc(d.seq[step])}`}</b></p><div class="mj-row">${step ? btn('step', 'Back', `data-k="${i}" data-by="-1"`) : ''}${step < d.seq.length ? btn('step', 'Done, next', `data-k="${i}" data-by="1"`, 'ib go') : ''}</div>
       ${f == null ? '' : `<p class="mj-bits">${b(4, 'Map')}${b(2, 'Compass')}${b(1, 'Boss key')}<span class="on">${s.fairies[i]} of 15 fairies</span></p>`}
       <details class="mj-more walk-${i}"><summary>The whole way through</summary><p><b>To open it:</b> ${esc(d.open)}</p><p><b>Forms:</b> ${esc(d.forms)}. <b>Inside:</b> ${esc(d.item)}</p><ol>${d.seq.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>
-      <details class="mj-more boss-${i}"><summary>${esc(d.boss)}, and the flawless win</summary><p>${esc(d.win)}</p><p>${esc(d.achHow)}</p>${d.ach.map(n => `<p class="mj-ach">★ ${esc(n)}</p>`).join('')}</details>${here ? fairies(d, i) : ''}</article>`;
+      <details class="mj-more boss-${i}"><summary>${esc(d.boss)}${plainly ? '' : ', and the flawless win'}</summary><p>${esc(d.win)}</p>${plainly ? '' : `<p>${esc(d.achHow)}</p>`}${d.ach.map(star).join('')}</details>${here ? fairies(d, i) : ''}</article>`;
   }
 
   // ─── The run he's on ──────────────────────────────────────
   const threeAt = (w) => w === '0' ? -1 : since(+w[0], hm(w.slice(2)));
   function threeNext(t) {
     const s = last || (run().saw || {}).s, n = s ? s.resets : null, spent = n != null && n > 1;
-    const i = n === 0 || t.before ? 0 : t.t == null ? 1 : Math.max(1, D.THREE.findIndex(([w]) => threeAt(w) >= t.t)), [w, name, how] = D.THREE[i] || D.THREE[1];
-    return `<div class="mj-three${spent ? ' bad' : ''}"><p class="mj-when"><b>Three-Day Challenge</b> ${n == null ? 'Songs of Time: not known' : `${n} of 1 Song of Time used`} ${n == null ? '' : tag(last ? 'live' : 'seen')}</p>${spent ? '<p>This save has gone back to day 1 more than once, so it can’t earn this any more. It takes a new file.</p>' : `<h3>${w === '0' ? '' : `By day ${w[0]}, ${say(w.slice(2))}: `}${esc(name)}</h3><p>${say(how)}</p>`}</div>`;
+    const ahead = D.THREE.findIndex(([w]) => threeAt(w) >= t.t), i = n === 0 || t.before ? 0 : t.t == null ? 1 : ahead < 0 ? D.THREE.length - 1 : Math.max(1, ahead), [w, name, how] = D.THREE[i];
+    return `<div class="mj-three${spent ? ' bad' : ''}"><p class="mj-when"><b>Three-Day Challenge</b> ${n == null ? 'Songs of Time: not known' : `${n} of 1 Song of Time used`} ${n == null ? '' : tag(last ? 'live' : 'seen')}</p>${spent ? '<p>The challenge allows one, so by its own words this file is past it, and it takes a new one. RetroAchievements has the last word.</p>' : `<h3>${w === '0' ? '' : `By day ${w[0]}, ${say(w.slice(2))}: `}${esc(name)}</h3><p>${say(how)}</p>`}</div>`;
   }
   const page = (n) => `<a href="https://retroachievements.org/game/10679" target="_blank" rel="noopener">${n} ↗</a>`;
   function card(c, r) {
@@ -279,9 +293,9 @@
     if (opts.esc) esc = opts.esc;
     const r = sheet(list, opts.now, !!opts.soft), kinds = [...new Set(D.ACHIEVEMENTS.map(a => a.k))], more = extras(r), three = J.on === 'three';
     const from = r.by === 'live' ? `Base set, ${r.n[0]} of ${r.n[1]} earned${r.soft ? '' : ' in hardcore'}. ${tag('live')}` : r.by === 'seen' ? `Base set, ${r.n[0]} of ${r.n[1]} earned when last checked, ${esc(when(r.at))}.` : `Base set, ${D.ACHIEVEMENTS.length} achievements as of ${D.AT}. Which ones are yours isn’t known until this page is unlocked and online once.`;
-    const pts = r.left ? D.ACHIEVEMENTS.filter(a => isLeft(a, r)).reduce((n, a) => n + a.p, 0) : null;
+    const pts = sure(r) ? D.ACHIEVEMENTS.filter(a => isLeft(a, r)).reduce((n, a) => n + a.p, 0) : null;
     const rows = kinds.map(k => { const all = D.ACHIEVEMENTS.filter(a => a.k === k), open = r.left ? all.filter(a => isLeft(a, r)) : all, n = open.length;
-      return `<details class="mj-card k-${k.replace(/\W+/g, '-')}"><summary>${esc(k)} <em>${r.left ? n ? `${n} left` : 'All done' : `${n} in all`}</em></summary>${open.map(a => { const c = D.CARDS.find(x => x.n === a.n && x.p === a.p), e = D.EVENTS.filter(x => (x.a || []).includes(a.n.replace(/'/g, '’')) || (x.a || []).includes(a.n)); return `<div class="mj-a"><p><b>${esc(a.n)}</b> <em>${a.p}</em>${c && c.miss ? ' <span class="mj-m">Can be missed</span>' : ''}</p><p>${esc(a.d)}</p>${e.map(x => `<p class="mj-when">${esc(x.t)}: ${hours(x).join(', or ')}</p>`).join('')}</div>`; }).join('') || '<p>All yours.</p>'}</details>`; }).join('');
+      return `<details class="mj-card k-${k.replace(/\W+/g, '-')}"><summary>${esc(k)} <em>${r.left ? n ? `${n} left` : sure(r) ? 'All done' : 'None on the list' : `${n} in all`}</em></summary>${open.map(a => { const c = D.CARDS.find(x => x.n === a.n && x.p === a.p), e = D.EVENTS.filter(x => (x.a || []).includes(a.n.replace(/'/g, '’')) || (x.a || []).includes(a.n)); return `<div class="mj-a"><p><b>${esc(a.n)}</b> <em>${a.p}</em>${c && c.miss ? ' <span class="mj-m">Can be missed</span>' : ''}</p><p>${esc(a.d)}</p>${e.map(x => `<p class="mj-when">${esc(x.t)}: ${hours(x).join(', or ')}</p>`).join('')}</div>`; }).join('') || `<p>${sure(r) ? 'All yours.' : 'None of these are on the site’s list of what’s left. The set has changed since this guide, so check there.'}</p>`}</details>`; }).join('');
     const kept = run();
     return `<div class="mj-plan"><p class="mj-sum">${from}${pts == null ? '' : ` <b>${pts} points left.</b>`} Bonus sets aren’t counted.</p>
       ${chips('preset', J.on, [['full', 'Completionist'], ['three', 'Three-Day Challenge']])}<p class="mj-off">${three ? 'One Song of Time for the whole save, the opening’s. Play this on its own file: its journal is kept apart.' : 'Everything, over as many cycles as you like. Do the missable ones early.'}</p>
@@ -290,7 +304,7 @@
       <h2 class="mj-h">Challenges and odd ones</h2>${[...D.CARDS].sort((a, b) => !!b.miss - !!a.miss || b.p - a.p).map(c => card(c, r)).join('')}</div>`;
   }
 
-  function view(s, o = {}) { if (o.esc) esc = o.esc; see(s, o.now); const t = o.tab || 'live'; return `<div class="mj">${t === 'book' ? bookTab() : t === 'bag' ? bagTab() : nowTab()}</div>`; }
+  function view(s, o = {}) { if (o.esc) esc = o.esc; plainly = !!o.casual; see(s, o.now); const t = o.tab || 'live'; return `<div class="mj">${t === 'book' ? bookTab() : t === 'bag' ? bagTab() : nowTab()}</div>`; }
 
   // A tap: true when the page should be drawn from the top.
   function act(d) {
@@ -302,7 +316,7 @@
       r.clock = { day: Math.floor(n / DAY) + 1, min: (n + 360) % DAY };
     }
     if (d.act === 'song') { if (k === 'yes') { newCycle(); ui.ask = ''; } else ui.ask = k === 'no' ? '' : 'song'; }
-    if (d.act === 'adopt') { r.saw = null; stray = false; }
+    if (d.act === 'adopt') { r.saw = null; r.mine = running; stray = false; }
     if (d.act === 'preset') { J.on = k === 'three' ? 'three' : 'full'; last = null; }
     if (d.act === 'hearts3') r.hearts3 = k === '1';
     if (d.act === 'num') { const m = d.kept || d.k === 'bot' ? r.n : r.cyc, key = d.kept || d.k === 'bot' ? k : 'n' + k; m[key] = Math.max(0, Math.min(Number(d.of), (m[key] ?? Number(d.from || 0)) + Number(d.by))); }

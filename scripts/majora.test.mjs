@@ -11,7 +11,7 @@ let pass = 0, fail = 0;
 const test = async (name, fn) => { try { store.clear(); M.load(); M.see(null); Object.assign(M.ui, { book: "open", region: "", bag: "masks", more: false, ask: "" }); await fn(); pass++; console.log(`PASS  ${name}`); } catch (e) { fail++; console.log(`FAIL  ${name}\n        ${e.message}`); } };
 
 export function majoraMemory(over = {}) {
-  const S = 0x1EF670, o = { mode: 0, tag: "ZELDA3", day: 1, at: "10:00", form: 4, resets: 1, name: 10, hearts: 3, rupees: 42, items: [0], masks: [], quest: [12], pieces: 0, week: [], fairies: [0, 0, 0, 0], tokens: [0, 0], bank: 0, owls: 0, scene: 0x6F, slow: 0, magic: 0, dungeon: [0, 0, 0, 0], ...over };
+  const S = 0x1EF670, o = { mode: 0, tag: "ZELDA3", day: 1, at: "10:00", form: 4, resets: 1, name: 10, hearts: 3, rupees: 42, items: [0], masks: [], quest: [12], pieces: 0, week: [], fairies: [0, 0, 0, 0], tokens: [0, 0], bank: 0, owls: 0, scene: 0x6F, slow: 0, file: 1, magic: 0, dungeon: [0, 0, 0, 0], ...over };
   const m = new Uint8Array(0x4000), w8 = (a, v) => { m[a] = v & 255; }, w16 = (a, v) => { w8(a, v >> 8); w8(a + 1, v); }, w32 = (a, v) => { w16(a, v >>> 16); w16(a + 2, v & 0xFFFF); };
   const [h, n] = o.at.split(":").map(Number);
   w32(0, o.scene << 9); w16(0x0C, Math.ceil((h * 60 + n) * 65536 / 1440)); w32(0x14, o.slow); w32(0x18, o.day); w8(0x20, o.form);
@@ -19,7 +19,7 @@ export function majoraMemory(over = {}) {
   w16(0x34, o.hearts * 16); w16(0x36, o.hearts * 16); w16(0x3A, o.rupees); w8(0x40, o.magic ? 1 : 0); w8(0x41, o.magic > 1 ? 1 : 0); w16(0x46, o.owls); w16(0x6C, 0x11);
   m.fill(0xFF, 0x70, 0xA0); for (const i of o.items) w8(0x70 + i, i); for (const i of o.masks) w8(0x88 + i, 0x32 + i);
   w32(0xBC, (o.quest.reduce((a, b) => a | 1 << b, 0) | o.pieces << 28) >>> 0); o.dungeon.forEach((v, i) => w8(0xC0 + i, v)); o.fairies.forEach((v, i) => w8(0xD4 + i, v));
-  w16(0xEC0, o.tokens[0]); w16(0xEC2, o.tokens[1]); w16(0xEDE, o.bank); for (const [r, b] of o.week) m[0xEF8 + r] |= b; w32(0x3CA8, o.mode);
+  [0, 1, 2, 3, 4, 5, 6, 7, 8 + o.file % 2, 0, 1, 2, 3, 0, 1 + o.file % 3, 1, 2, 3, 4, 5].forEach((v, i) => w8(0xFEC + i, v)); w16(0xEC0, o.tokens[0]); w16(0xEC2, o.tokens[1]); w16(0xEDE, o.bank); for (const [r, b] of o.week) m[0xEF8 + r] |= b; w32(0x3CA8, o.mode);
   const ram = new Uint8Array(0x1F4000); for (let i = 0; i < m.length; i++) ram[(S + i) ^ 3] = m[i];
   return ram;
 }
@@ -99,8 +99,8 @@ await test("the Song of Time: this cycle's ticks go, what's his stays; masks fro
   assert.equal(M.own("m2", s => s.masks[2]).v, true); assert.equal(M.did(E("blast")).v, null, "last cycle's marks are not this cycle's");
 });
 await test("the bridge goes quiet: last seen, never live, and never zero", () => {
-  M.see(look({ day: 2, at: "12:00", masks: [5], fairies: [3, 0, 0, 0] })); M.see(null);
-  assert.equal(M.time().by, "seen"); assert.deepEqual(plain(M.own("m5", s => s.masks[5])), { v: true, by: "seen" });
+  clock(1, 9); M.see(look({ day: 2, at: "12:00", masks: [5], fairies: [3, 0, 0, 0] })); M.see(null);
+  assert.deepEqual([M.time().by, M.time().t], ["seen", 1800], "the time he set long ago came back"); assert.deepEqual(plain(M.own("m5", s => s.masks[5])), { v: true, by: "seen" });
   assert.match(text(mod.view(null)), /Last seen/); assert.ok(!/ Live /.test(text(mod.view(null))));
   store.clear(); M.load(); assert.deepEqual(plain(M.own("m5", s => s.masks[5])), { v: null, by: null }); M.ui.bag = "masks"; assert.match(text(mod.view(null, { tab: "bag" })), /not known yet, 24 in all/);
   M.ui.bag = "fairies"; assert.match(text(mod.view(null, { tab: "bag" })), /Swamp \? of 30/);
@@ -110,13 +110,31 @@ await test("it's all still there after a reload, and rubbish in storage is a fre
   for (const bad of ["", "{", "null", "[]", '{"v":9}', '{"v":1}']) { store.set("gt_majora", bad); M.load(); assert.ok(mod.view(null).length > 100, bad); }
 });
 await test("another save never writes in this journal until he says so", () => {
-  M.see(look({ masks: [1], resets: 5 })); const other = look({ name: 60, masks: [], resets: 1 }); const page = text(mod.view(other));
+  M.see(look({ masks: [1], resets: 5 })); const other = look({ name: 60, file: 2, masks: [], resets: 1 }); const page = text(mod.view(other));
   assert.match(page, /another save/); assert.deepEqual([M.own("m1", s => s.masks[1]).by, M.state().runs.full.saw.s.resets], ["seen", 5]);
   mod.journal.act({ act: "preset", k: "three" }); mod.view(other); assert.equal(M.state().runs.three.saw.s.resets, 1); assert.equal(M.state().runs.full.saw.s.resets, 5);
 });
+await test("two saves with one name are still two saves, and the puzzle answers never leave the reader", () => {
+  M.see(look({ masks: [1], resets: 1 })); mod.view(look({ masks: [], resets: 4, file: 2 })); assert.equal(M.state().runs.full.saw.s.resets, 1); assert.match(text(mod.view(look({ resets: 4, file: 2 }))), /another save/);
+  const s = look({}); assert.match(s.file, /^[0-9a-z]{1,7}$/); assert.ok(!Object.values(s).some(v => JSON.stringify(v).includes("0,1,2,3,4,5")), "the codes are in the state");
+});
+await test("looking at the other route doesn't tie the running save to it, until he says so", () => {
+  M.see(look({ masks: [1] })); mod.journal.act({ act: "preset", k: "three" }); assert.match(text(mod.view(look({ masks: [1] }))), /another save/); assert.equal(M.state().runs.three.saw, null);
+  mod.journal.act({ act: "adopt" }); mod.view(look({ masks: [1] })); assert.ok(M.state().runs.three.saw); const odd = look({}); odd.file = null; M.see(odd); assert.equal(M.state().runs.three.saw.s.file !== null, true, "a save nobody can tell apart got in");
+});
+await test("a game for each of three days takes three ticks", () => {
+  clock(1, 10); assert.equal(is("honey"), "now"); M.act({ act: "tick", kind: "cyc", k: "ehoney-1" }); assert.equal(is("honey"), "did"); clock(2, 10); assert.equal(is("honey"), "now"); clock(1, 11); assert.equal(is("honey"), "did");
+});
+await test("hearts the game can't tell are never counted as missing", () => { M.ui.bag = "hearts"; assert.match(text(mod.view(look({}), { tab: "bag" })), /0 of 52 confirmed, \d+ not known/); });
+await test("what the game says goes over a tick, and a new cycle he tapped himself isn't counted twice", () => {
+  M.act({ act: "tick", kind: "cyc", k: "eblast" }); M.see(look({ day: 1, at: "22:00" })); assert.deepEqual(plain(M.did(E("blast"))), { v: false, by: "live" }); assert.equal(is("night"), "later");
+  M.see(null); M.act({ act: "song", k: "yes" }); M.act({ act: "tick", kind: "cyc", k: "ehat" }); M.see(look({ resets: 2 })); assert.ok(M.state().runs.full.cyc.ehat, "ticks of the new cycle were cleared"); M.see(look({ resets: 3 })); assert.ok(!M.state().runs.full.cyc.ehat);
+});
+await test("just for fun: no achievement talk", () => { M.ui.book = "all"; assert.match(mod.view(null, { tab: "book" }), /★ [A-Z]/); assert.ok(!/★ [A-Z]/.test(mod.view(null, { tab: "book", casual: true }))); });
 await test("the Three-Day Challenge: its own journal, and it says so when the save can't earn it", () => {
   M.act({ act: "tick", kind: "got", k: "m9" }); M.act({ act: "preset", k: "three" }); assert.equal(M.own("m9", s => s.masks[9]).v, null);
-  assert.match(text(mod.view(look({ resets: 0, day: 0, at: "5:59" }))), /0 of 1 Song of Time used/); assert.match(text(mod.view(look({ resets: 1 }))), /1 of 1 Song of Time used/); assert.match(text(mod.view(look({ resets: 2 }))), /can’t earn this any more/);
+  assert.match(text(mod.view(look({ resets: 0, day: 0, at: "5:59" }))), /0 of 1 Song of Time used/); assert.match(text(mod.view(look({ resets: 1 }))), /1 of 1 Song of Time used/); assert.match(text(mod.view(look({ resets: 2 }))), /this file is past it.*RetroAchievements has the last word/);
+  clock(3, 5, 45); M.state().runs.three.saw = null; M.see(null); assert.ok(text(mod.view(null)).includes(D.THREE.at(-1)[1]), "the last half hour sent him back to day 1"); M.see(look({ resets: 1 }));
   let was = -2; for (const [w] of D.THREE) { const at = w === "0" ? -1 : M.since(+w[0], Number(w.slice(2).split(":")[0]) * 60 + Number(w.split(":")[1])); assert.ok(at >= was, w); was = at; }
 });
 await test("achievements: 96 worth 749, none twice, and the two with one name kept apart", () => {
@@ -129,9 +147,11 @@ await test("achievements: 96 worth 749, none twice, and the two with one name ke
 await test("the RA tab: from the site, then from the last answer, then honestly unknown", () => {
   assert.match(text(mod.journal.plan(null)), /isn’t known until/);
   const left = D.ACHIEVEMENTS.slice(0, 5).map(({ n, d }) => ({ n, d })), list = { from: "live", n: [91, 96], left: [...left, { n: "Brand new one", d: "Not in the file" }] };
-  const page = text(mod.journal.plan(list)); assert.match(page, /91 of 96 earned in hardcore/); assert.match(page, /New on the site 1/);
+  const page = text(mod.journal.plan(list)); assert.match(page, /91 of 96 earned in hardcore/); assert.match(page, /New on the site 1/); assert.ok(!/All done|points left/.test(page), "a changed set was read as earned"); assert.match(text(mod.journal.plan({ ...list, n: [91, 96], left }, { now: Date.now() })), /All done/);
+  assert.match(text(mod.journal.plan({ ...list, left }, { now: Date.now() - 3600000 })), /when last checked/); mod.journal.plan(list);
   M.load(); assert.match(text(mod.journal.plan({ from: null, n: null, left: [] })), /91 of 96 earned when last checked/);
   assert.match(text(mod.journal.plan({ ...list, n: [95, 96], left: left.slice(0, 1) }, { soft: true })), /95 of 96/); assert.equal(M.state().ra.n[0], 91, "softcore got kept");
+  const day = (at) => ({ from: "sync", at, n: [93, 96], left: left.slice(0, 3) }); assert.match(text(mod.journal.plan(day("2099-01-01"))), /93 of 96/, "a newer daily list was passed over"); assert.match(text(mod.journal.plan(day("2020-01-01"))), /91 of 96/);
 });
 await test("the guide adds up, and every link in it goes somewhere", () => {
   const ids = new Set(D.EVENTS.map(e => e.id)), names = new Set(D.ACHIEVEMENTS.map(a => a.n.replace(/’/g, "'"))), known = (n) => names.has(n.replace(/’/g, "'"));

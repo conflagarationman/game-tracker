@@ -3072,7 +3072,7 @@ await test("the journal, live: the clock runs, quiet means last seen, a new cycl
   const says = (sel, re) => page.waitForFunction(([s, r]) => new RegExp(r).test((document.querySelector(s) || {}).innerText || ""), [sel, re.source], { timeout: 12000 });
   await says(".mj-clock", /Day 1 · 1:50 PM[\s\S]*Live/); await says("#live", /South Clock Town · Link/); await page.waitForTimeout(300); await shot(page, "journal-live");
   await page.click(".mj-ev .mj-more summary"); const fold = await page.getAttribute(".mj-ev .mj-more[open]", "class"); b.game = { ...b.game, at: "14:10" }; await says(".mj-clock", /2:10 PM/); ok(await page.locator(`[class="${fold}"][open]`).count(), "a fold shut by itself");
-  await page.click("#t-bag"); ok(await page.isDisabled('.mj-item:has-text("Blast Mask") .mj-tick'), "what the game says can be unticked"); await page.click('.mj-item:has-text("Stone Mask") .mj-tick');
+  await page.click("#t-bag"); ok(await page.isDisabled('.mj-item:has-text("Blast Mask") .mj-tick'), "what the game says can be unticked"); ok(await page.isDisabled('.mj-item:has-text("Stone Mask") .mj-tick'), "a tick would argue with the game");
   b.game = { day: 2, at: "15:00", scene: 0x1E, form: 1, masks: [2, 14], dungeon: [0, 5, 0, 0], fairies: [0, 6, 0, 0] }; await page.click("#t-live"); await says("#live", /Snowhead Temple · Goron Link[\s\S]*You are here[\s\S]*6 of 15 fairies/); await shot(page, "journal-temple");
   b.down = true; await says(".mj-clock", /Last seen/); await shot(page, "journal-quiet"); b.down = false; await says(".mj-clock", /Live/);
   b.game = { day: 1, at: "6:02", resets: 2, masks: [2, 14] }; await says(".mj-clock", /Day 1 · 6:02 AM/);
