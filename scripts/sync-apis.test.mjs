@@ -298,19 +298,26 @@ await test("syncRA fills hours from RetroAchievements' clock, by the id either l
   assert.equal(games[1].trackedH, undefined, "no time on RA's clock is not 0 hours");
 });
 
-await test("syncRaHours asks only for missing or lately played games, never lowers hours, survives a failure", async () => {
-  const secs = { 1: 36000, 2: 36000, 3: 36000, 4: 36000 }, asked = [];
+await test("syncRaHours never lowers hours, and reports a failure, a missing clock and a two-console title", async () => {
+  const answers = { 1: { UserTotalPlaytime: 36000 }, 2: { UserTotalPlaytime: "36000" }, 3: { UserTotalPlaytime: 36000 }, 4: {} }, asked = [];
   globalThis.fetch = async (url) => {
     const g = new URL(url).searchParams.get("g"); asked.push(g);
-    return g === "5" ? new Response("nope", { status: 500 }) : new Response(JSON.stringify({ UserTotalPlaytime: secs[g] }), { status: 200 });
+    return answers[g] ? new Response(JSON.stringify(answers[g]), { status: 200 }) : new Response("nope", { status: 500 });
   };
   const mk = (id, trackedH) => baseGame({ id, t: `G${id}`, p: "ayn", ...(trackedH == null ? {} : { trackedH }) });
-  const games = [mk(1), mk(2, 4), mk(3, 4), mk(4, 52.4), mk(5, 7)], log = [];
-  await syncRaHours(games, new Map(games.map(g => [g.id, g.t])), new Map(games.map(g => [g.t, g.id])),
-    new Map([["G2", "2026-12-20"], ["G3", "2026-06-01"], ["G4", "2026-12-28"], ["G5", "2026-12-28"]]), log, { now: new Date("2026-12-29T12:00:00Z"), wait: 0 });
-  assert.deepEqual(asked, ["1", "2", "4", "5"], "G3 has hours and wasn't played lately");
-  assert.deepEqual(games.map(g => g.trackedH), [10, 10, 4, 52.4, 7]);
-  assert.ok(log.some(l => l.includes('RA hours failed for "G5"')));
+  const games = [mk(1), mk(2, 4), mk(3, 52.4), mk(4, 7), mk(5, 7), mk(6, 7)], log = [];
+  const ids = new Map(games.map(g => [g.t, new Set([g.id])])); ids.get("G6").add(66);
+  await syncRaHours(games, new Map(games.map(g => [g.id, g.t])), ids, log, { wait: 0 });
+  assert.deepEqual(asked, ["1", "2", "3", "4", "5"], "an ambiguous title isn't asked about");
+  assert.deepEqual(games.map(g => g.trackedH), [10, 10, 52.4, 7, 7, 7]);
+  for (const want of ["keeps 52.4h, RA's clock says 10h", 'failed for "G4": no usable', 'failed for "G5"', 'skipped for "G6"'])
+    assert.ok(log.some(l => l.includes(want)), want);
+});
+
+await test("the Thor games with typed hours match their RetroAchievements titles", () => {
+  const m = resolveRaTitles([baseGame({ id: 55, t: "Sesame St: Elmo's Number Journey", p: "ayn" }), baseGame({ id: 56, t: "Super Mario RPG", p: "retro" })],
+    ["Sesame Street: Elmo's Number Journey", "Super Mario RPG: Legend of the Seven Stars", "Super Mario RPG: Legend of the Seven Stars [Subset - Lv3 Run]"]);
+  assert.deepEqual([...m.values()], ["Sesame Street: Elmo's Number Journey", "Super Mario RPG: Legend of the Seven Stars"]);
 });
 
 // ─── Play check ───

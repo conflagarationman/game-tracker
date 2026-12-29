@@ -1690,7 +1690,8 @@
     "start": "2026-06-15",
     "queued": "2026-07-28",
     "release": null,
-    "priorH": 0
+    "priorH": 0,
+    "trackedH": 12.2
   },
   {
     "id": 72,
@@ -2414,7 +2415,8 @@
     "queued": null,
     "release": null,
     "igdb": 44031,
-    "priorH": 0
+    "priorH": 0,
+    "trackedH": 0.3
   },
   {
     "id": 56,
@@ -2444,7 +2446,8 @@
     "queued": null,
     "release": null,
     "replay": "100pct",
-    "priorH": 0
+    "priorH": 0,
+    "trackedH": 16.4
   },
   {
     "id": 57,
@@ -2502,7 +2505,8 @@
     "start": null,
     "queued": null,
     "release": null,
-    "priorH": 0
+    "priorH": 0,
+    "trackedH": 0.6
   },
   {
     "id": 59,
