@@ -249,15 +249,16 @@
     31: flag(0x708A, 5), 24: STORY['Bowser\'s Keep doors'], 27: STORY['The giant sword'], 28: flag(0x708F, 7), 29: STORY['The weapon world'], 30: STORY['The factory'] };
   const DOORS = [0, 1, 2, 3, 4, 5].map(b => flag(0x7080, b)), NO_MARK = [6, 19, 25, 32, 33, 34];   // these he ticks himself. 26 has no mark either, but 27 follows it at once
   const BOSS = Object.fromEntries(Object.entries({ 1: [27], 2: [240], 3: [224], 4: [199], 5: [230], 7: [241], 8: [208], 11: [192, 193], 12: [194, 215], 13: [209, 216, 217], 14: [249, 250], 15: [226], 17: [200],
-    18: [202, 204], 20: [135, 205], 21: [56, 251], 22: [219, 220], 23: [207, 210, 211, 228, 229, 245], 31: [144, 179, 195, 196, 218], 24: [33], 26: [52], 27: [187, 190, 191, 233], 28: [197, 198],
+    18: [202, 204], 20: [135, 205], 21: [56, 251], 22: [219, 220], 23: [207, 210, 211, 228, 229, 245], 31: [179, 195, 196, 218], 24: [33, 144, 212], 26: [52], 27: [187, 190, 191, 233], 28: [197, 198],
     29: [221, 222, 223, 243, 252, 253], 30: [50, 51, 74, 76, 114], 32: [149, 150, 151, 152, 255], 33: [162, 234], 34: [181, 182, 236, 237, 238, 239] }).flatMap(([n, ids]) => ids.map(id => [id, Number(n)])));
 
+  const STEPS = new Set([...Object.keys(PASSED).map(Number), ...NO_MARK, 9, 10, 16, 26]);   // the ones this page can follow
   // The file, checked and with only what the page shows, or null. Every text is escaped where it's drawn.
   function route(file) {
     const text = (x, most = 400) => typeof x === 'string' ? x.slice(0, most) : '', lines = (xs) => Array.isArray(xs) ? xs.slice(0, 20).map(x => text(x)).filter(Boolean) : [];
     const steps = file && file.v === 1 && file.ref === 471 && file.route && Array.isArray(file.route.steps) ? file.route.steps : [];
-    const good = steps.filter(x => x && Number.isInteger(x.n) && x.n > 0 && x.n < 100 && text(x.t)).map(x => ({ n: x.n, t: text(x.t, 60), who: text(x.who, 80), xp: text(x.xp, 80), lucky: text(x.lucky, 20), bring: text(x.bring), save: text(x.save), have: !!x.have, skip: !!x.skip, do: lines(x.do), fight: lines(x.fight) }));
-    return good.length && good.length === steps.length && good.length < 60 && new Set(good.map(x => x.n)).size === good.length ? { steps: good, rules: lines(file.route.rules) } : null;
+    const good = steps.filter(x => x && STEPS.has(x.n) && text(x.t) && [x.have, x.skip].every(y => y == null || typeof y === 'boolean')).map(x => ({ n: x.n, t: text(x.t, 60), who: text(x.who, 80), xp: text(x.xp, 80), lucky: text(x.lucky, 20), bring: text(x.bring), save: text(x.save), have: !!x.have, skip: !!x.skip, do: lines(x.do), fight: lines(x.fight) }));
+    return good.length && good.length === steps.length && new Set(good.map(x => x.n)).size === good.length ? { steps: good, rules: lines(file.route.rules) } : null;
   }
   // Where he is on it: { at: the step to do, done: [n], open: the ones he has gone past without doing }, or null while
   // the story can't be read. Past is what the game's own marks say, so loading an older save takes him back.
@@ -269,7 +270,8 @@
     const due = (i) => steps.slice(0, i).reduce((k, x, j) => PASSED[x.n] ? j : k, -1) <= last, did = (x, i) => x.skip || own.includes(x.n) || NO_MARK.includes(x.n) && ticks.includes(x.n) && due(i);
     // The Jewel is gone once it's used up, and Boomer leaves nothing: past them is done.
     const gone = steps.filter((x, i) => i < last && !did(x, i) && (x.n === 9 || x.n === 26)).map(x => x.n), done = steps.filter((x, i) => did(x, i) || gone.includes(x.n)).map(x => x.n);
-    return { done, open: steps.filter((x, i) => i < last && !done.includes(x.n)), at: steps.find((x, i) => i > last && !done.includes(x.n)) || null };
+    const open = steps.filter((x, i) => i < last && !done.includes(x.n)), at = steps.find((x, i) => i > last && !done.includes(x.n));
+    return { done, open: at ? open : open.slice(1), at: at || open[0] || null };   // at the end, what he left open comes next
   }
 
   // The low bit can clear one frame before the bonus rises. Ignore that sample.
@@ -728,6 +730,6 @@
       <button type="button" class="ib lv-wide lv-tog" data-live="l3" aria-pressed="${l3}">${l3 ? 'Turn off the Level 3 run line' : 'Level 3 run: show XP to spare'}</button>${l3 && !plan ? '<button type="button" class="ib lv-wide" data-live="routefile">Add the Level 3 route file</button>' : ''}`;
   }
 
-  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, MINI, BOXES, BOX_ROOMS, CAVE, SONGS, NOTES, MISS, STORY, ranges, decode, found, goals, warn, picks, done, route, along, view };
+  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, MINI, BOXES, BOX_ROOMS, CAVE, SONGS, NOTES, MISS, STORY, PASSED, ranges, decode, found, goals, warn, picks, done, route, along, view };
   root.GTLive.register(root.GTSmrpg);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

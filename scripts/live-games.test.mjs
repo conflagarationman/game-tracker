@@ -76,6 +76,7 @@ await test("a save on the field: party, bag, purse and the counters", () => {
 await test("the Level 3 route: the step he's on, what's still open, and what to do in a boss fight", () => {
   const seq = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 31, 25, 24, 26, 27, 28, 29, 30, 32, 33, 34];
   const file = { v: 1, ref: 471, route: { steps: seq.map(n => ({ n, t: `Step <${n}>`, skip: n === 19, have: n === 1, save: n === 13 ? "Slot 1" : "", lucky: n === 13 ? "Jewel 3" : "", do: [`Do ${n}`, 7], fight: n === 9 ? [] : [`Hit ${n}`] })), rules: ["Never sell it"] } };
+  const odd = (x) => ({ ...file, route: { steps: [{ ...file.route.steps[0], ...x }] } }); for (const x of [{ n: 35 }, { n: 0 }, { n: "1" }, { skip: "false" }, { have: 1 }]) assert.equal(S.route(odd(x)), null, JSON.stringify(x));
   for (const bad of [null, {}, { ...file, v: 2 }, { ...file, ref: 1 }, { ...file, route: {} }, { ...file, route: { steps: [{ n: 1 }] } }, { ...file, route: { steps: [file.route.steps[0], file.route.steps[0]] } }]) assert.equal(S.route(bad), null);
   const plan = S.route(file); assert.equal(plan.steps.length, 34); assert.deepEqual(plain(plan.steps[0].do), ["Do 1"], "only text gets in");
   const MARK = { 1: S.STORY["Mushroom Way"], 2: S.STORY["Chase the thief"], 3: S.STORY["Free the castle"], 4: S.STORY["Kero Sewers"], 5: S.STORY["Button-locking boss"], 7: [0x23056, 5], 12: [0x2304C, 6] };
@@ -85,6 +86,11 @@ await test("the Level 3 route: the step he's on, what's still open, and what to 
   assert.deepEqual(at(look({ flags: flags([1, 2, 3, 4, 5]) })), [6, []]); assert.deepEqual(at(look({ flags: flags([1, 2, 3, 4, 5]) }), [6]), [7, []]);
   assert.deepEqual(at(look({ flags: flags([1, 2]) }), [6]), [3, []], "an older save goes back, whatever he ticked");
   assert.deepEqual(at(look({ flags: flags([1, 2, 3, 4, 5, 7]) })), [8, [6]], "a race he skipped stays on the list"); assert.deepEqual(at(look({ flags: flags([1, 2, 4, 5, 7]) }), [6]), [8, [3]]);
+  // The six doors count themselves, and at the end the page goes back to what he left open.
+  const keep = [...flags([1, 2, 3, 4, 5, 7]), [0x708A, 5]], doors = (n) => look({ flags: [...keep, ...[0, 1, 2, 3, 4, 5].slice(0, n).map(b => [0x7080, b])] });
+  assert.equal(at(doors(5))[0], 25); assert.match(S.view(doors(5), { esc, l3: true, route: plan }), /data-n="25"><p><b>25<\/b>[^]*?<em>5 of 6<\/em>/); assert.equal(at(doors(6))[0], 24);
+  const end = look({ flags: Object.values(S.PASSED).map(f => typeof f[0] === "number" ? f : f[0]).filter(([a, b]) => !(a === 0x23082 && b === 0)).map(([a, b]) => [a - 0x23000 + 0x7000, b]) });
+  assert.equal(at(end, [6, 25, 32, 33, 34])[0], 3); assert.ok(!at(end, [6, 25, 32, 33, 34])[1].includes(3)); assert.match(S.view(end, { esc, l3: true, route: plan, ticks: [6, 25, 32, 33, 34] }), /data-n="3"><p><b>3</);
   const map = S.view(look({ flags: flags([1, 2, 3, 4, 5, 7, 12]) }), { esc, l3: true, route: plan, next: "the guide's own" });
   assert.match(map, /data-live="route" data-n="13"><p><b>13<\/b> Step &lt;13> ›<em>Jewel 3<\/em><\/p><span>Save: Slot 1/); assert.doesNotMatch(map, /the guide's own|routefile/);
   const s = look({ flags: flags([1, 2, 3, 4, 5]) }), page = S.view(s, { esc, l3: true, route: plan, step: 6 });
@@ -92,7 +98,8 @@ await test("the Level 3 route: the step he's on, what's still open, and what to 
   assert.doesNotMatch(S.view(s, { esc, l3: true, route: plan, step: 7 }), /routetick/, "the game marks a boss itself"); assert.match(S.view(s, { esc, l3: true, route: plan, step: 1 }), /have this achievement already\. The run still needs it/);
   const none = S.view(s, { esc, route: plan }); assert.doesNotMatch(none, /lv-step|routefile/, "only with the Level 3 line on"); assert.match(S.view(s, { esc, l3: true }), /data-live="routefile"/);
   const fight = (id) => S.view(look({ battle: 1, foes: [[id, 90, 90]] }, s), { esc, l3: true, route: plan, step: 0 });
-  assert.match(fight(224), /lv-plan"><p><b>3<\/b> Step &lt;3>[^]*<li>Hit 3/); assert.match(fight(234), /<b>33<\/b>/); assert.match(fight(237), /<b>34<\/b>/); assert.doesNotMatch(fight(6), /lv-plan/);
+  assert.match(fight(224), /lv-plan"><p><b>3<\/b> Step &lt;3>[^]*<li>Hit 3/); assert.match(fight(234), /<b>33<\/b>/); assert.match(fight(237), /<b>34<\/b>/); assert.doesNotMatch(fight(6), /lv-plan/); for (const id of [33, 144, 212]) assert.match(fight(id), /<b>24<\/b>/, "Magikoopa and what he calls up");
+  const kit = { flags: flags([1, 2, 3, 4, 5, 7]), bag: [148], levels: [3, 9, 8, 6, 4], raw: [[0x1F80C, [35]]] }; assert.match(S.view(look({ ...kit, battle: 1, foes: [[114, 90, 90]] }, look(kit)), { esc, l3: true }), /land a timed Lucky Hammer hit/, "the Director too, so a Jewel use is kept");
   assert.equal(S.along({ steps: null }, plan.steps), null, "no guess while the story can't be read");
 });
 // The Level 3 run's line. `won`: the boss fights behind him, by the story's own marks.
