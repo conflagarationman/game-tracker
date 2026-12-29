@@ -327,6 +327,14 @@ await test("steamDays: biggest binge, longest streak and favourite weekday from 
   assert.equal(steamDays(null, [], 2026), null);
 });
 
+await test("steamDays: exactly 0.1h is a day played, whatever floating point makes of it", () => {
+  assert.ok(12.4 - 12.3 < 0.1);   // the trap
+  const s = ctx.GTWrapped.steamDays({ days: { "2026-09-28": { 9001: 12.3 }, "2026-09-29": { 9001: 12.4 }, "2026-09-30": { 9001: 12.45 } } },
+    [g({ id: 9001, t: "Halo" })], 2026);
+  assert.equal(s.daysPlayed, 1);
+  assert.equal(s.binge.date, "2026-09-29");
+});
+
 await test("gamingAge is the median release year, and needs three games", () => {
   const { gamingAge } = ctx.GTWrapped;
   assert.deepEqual(plain(gamingAge([g({ y: 1998 }), g({ y: 2011 }), g({ y: 2024 })])), { year: 2011, n: 3 });

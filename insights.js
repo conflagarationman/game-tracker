@@ -16,7 +16,7 @@
   const r1 = (x) => Math.round(x * 10) / 10;
   const dayNum = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000;
   const isoOf = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
-  const PLAY_MIN = 0.1, WEEKS = 12, PACE_DAYS = 30;
+  const PLAY_MIN = 0.1 - 1e-6, WEEKS = 12, PACE_DAYS = 30;   // the hair off 0.1: see wrapped-stats.js
 
   // { 'YYYY-MM-DD': hours } for every logged day with play.
   function dailyHours(ledger, games) {

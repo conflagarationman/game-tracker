@@ -20,6 +20,7 @@ const ledger = { since: "2026-11-28", days: {
   "2026-12-04": { 1: 10 } } };
 const daily = I.dailyHours(ledger, games);
 t("first snapshot is a baseline, idle games and under-0.1h days don't count", JSON.stringify(daily) === JSON.stringify({ "2026-11-29": 1, "2026-12-01": 2, "2026-12-03": 1, "2026-12-04": 1 }));
+t("exactly 0.1h counts, though 12.4 - 12.3 is a hair under it", JSON.stringify(I.dailyHours({ days: { "2026-09-28": { 1: 12.3 }, "2026-09-29": { 1: 12.4 } } }, games)) === '{"2026-09-29":0.1}');
 const s = I.streaks(daily, "2026-12-05");
 t("current streak runs to yesterday (today isn't synced yet)", s.current === 2);
 t("longest streak", s.longest.len === 2 && s.longest.to === "2026-12-04");
