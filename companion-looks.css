@@ -123,6 +123,18 @@
 [data-look="smrpg"] .lv-off b{font-family:var(--px);font-weight:500;font-size:1.35rem;line-height:1.1;color:var(--gold);text-shadow:var(--edge);}
 [data-look="smrpg"] .lv-way{gap:2px 9px;margin:0 0 8px;padding:4px 10px 5px;border:2px solid #f4f5ff;border-radius:9px;background:#15131d;box-shadow:0 0 0 1px #120c26;font-size:.95rem;line-height:1.25;}
 [data-look="smrpg"] .lv-way dt{font-family:var(--px);font-weight:500;color:var(--gold);}
+/* The Level 3 run: XP to spare, and how strong Jump has grown. The same panel as the party's plates, the same gold numbers.
+   Loud, as a gold block like the hidden box's line, when winning this fight would end the run. */
+[data-look="smrpg"] .lv-l3{padding:4px 10px 5px;border:2px solid #f4f5ff;border-radius:9px;background:#15131d;box-shadow:0 0 0 1px #120c26;font-size:.92rem;line-height:1.25;color:var(--muted);}
+[data-look="smrpg"] .lv-l3>p>b,[data-look="smrpg"] .lv-training strong{font-family:var(--px);font-weight:500;font-size:1.05rem;color:var(--text);text-shadow:var(--edge);}
+[data-look="smrpg"] .lv-l3 em,[data-look="smrpg"] .lv-training b{font-family:var(--num);font-weight:400;font-size:.82rem;color:var(--gold);}
+[data-look="smrpg"] .lv-l3.loud>p{margin:-4px -10px -5px;padding:4px 10px 5px;border-radius:6px;background:linear-gradient(#ffe88a,#ffc93c);color:#2a1a02;font-weight:800;}
+[data-look="smrpg"] .lv-l3.loud>p:not(:last-child){margin-bottom:4px;border-radius:6px 6px 0 0;}
+[data-look="smrpg"] .lv-l3.loud>p>b{color:#7c1512;text-shadow:none;}
+[data-look="smrpg"] .lv-training.big b{font-size:clamp(2rem,9.5vw,3.2rem);text-shadow:var(--edge);}
+[data-look="smrpg"] .lv-training.big strong{font-size:1.25rem;}
+[data-look="smrpg"] .lv-training.full b,[data-look="smrpg"] .lv-training.full strong{color:var(--ok);}
+[data-look="smrpg"] .lv-training.bad strong{color:var(--bad);}
 /* A hidden box in this room: its line turns into a gold block, and the edge of the screen lights up so it's seen from the corner of an eye. */
 [data-look="smrpg"] .lv-way .here{gap:0 9px;margin:-4px -10px -2px;padding:4px 10px 2px;border-radius:6px 6px 0 0;background:linear-gradient(#ffe88a,#ffc93c);color:#2a1a02;font-weight:800;}
 /* The next song at Tadpole Pond, on the pond's own five lines: a note's middle is --n half steps over the lowest space. */
