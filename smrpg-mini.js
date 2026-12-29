@@ -7,6 +7,7 @@
 //   $40302A                     coins this run     $403079 bits 4 to 7   Frog Coins of the fall he has had
 //   $7E0A00..0A5F               the mine cart: part, clock, place, mushrooms, speed
 //   $403024, $403026            Goomba Thumping's score and clock
+//   $4030EC                     prize target, set to the winning score plus two (USA event at ROM $1E3F00)
 // The pictures are drawn here from those numbers. Nothing of the game's own is in this file.
 (function (root) {
   const MUSIC = 0x1D04, EDGES = 0x64, RIVER = 0xC2, MAP = 0x3C0, CART = 0xA00, FIRST = 0x222DA, VAR = (v) => 0x23000 + v - 0x7000;
@@ -73,7 +74,7 @@
       const at = m.u16(RIVER) - START; if (at < -60 || at > 3 * LAP + LAST + 160) return null;
       const lap = Math.max(1, Math.floor(at / LAP) + 1); return { k: 'barrels', lap, at: at - (lap - 1) * LAP, coins, record };
     }
-    if (map === 0x30 && m.u8(EDGES) === 1 && m.u8(EDGES + 2) === 0x35 && more & 0x40) { const n = m.u8(VAR(0x7024)), left = m.u8(VAR(0x7026)); return left > 30 ? null : { k: 'thump', n: n > 200 ? n - 256 : n, left, best: m.u8(VAR(0x70EC)) }; }
+    if (map === 0x30 && m.u8(EDGES) === 1 && m.u8(EDGES + 2) === 0x35 && more & 0x40) { const n = m.u8(VAR(0x7024)), left = m.u8(VAR(0x7026)); return left > 30 ? null : { k: 'thump', n: n > 200 ? n - 256 : n, left, target: m.u8(VAR(0x70EC)) }; }
     return null;
   }
 
@@ -126,8 +127,8 @@
 
   function thump(g) {
     const early = g.left > 10, aim = early ? 20 : 35, to = Math.max(0, aim - g.n);
-    return `<div class="lv-chain lv-thump${g.n >= 35 ? ' tight' : ''}"><b>${g.n}</b><div class="lv-track"><i style="width:${Math.max(0, Math.min(100, g.n / 35 * 100))}%"></i><span${g.n >= 20 ? ' class="on"' : ''} style="left:57.1%">20</span><span${g.n >= 35 ? ' class="on"' : ''} style="left:100%">35</span>${g.best && g.best < 35 ? `<u style="left:${s1(g.best / 35 * 100)}%">best ${g.best}</u>` : ''}</div>
-      <p><span>${g.n >= 35 ? 'That’s 35!' : early ? to ? `${to} more before the clock shows 10` : '20 in time: it speeds up at 10' : `${to} to go`}</span><em>clock ${g.left}</em></p><p><span>Gold +3, Spikey −1. Look, then jump.</span></p></div>`;
+    return `<div class="lv-chain lv-thump${g.n >= 35 ? ' tight' : ''}"><b>${g.n}</b><div class="lv-track"><i style="width:${Math.max(0, Math.min(100, g.n / 35 * 100))}%"></i><span${g.n >= 20 ? ' class="on"' : ''} style="left:57.1%">20</span><span${g.n >= 35 ? ' class="on"' : ''} style="left:100%">35</span>${g.target && g.target < 35 ? `<u style="left:${s1(g.target / 35 * 100)}%">target ${g.target}</u>` : ''}</div>
+      <p><span>${g.n >= 35 ? 'That’s 35!' : early ? to ? `${to} more before the clock shows 10` : '20 in time: it speeds up at 10' : `${to} to go`}</span><em>clock ${g.left}</em></p><p><span>${g.target >= 35 ? `Prize target ${g.target}. ` : ''}Gold +3, Spikey −1. Look, then jump.</span></p></div>`;
   }
 
   const view = (g) => ({ fall, barrels, cart, thump })[g.k](g);

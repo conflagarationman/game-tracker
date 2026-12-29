@@ -27,7 +27,7 @@ export function memory(over = {}) {
   m[0x1F8BD] = o.power || 0;
   m[0x1D04] = o.music; m[0x3021] = o.battle; m[0x22CEB] = o.jumps;
   for (let k = 0; k < 12; k++) m[0xFA00 + k * 128] = 0x80;
-  m[0xFA00] = o.casts || 0;   // Jumps in this fight
+  m[0xFA00] = o.round ?? 1;   // battle round
   m[0xFA0C] = o.fpNow ?? o.fp; m[0xFA0D] = o.fpNowMax ?? o.fpMax;   // a fight's own FP
   const slot = (k, id, hp, max, st = 0, flag = 0) => { const a = 0xFA00 + k * 128; m[a] = flag; m[a + 1] = id; w16(a + 0x11, hp); w16(a + 0x13, max); m[a + 0x40] = st; m[a + 0x4C] = m[a + 0x4D] = 0; };
   o.party.forEach((id, k) => slot(k + 1, id, o.slotHp ?? 90, o.max, k ? 0 : o.st ?? 4));
@@ -72,6 +72,109 @@ await test("a save on the field: party, bag, purse and the counters", () => {
   assert.deepEqual(plain(s.bag), [{ n: "Mushroom", x: 2 }, { n: "Pick Me Up", x: 1 }]);
   assert.deepEqual(plain([s.spare, s.keys]), [[{ n: "Signal Ring", x: 1 }], [{ n: "Room Key", x: 1 }]]);
 });
+// The Level 3 run's line. `won`: the boss fights behind him, by the story's own marks.
+const WON = [[0x7052, 6], [0x704D, 3], [0x7082, 0], [0x7055, 2], [0x7083, 6], [0x7056, 5]], won = (n) => ({ flags: WON.slice(0, n) });
+const l3 = (s) => { const x = S.view(s, { esc: String, l3: true }), at = x.indexOf('<div class="lv-l3'); return at < 0 ? '' : x.slice(at, x.indexOf('</div>', at)); };
+await test("Level 3: XP to spare has the coming bosses taken off, and is there only when it's on", () => {
+  const at = (n, exps, o = {}) => look({ levels: [3, 9, 8, 6, 4], exps, ...won(n), ...o }), says = (s) => l3(s).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const early = at(2, [14, 600, 470, 234, 38], { party: [0, 4], levels: [1, 9, 8, 6, 2] });
+  assert.match(says(early), /^Level 3 XP to spare Mario 12 Mallow 34/, "69 and 91 left to the limit, 57 of it spoken for");
+  assert.match(says(at(5, [61, 600, 470, 254, 85])), /Mario 12 Geno 25 Mallow 34/); assert.match(says(at(6, [71, 600, 470, 264, 95])), /Mario 12 Geno 25 Mallow 34/, "the same once they're all won");
+  assert.match(says(at(6, [71, 600, 470, 264, 83], { levels: [3, 9, 8, 6, 3] })), /Mallow 0/, "after Croco he stays at the level he has");
+  assert.match(says(at(3, [38, 600, 470, 234, 62], { party: [0, 4], levels: [2, 9, 8, 6, 3] })), /Mario 0 Mallow 22/, "26 and 50 are what Mack leaves");
+  assert.match(l3(at(2, [27, 600, 470, 234, 51], { party: [0, 4], levels: [2, 9, 8, 6, 3] })), /loud[^]*bosses to come: Mario 1 over/);
+  assert.match(l3(at(6, [84, 600, 470, 264, 95])), /loud[^]*Mario over the limit/);
+  // The levels after Croco stick: one gained since is over, whatever the limit says, until an older save brings it back.
+  const low = { levels: [3, 9, 8, 6, 3], exps: [71, 600, 470, 264, 83], ...won(6) }, first = look(low), up = look({ ...low, levels: [3, 9, 8, 6, 4], exps: [71, 600, 470, 264, 85] }, first);
+  assert.match(l3(up), /loud[^]*Mallow over the limit/); assert.match(says(look(low, up)), /Mallow 0/); assert.match(l3(look({ ...low, exps: [71, 600, 470, 264, 85], levels: [3, 9, 8, 6, 4], battle: 1, foes: [[6, 16, 16]] }, first)), /Mallow over the limit/);
+  // Bowser and Toadstool on the bench with what they came with: the game's own list has them.
+  assert.match(says(at(6, [71, 600, 470, 264, 95], { party: [0, 3, 4], joined: [0, 3, 4, 2, 1] })), /Bowser 67 Toadstool 99/);
+  assert.match(says({ ...early, half: 1 }), /Waiting/); assert.match(says({ ...early, story: null }), /Can’t see the story/);
+  const off = S.view(early, { esc: String }); assert.doesNotMatch(off, /lv-l3|lv-training/); assert.match(off, /data-live="l3" aria-pressed="false"/);
+});
+await test("Level 3 in a fight: what a win pays, by enemy, and what it does to what's left", () => {
+  const fight = (n, o) => { const was = look({ levels: [3, 9, 8, 6, 4], exps: [71, 600, 470, 264, 95], ...won(n), ...o }); return l3(look({ battle: 1, levels: [3, 9, 8, 6, 4], exps: [71, 600, 470, 264, 95], ...o }, was)); };
+  const two = { party: [0, 4], levels: [1, 9, 8, 6, 2], exps: [14, 600, 470, 234, 38] };
+  assert.match(fight(2, { ...two, foes: [[224, 480, 480]] }), /12 XP each, planned for. Win it/); assert.match(fight(2, { ...two, foes: [[1, 20, 20], [1, 0, 20, 0xC0]] }), /1 XP each. A win leaves Mario 11 to spare/, "a beaten one counts");
+  assert.match(fight(2, { ...two, foes: [[224, 480, 480]], acc: 80 }), /planned for/, "double still fits: 24 of 12 and 12"); assert.match(fight(2, { ...two, exps: [26, 600, 470, 234, 50], foes: [[224, 480, 480]], acc: 80 }), /loud[^]*double with the Booster puts Mario over/);
+  assert.match(fight(6, { foes: [[14, 50, 50], [14, 50, 50]] }), /loud[^]*Run! 16 XP each puts Mario over/); assert.match(fight(6, { foes: [[14, 50, 50], [14, 50, 50]], raw: [[0xFA1E, [7]]] }), /No way out: reset!/);
+  assert.match(fight(6, { foes: [[208, 1200, 1200], [184, 30, 30, 0xC0]] }), /These pay 0 XP/, "bombs that wait pay nothing either"); assert.match(fight(6, { foes: [[208, 1200, 1200], [227, 30, 30, 0xC0]] }), /Can’t read every enemy/, "one that would pay"); assert.match(fight(6, { foes: [[6, 16, 16], [160, 10, 10]] }), /Can’t read every enemy/);
+  assert.match(fight(6, { foes: [[255, 4096, 4096]] }), /reset without saving/); assert.equal(fight(6, { foes: [[6, 0, 16, 0xC0]] }), "", "all beaten");
+  // Bosses after Croco: Lucky first. The Jewel writes 10 at its first use and goes by one from there.
+  const jewel = (c) => ({ bag: [148], raw: [[0x1F8C1, [c]]], foes: [[192, 700, 700], [193, 900, 900]] });
+  assert.match(fight(6, jewel(0)), /Lucky Jewel \(10 left\)/); assert.match(fight(6, jewel(10)), /\(9 left\)/); assert.match(fight(6, jewel(2)), /\(1 left\)/); assert.match(fight(6, { foes: [[192, 700, 700]] }), /loud[^]*No Lucky Jewel or Lucky Hammer/);
+  const hit = [0x1F80C, [35]], czar = { foes: [[220, 1400, 1400]] };   // two weapons are called Hammer; 35 is the lucky one
+  assert.match(fight(6, { ...czar, raw: [hit] }), /timed Lucky Hammer/); assert.match(fight(6, { ...czar, raw: [hit, [0xFA1F, [1]]] }), /Lucky is on/);
+  assert.match(fight(6, { ...czar, bag: [148] }), /Lucky Jewel \(10 left\)/, "the plain Hammer: the Jewel will do"); assert.match(fight(6, czar), /loud[^]*No Lucky Jewel or Lucky Hammer: reset/);
+  assert.match(fight(6, { foes: [[160, 10, 10]] }), /Can’t read every enemy/, "nothing he can name");
+});
+// Reconstruct only counter readings from USA Snes9x, with a synthetic party and enemies.
+await test("Level 3 Jump follows Spikey training, the one-frame carry, escape and a real reload", () => {
+  let s;
+  const html = () => S.view(s, { esc: String, l3: true });
+  const field = (a, b, flags = [[0x7082, 0]]) => s = look({ flags, raw: [[0x1F8BD, [a, b]]] }, s);
+  const fight = (a, b, c, d, round = 1) => s = look({ battle: 1, foes: [[1, 20, 20]], round, acc: 255,
+  raw: [[0x1F8BD, [a, b]], [0xE010, [c, d]]] }, s);
+  field(104, 1, []);
+  assert.doesNotMatch(S.view(s, { esc: String }), /lv-training/, "off to start with");
+  assert.match(html(), /Jump <b>209<\/b>\/250.*1 to Mack/);
+  fight(104, 1, 0, 0, 0);
+  assert.doesNotMatch(html(), /lv-training/, "no stale fight scratch at entry");
+  fight(104, 1, 104, 1);
+  assert.match(html(), /lv-training big/);
+  fight(104, 1, 105, 0);
+  assert.match(html(), /210<\/b>\/250.*Mack goal met.*\+105/);
+  fight(105, 0, 105, 0, 3);
+  assert.equal(s.jumpCount, 210, "copy back before leaving never adds twice");
+  field(105, 0, [[0x7055, 2]]);
+  assert.match(html(), /40 to max/, "later progress also passes Mack");
+  assert.doesNotMatch(html(), /lv-training big/);
+  field(124, 1);
+  fight(124, 1, 124, 1);
+  fight(124, 1, 124, 1);
+  assert.match(html(), /249<\/b>\/250.*1 to max/);
+  fight(124, 1, 124, 0);
+  assert.doesNotMatch(html(), /lv-training/, "half a carry");
+  fight(124, 1, 125, 0);
+  assert.match(html(), /250<\/b>\/250.*Maxed.*\+125/);
+  fight(124, 1, 125, 1, 2);
+  assert.equal(s.jumpCount, 250, "another cast toggles parity at cap");
+  fight(125, 0, 125, 0, 3);
+  field(125, 0);
+  assert.equal(s.jumpCount, 250, "run saved the live count");
+  for (let i = 0; i < 7; i++) field(125, i % 2);
+  assert.doesNotMatch(html(), /lv-training/, "max notice retires");
+  field(58, 0);
+  fight(58, 0, 58, 0);
+  fight(58, 0, 58, 1);
+  assert.equal(s.jumpCount, 117);
+  s = look({ battle: 11, music: 255, power: 58 }, s);
+  assert.doesNotMatch(html(), /lv-training/);
+  s = look({ battle: 53, music: 29 }, s);
+  assert.equal(s, null);
+  field(58, 0);
+  assert.match(html(), /116<\/b>\/250.*134 to max/);
+});
+await test("Jump hides broken pairs and lost reads, stays small away from Spikey and ignores the Super Jump chain", () => {
+  const view = s => S.view(s, { esc: String, l3: true });
+  for (const pair of [[126, 0], [0, 2], [255, 255]]) assert.doesNotMatch(view(look({ raw: [[0x1F8BD, pair]] })), /lv-training/);
+  const o = { battle: 1, foes: [[224, 480, 480]], power: 105 };
+  const first = look(o, look({ power: 105 }));
+  assert.ok(S.ranges(first).some(([a, n]) => a === 0xE010 && n === 2));
+  assert.ok(!S.ranges(null).some(([a]) => a === 0xE010));
+  const r = S.ranges(first), data = answer(memory(o), r);
+  data.e010 = null;
+  assert.doesNotMatch(view(S.decode(L.reader(r, data), first)), /lv-training/);
+  for (const pair of [[127, 0], [105, 2], [104, 0]]) assert.doesNotMatch(view(look({ ...o, raw: [[0xE010, pair]] }, first)), /lv-training/);
+  const second = look({ ...o, jumps: 1, raw: [[0xE010, [106, 0]]] }, first);
+  const third = look({ ...o, jumps: 2, raw: [[0xE010, [106, 0]]] }, second);
+  assert.equal(third.jumpCount, 212);
+  assert.match(view(second), /lv-training"/);
+  assert.doesNotMatch(view({ ...second, half: 1 }), /lv-training/);
+  const win = look({ ...o, power: 106, foes: [[224, 0, 480, 192]], raw: [[0x1F8BE, [1]], [0xE010, [106, 1]]] }, third);
+  assert.equal(win.jumpCount, 213);
+  assert.equal(look({ raw: [[0x1F8BD, [106, 1]]] }, win).jumpCount, 213);
+});
 await test("FP goes down with each spell: a fight's own number, not the one saved as it ends", () => {
   const foe = [6, 9, 16], gone = [6, 0, 16, 0xC0], f = { battle: 1, fp: 40 };
   assert.equal(look({ fp: 40, fpNow: 4 }).fp, 40, "the last fight's number on the field");
@@ -97,7 +200,7 @@ await test("the strongest move: attack against defense, magic against magic defe
   assert.equal(hit({ foes: [foe({ weak: 0x40 })], fp: 3, acc: 79 }), "Fire Orb on Goomba", "half price"); assert.equal(hit({ foes: [foe()], slotHp: 0 }), null, "no HP, whatever the flag says"); assert.equal(hit({ foes: [foe({ hp: 25 })] }), "Attack on Goomba", "a plain attack is enough");
   assert.equal(hit({ foes: [foe({ def: 25 }), other({ weak: 0x40 })] }), "Fire Orb on Culex", "which of two"); assert.equal(hit({ foes: [foe({ flag: 0xC0, hp: 0 }), other()] }), "Jump on Culex", "a beaten one");
   assert.equal(hit({ foes: [0, 0, 0].map(() => foe({ def: 70, mdef: 15 })), spells: { 4: 1 << 21 }, party: [4, 0, 3] }, 4), "Thunderbolt on all");
-  assert.equal(hit({ foes: [foe({ mdef: 10 })], power: 3 }), "Jump on Goomba", "a Jump that has grown"); assert.equal(hit({ foes: [foe({ mdef: 10 })], casts: 6 }), "Jump on Goomba", "and in this fight");
+  assert.equal(hit({ foes: [foe({ mdef: 10 })], power: 3 }), "Jump on Goomba", "a Jump that has grown"); assert.equal(hit({ foes: [foe({ mdef: 10 })], round: 6 }), "Attack on Goomba", "defending for six rounds does not train Jump"); assert.equal(hit({ foes: [foe({ hp: 200, max: 200, mdef: 10 })], power: 120, spells: { 0: 0b101 } }), "Jump on Goomba", "the bonus is Jump's alone: past it, Super Jump is the weaker one"); assert.equal(hit({ foes: [foe({ hp: 200, max: 200, mdef: 10 })], power: 0, spells: { 0: 0b101 } }), "Super Jump on Goomba");
   assert.equal(hit({ foes: [foe()], st: 1 }), "Attack on Goomba", "muted"); assert.equal(hit({ foes: [foe()], st: 2 }), null, "asleep"); assert.equal(hit({ foes: [foe({ mdef: 10 })], st: 64 }), "Jump on Goomba", "a scarecrow can't attack"); assert.equal(look({}).party[0].hit, undefined);
   // Bowyer shoots a button. The byte is asked for once the fight is on, and what's left there after it means nothing.
   const during = (o) => look({ battle: 1, spells: { 0: 0b11 }, ...o }, look({ battle: 1, foes: [foe()] })), locked = (o) => { const h = during(o).party[0].hit; return h && h.n; };
@@ -611,7 +714,8 @@ await test("the mine cart: where he is on the track, against the achievement's 2
 });
 await test("Goomba Thumping: the count, 20 before the clock shows 10, then 35", () => {
   const at = (n, left) => show(run([thump(n, left)])); assert.match(at(8, 22), /<b>8<\/b>[^]*12 more before the clock shows 10[^]*clock 22/);
-  assert.match(at(21, 14), /20 in time/); assert.match(at(24, 6), /11 to go/); assert.match(at(35, 3), /That’s 35!/); assert.match(at(255, 28), /<b>-1<\/b>/, "a Spikey first"); assert.match(at(8, 22), /best 24/);
+  assert.match(at(21, 14), /20 in time/); assert.match(at(24, 6), /11 to go/); assert.match(at(35, 3), /That’s 35!/); assert.match(at(255, 28), /<b>-1<\/b>/, "a Spikey first"); assert.match(at(8, 22), /target 24/);
+  assert.match(show(run([{ ...thump(8, 22), thump: 37 }])), /Prize target 37/);
   assert.equal(run([thump(8, 22, 0)]).mini, null, "in the room, not playing");
 });
 console.log(`\n${pass}/${pass + fail} passing`);
