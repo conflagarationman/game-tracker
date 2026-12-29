@@ -178,11 +178,12 @@ await test("his own pictures: every piece the page draws is in the pack's sheet,
   let drawn = 0; const bare = mod.view(null, { tab: "bag" }), book = mod.view(null, { tab: "book" });
   assert.ok(!/mj-tile/.test(bare) && !/mj-map/.test(book)); assert.match(bare, /Bunny Hood/);
   try {
-    mod.wear({ ic: 1 }, () => drawn++); mod.wear({ ic: 1 }, () => drawn++); assert.equal(drawn, 1);
+    mod.wear({ ic: 1 }, () => drawn++); mod.wear({ ic: 1 }, () => drawn++); assert.equal(drawn, 1); assert.match(mod.view(null, { tab: "bag" }), /aria-label="Bunny Hood, not known"/);
     const masks = mod.view(look({}), { tab: "bag" }), now = mod.view(look({}), { tab: "book" });
     assert.equal(masks.match(/mj-tile/g).length >= 24, true); assert.equal((masks.match(/data-act="pick"/g) || []).length, 24); assert.match(now, /mj-map/);
     M.act({ act: "pick", k: "m23" }); assert.match(text(mod.view(look({}), { tab: "bag" })), /Fierce Deity/);
-    for (const tab of ["live", "book", "bag", "todo"]) for (const [, c, r] of (tab === "todo" ? mod.journal.plan({ tab }) || "" : mod.view(look({}), { tab })).matchAll(/--c:(\d+);--r:(\d+)/g)) assert.ok(+c < 16 && +r < 9 && +r * 16 + +c < 132, `${tab} ${c},${r}`);
+    assert.match(mod.view(look({ masks: [8] }), { tab: "bag" }), /aria-label="Bunny Hood, yours, live"/);
+    for (const [tab, bag] of [["live"], ["book"], ["todo"], ...["masks", "hearts", "fairies", "items", "temples"].map(b => ["bag", b])]) for (const [, c, r] of (M.ui.bag = bag || "masks", tab === "todo" ? mod.journal.plan({ tab }) || "" : mod.view(look({}), { tab })).matchAll(/--c:(\d+);--r:(\d+)/g)) assert.ok(+c < 16 && +r < 9 && +r * 16 + +c < 132, `${tab} ${c},${r}`);
   } finally { mod.wear(null); }
 });
 console.log(`\n${pass} passed, ${fail} failed`);

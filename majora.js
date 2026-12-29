@@ -183,7 +183,7 @@
   let dressed = false;
   const ic = (n, cls = '') => n == null ? '' : `<i class="mj-i ${cls}" style="--c:${n % 16};--r:${n >> 4}" aria-hidden="true"></i>`;
   function wear(art, done) { const on = !!(art && art.ic); if (on !== dressed) { dressed = on; if (done) done(); } }
-  const tile = (key, n, name, x, act = 'tick', on = false) => `<button type="button" class="mj-tile${x.v ? ' got' : x.v == null ? ' dark' : ''}${on ? ' on' : ''}" data-live="j" data-act="${act}" data-kind="got" data-k="${key}" aria-pressed="${act === 'tick' ? !!x.v : on}" aria-label="${esc(name)}${x.v ? ', yours' : ''}" ${act === 'tick' && (x.by === 'live' || x.v && x.by !== 'you') ? 'disabled' : ''}>${ic(n)}${act === 'tick' || !dressed ? `<span>${esc(name)}</span>` : ''}${x.v ? '<b>✓</b>' : ''}</button>`;
+  const tile = (key, n, name, x, act = 'tick', on = false) => `<button type="button" class="mj-tile${x.v ? ' got' : x.v == null ? ' dark' : ''}${on ? ' on' : ''}" data-live="j" data-act="${act}" data-kind="got" data-k="${key}" aria-pressed="${act !== 'tick' ? on : x.v == null ? 'mixed' : !!x.v}" aria-label="${esc(name)}${x.v == null ? ', not known' : (x.v ? ', yours' : ', not yet') + ({ live: ', live', seen: ', last seen', you: ', ticked by you' }[x.by] || '')}" ${act === 'tick' && (x.by === 'live' || x.v && x.by !== 'you') ? 'disabled' : ''}>${ic(n)}${act === 'tick' || !dressed ? `<span>${esc(name)}</span>` : ''}${x.v ? `<b${x.by === 'you' ? ' class="you"' : ''}>✓</b>` : x.v == null ? '<b class="q">?</b>' : ''}</button>`;
   const tiles = (list, cls = '') => `<div class="mj-tiles ${cls}">${list.join('')}</div>`;
 
   function hero(t) {
@@ -245,7 +245,7 @@
     const pick = { open: x => ['now', 'later', 'any', 'lack'].includes(x.s.is), kafei: x => x.e.chain, gone: x => ['gone', 'shut'].includes(x.s.is), done: x => ['did', 'have'].includes(x.s.is), all: () => true }[f];
     const rows = all.filter(x => pick(x) && (!ui.region || x.e.region === ui.region)).map(x => ({ ...x, k: x.s.from != null ? Math.max(x.s.from, t.t || 0) : x.e.spans[0][0] })).sort((a, b) => a.k - b.k || a.e.spans[0][1] - b.e.spans[0][1]);
     let day = 0;
-    return strip(t) + chips('book', f, [['open', 'Still open'], ['kafei', 'Anju and Kafei'], ['gone', 'Gone'], ['done', 'Done'], ['all', 'All']]) + (f === 'kafei' ? chain() : dressed ? map(x => all.filter(y => pick(y) && y.e.region === x).length) : chips('region', ui.region, [['', 'Everywhere'], ...REG.map(x => [x, x])]))
+    return strip(t) + chips('book', f, [['open', 'Still open'], ['kafei', 'Anju and Kafei'], ['gone', 'Gone'], ['done', 'Done'], ['all', 'All']]) + (f === 'kafei' ? chain() : (dressed ? map(x => all.filter(y => pick(y) && y.e.region === x).length) : '') + `<div class="mj-reg">${chips('region', ui.region, [['', 'Everywhere'], ...REG.map(x => [x, x])])}</div>`)
       + (rows.map(x => { const d = dayOf(x.k), h = d !== day ? `<h2 class="mj-h d${d}">Day ${d}</h2>` : ''; day = d; return h + event(x.e, x.s); }).join('') || '<p class="empty">Nothing here.</p>');
   }
 
