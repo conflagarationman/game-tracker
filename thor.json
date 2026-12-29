@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-29T15:21:08+00:00",
+ "generated": "2026-12-29T21:24:17+00:00",
  "inbox": [
   "page:elden-ds",
   "page:zeewolf-style-helicopter-game",
@@ -1009,10 +1009,10 @@
    "title": "Dusklight v2.0.3-ds-3.0.3",
    "url": "https://github.com/igawa6/dusklight/releases/tag/v2.0.3-ds-3.0.3"
   },
-  "release:lidor30/pokedaisy:v1.7.2": {
+  "release:lidor30/pokedaisy:v1.7.3": {
    "cat": "",
-   "date": "2026-12-22",
-   "detail": "PokeDaisy 1.7.2 has the Android APK, the iPhone and iPad IPA, the Windows zip, the Linux and PortMaster zips, the 3DS .3dsx and CIA, and pokedaisy.nro, the Switch preview. New this time: a Mac app (guide: Install on a Mac) and pokedaisy.vpk, an early preview for a PS Vita that runs homebrew (guide: ",
+   "date": "2026-12-30",
+   "detail": "PokeDaisy 1.7.3 has the Android APK, the iPhone and iPad IPA, the Windows zip, the Linux and PortMaster zips, the Mac app, the 3DS .3dsx and CIA, the Switch's pokedaisy.nro and the PS Vita's pokedaisy.vpk. Install the APK over your PokeDaisy: your games, saves and settings stay.",
    "first_seen": "2026-12-29",
    "game": "PokeDaisy",
    "hope": false,
@@ -1020,8 +1020,8 @@
    "link_ok": true,
    "mute_key": "ra:pokedaisy",
    "source": "https://pokedaisy.com/releases/",
-   "title": "PokeDaisy v1.7.2",
-   "url": "https://pokedaisy.com/releases/v1.7.2/"
+   "title": "PokeDaisy v1.7.3",
+   "url": "https://pokedaisy.com/releases/v1.7.3/"
   }
  },
  "more": [
@@ -1033,12 +1033,12 @@
  "tinker": [
   {
    "game": "PokeDaisy",
-   "latest": "release:lidor30/pokedaisy:v1.7.2",
+   "latest": "release:lidor30/pokedaisy:v1.7.3",
    "link_ok": true,
    "mute_key": "ra:pokedaisy",
    "since": "2026-11-28",
    "updated": true,
-   "url": "https://pokedaisy.com/releases/v1.7.2/"
+   "url": "https://pokedaisy.com/releases/v1.7.3/"
   },
   {
    "game": "Wind Waker HD for Android",
