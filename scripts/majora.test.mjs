@@ -173,6 +173,48 @@ await test("every tab draws in every state, with no undefined, NaN or 24-hour ti
     for (const h of seen) { assert.ok(!/undefined|NaN|\[object|—/.test(h), (/.{60}(undefined|NaN|\[object|—).{40}/.exec(h) || [])[0]); assert.ok(!/\b(1[3-9]|2[0-3]|0):\d\d/.test(text(h)), (/.{40}\b(1[3-9]|2[0-3]|0):\d\d.{10}/.exec(text(h)) || [])[0]); }
   }
 });
+const warns = (o, left = null) => M.warn(look(o), left).map(w => `${w.level} ${w.t}`), SOC = "Secret Society of Justice", KEG = "Boom Goes The... Spring", CURSE = "A Curse Released", THREE = "The Three-Day Challenge";
+await test("missables: nothing in the opening, then the Notebook and the one Song of Time", () => {
+  assert.deepEqual(plain(M.warn(null, null)), []); assert.deepEqual(plain(warns({ resets: 0, scene: 0x26, masks: [11] })), []);
+  assert.deepEqual(plain(warns({})), [`soon ${SOC}`, `soon ${THREE}`]);
+  assert.deepEqual(plain(warns({ scene: 0x26 })), [`now ${SOC}`, `soon ${THREE}`]);
+  assert.deepEqual(plain(warns({ day: 3 })), [`now ${THREE}`, `soon ${SOC}`]);
+  assert.deepEqual(plain(warns({ resets: 2, scene: 0x26, quest: [12, 18] })), []);
+  assert.deepEqual(plain(warns({}, [{ n: SOC }])), [`soon ${SOC}`]); assert.deepEqual(plain(warns({}, [])), []);
+});
+await test("missables: the first keg waits for spring, and it can't share a save with the Three-Day Challenge", () => {
+  const o = { resets: 2, quest: [12, 18] };
+  assert.deepEqual(plain(warns({ ...o, masks: [11] })), [`soon ${KEG}`]);
+  for (const scene of [69, 74]) { assert.deepEqual(plain(warns({ ...o, masks: [11], scene })), [`now ${KEG}`]); assert.deepEqual(plain(warns({ ...o, masks: [11], scene, week: [[33, 0x80]] })), [`soon ${KEG}`]); }
+  assert.deepEqual(plain(warns({ ...o, masks: [11], items: [0, 12] })), []);
+  const k = (n, left) => M.warn(look({ masks: [11], resets: n }), left).find(w => w.t === KEG); assert.match(k(1, null).how, /its own save/); assert.ok(!/its own save/.test(k(2, null).how)); assert.ok(!/its own save/.test(k(1, [{ n: KEG }]).how)); assert.equal(k(1, null).maybe, true);
+});
+await test("missables: every boss warns by itself, and only the right Curse Released counts", () => {
+  const o = { resets: 2, quest: [12, 18] }, ids = new Set();
+  for (const [temple, lair, boss] of [[24, 28, "Odolwa"], [30, 65, "Goht"], [70, 92, "Gyorg"], [19, 51, "Twinmold"], [21, 51, "Twinmold"]]) {
+    assert.ok(D.REGIONS[lair].startsWith(boss)); assert.match(D.REGIONS[temple], /Temple/); assert.deepEqual(plain(warns({ ...o, scene: temple })), [`soon ${CURSE}`]);
+    const w = M.warn(look({ ...o, scene: lair }), null); assert.deepEqual([w.length, w[0].level, w[0].maybe], [1, "now", false]); assert.ok(w[0].before.includes(boss)); ids.add(w[0].id);
+    assert.equal(M.warn(look({ ...o, scene: lair, hearts: 4 }), null)[0].maybe, true);
+  }
+  assert.equal(ids.size, 4);
+  const [story, run] = D.ACHIEVEMENTS.filter(a => a.n === CURSE).sort((a, b) => a.p - b.p), at = { ...o, scene: 28 };
+  assert.deepEqual(plain(warns(at, [{ n: story.n, d: story.d }])), []); assert.deepEqual(plain(warns(at, [{ n: run.n, d: run.d }])), [`now ${CURSE}`]);
+  const g = { id: 313, t: "x" }, set = D.ACHIEVEMENTS.map(a => ({ n: a.n, d: a.d })), daily = (got) => C.listFor({ g, src: "ra", ref: "10679" }, null, { games: { 313: { at: "2026-12-29", n: [0, 96], left: set } } }, got.map(n => ({ id: 313, name: n, ts: 1, hc: true })));
+  const l = daily([CURSE]); assert.equal(l.from, "sync"); assert.ok(l.left.every(a => a.n !== CURSE), "the fixture's unlock wasn't matched"); assert.deepEqual(plain(M.warn(look(at), l.left, true).map(w => w.t)), [CURSE]);   // one name, two achievements: which one he has isn't known
+  assert.equal(M.warn(look(at), [], true).length, 1); assert.equal(M.warn(look(at), []).length, 0); assert.notEqual(M.warn(look({ ...o, scene: 24 }), null)[0].id, M.warn(look({ ...o, scene: 30 }), null)[0].id);
+  const w = M.warn(look(at), null)[0]; assert.equal(w.is(run), true); assert.equal(w.is(story), false);
+  assert.notEqual(M.warn(look({ file: 1 }), null)[0].id, M.warn(look({ file: 2 }), null)[0].id);   // another save warns again
+  assert.equal(M.warn(look({ file: 1 }), null)[0].id, M.warn(look({ file: 1, day: 2, at: "9:00" }), null)[0].id);
+});
+await test("missables: the Now tab always says where the four stand", () => {
+  const box = (o, opts) => text(mod.view(look(o), opts)).split("Missable on this save")[1] || "", at = (o) => plain(M.missable(look(o)).map(x => x[2]));
+  assert.match(box({ resets: 0, day: 0, at: "5:59" }), /Nothing can be lost during the opening/); assert.deepEqual(at({}), ["open", "open", "open", "open"]);
+  assert.deepEqual(at({ resets: 3, quest: [12, 18], items: [0, 12], hearts: 5 }), ["maybe", "maybe", "maybe", "gone"]);
+  store.clear(); M.load(); M.see(look({})); M.see(null); assert.equal(M.missable(M.state().runs.full.saw.s)[3][2], "open"); M.newCycle(); assert.equal(M.missable(M.state().runs.full.saw.s)[3][2], "gone", "a cycle he tapped himself still counts");
+  store.clear(); M.load(); M.see(look({ file: 1 })); assert.equal(box({ file: 2 }), "", "one save's standing over another's warnings"); assert.equal(M.warn(look({ file: 2 }), null).length, 2);
+  store.clear(); M.load(); assert.equal(box({}, { casual: true }), ""); store.clear(); M.load(); M.see(null); assert.ok(!/Missable/.test(mod.view(null)));
+  M.load(); M.sheet({ from: "live", n: [1, 96], left: D.ACHIEVEMENTS.filter(a => a.n !== SOC).map(a => ({ n: a.n, d: a.d })) }); assert.equal(at({ quest: [12, 18] })[0], "done");
+});
 await test("his own pictures: every piece the page draws is in the pack's sheet, and without a pack it's words", () => {
   assert.deepEqual(plain(mod.whole()), { ic: [512, 288], map: [216, 128], mask: [128, 112], logo: [144, 64] }); for (const k of Object.keys(mod.whole())) assert.ok(mod.pack.test(k), k);
   let drawn = 0; const bare = mod.view(null, { tab: "bag" }), book = mod.view(null, { tab: "book" });

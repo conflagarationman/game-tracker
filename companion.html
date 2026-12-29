@@ -582,7 +582,6 @@ function put(el, html) {   // a fold he opened stays open, and one he shut stays
 }
 function paintJournal(m, el) {
   const s = liveOn() && Date.now() - rt.seen < 10000 ? rt.state : null;   // an older look isn't live any more, and the journal says so
-  el.style.setProperty('--head', document.querySelector('.head').offsetHeight + 'px');
   put(el, m.view(s, { esc, tab: tab(), casual: !!(view.g && view.g.casual) }) + (s || tab() !== 'live' ? '' : `<details class="mj-more mj-help"><summary>${mem.bridge ? 'Not live right now' : 'Fill this in from the running game'}</summary>${liveHelp(m)}</details>`) + (tab() === 'live' ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : ''));
 }
 function paintPlan() { const j = journal(); if (j && Date.now() - held < 500) return; put($('plan'), j && view && !(view.g && view.g.casual) ? j.plan(list, { esc, soft: !!mem.soft, now: seen || undefined }) : ''); }
@@ -601,6 +600,8 @@ async function pickRoute(file) {
     routes = null; paintLive(); toast('The route is in.');
   } catch (e) { toast(`That file isn’t a route for ${m.title}.`, true); }
 }
+// How tall the bar on top is, for what sticks under it. A warning that opens or closes changes it between two draws.
+new ResizeObserver(() => $('live').style.setProperty('--head', document.querySelector('.head').offsetHeight + 'px')).observe(document.querySelector('.head'));
 function paintLive() {
   const m = modOf(), el = $('live');
   if (!m || Date.now() - held < 500) return;   // swapping the page under a finger would lose the tap
@@ -636,17 +637,17 @@ function tally(was) {
 // count, so a reload doesn't start it over. In a recorded playthrough 90 seconds had at least three natural moments
 // to look down (a new room, a fight won) for every one of the 13 warnings, and seven as a rule. A last chance never
 // folds by itself.
-const READ = 90000;
+const READ = 90000, key = (w) => w.id || w.a;   // id: a module whose Got it belongs to one save, not to the game
 function paintWarn() {
   if (Date.now() - held < 500) return;
-  const m = modOf(), s = liveOn() && m.warn && !(view.g && view.g.casual) ? rt.state : null, all = s ? m.warn(s, wanted()) : [], heard = { ...(m && (mem.heard || {})[m.ref]) }, read = { ...(m && (mem.read || {})[m.ref]) };
+  const m = modOf(), s = liveOn() && m.warn && !(view.g && view.g.casual) ? rt.state : null, all = s ? m.warn(s, wanted(), !!list && list.from === 'sync') : [], heard = { ...(m && (mem.heard || {})[m.ref]) }, read = { ...(m && (mem.read || {})[m.ref]) };
   if (s && s.miss) {   // what's behind him may come round again in another save
-    const over = [...Object.keys(heard), ...Object.keys(read)].filter(a => !all.some(w => w.a === a));
+    const over = [...Object.keys(heard), ...Object.keys(read)].filter(a => !all.some(w => key(w) === a));
     if (over.length) { for (const a of over) { delete heard[a]; delete read[a]; } mem.heard = { ...mem.heard, [m.ref]: heard }; mem.read = { ...mem.read, [m.ref]: read }; keep(); }
   }
-  const show = all.filter(w => !s.battle || w.fight && w.level === 'now' && !s.up), got = (w) => heard[w.a] === w.level, stale = (w) => w.level === 'soon' && read[w.a] >= READ;
+  const show = all.filter(w => !s.battle || w.fight && w.level === 'now' && !s.up), got = (w) => heard[key(w)] === w.level, stale = (w) => w.level === 'soon' && read[key(w)] >= READ;
   const fresh = show.filter(w => !got(w) && !stale(w)), w = fresh[0], old = show.filter(x => got(x) || !w && stale(x));
-  const t = Date.now(), a = w && w.level === 'soon' && !s.battle && !document.hidden && !document.body.classList.contains('typing') && t - rt.seen < 3000 && (rt.ra || {}).state === 'PLAYING' ? w.a : null, was = stood;
+  const t = Date.now(), a = w && w.level === 'soon' && !s.battle && !document.hidden && !document.body.classList.contains('typing') && t - rt.seen < 3000 && (rt.ra || {}).state === 'PLAYING' ? key(w) : null, was = stood;
   stood = { a, at: t };
   if (a && was.a === a) {
     const had = read[a] || 0, gap = t - was.at, n = had + (gap > 0 && gap < 3000 ? gap : 0);   // longer is the page asleep
@@ -655,9 +656,9 @@ function paintWarn() {
     if (n >= READ) return paintWarn();
   }
   const put = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; } };
-  put($('warn'), w ? `<div class="warn ${w.level}"><div class="t">${badge(list && list.left.find(a => a.n === w.a))}<div><p class="k">⚠ ${w.level === 'now' ? `Last chance <span>or it${w.maybe ? ' may be' : '’s'} gone for this save</span>` : `Coming up, <span>then ${w.maybe ? 'maybe ' : ''}gone for this save</span>`}</p><h2>${esc(w.before)}</h2></div></div>
-    <p><b>${esc(w.t)}.</b> <span${w.ways ? ' class="sum"' : ''}>${esc(w.how)}</span></p>${(w.ways || []).map(([ok, n, t]) => `<p class="way ${ok ? 'yes' : 'no'}"><i>${ok ? '✓ Earns it' : '✗ Loses it'}</i><span><b>${esc(n)}:</b> ${esc(t)}</span></p>`).join('')}<button type="button" class="ib" data-heard="${esc(w.a)}" data-level="${w.level}">Got it${fresh.length > 1 ? `<small>1 of ${fresh.length}</small>` : ''}</button></div>` : '');
-  put($('heard'), old.length ? `<div class="heard">${old.map(w => `<button type="button" class="${w.level}" data-heard="${esc(w.a)}">⚠ ${w.level === 'now' ? 'Last chance' : 'Coming up'}: ${esc(w.t)}</button>`).join('')}</div>` : '');
+  put($('warn'), w ? `<div class="warn ${w.level}"><div class="t">${badge(list && list.left.find(a => w.is ? w.is(a) : a.n === w.a))}<div><p class="k">⚠ ${w.level === 'now' ? `Last chance <span>or it${w.maybe ? ' may be' : '’s'} gone for this save</span>` : `Coming up, <span>then ${w.maybe ? 'maybe ' : ''}gone for this save</span>`}</p><h2>${esc(w.before)}</h2></div></div>
+    <p><b>${esc(w.t)}.</b> <span${w.ways ? ' class="sum"' : ''}>${esc(w.how)}</span></p>${(w.ways || []).map(([ok, n, t]) => `<p class="way ${ok ? 'yes' : 'no'}"><i>${ok ? '✓ Earns it' : '✗ Loses it'}</i><span><b>${esc(n)}:</b> ${esc(t)}</span></p>`).join('')}<button type="button" class="ib" data-heard="${esc(key(w))}" data-level="${w.level}">Got it${fresh.length > 1 ? `<small>1 of ${fresh.length}</small>` : ''}</button></div>` : '');
+  put($('heard'), old.length ? `<div class="heard">${old.map(w => `<button type="button" class="${w.level}" data-heard="${esc(key(w))}">⚠ ${w.level === 'now' ? 'Last chance' : 'Coming up'}: ${esc(w.t)}</button>`).join('')}</div>` : '');
 }
 function paint() { paintHead(); paintStatus(); paintPlan(); paintNext(); paintList(); paintNotes(); paintLive(); paintWarn(); }
 
