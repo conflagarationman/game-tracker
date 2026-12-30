@@ -1,6 +1,7 @@
 {
- "generated": "2026-12-30T13:31:08+00:00",
+ "generated": "2026-12-30T15:30:07+00:00",
  "inbox": [
+  "page:fallout-2-ce-mobile-dual-screen",
   "page:elden-ds",
   "page:zeewolf-style-helicopter-game",
   "page:slay-the-spire-2-dual-screen",
@@ -52,6 +53,20 @@
   "page:emulnk"
  ],
  "items": {
+  "page:armadalive": {
+   "cat": "companion",
+   "date": "2026-10-30",
+   "detail": "A dual-screen companion app that shows the game you are playing and system controls on the AYN Thor's bottom screen under Armada OS.",
+   "first_seen": "2026-12-30",
+   "game": "ArmadaLive",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:armadalive",
+   "source": "GAFT",
+   "title": "ArmadaLive",
+   "url": "https://andreyvelsk.github.io/GAFT/project/armadalive/"
+  },
   "page:balatro": {
    "cat": "game",
    "date": "2026-08-02",
@@ -261,6 +276,20 @@
    "source": "GAFT",
    "title": "Emulnk",
    "url": "https://andreyvelsk.github.io/GAFT/project/emulnk/"
+  },
+  "page:fallout-2-ce-mobile-dual-screen": {
+   "cat": "game",
+   "date": "2026-10-30",
+   "detail": "A touch-first Android port of Fallout 2 that turns the second screen of dual-screen handhelds like the AYN Thor into a live console with HUD, automap and Pip-Boy.",
+   "first_seen": "2026-12-30",
+   "game": "Fallout 2 CE Mobile + Dual Screen",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:fallout 2 ce mobile dual screen",
+   "source": "GAFT",
+   "title": "Fallout 2 CE Mobile + Dual Screen",
+   "url": "https://andreyvelsk.github.io/GAFT/project/fallout-2-ce-mobile-dual-screen/"
   },
   "page:faster-than-light-dual-screen-edition": {
    "cat": "game",
@@ -950,6 +979,7 @@
   }
  },
  "more": [
+  "page:armadalive",
   "page:walkthor",
   "page:sisyphus",
   "page:ffxii-thor-companion",
