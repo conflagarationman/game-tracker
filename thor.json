@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-29T21:24:17+00:00",
+ "generated": "2026-12-30T13:31:08+00:00",
  "inbox": [
   "page:elden-ds",
   "page:zeewolf-style-helicopter-game",
@@ -49,12 +49,7 @@
   "page:zelda-link-to-the-past",
   "page:banjo-kazooie",
   "page:doom",
-  "page:emulnk",
-  "page:boxxy",
-  "post:1yjio5p",
-  "post:1yjkot3",
-  "post:1yjkqe2",
-  "post:1yift5a"
+  "page:emulnk"
  ],
  "items": {
   "page:balatro": {
@@ -84,20 +79,6 @@
    "source": "GAFT",
    "title": "Banjo - Kazooie",
    "url": "https://andreyvelsk.github.io/GAFT/project/banjo-kazooie/"
-  },
-  "page:boxxy": {
-   "cat": "emulator",
-   "date": "2026-12-13",
-   "detail": "An original Xbox emulator for Android with dual-screen support for the AYN Thor.",
-   "first_seen": "2026-12-15",
-   "game": "Boxxy",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:boxxy",
-   "source": "GAFT",
-   "title": "Boxxy",
-   "url": "https://andreyvelsk.github.io/GAFT/project/boxxy/"
   },
   "page:chronicletwo-dual-screen": {
    "cat": "game",
@@ -910,62 +891,6 @@
    "source": "GAFT queue",
    "title": "I recompiled TOTK for native Android on my AYN Thor- I think I like it more than in Eden",
    "url": "https://www.reddit.com/r/AynThor/comments/1y3tqqm/i_recompiled_totk_for_native_android_on_my_ayn/"
-  },
-  "post:1yift5a": {
-   "cat": "",
-   "date": "2026-12-11",
-   "detail": "",
-   "first_seen": "2026-12-15",
-   "game": "PSA: Silksong Dual-screen port now supports the Sea of Sorrow update!",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:psa silksong dual screen port now supports the sea of sorrow update",
-   "source": "GAFT queue",
-   "title": "PSA: Silksong Dual-screen port now supports the Sea of Sorrow update!",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yift5a/psa_silksong_dualscreen_port_now_supports_the_sea/"
-  },
-  "post:1yjio5p": {
-   "cat": "",
-   "date": "2026-12-13",
-   "detail": "",
-   "first_seen": "2026-12-15",
-   "game": "DualScreen App For AYN Thor",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:dualscreen app for ayn thor",
-   "source": "GAFT queue",
-   "title": "DualScreen App For AYN Thor",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yjio5p/dualscreen_app_for_ayn_thor/"
-  },
-  "post:1yjkot3": {
-   "cat": "",
-   "date": "2026-12-13",
-   "detail": "",
-   "first_seen": "2026-12-15",
-   "game": "DSnes 0.5.0: a live second screen for SNES games on dual-screen Android handhelds (AYN Thor, AYANEO Pocket DS)",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:dsnes 0 5 0 a live second screen for snes games on dual screen android handhelds ayn thor ayaneo pocket ds",
-   "source": "GAFT queue",
-   "title": "DSnes 0.5.0: a live second screen for SNES games on dual-screen Android handhelds (AYN Thor, AYANEO Pocket DS)",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yjkot3/dsnes_050_a_live_second_screen_for_snes_games_on/"
-  },
-  "post:1yjkqe2": {
-   "cat": "",
-   "date": "2026-12-13",
-   "detail": "",
-   "first_seen": "2026-12-15",
-   "game": "DSnes 0.4.0: a live second screen for SNES games on dual-screen Android handhelds (AYN Thor, AYANEO Pocket DS)",
-   "hope": false,
-   "kind": "post",
-   "link_ok": true,
-   "mute_key": "ra:dsnes 0 4 0 a live second screen for snes games on dual screen android handhelds ayn thor ayaneo pocket ds",
-   "source": "GAFT queue",
-   "title": "DSnes 0.4.0: a live second screen for SNES games on dual-screen Android handhelds (AYN Thor, AYANEO Pocket DS)",
-   "url": "https://www.reddit.com/r/AynThor/comments/1yjkqe2/dsnes_040_a_live_second_screen_for_snes_games_on/"
   },
   "release:GreenNaugahyde/ZeldaWWHDRecompAndroid:v0.9.8": {
    "cat": "",
