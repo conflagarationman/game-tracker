@@ -103,6 +103,12 @@
       "mins": 63
     },
     {
+      "title": "Stage Tour",
+      "source": "switch",
+      "mins": 60,
+      "lastPlayed": "2026-12-30"
+    },
+    {
       "title": "Super Mario Bros. 3",
       "source": "ra",
       "lastPlayed": "2026-12-29"
