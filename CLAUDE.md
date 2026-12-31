@@ -184,8 +184,8 @@ silent over-counting as the failure mode. Don't relitigate this with a `continuo
   except that an outage at the source stays a warning until a month has had no pick for 3 days.
 - **While Arctic Shift is down** (it has been since 2026-12-22), `gotm-lookup` on Beast (Jonny's private notes repo,
   twice a day) finds a missing month's post through his AgentKey connector and starts `sync-games.yml` with
-  `gotm_title` and `gotm_post_id`. `postFromInput()` runs the title through the same parser and takes only this month
-  or the next. Anyone who has seen the post can do the same by hand: `gh workflow run sync-games.yml -f gotm_title="..."`.
+  `gotm_title` and `gotm_post_id`. `postFromInput()` runs the title through the same parser and takes only this
+  month's (UTC). By hand: `gh workflow run sync-games.yml -f gotm_title="..." -f gotm_post_id=...` (the id is in the post's link).
 
 ## Sync invariants (`sync-games.yml`, daily; `backfill-covers.yml`, daily and on every `games.json` push)
 

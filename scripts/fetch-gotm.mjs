@@ -100,6 +100,7 @@ export function parseTitle(title) {
   let game = m[3], platform = null;
   const p = /^(.*?)\s*\(([^()]+)\)\s*$/.exec(game);
   if (p) { game = p[1].trim(); platform = p[2].trim(); }
+  if (!game.trim()) return null;   // "JAN '27 GotM - (GBA)" names no game
   return { month: ym, game: game.trim(), platform };
 }
 
@@ -322,17 +323,18 @@ export function mergeResult(previousFile, next, nowYm, error) {
 
 // The way in while Arctic Shift is down: gotm-lookup on Beast finds the post through another Reddit search
 // and starts this workflow with what it saw. Only the title is used, and it has to pass the same parser. The month has
-// to be this one or the next (the pick goes up the evening before), so an old post can't come in this way.
-export function postFromInput(env, nowYm) {
+// to be this one in UTC (the pick goes up around 01:00 UTC on the 1st), so an old post can't come in this way. A link already
+// known for the month stays.
+export function postFromInput(env, nowYm, known = []) {
   const title = String(env.GOTM_TITLE || "").trim();
   if (!title) return null;
   const pick = parseTitle(title);
   if (!pick) throw new Error(`could not parse a pick from the given title: ${title.slice(0, 200)}`);
-  const ahead = monthIndex(pick.month) - monthIndex(nowYm);
-  if (ahead !== 0 && ahead !== 1) throw new Error(`the given pick is for ${pick.month}, not ${nowYm} or the month after`);
+  if (pick.month !== nowYm) throw new Error(`the given pick is for ${pick.month}, not ${nowYm}`);
   const id = String(env.GOTM_POST_ID || "").trim();
-  if (id && !/^[a-z0-9]{4,12}$/.test(id)) throw new Error("the given post id doesn't look like one");
-  return { title, body: "", url: id ? `https://www.reddit.com/r/${SUBREDDIT}/comments/${id}/` : null };
+  if (!/^[a-z0-9]{4,12}$/.test(id)) throw new Error("a pick given by title needs its post id too");
+  const link = known.find(p => p?.month === pick.month)?.url;
+  return { title, body: "", url: link || `https://www.reddit.com/r/${SUBREDDIT}/comments/${id}/` };
 }
 
 async function main() {
@@ -342,7 +344,7 @@ async function main() {
   const nowYm = ymNow();
   let out, failure = null;
   try {
-    const post = postFromInput(process.env, nowYm) || await fetchLatestGotmPost();
+    const post = postFromInput(process.env, nowYm, previousFile?.picks) || await fetchLatestGotmPost();
     const current = parseTitle(post.title);
     const previous = parsePreviousList(post.body);
     if (!current) throw new Error(`could not parse a pick from title: ${post.title}`);

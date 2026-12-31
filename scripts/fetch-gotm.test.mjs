@@ -387,7 +387,7 @@ await test("the post's own list still wins over a known pick for the same month"
 });
 
 await test("a title found another way becomes the month's pick, and nothing else gets in", async () => {
-  const give = (GOTM_TITLE, GOTM_POST_ID = "") => postFromInput({ GOTM_TITLE, GOTM_POST_ID }, "2026-12");
+  const give = (GOTM_TITLE, GOTM_POST_ID = "1abcde", known) => postFromInput({ GOTM_TITLE, GOTM_POST_ID }, "2026-12", known);
   assert.equal(postFromInput({}, "2026-12"), null, "no input: the normal fetch runs");
   assert.equal(give("  "), null);
   const post = give("DEC '26 GotM - The Legend of Zelda: Ocarina of Time (N64)", "1y9pkbw");
@@ -396,7 +396,10 @@ await test("a title found another way becomes the month's pick, and nothing else
   const picks = buildPicks({ current: { ...parseTitle(post.title), url: post.url }, previous: parsePreviousList(post.body), known }, "2026-12");
   assert.deepEqual(picks.map(p => [p.month, p.game, p.isCurrent]),
     [["2025-11", "Alien Hominid", false], ["2026-12", "The Legend of Zelda: Ocarina of Time", true]]);
-  assert.equal(give("JAN '27 GotM - Something (GBA)").url, null, "next month's pick goes up the evening before");
+  assert.equal(give("DEC '26 GotM - X (N64)", "1abcde", [{ month: "2026-12", url: "full-link" }]).url, "full-link", "a known link stays");
+  assert.throws(() => give("JAN '27 GotM - Something (GBA)"), /not 2026-12/);
+  assert.throws(() => give("DEC '26 GotM - (GBA)"), /could not parse/);
+  assert.throws(() => give("DEC '26 GotM - X", ""), /post id/);
   assert.throws(() => give("OCT '26 GotM - Parasite Eve (PS1)"), /not 2026-12/);
   assert.throws(() => give("My favourite handheld"), /could not parse/);
   assert.throws(() => give("DEC '26 GotM - X", "../../evil"), /post id/);
