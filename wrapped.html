@@ -518,10 +518,11 @@ function shade(hex,f){ // f<1 darkens, >1 lightens toward white
 }
 function wrapTitle(x,title,maxW,maxLines,size,font=fs=>`500 ${fs}px ${POSTER_FONT}`){
   // Shrinks the type until the title fits in maxLines, then ellipsises whatever still doesn't.
-  for(let fs=size; fs>=Math.max(4,size*0.5); fs-=0.5){
+  const min=size*0.5, step=size*0.04; // in proportion, so tiny boxes in a huge year work too
+  for(let fs=size; fs>=min; fs-=step){
     x.font=font(fs);
     const words=title.split(/\s+/), lines=[]; let cur='';
-    if(fs-0.5>=Math.max(4,size*0.5)&&words.some(w=>x.measureText(w).width>maxW)) continue; // smaller type before a broken word
+    if(fs-step>=min&&words.some(w=>x.measureText(w).width>maxW)) continue; // smaller type before a broken word
     for(const w of words){
       let word=w;
       while(x.measureText(word).width>maxW&&word.length>1) { // a single over-long word: hard-break it
@@ -534,7 +535,7 @@ function wrapTitle(x,title,maxW,maxLines,size,font=fs=>`500 ${fs}px ${POSTER_FON
     }
     if(cur) lines.push(cur);
     if(lines.length<=maxLines) return {fs,lines};
-    if(fs-0.5<Math.max(4,size*0.5)){
+    if(fs-step<min){
       const out=lines.slice(0,maxLines); let last=out[maxLines-1];
       while(last.length>1&&x.measureText(last+'…').width>maxW) last=last.slice(0,-1);
       out[maxLines-1]=last+'…'; return {fs,lines:out};
@@ -560,7 +561,7 @@ function posterImg(u){
 function posterUrls(g,igdb,big){
   const e=igdb[g.id], box=e&&/^\w+$/.test(e.cover||'')?`https://images.igdb.com/igdb/image/upload/t_cover_big_2x/${e.cover}.jpg`:null;
   const own=artUrls(g,big), direct=own.filter(u=>CORS_HOSTS.test(u));
-  const relay=own.slice(0,1).map(u=>`https://wsrv.nl/?url=${encodeURIComponent(u)}&w=${big?1600:528}&output=jpg&q=88`);
+  const relay=own.map(u=>`https://wsrv.nl/?url=${encodeURIComponent(u)}&w=${big?1600:528}&output=jpg&q=88`);
   return [...new Set(big?[...direct,box,...relay]:[box,...direct,...relay])].filter(Boolean);
 }
 // Loads the year's art once; `onArt` runs as pictures arrive. Resolves when every game is settled.
@@ -569,7 +570,7 @@ function posterArt(onArt){
   if(POSTER_LOAD&&POSTER_LOAD.P===P) return POSTER_LOAD.done;
   const load={P}; POSTER_LOAD=load;
   load.done=(async()=>{
-    IGDB_COVERS=IGDB_COVERS||await fetch('igdb.json').then(r=>r.ok?r.json():null).then(j=>j&&j.games).catch(()=>null);
+    IGDB_COVERS=IGDB_COVERS||await fetch('igdb.json',{signal:AbortSignal.timeout(8000)}).then(r=>r.ok?r.json():null).then(j=>j&&j.games).catch(()=>null);
     await Promise.all([P.goty,...P.others].filter(Boolean).map(async g=>{
       if(POSTER_ART.has(g.id)) return;
       for(const u of posterUrls(g,IGDB_COVERS||{},g===P.goty)){
