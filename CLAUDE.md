@@ -182,8 +182,8 @@ silent over-counting as the failure mode. Don't relitigate this with a `continuo
   itself refuses cloud IPs). Picks are merged, never rebuilt; a pick older than the newest known
   month is refused; a failed fetch keeps the last picks, records the error, and goes red on purpose,
   except that an outage at the source stays a warning until a month has had no pick for 3 days. If one
-  drags on, a session PR may add the club's own pick for the month to `picks` and `current` of `gotm.json`: that is
-  the club's list, not human state, and the fetch keeps it.
+  drags on, a session PR may add the club's own pick for the month to `gotm.json`: `picks` (with its `tag`, "Jan 2027")
+  and `current`, plus `generatedFor` and `sourceUrl`. That is the club's list, not human state, and the fetch keeps it.
 
 ## Sync invariants (`sync-games.yml`, daily; `backfill-covers.yml`, daily and on every `games.json` push)
 
