@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import {
   parseTitle, parsePreviousList, buildPicks, monthsLeft, monthIndex, toTag, mergeResult,
-  fetchLatestGotmPost, assertNotBackwards, GOTM_HOSTS, ELIGIBLE_MONTHS, shouldFailRun,
+  fetchLatestGotmPost, assertNotBackwards, GOTM_HOSTS, ELIGIBLE_MONTHS, shouldFailRun, postFromInput,
 } from "./fetch-gotm.mjs";
 
 let pass = 0, fail = 0;
@@ -384,6 +384,22 @@ await test("the post's own list still wins over a known pick for the same month"
   const known = [{ month: "2026-02", game: "999", url: null }];
   const picks = buildPicks({ current: null, previous: [{ month: "2026-02", game: "999: Nine Hours", url: "p" }], known }, "2026-09");
   assert.deepEqual([picks[0].game, picks[0].url], ["999: Nine Hours", "p"]);
+});
+
+await test("a title found another way becomes the month's pick, and nothing else gets in", async () => {
+  const give = (GOTM_TITLE, GOTM_POST_ID = "") => postFromInput({ GOTM_TITLE, GOTM_POST_ID }, "2026-12");
+  assert.equal(postFromInput({}, "2026-12"), null, "no input: the normal fetch runs");
+  assert.equal(give("  "), null);
+  const post = give("DEC '26 GotM - The Legend of Zelda: Ocarina of Time (N64)", "1y9pkbw");
+  assert.equal(post.url, "https://www.reddit.com/r/SBCGaming/comments/1y9pkbw/");
+  const known = [{ month: "2025-11", game: "Alien Hominid", url: "u" }];
+  const picks = buildPicks({ current: { ...parseTitle(post.title), url: post.url }, previous: parsePreviousList(post.body), known }, "2026-12");
+  assert.deepEqual(picks.map(p => [p.month, p.game, p.isCurrent]),
+    [["2025-11", "Alien Hominid", false], ["2026-12", "The Legend of Zelda: Ocarina of Time", true]]);
+  assert.equal(give("JAN '27 GotM - Something (GBA)").url, null, "next month's pick goes up the evening before");
+  assert.throws(() => give("OCT '26 GotM - Parasite Eve (PS1)"), /not 2026-12/);
+  assert.throws(() => give("My favourite handheld"), /could not parse/);
+  assert.throws(() => give("DEC '26 GotM - X", "../../evil"), /post id/);
 });
 
 console.log(`\n${pass}/${pass + fail} passing`);

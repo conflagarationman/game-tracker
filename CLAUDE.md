@@ -181,9 +181,11 @@ silent over-counting as the failure mode. Don't relitigate this with a `continuo
 - `fetch-gotm.mjs` reads the club's host posts from **Arctic Shift** (a free Reddit archive; Reddit
   itself refuses cloud IPs). Picks are merged, never rebuilt; a pick older than the newest known
   month is refused; a failed fetch keeps the last picks, records the error, and goes red on purpose,
-  except that an outage at the source stays a warning until a month has had no pick for 3 days. If one
-  drags on, a session PR may add the club's own pick for the month to `gotm.json`: `picks` (with its `tag`, "Jan 2027")
-  and `current`, plus `generatedFor` and `sourceUrl`. That is the club's list, not human state, and the fetch keeps it.
+  except that an outage at the source stays a warning until a month has had no pick for 3 days.
+- **While Arctic Shift is down** (it has been since 2026-12-22), `gotm-lookup` on Beast (Jonny's private notes repo,
+  twice a day) finds a missing month's post through his AgentKey connector and starts `sync-games.yml` with
+  `gotm_title` and `gotm_post_id`. `postFromInput()` runs the title through the same parser and takes only this month
+  or the next. Anyone who has seen the post can do the same by hand: `gh workflow run sync-games.yml -f gotm_title="..."`.
 
 ## Sync invariants (`sync-games.yml`, daily; `backfill-covers.yml`, daily and on every `games.json` push)
 

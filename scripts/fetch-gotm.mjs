@@ -13,7 +13,8 @@
 // every new OAuth app behind manual pre-approval that personal scripts rarely get. This repo
 // never had working keys (gotm.json was seeded by hand). Arctic Shift needs no key, archives
 // new posts as they appear, and returns the full selftext. It's a third party with no uptime
-// guarantee, which is why a failed fetch keeps the last known picks and turns the run red.
+// guarantee: it went down on 2026-12-22 and stayed down. A failed fetch keeps the last known picks, and
+// gotm-lookup on Beast (Jonny's private notes repo, twice a day) finds the new pick another way: see postFromInput().
 //
 // Everything above the network boundary is a pure function so the parsing and the date maths
 // are unit-tested against a captured post, the same discipline as sync-apis.mjs.
@@ -319,6 +320,21 @@ export function mergeResult(previousFile, next, nowYm, error) {
   };
 }
 
+// The way in while Arctic Shift is down: gotm-lookup on Beast finds the post through another Reddit search
+// and starts this workflow with what it saw. Only the title is used, and it has to pass the same parser. The month has
+// to be this one or the next (the pick goes up the evening before), so an old post can't come in this way.
+export function postFromInput(env, nowYm) {
+  const title = String(env.GOTM_TITLE || "").trim();
+  if (!title) return null;
+  const pick = parseTitle(title);
+  if (!pick) throw new Error(`could not parse a pick from the given title: ${title.slice(0, 200)}`);
+  const ahead = monthIndex(pick.month) - monthIndex(nowYm);
+  if (ahead !== 0 && ahead !== 1) throw new Error(`the given pick is for ${pick.month}, not ${nowYm} or the month after`);
+  const id = String(env.GOTM_POST_ID || "").trim();
+  if (id && !/^[a-z0-9]{4,12}$/.test(id)) throw new Error("the given post id doesn't look like one");
+  return { title, body: "", url: id ? `https://www.reddit.com/r/${SUBREDDIT}/comments/${id}/` : null };
+}
+
 async function main() {
   let previousFile = null;
   try { previousFile = JSON.parse(await fs.readFile(FILE, "utf8")); } catch { /* first run */ }
@@ -326,7 +342,7 @@ async function main() {
   const nowYm = ymNow();
   let out, failure = null;
   try {
-    const post = await fetchLatestGotmPost();
+    const post = postFromInput(process.env, nowYm) || await fetchLatestGotmPost();
     const current = parseTitle(post.title);
     const previous = parsePreviousList(post.body);
     if (!current) throw new Error(`could not parse a pick from title: ${post.title}`);
