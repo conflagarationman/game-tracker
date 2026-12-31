@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-31T13:14:09+00:00",
+ "generated": "2026-12-31T15:13:12+00:00",
  "inbox": [
   "page:ico-dual-screen",
   "page:link-to-the-past-2d-hd-for-android",
@@ -685,6 +685,20 @@
    "title": "Super Metroid Android",
    "url": "https://andreyvelsk.github.io/GAFT/project/super-metroid/"
   },
+  "page:thor-back-button-hero": {
+   "cat": "tool",
+   "date": "2026-10-31",
+   "detail": "A customizable back-button utility for the AYN Thor Android handheld.",
+   "first_seen": "2026-12-31",
+   "game": "Thor Back Button Hero",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:thor back button hero",
+   "source": "GAFT",
+   "title": "Thor Back Button Hero",
+   "url": "https://andreyvelsk.github.io/GAFT/project/thor-back-button-hero/"
+  },
   "page:thor-rts": {
    "cat": "game",
    "date": "2026-10-15",
@@ -981,6 +995,7 @@
   }
  },
  "more": [
+  "page:thor-back-button-hero",
   "page:armadalive",
   "page:walkthor",
   "page:sisyphus"
