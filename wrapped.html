@@ -225,6 +225,8 @@ body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-he
 .st-sum div{display:flex;flex-direction:column;gap:4px;min-width:0;}
 .st-sum b{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:400;}
 .st-sum span{font-weight:600;font-size:0.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* A phone on its side: whatever still doesn't fit scrolls inside the card, never under the buttons. */
+@media (max-height:500px){.st-card{justify-content:safe center;overflow-y:auto;}.st-count .bx{width:30px;}}
 /* Short screens (a small phone, a laptop window): tighter gaps and smaller type keep a card off the buttons. */
 @media (max-height:740px){.st-card{gap:0.6rem;}.st-card .st-n{font-size:clamp(3rem,min(20vw,13vh),5.5rem);}.st-card .st-n.mid{font-size:clamp(1.7rem,min(9vw,6vh),3rem);}.st-count{gap:7px;}.st-pair .bx{width:72px;}.st-pair figure{gap:7px;}}
 @media (prefers-reduced-motion: reduce){.st-card .rise,.st-count li{animation:none !important;}}
@@ -382,7 +384,7 @@ function render(){
       <div><div class="big-n">${Math.round(perMonth*10)/10}</div><div class="big-l">Per month</div></div>
     </div>
     ${yoy?`<div class="yoys">${yoy}</div>`:''}
-    ${d.done.length>2?`<div class="wr-shelf" role="img" aria-label="Box art of the ${d.done.length} games finished in ${Y}">${d.done.slice().sort((a,b)=>(b.r||0)-(a.r||0)).map(g=>box(g)).join('')}</div>`:''}
+    ${d.done.length?`<div class="wr-shelf" role="img" aria-label="Box art of the ${d.done.length} games finished in ${Y}">${d.done.slice().sort((a,b)=>(b.r||0)-(a.r||0)).map(g=>box(g)).join('')}</div>`:''}
   </section>
 
   <div class="grid">
@@ -802,7 +804,7 @@ function buildCards(d){
     `<div class="st-k rise">You finished</div><div class="st-n rise" style="color:var(--done)">${d.done.length}</div>
      <div class="st-l rise">${d.done.length===1?'game':'games'}${d.busiest!=null?`, the most in ${M[d.busiest]} (${d.months[d.busiest].n})`:''}.</div>
      <div class="st-wall rise" role="img" aria-label="Box art of the ${d.done.length} finished games" style="${wallFit(d.done.length)}">${d.done.slice().sort((a,b)=>(b.r||0)-(a.r||0)).map(g=>box(g)).join('')}</div>
-     ${d.streak.len>1?`<div class="st-s rise">Something finished every month for ${d.streak.len} months straight.</div>`:''}`);
+     ${d.streak.len>1?`<div class="st-s rise">Something finished every month for ${d.streak.len} months straight.</div>`:''}`,d.goty||d.done[0]);
   // 9. Beat the clock.
   const K=d.clock;
   if(K) C(BG(COL.mint,'0% 0%'),
@@ -888,6 +890,8 @@ document.addEventListener('keydown',e=>{
   if(document.getElementById('story').hidden) return;
   if(e.key==='Escape') closeCards(); else if(e.key==='ArrowRight') stepCard(1); else if(e.key==='ArrowLeft') stepCard(-1);
 });
+// The card sits over the two tap strips, so a tap on it steps too: left 30% back, the rest on.
+document.getElementById('st-card').addEventListener('click',e=>{ if(!e.target.closest('button')) stepCard(e.clientX<innerWidth*0.3?-1:1); });
 (()=>{ // swipe: a mostly-horizontal drag of 50px or more
   let x0=null,y0=null; const st=document.getElementById('story');
   st.addEventListener('touchstart',e=>{ x0=e.touches[0].clientX; y0=e.touches[0].clientY; },{passive:true});

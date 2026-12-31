@@ -24,7 +24,9 @@ test('artFrom keeps small and full art, and reports a wrong id instead of using 
   assert.match(art.brotato[0], /\/steam\/apps\/1\/s\.jpg\?t=2$/); assert.match(art.brotato[1], /b\.jpg/);
   assert.equal(wrong.length, 1);
 });
-test('artFrom keeps the art it had when Steam leaves a game out', () => {
-  const { art } = artFrom({ brotato: 1, palworld: 3 }, [{ appid: 3, name: 'Palworld' }], { brotato: ['a', 'b'], palworld: ['c', 'd'], gone: ['e', 'f'] });
-  assert.deepEqual(art, { brotato: ['a', 'b'], palworld: ['c', 'd'] });
+test('artFrom keeps the art it had when Steam leaves a game out, unless its id was corrected', () => {
+  const was = id => [`https://x/steam/apps/${id}/s.jpg`, `https://x/steam/apps/${id}/b.jpg`];
+  const { art, gone } = artFrom({ brotato: 1, palworld: 3, 'diablo iv': 9, thymesia: 8 }, [{ appid: 3, name: 'Palworld' }, { appid: 8, name: 'Thymesia' }], { brotato: was(1), palworld: was(3), 'diablo iv': was(2), thymesia: was(7) });
+  assert.deepEqual(art, { brotato: was(1), palworld: was(3) });
+  assert.equal(gone.length, 2);
 });

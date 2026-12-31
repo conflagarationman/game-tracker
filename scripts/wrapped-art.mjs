@@ -18,22 +18,27 @@ export function appIds(covers) {
   return out;
 }
 // Same game: one title's words are all in the other's (Steam adds "Remastered", publishers and
-// subtitles), and the numbers agree, so a sequel's art never passes for the first game's.
+// subtitles), and the numbers match, so a sequel's art never passes for the first game's. A collection
+// that numbers itself differently is listed by hand.
 const NUM = /^(\d+|i{1,3}|iv|vi{0,3}|ix|x)$/;
+const SAME = { 'tomb raider i remastered': 'Tomb Raider I-III Remastered Starring Lara Croft' };
 export const sameGame = (a, b) => {
+  if (SAME[a] === b) return true;
   const x = words(a), y = words(b), sub = (p, q) => p.size > 0 && [...p].every(w => q.has(w));
   const nx = new Set([...x].filter(w => NUM.test(w))), ny = new Set([...y].filter(w => NUM.test(w)));
-  return (sub(x, y) || sub(y, x)) && (nx.size ? sub(nx, ny) : ny.size === 0);
+  return (sub(x, y) || sub(y, x)) && nx.size === ny.size && [...nx].every(w => ny.has(w));
 };
 
 // `prev` is the file as it was: a game Steam didn't answer for this time keeps the art it had.
+const idIn = u => Number((/\/apps\/(\d+)\//.exec(u || '') || [])[1]);
 export function artFrom(ids, items, prev = {}) {
+  const keep = t => { if (prev[t] && idIn(prev[t][0]) === ids[t]) art[t] = prev[t]; }; // not after its id was corrected
   const byId = new Map(items.map(x => [x.appid ?? x.id, x])), art = {}, wrong = [], gone = [];
   for (const t of Object.keys(ids).sort()) {
     const x = byId.get(ids[t]), a = x && x.assets;
-    if (!x || !x.name) { gone.push(`${t}: Steam ${ids[t]}`); if (prev[t]) art[t] = prev[t]; continue; }
+    if (!x || !x.name) { gone.push(`${t}: Steam ${ids[t]}`); keep(t); continue; }
     if (!sameGame(t, x.name)) { wrong.push(`${t}: Steam ${ids[t]} is "${x.name}"`); continue; }
-    if (!a || !a.asset_url_format || !a.library_capsule) { if (prev[t]) art[t] = prev[t]; continue; }
+    if (!a || !a.asset_url_format || !a.library_capsule) { keep(t); continue; }
     const url = f => BASE + a.asset_url_format.replace('${FILENAME}', f);
     art[t] = [url(a.library_capsule), url(a.library_capsule_2x || a.library_capsule)];
   }

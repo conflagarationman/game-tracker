@@ -394,6 +394,12 @@ await test("wrapped: a box uses the tall library art first, then the cover, then
   const x = await page.locator(".wr-shelf .bx").evaluateAll(e => e.slice(0, 3).map(n => { const i = n.querySelector("img:not(.bx-b)"); return [i.src.split("/").pop(), getComputedStyle(i).objectFit]; }));
   ok(x[0][0] === "tall-a" && x[0][1] === "cover", "tall art should come first and fill the box: " + x[0]);
   ok(x[2][1] === "contain", "wide art is being cropped");
+  // "Tap the right side to keep going" has to work on the card itself, and a quiz answer must not skip on.
+  const at = () => page.locator("#st-count").innerText();
+  await page.evaluate(() => openCards());
+  await page.mouse.click(300, 300); ok((await at()).startsWith("2 /"), "a tap on the right of the card didn't go on: " + await at());
+  await page.evaluate(() => { const q = document.querySelector(".st-q"); if (q) q.click(); }); ok((await at()).startsWith("2 /"), "a quiz answer skipped the card");
+  await page.mouse.click(40, 150); ok((await at()).startsWith("1 /"), "a tap on the left didn't go back: " + await at());
   // Every card stays between the header and the buttons: a phone, a small phone, a short laptop.
   const bad = [];
   for (const [w, h] of [[390, 760], [375, 667], [1280, 720]]) {
@@ -401,11 +407,15 @@ await test("wrapped: a box uses the tall library art first, then the cover, then
     await page.evaluate(() => openCards());
     await page.addStyleTag({ content: ".story *{animation:none!important}" });
     for (let i = 0, n = await page.evaluate(() => ST.cards.length); i < n; i++) {
+      await page.waitForFunction(() => [...document.querySelectorAll("#st-card img:not(.bx-b)")].every(x => x.complete), null, { timeout: 5000 });
       const over = await page.evaluate(() => { const c = document.getElementById("st-card"), t = s => document.querySelector(s).getBoundingClientRect(); return Math.round(Math.max(c.lastElementChild.getBoundingClientRect().bottom - t(".st-foot").top, t(".st-head").bottom - c.firstElementChild.getBoundingClientRect().top)); });
       if (over > 1) bad.push(`card ${i + 1} runs ${over}px over at ${w}x${h}`);
       await page.keyboard.press("ArrowRight");
     }
   }
+  await page.setViewportSize({ width: 844, height: 390 }); // on its side a long card scrolls inside its own box
+  await page.evaluate(() => { ST.i = ST.cards.findIndex(c => c.html.includes("Your most played")); showCard(); });
+  ok(await page.evaluate(() => document.getElementById("st-card").getBoundingClientRect().bottom <= document.querySelector(".st-foot").getBoundingClientRect().top + 1 && getComputedStyle(document.getElementById("st-card")).overflowY === "auto"), "a card runs under the buttons on its side");
   ok(!bad.length, bad.join("; "));
   ok(errors.length === 0, errors.join(" | "));
   await ctx.close();
