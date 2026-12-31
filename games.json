@@ -2447,13 +2447,13 @@
     "gotmFlair": false,
     "mastery": "in-progress",
     "diff": 3,
-    "achPct": 90,
+    "achPct": 91,
     "achCount": [
-      89,
+      90,
       99
     ],
     "actualHours": null,
-    "lastPlayed": "2026-12-29",
+    "lastPlayed": "2026-12-31",
     "casual": false,
     "note": null,
     "start": "2026-12-22",
@@ -2461,7 +2461,7 @@
     "release": null,
     "replay": "100pct",
     "priorH": 0,
-    "trackedH": 37.7
+    "trackedH": 38.6
   },
   {
     "id": 57,
@@ -3340,8 +3340,8 @@
       9,
       9
     ],
-    "actualHours": null,
-    "lastPlayed": null,
+    "actualHours": 4.7,
+    "lastPlayed": "2026-09-02",
     "casual": false,
     "note": null,
     "start": null,

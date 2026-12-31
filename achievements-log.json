@@ -1224,6 +1224,14 @@
   {"src":"ra","id":510,"key":"ra:589165","ts":1787618892,"name":"Espathra Express","game":"~Hack~ Pokémon Lazarus","pct":63.5,"hc":true},
   {"src":"ra","id":510,"key":"ra:593407","ts":1787702166,"name":"Gemstone Badge","game":"~Hack~ Pokémon Lazarus","pct":62.7,"hc":true},
   {"src":"steam","id":509,"key":"steam:914800:ACH_UNLOCK_ALL_CHARACTER","ts":1787936882,"name":"We are all friends","game":"Coffee Talk","pct":48.8},
+  {"src":"steam","id":511,"key":"steam:270470:AAK_PELLET_TROPHY","ts":1787954200,"name":"High-Energy Professional","game":"Portal: Alive & Kicking","pct":84},
+  {"src":"steam","id":511,"key":"steam:270470:AAK_UPGRADE_GUN","ts":1787954824,"name":"The Device Has Been Modified","game":"Portal: Alive & Kicking","pct":80.5},
+  {"src":"steam","id":511,"key":"steam:270470:AAK_CUBE_KILL","ts":1787957063,"name":"Fratricide","game":"Portal: Alive & Kicking","pct":68.8},
+  {"src":"steam","id":511,"key":"steam:270470:AAK_ESCAPE_FIRE","ts":1788037396,"name":"Life of the Party","game":"Portal: Alive & Kicking","pct":67.6},
+  {"src":"steam","id":511,"key":"steam:270470:AAK_HEARTBREAKER","ts":1788065976,"name":"Heartbreaker","game":"Portal: Alive & Kicking","pct":58.9},
+  {"src":"steam","id":511,"key":"steam:270470:AAK_GET_STUCK","ts":1788123595,"name":"Get Stuck","game":"Portal: Alive & Kicking","pct":51.4},
+  {"src":"steam","id":511,"key":"steam:270470:AAK_UPSET_TOILET","ts":1788124259,"name":"Unappreciated Business","game":"Portal: Alive & Kicking","pct":23.7},
+  {"src":"steam","id":511,"key":"steam:270470:AAK_SIXTEEN_PEACEFUL","ts":1788124819,"name":"Blameless","game":"Portal: Alive & Kicking","pct":27.2},
   {"src":"steam","id":509,"key":"steam:914800:ACH_FINISH_LUA_BAILEYS_ARC","ts":1788144145,"name":"Love of my life","game":"Coffee Talk","pct":40.9},
   {"src":"steam","id":509,"key":"steam:914800:ACH_SERVE_GALAHAD_WEREWOLF","ts":1788144565,"name":"Gala had a fit!","game":"Coffee Talk","pct":38.4},
   {"src":"steam","id":509,"key":"steam:914800:ACH_LISTEN_ALL_SONG","ts":1788144861,"name":"24/7 a beat to relax/study to","game":"Coffee Talk","pct":26.6},
@@ -1247,6 +1255,7 @@
   {"src":"steam","id":514,"key":"steam:4035270:a_bajillionaire","ts":1788298656,"name":"Bajillionaire","game":"Space Rock Breaker","pct":85.4},
   {"src":"steam","id":514,"key":"steam:4035270:a_museum","ts":1788298816,"name":"Museum","game":"Space Rock Breaker","pct":74.3},
   {"src":"steam","id":514,"key":"steam:4035270:a_end","ts":1788298985,"name":"To Infinity And Beyond","game":"Space Rock Breaker","pct":84.8},
+  {"src":"steam","id":511,"key":"steam:270470:AAK_TEST","ts":1788309553,"name":"Multiverse Explorer","game":"Portal: Alive & Kicking","pct":21.9},
   {"src":"steam","id":509,"key":"steam:914800:ACH_UNLOCK_ALL_DRINK","ts":1788313739,"name":"Master Brewer","game":"Coffee Talk","pct":19.8},
   {"src":"steam","id":509,"key":"steam:914800:ACH_10_DRINK_CHALLENGEMODE","ts":1788314052,"name":"Barista Trainee","game":"Coffee Talk","pct":20.9},
   {"src":"steam","id":509,"key":"steam:914800:ACH_25_DRINK_CHALLENGEMODE","ts":1788314797,"name":"Barista Expert","game":"Coffee Talk","pct":12.3},
@@ -1484,5 +1493,7 @@
   {"src":"ra","id":231,"key":"ra:186908","ts":1798517222,"name":"Controller Shape","game":"Super Mario World 2: Yoshi's Island","pct":19.2,"hc":true},
   {"src":"ra","id":231,"key":"ra:1303","ts":1798517262,"name":"One Cat's Worth","game":"Super Mario World 2: Yoshi's Island","pct":61.1,"hc":true},
   {"src":"ra","id":231,"key":"ra:5960","ts":1798517804,"name":"Dying of Embarrassment","game":"Super Mario World 2: Yoshi's Island","pct":27.1,"hc":true},
-  {"src":"ra","id":null,"key":"ra:559414","ts":1798521537,"name":"Right, Then (Again)...","game":"Super Mario Bros. 3","pct":3.1,"hc":true}
+  {"src":"ra","id":null,"key":"ra:559414","ts":1798521537,"name":"Right, Then (Again)...","game":"Super Mario Bros. 3","pct":3.1,"hc":true},
+  {"src":"ra","id":null,"key":"ra:493260","ts":1798689030,"name":"Hidden Treasure Hunter","game":"Achievement of the Week 2014 - Evergreen","pct":4.8,"hc":true},
+  {"src":"ra","id":56,"key":"ra:5880","ts":1798689030,"name":"Hidden Treasure Hunter","game":"Super Mario RPG: Legend of the Seven Stars","pct":5.7,"hc":true}
 ]}
