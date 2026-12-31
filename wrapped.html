@@ -327,7 +327,7 @@ function box(g,cls=''){
   return `<div class="bx ${cls}${u?'':' none'}">${u?`<img class="bx-b" alt="" aria-hidden="true"><img src="${esc(u)}" alt="" loading="lazy"${next?` data-next="${esc(next)}"`:''} onload="bxFit(this)" onerror="bxNext(this)">`:''}<div class="bx-ph" style="background:${c}22;color:${c}">${GTGlyph.svg(g.p)}</div></div>`;
 }
 function bxFit(i){ if(i.naturalWidth>i.naturalHeight*0.85){ i.previousElementSibling.src=i.src; i.parentNode.classList.add('wide'); } }
-function bxNext(i){ const [n,...rest]=(i.dataset.next||'').split(' '); if(n){ i.dataset.next=rest.join(' '); i.src=n; } else if(i.parentNode.classList.contains('bx')) i.parentNode.classList.add('none'); else i.remove(); }
+function bxNext(i){ const [n,...rest]=(i.dataset.next||'').split(' '); if(n){ i.dataset.next=rest.join(' '); i.src=n; } else if(i.closest('.bx')) i.closest('.bx').classList.add('none'); else i.remove(); } // a backdrop can fail after its card is gone
 const fact=(l,g,s)=>g?`<div class="fact"><div class="fact-l">${l}</div><div class="fact-v" title="${esc(g.t)}">${esc(g.t)}</div><div class="fact-s">${s}</div></div>`:'';
 const factN=(l,n,s,tip='')=>`<div class="fact"${tip?` title="${esc(tip)}"`:''}><div class="fact-l">${l}</div><div class="fact-v">${n}</div><div class="fact-s">${s}</div></div>`;
 const fmtDay=iso=>{ const [y,m,dd]=String(iso).split('-').map(Number); return m?`${M[m-1]} ${dd}, ${y}`:esc(iso); };

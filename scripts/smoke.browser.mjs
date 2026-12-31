@@ -394,6 +394,8 @@ await test("wrapped: a box uses the tall library art first, then the cover, then
   const x = await page.locator(".wr-shelf .bx").evaluateAll(e => e.slice(0, 3).map(n => { const i = n.querySelector("img:not(.bx-b)"); return [i.src.split("/").pop(), getComputedStyle(i).objectFit]; }));
   ok(x[0][0] === "tall-a" && x[0][1] === "cover", "tall art should come first and fill the box: " + x[0]);
   ok(x[2][1] === "contain", "wide art is being cropped");
+  // A picture that fails after its card is gone must not throw.
+  await page.evaluate(() => { const i = new Image(); bxNext(i); });
   // "Tap the right side to keep going" has to work on the card itself, and a quiz answer must not skip on.
   const at = () => page.locator("#st-count").innerText();
   await page.evaluate(() => openCards());
