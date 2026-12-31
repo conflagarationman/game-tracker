@@ -5,7 +5,7 @@
 //   $7E03C0, $4022DA, $4030xx   the picture set, the first object and the game's own flags: which game he's in
 //   $7E00C2                     how far down the river the screen is: his place in the fall, the beat of the barrels
 //   $40302A                     coins this run     $403079 bits 4 to 7   Frog Coins of the fall he has had
-//   $7E0A00..0A5F               the mine cart: part, clock, place, mushrooms, boost countdown ($15), speed ($18), on track ($19), jumping ($3A)
+//   $7E0A00..0A5F               the mine cart: part, clock, place, mushrooms, boost countdown ($15), side-view push ($16: 0 to 62, 4 + n/16 units a frame), speed ($18), on track ($19), jumping ($3A)
 //   Checked from c0 through the USA ride. X sets $15 to 119 after one tick even in side view, where $18 stays at 64.
 //   $403024, $403026            Goomba Thumping's score and clock
 //   $4030EC                     prize target, set to the winning score plus two (USA event at ROM $1E3F00)
@@ -26,12 +26,15 @@
   const beatsOf = (lap) => BEATS.filter(([at, , kind]) => (kind !== 2 || lap === 2 || lap === 3) && (lap < 4 || at < LAST));
 
   // The best ride the script found, 2:11.2: where it was every half second, for pace only. He's held against the
-  // achievement's 2:16, so against this ride with its clock stretched to end right there. Parts 1 and 3 are seen
+  // achievement's 2:16: each part of this ride with its clock stretched to that part's own target (SPLITS). Parts 1 and 3 are seen
   // from behind and have a place on a map, 2 and 4 from the side and only a distance.
   const RIDE = { 1: [16, '8,995 8,940 8,880 8,816 8,716 8,596 8,476 8,356 8,262 8,196 56,184 116,184 136,224 136,284 136,344 164,376 184,416 184,476 184,536 184,596 184,656 236,664 280,648 280,588 280,528 280,468 280,408 280,348 281,296 312,272 312,212 328,227 328,332 328,452 328,572 328,675 402,680 456,672 456,612 456,552 456,492 464,440 524,440 584,440 600,396 600,336 600,276 600,216 588,168 528,168 468,168 408,168 392,124 392,64 396,8 456,8 516,8 576,8 636,8 696,8 756,8 816,8 873,8 870,24 810,24 750,24 712,46 712,106 712,166 712,226 712,286 712,346 712,406 712,466 712,526 712,586 712,646 712,706 712,766 712,826 712,886 712,946 750,968 810,968 870,968 904,952 944,936 968,900 968,840'], 2: [2690, '4 147 383 619 856 1089 1325 1561 1798 2001 2198 2434 2671 2907 3132 3313 3541 3777 4000 4181 4414 4650 4886 5120 5316 5547 5783 6019 6254 6450 6591 6711 6831'],
     3: [3690, '8,996 23,968 80,968 140,968 200,968 260,968 322,968 328,876 328,756 328,636 328,532 328,495 328,500 317,520 312,566 254,568 194,568 168,619 168,736 168,855 133,904 88,868 88,755 88,635 88,515 88,396 88,306 91,248 120,204 120,89 185,72 252,72 280,104 324,120 376,128 376,188 384,232 392,186 392,126 408,143 408,202 424,228 424,170 426,120 440,186 440,300 440,420 440,540 440,634 440,719 440,836 440,955 472,962 472,881 472,767 506,712 536,758 536,818 547,856 552,776 552,656 552,536 552,416 552,344 552,344 539,360 536,295 536,197 536,104 605,104 680,104 787,104 840,130 852,168 856,122 856,62 878,24 904,68 904,176 870,232 793,232 734,232 680,249 680,356 680,476 680,596 680,699 680,783 680,844 680,904 620,904 600,944 608,1000 712,1000 827,1000 922,1000 930,952 936,994 968,978 968,918'], 4: [6700, '70 189 309 429 549 669 789 909 1029 1154 1362 1598 1834 2067 2280 2516 2752 2988 3222 3458 3694 3930 4167 4403 4639 4875 5110 5336 5572 5808 6045 6278 6514 6750 6987 7223 7459 7695 7932 8162'] }, END = 7874;
   const TARGET = 136 * 60, STEP = 30, clock = (t) => `${Math.floor(t / 3600)}:${String(Math.floor(t % 3600 / 60)).padStart(2, '0')}.${Math.floor(t % 60 / 6)}`;
   const WAY = Object.fromEntries(Object.entries(RIDE).map(([k, [t, s]]) => [k, { t, pts: s.split(' ').map(p => p.split(',').map(Number)) }]));
+  // When to be out of each part to make 2:16, worked back from the emulator's winning rides by a player who shakes a little.
+  const SPLITS = [0, 45, 60, 116, 136].map(n => n * 60);
+  const owed = (part, at) => { const { t, pts } = WAY[part], from = part === 1 ? 0 : t, a = SPLITS[part - 1]; return a + (at - from) / (t + (pts.length - 1) * STEP - from) * (SPLITS[part] - a); };
   // How far along the script's ride he is, as its clock there. The track crosses itself, so where he was a look ago decides,
   // and with no look before, his clock breaks a near tie.
   function along(part, pos, was, now) {
@@ -56,7 +59,7 @@
       const airborne = part % 2 === 1 && m.u8(CART + 0x3A) === 1;
       const at = stopped ? null : along(part, pos, w && w.part === part && t >= w.t ? w.at : null, t);
       const last = at != null && at >= WAY[part].t + (WAY[part].pts.length - 1) * STEP - 1;   // rolling out of a part: the clock stands still
-      return { k: 'cart', part, t, pos, at, stock, speed, fast: timer > 0, pace: 4 + push / 16, airborne, stopped, gap: at == null || last ? w ? w.gap : null : t - at * TARGET / END };
+      return { k: 'cart', part, t, pos, at, stock, speed, fast: timer > 0, timer, pace: 4 + push / 16, airborne, stopped, gap: at == null || last ? w ? w.gap : null : t - owed(part, at) };
     }
     if (map === 0x77 && set === 5 && m.u8(FIRST + 1) === 7 && GROUPS.includes(flags)) {
       const w = same('fall'), group = GROUPS.indexOf(flags), y = ((m.u16(RIVER) - 3225 & 0xFFF) - 10) / 16, had = FROGS.map((_, i) => m.bit(VAR(0x7079), 4 + i));
@@ -173,15 +176,16 @@
     const rail = RAIL[g.part];
     // On the coast speed falls one per tick. Skip an ordinary bend if
     // the cart will already be below the limit when it gets there.
-    const coast = Math.max(0, g.speed - 95) * (g.speed + 95) / 64;
+    // A boost still running goes four units a tick at most, then coasts from full speed.
+    const v = g.fast ? 128 : g.speed, coast = (g.fast ? g.timer * 4 : 0) + Math.max(0, v - 95) * (v + 95) / 64;
     let distance = leg.left;
     for (let i = leg.i; i < rail.length - 1; i++) {
       const [x, y, kind] = rail[i];
-      const quick = g.fast || distance <= coast;
+      const quick = distance <= coast;
       if (kind || quick) {
         const jump = kind === GAP, tight = kind === TIGHT;
         const warn = jump ? g.speed * 1.25 : tight ? (quick ? 232 : 82) : 166;
-        return { x, y, jump, tight, due: distance <= warn, near: distance <= 300 };
+        return { x, y, jump, tight, left: distance, due: distance <= warn, near: distance <= 300 };
       }
       distance += Math.abs(x - rail[i + 1][0]) + Math.abs(y - rail[i + 1][1]);
     }
@@ -195,7 +199,7 @@
     const rail = RAIL[g.part]; let distance = leg.left;
     for (let i = leg.i; i < rail.length; i++) {
       if (i > leg.i) distance += size(rail, i);
-      for (const [on, d] of PICKS[g.part]) if (on === i) { const left = distance - size(rail, i) + d; if (left > 8) return { due: left <= Math.max(64, g.speed) * 1.5, near: left <= 300 }; }
+      for (const [on, d] of PICKS[g.part]) if (on === i) { const left = distance - size(rail, i) + d; if (left > 8) return { left, due: left <= Math.max(64, g.speed) * 1.5, near: left <= 300 }; }
     }
     return null;
   }
@@ -208,7 +212,7 @@
       if (next && next.due && !next.jump) return ['brake', 'Landing', 'Brake on landing'];
       return ['', 'Landing', open && g.stock && !g.fast ? 'X on landing' : 'Watch the track'];
     }
-    const up = pick && pick.due && !(next && next.jump && next.near), side = !leg, grab = side && g.part === 2 ? 'B, stay on the top rail' : 'B for the mushroom';
+    const up = pick && pick.due && !(next && next.jump && pick.left > next.left && pick.left - next.left < 60), side = !leg, grab = side && g.part === 2 ? 'B, stay on the top rail' : 'B for the mushroom';
     if (next && next.due && !next.jump) return ['brake', 'Brake', up ? 'Y, then B for the mushroom' : next.tight ? 'Hold Y into the tight turn' : 'Y until you slow down'];
     // Overhead a jump blocks X, and the mushroom is worth more than the half second. From the side both work at once.
     if (up && !side) return ['mush', 'Jump', open && g.stock && !g.fast ? 'B for the mushroom, then X' : grab];
@@ -225,7 +229,7 @@
   }
 
   // Where X pays on the overhead tracks: the same rule the call uses, drawn.
-  const zones = (part) => RAIL[part].slice(1).flatMap((end, k) => { const i = k + 1, rail = RAIL[part], len = size(rail, i), ok = (d) => roomForBoost(part, { i, left: len - d }, 9, place(rail, i, d));
+  const zones = (part, stock = 9) => RAIL[part].slice(1).flatMap((end, k) => { const i = k + 1, rail = RAIL[part], len = size(rail, i), ok = (d) => roomForBoost(part, { i, left: len - d }, stock, place(rail, i, d));
     let to = 0; while (to < len && ok(to)) to += 8; return to > 16 ? [[place(rail, i, 0), place(rail, i, to)]] : []; });
 
   function cart(g) {
@@ -236,7 +240,7 @@
     const off = Math.floor(Math.abs(g.gap) / 6) / 10;
     const pic = rail ? `<svg viewBox="-55 -55 1120 1120" role="img" aria-label="Track and next danger">
       <polyline class="track" points="${rail.map(([x, y]) => x + ',' + y).join(' ')}"/>
-      ${zones(g.part).map(z => `<polyline class="fast" points="${z.map(p => p.join()).join(' ')}"/>`).join('')}
+      ${zones(g.part, Math.max(1, g.stock)).map(z => `<polyline class="fast" points="${z.map(p => p.join()).join(' ')}"/>`).join('')}
       ${PICKS[g.part].map(([i, d]) => { const [x, y] = place(rail, i, d), gone = leg && (i < leg.i || i === leg.i && d <= size(rail, i) - leg.left); return `<circle class="mush${gone ? ' past' : ''}" cx="${x}" cy="${y}" r="24"/>`; }).join('')}
       ${next ? `<circle class="${next.jump ? 'gap' : 'brake'}" cx="${next.x}" cy="${next.y}" r="44"/>` : ''}
       ${leg && !g.stopped && !g.lost ? `<circle class="me" cx="${g.pos[0]}" cy="${g.pos[1]}" r="32"/>` : ''}
@@ -255,5 +259,5 @@
   }
 
   const view = (g) => ({ fall, barrels, cart, thump })[g.k](g);
-  root.GTSmrpgMini = { RAIL, PICKS, zones, place, RANGES, read, view, COINS, WAY, BEATS };
+  root.GTSmrpgMini = { SPLITS, RAIL, PICKS, zones, place, RANGES, read, view, COINS, WAY, BEATS };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

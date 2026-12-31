@@ -747,11 +747,11 @@ await test("Midas River's barrels: the same beat every lap, the fish on two and 
   assert.deepEqual([run([barrel(1020 + 100)]).mini.lap, run([barrel(1020 + 100)]).mini.at, run([barrel(-5)]).mini.lap], [2, 100, 1]); assert.equal(run([{ raw: barrel(0).raw.filter(([a]) => a !== 0x23044) }]).mini, null, "the same place without the game");
 });
 await test("the mine cart: where he is on the track, against the achievement's 2:16, and the clock at the end", () => {
-  const s = run([cart(1, 916, 312, 212, 1)]); assert.ok(Math.abs(s.mini.at - 916) < 3, s.mini.at); assert.match(show(s), /0:15\.2/); assert.match(show(s), /class="good">0.5 s ahead of 2:16 pace/, 'the 2:11 ride is five seconds ahead at the end, half a second here');
-  const late = run([cart(1, 916 + 120, 312, 212)]); assert.match(show(late), /class="bad">1.4 s behind 2:16 pace/); assert.match(show(run([cart(1, 916 + 360, 312, 212)])), /class="bad">5.4 s behind/);
+  const s = run([cart(1, 916, 312, 212, 1)]); assert.ok(Math.abs(s.mini.at - 916) < 3, s.mini.at); assert.match(show(s), /0:15\.2/); assert.match(show(s), /class="good">0.2 s ahead of 2:16 pace/, 'the 2:11 ride is five seconds ahead at the end, next to nothing here');
+  const late = run([cart(1, 916 + 120, 312, 212)]); assert.match(show(late), /class="bad">1.7 s behind 2:16 pace/); assert.match(show(run([cart(1, 916 + 360, 312, 212)])), /class="bad">5.7 s behind/);
   assert.match(show(run([cart(1, 820, 312, 116 + 0)])), /lv-side/); assert.match(show(run([cart(4, 7000, 1500, 0, 2)])), /Boost now/); assert.doesNotMatch(show(run([cart(4, 7000, 1500, 0, 2, 128)])), /Boost now/);
   const pts = S.MINI.WAY[3].pts, t3 = S.MINI.WAY[3].t; pts.slice(1, -1).forEach(([x, y], i) => { const m = run([cart(3, t3 + (i + 1) * 30 + 120, x, y)]).mini; assert.ok(Math.abs(m.at - t3 - (i + 1) * 30) < 60, `opened at ${(i + 1) / 2} s: ${m.at - t3}`); });   // first look anywhere on it, two seconds behind
-  assert.match(show(run([cart(1, 916 + 33, 312, 212)])), /Right on 2:16 pace/);
+  assert.match(show(run([cart(1, 916 + 15, 312, 212)])), /Right on 2:16 pace/);
   assert.equal(run([{ ...cart(1, 916, 312, 212), music: 0x10 }]).mini, null, "the same bytes anywhere else"); assert.equal(run([cart(5, 7874, 848, 307)]).mini, null, "an old ride's clock");
   const end = run([cart(4, 7850, 9500, 0), cart(5, 7874, 848, 307)]); assert.match(show(end), /2:11\.2[^]*Under 2:16/); assert.match(show(run([cart(4, 8300, 9500, 0), cart(5, 8400, 848, 307)])), /2:20\.0[^]*4 s over/);
   assert.match(show(run([cart(4, 8100, 9500, 0), cart(5, 8160, 848, 307)])), /Exactly 2:16/, "2:16 itself isn't under it");
@@ -804,13 +804,17 @@ await test("mine cart: a mushroom worth a jump is called before he gets there, a
   assert.deepEqual(said(1, 60, 8, 930, 0), ["Jump", "B for the mushroom"]); assert.deepEqual(said(1, 40, 8, 980, 0), ["No stock", "Mushroom ahead"]); assert.equal(said(1, 100, 8, 840, 0)[0], "No stock", "it's behind him");
   assert.deepEqual(said(3, 3700, 328, 958, 4), ["Boost now", "Press X"], "level with it: too late to jump"); assert.deepEqual(said(3, 3700, 290, 968, 4), ["Jump", "B for the mushroom"], "round the corner counts");
   assert.deepEqual(said(1, 2180, 712, 480, 1), ["Jump", "B over the gap"], "the gap's own jump takes the one behind it"); assert.equal(said(3, 6400, 680, 760, 0, 128)[0], "Brake");
+  assert.deepEqual(said(3, 6200, 840, 232, 0), ["Jump", "B for the mushroom"], "a gap further on doesn't hide the mushroom before it");
+  const fast = (push) => { const c = cart(4, 7200, 2360, 0, 0); c.raw.push([0xA16, [push]]); return show(run([c])).match(/<strong class="[^"]*">([^<]+)/)[1]; }; assert.deepEqual([fast(0), fast(62)], ["Jump", "Jump"]); const far = (push) => { const c = cart(4, 7200, 2240, 0, 0); c.raw.push([0xA16, [push]]); return show(run([c])).match(/<strong class="[^"]*">([^<]+)/)[1]; }; assert.deepEqual([far(0), far(62)], ["No stock", "Jump"], "at full push he gets there twice as fast");
+  assert.equal(said(1, 200, 8, 420, 0, 128)[0], "Boosting"); const brakes = (timer) => show(run([cart(1, 300, 8, 340, 0, 128, timer)])).match(/<strong class="[^"]*">([^<]+)/)[1]; assert.deepEqual([brakes(60), brakes(5)], ["Brake", "Boosting"], "a boost about to end coasts through");
   assert.deepEqual(said(2, 2700, 800, 0, 0), ["Jump", "B, stay on the top rail"]); assert.equal(said(2, 2700, 800, 0, 2)[0], "Boost now", "X works in the air there"); assert.match(said(2, 2700, 800, 0, 2)[1], /top rail/);
 });
 await test("mine cart: the orange stretches are the places the call says X", () => {
   const { RAIL, zones, place } = S.MINI; let on = 0;
   for (const part of [1, 3]) { const z = zones(part); assert.ok(z.length >= 6, `part ${part}: ${z.length}`);
     for (const [[ax, ay], [bx, by]] of z) for (const f of [.2, .5, .8]) { const x = Math.round(ax + (bx - ax) * f), y = Math.round(ay + (by - ay) * f), h = show(run([cart(part, part === 1 ? 1500 : 5000, x, y, 4)])); on++; assert.match(h, /X/, `${part}: ${x},${y}`); assert.match(h.match(/<strong[^]*?<\/p>/)[0], /Boost now|then X|B for the mushroom/, `${part}: ${x},${y}`); } }
-  assert.ok(on > 40);
+  assert.ok(on >= 36, on); const has = (n) => zones(3, n).some(([[x, y]]) => x === 328 && y === 968); assert.deepEqual([has(1), has(2)], [false, true], "orange agrees with the call when he has only one");
+  const card = JSON.stringify(JSON.parse(readFileSync(new URL("../hunts.json", import.meta.url), "utf8"))); for (const t of S.MINI.SPLITS.slice(1, 4)) { const c = `${Math.floor(t / 3600)}:${String(t / 60 % 60).padStart(2, "0")}`; assert.match(card, new RegExp(`To make 2:16, be out of part 1[^"]*${c}`), `the pace line and the guide say ${c}`); }
 });
 await test("Goomba Thumping: the count, 20 before the clock shows 10, then 35", () => {
   const at = (n, left) => show(run([thump(n, left)])); assert.match(at(8, 22), /<b>8<\/b>[^]*12 more before the clock shows 10[^]*clock 22/);
