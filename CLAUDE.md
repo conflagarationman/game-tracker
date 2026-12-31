@@ -180,7 +180,9 @@ silent over-counting as the failure mode. Don't relitigate this with a `continuo
   matching pairs the club's "Super Mario World" with "Super Mario World 2: Yoshi's Island".
 - `fetch-gotm.mjs` reads the club's host posts from **Arctic Shift** (a free Reddit archive; Reddit
   itself refuses cloud IPs). Picks are merged, never rebuilt; a pick older than the newest known
-  month is refused; a failed fetch keeps the last picks, records the error, and goes red on purpose.
+  month is refused; a failed fetch keeps the last picks, records the error, and goes red on purpose,
+  except that an outage at the source stays a warning until a month has had no pick for 3 days. If one
+  drags on, add the month by hand: the pick in `picks` and `current` of `gotm.json` (the fetch keeps it).
 
 ## Sync invariants (`sync-games.yml`, daily; `backfill-covers.yml`, daily and on every `games.json` push)
 

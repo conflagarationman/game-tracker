@@ -270,11 +270,18 @@ export async function fetchLatestGotmPost(fetchImpl = fetch, opts = {}) {
 // Someone else's outage isn't worth a failure email until it lasts: the list only changes once a
 // month and the last known picks stay up. Anything else (no post found, a title this can't read) is
 // ours to fix, so it goes red on the first run.
+// While this month's pick is already known the outage costs nothing, so it stays a warning however long it
+// lasts (from 2026-12-22 a daily red for it could have hidden a real sync failure). The 3 days then count
+// from the start of the first month without a pick.
 export const OUTAGE_GRACE_DAYS = 3;
-export function shouldFailRun(error, failingSince, now = new Date()) {
+export function shouldFailRun(error, failingSince, now = new Date(), picks = []) {
   if (!error) return false;
   if (!error.outage) return true;
-  const since = Date.parse(failingSince ?? "");
+  const known = (picks || []).map(p => monthIndex(p?.month)).filter(i => i != null);
+  if (known.length && Math.max(...known) >= monthIndex(ymNow(now))) return false;
+  const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+  const down = Date.parse(failingSince ?? "");
+  const since = known.length && Number.isFinite(down) ? Math.max(down, monthStart) : down;
   return !Number.isFinite(since) || now.getTime() - since >= OUTAGE_GRACE_DAYS * 86400000;
 }
 
@@ -334,11 +341,11 @@ async function main() {
 
   await fs.writeFile(FILE, JSON.stringify(out, null, 2) + "\n");
 
-  // The error marker is written first, then (after shouldFailRun's 3 days for an outage) this exits non-zero so the workflow goes red and
+  // The error marker is written first, then (when shouldFailRun says so) this exits non-zero so the workflow goes red and
   // GitHub's own failure notification fires. That's the "tell me when the fetch breaks"
   // channel, and it needs no extra service or secret.
-  if (shouldFailRun(failure, out.failingSince)) process.exit(1);
-  if (failure) console.log(`::warning::Game of the Month source is down since ${out.failingSince}; this run goes red after ${OUTAGE_GRACE_DAYS} days.`);
+  if (shouldFailRun(failure, out.failingSince, new Date(), out.picks)) process.exit(1);
+  if (failure) console.log(`::warning::Game of the Month source is down since ${out.failingSince}; this run goes red once a month has had no pick for ${OUTAGE_GRACE_DAYS} days.`);
 }
 
 // argv[1] is undefined under `node -e` / `--input-type=module`, and pathToFileURL throws on

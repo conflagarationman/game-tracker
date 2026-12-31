@@ -197,6 +197,18 @@ await test("only a short outage at the source keeps the run green", () => {
   assert.equal(shouldFailRun(new Error("could not parse a pick"), "2026-12-24T00:00:00Z", now), true);
 });
 
+await test("an outage stays quiet while this month's pick is known, and speaks up 3 days into a month without one", () => {
+  const down = Object.assign(new Error("500"), { outage: true });
+  const since = "2026-12-22T22:02:30Z", dec = [{ month: "2026-11" }, { month: "2026-12" }];
+  const red = (iso, picks = dec, err = down) => shouldFailRun(err, since, new Date(iso), picks);
+  assert.equal(red("2026-12-31T20:00:00Z"), false, "December is known: nothing is missing");
+  assert.equal(red("2027-01-02T20:00:00Z"), false, "January may simply not be posted yet");
+  assert.equal(red("2027-01-04T00:00:00Z"), true, "January is really missing");
+  assert.equal(red("2027-01-20T00:00:00Z", [...dec, { month: "2027-01" }]), false, "added by hand");
+  assert.equal(red("2026-12-31T20:00:00Z", dec, new Error("could not parse a pick")), true, "ours to fix: always red");
+  assert.equal(shouldFailRun(down, "2027-01-10T00:00:00Z", new Date("2027-01-11T00:00:00Z"), dec), false, "an outage that began mid-month gets its 3 days");
+});
+
 // Arctic Shift stub: answers each title search from `byTitle`, recording what was asked.
 const arcticStub = (byTitle, calls = []) => async (url) => {
   const u = new URL(String(url));
