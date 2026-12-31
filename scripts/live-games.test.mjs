@@ -714,7 +714,7 @@ await test("reading: what lies close together goes in one piece, and in its own 
 const u2 = (v) => [v & 255, v >> 8 & 255], coin = (n, more = []) => [[0x2302A, [n]], [0x230B3, [65]], ...more];
 const fall = (y, group, coins, frogs = 0xF0) => ({ raw: coin(coins, [[0x3C0, [0x77]], [0x222DA, [5, 7]], [0x23043, [[2, 6, 14, 30][group]]], [0x23079, [frogs]], [0xC2, u2(Math.round(y * 16 + 10 + 3225) & 0xFFF)]]) });
 const barrel = (at, coins = 36) => ({ raw: coin(coins, [[0x3C0, [0x3B]], [0x23044, [8]], [0xC2, u2(at + 121)]]) });
-const cart = (part, t, x, y, stock = 0, speed = 64) => ({ music: 0x23, raw: [[0xA00, [0, part]], [0xA09, u2(t)], [0xA14, [stock]], [0xA18, [speed]], ...part % 2 ? [[0xA0F, u2(x)], [0xA12, u2(y)]] : [[0xA5D, u2(x)]]] });
+const cart = (part, t, x, y, stock = 0, speed = 64, timer = speed > 74 ? 60 : 0, active = 1) => ({ music: 0x23, raw: [[0xA00, [0, part]], [0xA09, u2(t)], [0xA14, [stock, timer]], [0xA18, [speed, active]], ...part % 2 ? [[0xA0F, u2(x)], [0xA12, u2(y)]] : [[0xA5D, u2(x)]]] });
 const thump = (n, left, on = 0x40) => ({ raw: [[0x3C0, [0x30]], [0x64, [1, 0, 0x35, 0, 0x13, 0, 0x3F, 0]], [0x23044, [on]], [0x23024, [n]], [0x23026, [left]]] });
 const run = (looks) => looks.reduce((s, o) => look(o, s), look()), show = (s) => S.view(s, { esc: String });
 await test("a timed game takes over by itself, asks for little while it runs, and gives the page back after", () => {
@@ -749,12 +749,68 @@ await test("Midas River's barrels: the same beat every lap, the fish on two and 
 await test("the mine cart: where he is on the track, against the achievement's 2:16, and the clock at the end", () => {
   const s = run([cart(1, 916, 312, 212, 1)]); assert.ok(Math.abs(s.mini.at - 916) < 3, s.mini.at); assert.match(show(s), /0:15\.2/); assert.match(show(s), /class="good">0.5 s ahead of 2:16 pace/, 'the 2:11 ride is five seconds ahead at the end, half a second here');
   const late = run([cart(1, 916 + 120, 312, 212)]); assert.match(show(late), /class="bad">1.4 s behind 2:16 pace/); assert.match(show(run([cart(1, 916 + 360, 312, 212)])), /class="bad">5.4 s behind/);
-  assert.match(show(run([cart(1, 820, 312, 116 + 0)])), /lv-side/); assert.match(show(run([cart(4, 7000, 1500, 0, 2)])), /Boost: X/); assert.doesNotMatch(show(run([cart(4, 7000, 1500, 0, 2, 128)])), /Boost: X/);
+  assert.match(show(run([cart(1, 820, 312, 116 + 0)])), /lv-side/); assert.match(show(run([cart(4, 7000, 1500, 0, 2)])), /Boost now/); assert.doesNotMatch(show(run([cart(4, 7000, 1500, 0, 2, 128)])), /Boost now/);
   const pts = S.MINI.WAY[3].pts, t3 = S.MINI.WAY[3].t; pts.slice(1, -1).forEach(([x, y], i) => { const m = run([cart(3, t3 + (i + 1) * 30 + 120, x, y)]).mini; assert.ok(Math.abs(m.at - t3 - (i + 1) * 30) < 60, `opened at ${(i + 1) / 2} s: ${m.at - t3}`); });   // first look anywhere on it, two seconds behind
-  assert.match(show(run([cart(1, 916 + 33, 312, 212)])), /Right on 2:16 pace/); const on3 = (t) => { const i = (t - t3) / 30, a = pts[i | 0], b = pts[(i | 0) + 1]; return show(run([cart(3, t, ...a.map((v, k) => Math.round(v + (b[k] - v) * (i % 1))))])); }; assert.match(on3(4850), /class="mush"/, 'a mushroom before the brake'); assert.match(on3(4885), /class="brake"/);
+  assert.match(show(run([cart(1, 916 + 33, 312, 212)])), /Right on 2:16 pace/);
   assert.equal(run([{ ...cart(1, 916, 312, 212), music: 0x10 }]).mini, null, "the same bytes anywhere else"); assert.equal(run([cart(5, 7874, 848, 307)]).mini, null, "an old ride's clock");
   const end = run([cart(4, 7850, 9500, 0), cart(5, 7874, 848, 307)]); assert.match(show(end), /2:11\.2[^]*Under 2:16/); assert.match(show(run([cart(4, 8300, 9500, 0), cart(5, 8400, 848, 307)])), /2:20\.0[^]*4 s over/);
-  assert.match(show(run([cart(4, 8100, 9500, 0), cart(5, 8160, 848, 307)])), /over 2:16/, "2:16 itself isn't under it");
+  assert.match(show(run([cart(4, 8100, 9500, 0), cart(5, 8160, 848, 307)])), /Exactly 2:16/, "2:16 itself isn't under it");
+});
+await test("mine cart: X stays first for as long as he can use it", () => {
+  const call = (...args) => show(run([cart(...args)])).match(/<strong class="([^"]*)">([^<]+)/)?.[2];
+  for (const t of [100, 300, 1500]) {
+    assert.equal(call(1, t, 8, 840, 1), "Boost now");
+    assert.equal(call(1, t, 8, 840, 0), "No stock");
+    assert.equal(call(1, t, 8, 840, 1, 66, 119), "Boosting");
+    assert.equal(call(1, t, 8, 840, 1, 128, 0), "Boost now", "the flash ended before the coast");
+  }
+  for (const part of [2, 4]) {
+    for (const x of [821, 910, 1128, 1388, 2650, 3462, 4886, 5173]) {
+      assert.equal(call(part, 3000, x, 0, 4), "Boost now");
+      assert.ok(["Boosting", "Jump"].includes(call(part, 3000, x, 0, 4, 64, 1)), "side speed stays 64");
+    }
+    assert.equal(call(part, 3000, 821, 0, 1, 64, 0, 0), "Wait");
+  }
+  assert.equal(call(3, 4900, 440, 176, 4), "Boost now", "the old jump and brake calls cannot hide X");
+  assert.equal(call(3, 5300, 408, 130, 4), "Jump");
+  assert.equal(call(3, 5300, 408, 212, 4), "Brake");
+  assert.equal(call(1, 400, 8, 250, 1, 128), "Brake");
+  assert.equal(call(1, 400, 8, 250, 1), "Save X");
+  assert.equal(call(1, 2400, 712, 500, 1), "Jump");
+  assert.equal(call(3, 5300, 200, 300, 4), "Wait");
+  assert.equal(call(3, 5400, 544, 360, 2), "Brake", "both ends of the short link need care");
+  assert.equal(call(3, 3800, 328, 880, 1), "Save X");
+  assert.equal(call(3, 3800, 328, 880, 2), "Boost now");
+  assert.equal(call(1, 800, 280, 620, 2), "Save X");
+  assert.equal(call(1, 2300, 712, 620, 1), "Save X");
+  assert.equal(call(2, 3500, 6401, 0, 2), "Save X");
+  assert.equal(call(4, 7400, 6401, 0, 2), "Boost now");
+  assert.equal(call(1, 320, 8, 280, 1, 101, 0), "Save X", "coasting down before an ordinary turn");
+  const air = cart(1, 100, 8, 840, 1);
+  air.raw.push([0xA3A, [1]]);
+  assert.match(show(run([air])), /X on landing/);
+  let riding = run([air]);
+  for (let i = 1; i <= 10; i++) {
+    riding = look(cart(1, 100 + i * 16, 8, 840 - i * 32, 1), riding);
+    assert.match(show(riding), /<strong class="boost">Boost now<\/strong>/);
+  }
+  assert.doesNotMatch(show(S.decode(L.reader(S.ranges(riding), {}), riding)), /Boost now/);
+  const warning = show(run([cart(1, 700, 280, 566, 2)]));
+  assert.match(warning, /Tight turn ahead/);
+  assert.deepEqual([...warning.matchAll(/<circle class="(\w+)( past)?"/g)].map(m => m[1] + (m[2] || "")).sort(), ["brake", "me", "mush", "mush", "mush past", "mush past"], "the cart, the next danger and the mushrooms, faded once he's by");
+});
+await test("mine cart: a mushroom worth a jump is called before he gets there, and never over a brake or a gap", () => {
+  const said = (...args) => { const m = show(run([cart(...args)])).match(/<strong class="[^"]*">([^<]+)<\/strong><p>([^<]*)/); return [m[1], m[2]]; };
+  assert.deepEqual(said(1, 60, 8, 930, 0), ["Jump", "B for the mushroom"]); assert.deepEqual(said(1, 40, 8, 980, 0), ["No stock", "Mushroom ahead"]); assert.equal(said(1, 100, 8, 840, 0)[0], "No stock", "it's behind him");
+  assert.deepEqual(said(3, 3700, 328, 958, 4), ["Boost now", "Press X"], "level with it: too late to jump"); assert.deepEqual(said(3, 3700, 290, 968, 4), ["Jump", "B for the mushroom"], "round the corner counts");
+  assert.deepEqual(said(1, 2180, 712, 480, 1), ["Jump", "B over the gap"], "the gap's own jump takes the one behind it"); assert.equal(said(3, 6400, 680, 760, 0, 128)[0], "Brake");
+  assert.deepEqual(said(2, 2700, 800, 0, 0), ["Jump", "B, stay on the top rail"]); assert.equal(said(2, 2700, 800, 0, 2)[0], "Boost now", "X works in the air there"); assert.match(said(2, 2700, 800, 0, 2)[1], /top rail/);
+});
+await test("mine cart: the orange stretches are the places the call says X", () => {
+  const { RAIL, zones, place } = S.MINI; let on = 0;
+  for (const part of [1, 3]) { const z = zones(part); assert.ok(z.length >= 6, `part ${part}: ${z.length}`);
+    for (const [[ax, ay], [bx, by]] of z) for (const f of [.2, .5, .8]) { const x = Math.round(ax + (bx - ax) * f), y = Math.round(ay + (by - ay) * f), h = show(run([cart(part, part === 1 ? 1500 : 5000, x, y, 4)])); on++; assert.match(h, /X/, `${part}: ${x},${y}`); assert.match(h.match(/<strong[^]*?<\/p>/)[0], /Boost now|then X|B for the mushroom/, `${part}: ${x},${y}`); } }
+  assert.ok(on > 40);
 });
 await test("Goomba Thumping: the count, 20 before the clock shows 10, then 35", () => {
   const at = (n, left) => show(run([thump(n, left)])); assert.match(at(8, 22), /<b>8<\/b>[^]*12 more before the clock shows 10[^]*clock 22/);
