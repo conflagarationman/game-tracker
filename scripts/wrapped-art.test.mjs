@@ -10,6 +10,12 @@ test('sameGame tells a renamed game from somebody else’s', () => {
   assert.ok(sameGame('placid duck simulator', 'Placid Plastic Duck Simulator'));
   assert.ok(!sameGame('diablo iv', 'Lootun Demo'));
   assert.ok(!sameGame('the invincible', 'The Universim'));
+  assert.ok(sameGame('cyberpunk 2077: phantom liberty', 'Cyberpunk 2077'));
+  assert.ok(sameGame('tomb raider i remastered', 'Tomb Raider I-III Remastered Starring Lara Croft'));
+  assert.ok(!sameGame('slay the spire', 'Slay the Spire 2'), 'a sequel is another game');
+  assert.ok(!sameGame('slay the spire 2', 'Slay the Spire'));
+  assert.ok(!sameGame('lies of p', 'Lies of Astaroth'));
+  assert.ok(sameGame('ghost of yōtei', 'Ghost of Yotei'));
 });
 test('artFrom keeps small and full art, and reports a wrong id instead of using it', () => {
   const assets = { asset_url_format: 'steam/apps/1/${FILENAME}?t=2', library_capsule: 's.jpg', library_capsule_2x: 'b.jpg' };
@@ -17,4 +23,8 @@ test('artFrom keeps small and full art, and reports a wrong id instead of using 
   assert.deepEqual(Object.keys(art), ['brotato']);
   assert.match(art.brotato[0], /\/steam\/apps\/1\/s\.jpg\?t=2$/); assert.match(art.brotato[1], /b\.jpg/);
   assert.equal(wrong.length, 1);
+});
+test('artFrom keeps the art it had when Steam leaves a game out', () => {
+  const { art } = artFrom({ brotato: 1, palworld: 3 }, [{ appid: 3, name: 'Palworld' }], { brotato: ['a', 'b'], palworld: ['c', 'd'], gone: ['e', 'f'] });
+  assert.deepEqual(art, { brotato: ['a', 'b'], palworld: ['c', 'd'] });
 });

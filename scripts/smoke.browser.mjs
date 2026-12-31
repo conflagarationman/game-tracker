@@ -385,6 +385,7 @@ await test("wrapped: a box uses the tall library art first, then the cover, then
   const done = JSON.parse(await readFile(join(ROOT, "games.json"), "utf8")).filter(g => g.s === "done" && g.cy === 2026).sort((a, b) => (b.r || 0) - (a.r || 0)).slice(0, 4);
   const [a, b, c, d] = done.map(g => g.t.toLowerCase());
   const { page, errors, ctx } = await open("wrapped.html?year=2026", 390, { routes: async p => {
+    await p.route("**/wrapped-2026.json*", r => r.fulfill({ status: 404, body: "" })); // the same games.json before and after the freeze
     await p.route("**/covers.json*", r => r.fulfill({ json: { [a]: "https://art.test/cover-a", [b]: "https://art.test/cover-b", [c]: "https://art.test/wide-c", [d]: "https://art.test/dead-d" } }));
     await p.route("**/wrapped-art.json*", r => r.fulfill({ json: { [a]: ["https://art.test/tall-a", "https://art.test/tall-a-big"], [b]: ["https://art.test/dead-b", "https://art.test/dead-b"] } }));
     await p.route("https://art.test/**", r => { const u = r.request().url(); return /dead/.test(u) ? r.fulfill({ status: 404, body: "" }) : r.fulfill(/wide/.test(u) ? svg(460, 215) : svg(300, 450)); });
@@ -393,8 +394,19 @@ await test("wrapped: a box uses the tall library art first, then the cover, then
   const x = await page.locator(".wr-shelf .bx").evaluateAll(e => e.slice(0, 3).map(n => { const i = n.querySelector("img:not(.bx-b)"); return [i.src.split("/").pop(), getComputedStyle(i).objectFit]; }));
   ok(x[0][0] === "tall-a" && x[0][1] === "cover", "tall art should come first and fill the box: " + x[0]);
   ok(x[2][1] === "contain", "wide art is being cropped");
-  await page.evaluate(() => openCards());
-  for (let i = 0; i < 20; i++) { if (!await page.evaluate(() => { const c = document.getElementById("st-card"), f = document.querySelector(".st-foot"); return c.lastElementChild.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 1; })) ok(false, "card " + (i + 1) + " runs into the buttons"); await page.keyboard.press("ArrowRight"); }
+  // Every card stays between the header and the buttons: a phone, a small phone, a short laptop.
+  const bad = [];
+  for (const [w, h] of [[390, 760], [375, 667], [1280, 720]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate(() => openCards());
+    await page.addStyleTag({ content: ".story *{animation:none!important}" });
+    for (let i = 0, n = await page.evaluate(() => ST.cards.length); i < n; i++) {
+      const over = await page.evaluate(() => { const c = document.getElementById("st-card"), t = s => document.querySelector(s).getBoundingClientRect(); return Math.round(Math.max(c.lastElementChild.getBoundingClientRect().bottom - t(".st-foot").top, t(".st-head").bottom - c.firstElementChild.getBoundingClientRect().top)); });
+      if (over > 1) bad.push(`card ${i + 1} runs ${over}px over at ${w}x${h}`);
+      await page.keyboard.press("ArrowRight");
+    }
+  }
+  ok(!bad.length, bad.join("; "));
   ok(errors.length === 0, errors.join(" | "));
   await ctx.close();
 });

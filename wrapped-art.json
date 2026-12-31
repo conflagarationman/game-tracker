@@ -75,6 +75,10 @@
   "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2769570/2ec61bc4af6cbd99d7a25ad392e66f17bb6cb0fb/library_capsule.jpg?t=1796847027",
   "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2769570/2ec61bc4af6cbd99d7a25ad392e66f17bb6cb0fb/library_capsule_2x.jpg?t=1796847027"
  ],
+ "far far west": [
+  "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3124540/c5c3cefcdccdccede46e65aea6fe1eff33bcfc37/library_capsule.jpg?t=1796730226",
+  "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3124540/c5c3cefcdccdccede46e65aea6fe1eff33bcfc37/library_capsule_2x.jpg?t=1796730226"
+ ],
  "final fantasy vii rebirth": [
   "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2909400/771d94cceea4bf97bd8afeee5e09e31f15bd0196/library_600x900.jpg?t=1793774936",
   "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2909400/771d94cceea4bf97bd8afeee5e09e31f15bd0196/library_600x900_2x.jpg?t=1793774936"
@@ -106,6 +110,14 @@
  "lies of p: overture": [
   "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2848330/971096735aaaf9a7b1359772a54a26746cb2ca65/library_600x900.jpg?t=1764564898",
   "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2848330/971096735aaaf9a7b1359772a54a26746cb2ca65/library_600x900_2x.jpg?t=1764564898"
+ ],
+ "lords of the fallen": [
+  "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1501750/library_600x900.jpg?t=1792592985",
+  "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1501750/library_600x900_2x.jpg?t=1792592985"
+ ],
+ "mail time": [
+  "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1607240/library_600x900.jpg?t=1796194881",
+  "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1607240/library_600x900_2x.jpg?t=1796194881"
  ],
  "marvin's mittens": [
   "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/333260/library_600x900.jpg?t=1609277927",
@@ -210,6 +222,10 @@
  "sundown": [
   "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4316620/090fd76252c08daf21d3ee52ce180b1d182824cc/library_capsule.jpg?t=1796948518",
   "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4316620/090fd76252c08daf21d3ee52ce180b1d182824cc/library_capsule_2x.jpg?t=1796948518"
+ ],
+ "the invincible": [
+  "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/731040/library_600x900.jpg?t=1796731268",
+  "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/731040/library_600x900_2x.jpg?t=1796731268"
  ],
  "the messenger": [
   "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/764790/library_600x900.jpg?t=1797010723",

@@ -212,7 +212,7 @@ body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-he
 .bx-ph{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;}
 .bx-ph .pglyph{width:44%;max-width:72px;}
 .bx.none .bx-ph{display:flex;}.bx.none img{display:none;}
-.bx.big{width:min(62%,34vh,260px);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.6);}
+.bx.big{width:min(62%,27vh,260px);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.6);}
 .bx.big.wide{width:100%;aspect-ratio:16/9;}
 /* The real art behind a story card: one game blurred, or a tilted wall of boxes. Kept dark enough
    that the text on top reads over even the whitest cover. */
@@ -225,6 +225,8 @@ body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-he
 .st-sum div{display:flex;flex-direction:column;gap:4px;min-width:0;}
 .st-sum b{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:400;}
 .st-sum span{font-weight:600;font-size:0.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* Short screens (a small phone, a laptop window): tighter gaps and smaller type keep a card off the buttons. */
+@media (max-height:740px){.st-card{gap:0.6rem;}.st-card .st-n{font-size:clamp(3rem,min(20vw,13vh),5.5rem);}.st-card .st-n.mid{font-size:clamp(1.7rem,min(9vw,6vh),3rem);}.st-count{gap:7px;}.st-pair .bx{width:72px;}.st-pair figure{gap:7px;}}
 @media (prefers-reduced-motion: reduce){.st-card .rise,.st-count li{animation:none !important;}}
 .st-k{font-family:'DM Mono',monospace;font-size:0.82rem;text-transform:uppercase;letter-spacing:0.16em;color:var(--muted);}
 .st-n{font-size:clamp(3.5rem,22vw,7.5rem);font-weight:800;letter-spacing:-0.05em;line-height:0.95;}
@@ -313,16 +315,17 @@ function yearData(year){
 }
 
 // A game's box, tall: the official library art (wrapped-art.json) first, then whatever covers.json
-// has, then the platform's glyph. Small boxes ask for the small copy (SteamGridDB keeps one of about
+// has, then the platform's glyph. No alt text: the title is always written beside a box, and a wall
+// of them is labelled as one picture. Small boxes ask for the small copy (SteamGridDB keeps one of about
 // 60 KB under /thumb/, as on index.html): a wall of 51 full-size covers would be 40 MB on a phone.
 const thumbOf=u=>{ const m=/^(https:\/\/cdn2\.steamgriddb\.com)\/grid\/([0-9a-f]+)\.\w+$/.exec(u||''); return m?`${m[1]}/thumb/${m[2]}.jpg`:u; };
 const artUrls=(g,big)=>{ const k=g.t.toLowerCase(), a=ART[k]||[], c=COVERS[k]; return [...new Set(big?[a[1],c]:[a[0],thumbOf(c),c])].filter(Boolean); };
 function box(g,cls=''){
   const [u,...more]=artUrls(g,cls.includes('big')), next=more.join(' '), c=PC[g.p]||'#555';
-  return `<div class="bx ${cls}${u?'':' none'}">${u?`<img class="bx-b" alt="" aria-hidden="true"><img src="${esc(u)}" alt="${esc(g.t)}"${next?` data-next="${esc(next)}"`:''} onload="bxFit(this)" onerror="bxNext(this)">`:''}<div class="bx-ph" style="background:${c}22;color:${c}">${GTGlyph.svg(g.p)}</div></div>`;
+  return `<div class="bx ${cls}${u?'':' none'}">${u?`<img class="bx-b" alt="" aria-hidden="true"><img src="${esc(u)}" alt="" loading="lazy"${next?` data-next="${esc(next)}"`:''} onload="bxFit(this)" onerror="bxNext(this)">`:''}<div class="bx-ph" style="background:${c}22;color:${c}">${GTGlyph.svg(g.p)}</div></div>`;
 }
 function bxFit(i){ if(i.naturalWidth>i.naturalHeight*0.85){ i.previousElementSibling.src=i.src; i.parentNode.classList.add('wide'); } }
-function bxNext(i){ const [n,...rest]=(i.dataset.next||'').split(' '); if(n){ i.dataset.next=rest.join(' '); i.src=n; } else i.parentNode.classList.add('none'); }
+function bxNext(i){ const [n,...rest]=(i.dataset.next||'').split(' '); if(n){ i.dataset.next=rest.join(' '); i.src=n; } else if(i.parentNode.classList.contains('bx')) i.parentNode.classList.add('none'); else i.remove(); }
 const fact=(l,g,s)=>g?`<div class="fact"><div class="fact-l">${l}</div><div class="fact-v" title="${esc(g.t)}">${esc(g.t)}</div><div class="fact-s">${s}</div></div>`:'';
 const factN=(l,n,s,tip='')=>`<div class="fact"${tip?` title="${esc(tip)}"`:''}><div class="fact-l">${l}</div><div class="fact-v">${n}</div><div class="fact-s">${s}</div></div>`;
 const fmtDay=iso=>{ const [y,m,dd]=String(iso).split('-').map(Number); return m?`${M[m-1]} ${dd}, ${y}`:esc(iso); };
@@ -721,6 +724,9 @@ const ST={i:0,cards:[]};
 // A card whose data is missing is left out rather than shown empty.
 const BG=(c,at='15% 0%')=>`radial-gradient(85% 55% at ${at},color-mix(in srgb, ${c} 50%, transparent),transparent 70%),linear-gradient(170deg,color-mix(in srgb, ${c} 26%, #0d1117),#0d1117 78%)`;
 const COL={teal:'var(--accent)',gold:'var(--done)',mint:'var(--playing)',blue:'var(--info)',rose:'var(--dropped)',pink:'var(--fairy)'};
+// Every finished game fits on one card whatever the count: about as many columns as make the wall
+// square, and never taller than 42% of the screen (a box is 2 wide by 3 tall).
+const wallFit=n=>{ const c=Math.max(4,Math.ceil(Math.sqrt(n*1.5))); return `--cols:${c};max-width:${Math.round(42*c*2/(Math.ceil(n/c)*3))}vh`; };
 function buildCards(d){
   const out=[], C=(bg,html,back)=>out.push({bg,html,back:(Array.isArray(back)?back:[back]).filter(g=>g&&artUrls(g).length)});
   // Every box of the year, best first, for the walls behind the cards about the whole year.
@@ -754,7 +760,7 @@ function buildCards(d){
       `<div class="st-k rise">${steamOnly?'On Steam you played':'You played'}</div><div class="st-n rise" style="color:var(--playing)">${fmtH(P.total)}h</div>
        <div class="st-l rise">That’s ${(P.total/24).toFixed(1)} days, back to back.</div>
        ${span.length>1?`<div class="st-months rise" role="img" aria-label="Hours by month">${span.map(x=>`<div><i style="height:${Math.max(4,x.h/mx*100)}%"${best&&x.m===best.m?' class="pk"':''}></i><span>${M[x.m][0]}</span></div>`).join('')}</div>`:''}
-       <div class="st-s rise">${best&&span.length>1?`${M[best.m]} was the big month (${fmtH(best.h)}h). `:''}${P.untimed>=1?`The bars are the ${fmtH(P.total-P.untimed)}h logged day by day${P.since?` since ${fmtDay(P.since)}`:''}; the other ${fmtH(P.untimed)}h has no dates.`:P.since?`The log started ${fmtDay(P.since)}.`:''} Card idling taken out.</div>`,all);
+       <div class="st-s rise">${best&&span.length>1?`${M[best.m]} was the big month (${fmtH(best.h)}h). `:''}${span.length>1&&P.untimed>=1?`The bars are the ${fmtH(P.total-P.untimed)}h logged day by day${P.since?` since ${fmtDay(P.since)}`:''}; the other ${fmtH(P.untimed)}h has no dates.`:P.since?`The log started ${fmtDay(P.since)}.`:''} Card idling taken out.</div>`,all);
   }
   // 4. The countdown: #5 to #2 on one card, row by row, then #1 on its own.
   if(top.length>=3){
@@ -795,7 +801,7 @@ function buildCards(d){
   if(d.done.length) C(BG(COL.gold,'100% 0%'),
     `<div class="st-k rise">You finished</div><div class="st-n rise" style="color:var(--done)">${d.done.length}</div>
      <div class="st-l rise">${d.done.length===1?'game':'games'}${d.busiest!=null?`, the most in ${M[d.busiest]} (${d.months[d.busiest].n})`:''}.</div>
-     <div class="st-wall rise" style="--cols:${d.done.length>40?9:d.done.length>24?8:d.done.length>8?6:4}">${d.done.slice().sort((a,b)=>(b.r||0)-(a.r||0)).slice(0,63).map(g=>box(g)).join('')}</div>
+     <div class="st-wall rise" role="img" aria-label="Box art of the ${d.done.length} finished games" style="${wallFit(d.done.length)}">${d.done.slice().sort((a,b)=>(b.r||0)-(a.r||0)).map(g=>box(g)).join('')}</div>
      ${d.streak.len>1?`<div class="st-s rise">Something finished every month for ${d.streak.len} months straight.</div>`:''}`);
   // 9. Beat the clock.
   const K=d.clock;
@@ -809,7 +815,7 @@ function buildCards(d){
     `<div class="st-k rise">Your gaming age</div><div class="st-n rise" style="color:var(--fairy)">${d.age.year}</div>
      <div class="st-l rise">${d.age.year>=y-1?'You live on the release calendar.':d.age.year>=y-8?`You played like it was ${d.age.year}.`:`Your heart lives in ${d.age.year}.`}</div>
      ${d.oldest?`<div class="st-pair rise" style="grid-template-columns:1fr"><figure style="flex-direction:row;align-items:center">${box(d.oldest)}<figcaption><b>Oldest</b>${esc(d.oldest.t)}, from ${d.oldest.y}${d.oldest.y<y?`: ${y-d.oldest.y} years old when you finished it`:''}</figcaption></figure></div>`:''}
-     ${d.launchYear.length?`<div class="st-s rise">${d.launchYear.length} played the year ${d.launchYear.length===1?'it':'they'} came out:</div><div class="st-wall rise" style="--cols:7">${d.launchYear.slice(0,14).map(g=>box(g)).join('')}</div>`:''}`,d.oldest||all);
+     ${d.launchYear.length?`<div class="st-s rise">${d.launchYear.length} played the year ${d.launchYear.length===1?'it':'they'} came out:</div><div class="st-wall rise" role="img" aria-label="${esc(d.launchYear.map(g=>g.t).join(', '))}" style="--cols:7">${d.launchYear.slice(0,14).map(g=>box(g)).join('')}</div>`:''}`,d.oldest||all);
   // 11. Game of the year, then the rest of the best.
   if(d.goty) C(BG(COL.gold,'50% 0%'),
     `<div class="st-k rise">★ Game of the year</div>${box(d.goty,'big rise')}<div class="st-n mid rise">${esc(d.goty.t)}</div>
@@ -854,8 +860,8 @@ function quizPick(b){
 function showCard(){
   const c=ST.cards[ST.i], el=document.getElementById('st-card');
   document.getElementById('story').style.background=c.bg;
-  const back=document.getElementById('st-bg'), key=c.back.length?c.back[0].t+c.back.length:'';
-  if(back.dataset.k!==key){ back.dataset.k=key; back.innerHTML=!key?'':c.back.length===1?`<img src="${esc(artUrls(c.back[0])[0])}" alt="" onerror="this.remove()">`
+  const back=document.getElementById('st-bg'), key=c.back.map(g=>g.t).join('|');
+  if(back.dataset.k!==key){ back.dataset.k=key; back.innerHTML=!key?'':c.back.length===1?(([u,...more])=>`<img src="${esc(u)}" alt="" data-next="${esc(more.join(' '))}" onerror="bxNext(this)">`)(artUrls(c.back[0]))
     :`<div class="st-mosaic">${Array.from({length:35},(_,i)=>box(c.back[i%Math.min(c.back.length,24)])).join('')}</div>`; }
   el.innerHTML=c.html; el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
   // A big number wider than the screen ("2,837h" on a 390px phone ran off the edge) steps its font
