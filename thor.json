@@ -1,6 +1,8 @@
 {
- "generated": "2026-12-30T15:30:07+00:00",
+ "generated": "2026-12-31T13:14:09+00:00",
  "inbox": [
+  "page:ico-dual-screen",
+  "page:link-to-the-past-2d-hd-for-android",
   "page:fallout-2-ce-mobile-dual-screen",
   "page:elden-ds",
   "page:zeewolf-style-helicopter-game",
@@ -305,20 +307,6 @@
    "title": "FTLDS",
    "url": "https://andreyvelsk.github.io/GAFT/project/faster-than-light-dual-screen-edition/"
   },
-  "page:ffxii-thor-companion": {
-   "cat": "companion",
-   "date": "2026-10-23",
-   "detail": "A free, open-source live second-screen companion showing your map, party HP/MP, gambits, gear and License Board while playing FFXII The Zodiac Age on the AYN Thor.",
-   "first_seen": "2026-12-23",
-   "game": "FFXII Thor Companion",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:ffxii thor companion",
-   "source": "GAFT",
-   "title": "FFXII Thor Companion",
-   "url": "https://andreyvelsk.github.io/GAFT/project/ffxii-thor-companion/"
-  },
   "page:gba-ds": {
    "cat": "emulator",
    "date": "2026-10-26",
@@ -360,6 +348,20 @@
    "source": "GAFT",
    "title": "Harvest Moon 64",
    "url": "https://andreyvelsk.github.io/GAFT/project/harvest-moon/"
+  },
+  "page:ico-dual-screen": {
+   "cat": "game",
+   "date": "2026-12-31",
+   "detail": "Native port of ICO for the AYN Thor: the game on the top screen, and the castle carried on across the hinge on the bottom one.",
+   "first_seen": "2026-12-31",
+   "game": "ICO Dual Screen",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:ico dual screen",
+   "source": "GAFT",
+   "title": "ICO Dual Screen",
+   "url": "https://andreyvelsk.github.io/GAFT/project/ico-dual-screen/"
   },
   "page:isat-android": {
    "cat": "game",
@@ -403,6 +405,20 @@
    "title": "Knight of Lodis Recomp",
    "url": "https://andreyvelsk.github.io/GAFT/project/knight-of-lodis-recomp/"
   },
+  "page:link-to-the-past-2d-hd-for-android": {
+   "cat": "game",
+   "date": "2026-12-31",
+   "detail": "An unofficial native Android adaptation of the A Link to the Past HD-2D remaster, built for dual-screen handhelds like the AYN Thor.",
+   "first_seen": "2026-12-31",
+   "game": "link to the past 2d hd for android",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:link to the past 2d hd for android",
+   "source": "GAFT",
+   "title": "link to the past 2d hd for android",
+   "url": "https://andreyvelsk.github.io/GAFT/project/link-to-the-past-2d-hd-for-android/"
+  },
   "page:metroid-prime-hunters": {
    "cat": "game",
    "date": "2026-09-05",
@@ -444,20 +460,6 @@
    "source": "GAFT",
    "title": "OpenMW-DS",
    "url": "https://andreyvelsk.github.io/GAFT/project/morrowind/"
-  },
-  "page:multishot": {
-   "cat": "tool",
-   "date": "2026-10-22",
-   "detail": "Screenshots with a floating button for dual-screen devices: capture both AYN Thor screens at once.",
-   "first_seen": "2026-12-23",
-   "game": "MultiShot",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:multishot",
-   "source": "GAFT",
-   "title": "MultiShot",
-   "url": "https://andreyvelsk.github.io/GAFT/project/multishot/"
   },
   "page:omori-dual-space": {
    "cat": "game",
@@ -981,9 +983,7 @@
  "more": [
   "page:armadalive",
   "page:walkthor",
-  "page:sisyphus",
-  "page:ffxii-thor-companion",
-  "page:multishot"
+  "page:sisyphus"
  ],
  "tinker": [
   {
