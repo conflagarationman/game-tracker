@@ -289,6 +289,8 @@ export async function syncSteam(games, log, farmedAppids = new Set(), asf = null
   }
   const owned = await steamGet("IPlayerService", "GetOwnedGames", 1, {
     steamid: steamId, include_appinfo: true, include_played_free_games: true,
+    // Without this Steam silently leaves out owned games it marks "profile features limited".
+    skip_unvetted_apps: false,
   });
   const byNormalizedName = new Map(
     (owned.response.games || []).map(g => [normalize(g.name), g])

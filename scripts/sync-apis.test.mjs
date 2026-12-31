@@ -29,6 +29,7 @@ await test("syncSteam updates hours, lastPlayed, and achievements from stubbed A
   globalThis.fetch = async (url) => {
     const u = String(url);
     if (u.includes("GetOwnedGames")) {
+      assert.equal(new URL(u).searchParams.get("skip_unvetted_apps"), "false", "asks for the whole library");
       return new Response(JSON.stringify({
         response: { games: [{ name: "Brotato", playtime_forever: 754, rtime_last_played: 1785000000 }] },
       }), { status: 200 });
