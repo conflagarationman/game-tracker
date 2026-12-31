@@ -277,9 +277,11 @@ export const OUTAGE_GRACE_DAYS = 3;
 export function shouldFailRun(error, failingSince, now = new Date(), picks = []) {
   if (!error) return false;
   if (!error.outage) return true;
-  const known = (picks || []).map(p => monthIndex(p?.month)).filter(i => i != null);
-  if (known.length && Math.max(...known) >= monthIndex(ymNow(now))) return false;
-  const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+  const nowIdx = monthIndex(ymNow(now));
+  const known = (picks || []).map(p => monthIndex(p?.month)).filter(i => i != null && i <= nowIdx);
+  const missing = known.length ? Math.max(...known) + 1 : nowIdx;   // the first month without a pick
+  if (missing > nowIdx) return false;
+  const monthStart = Date.UTC(Math.floor(missing / 12), missing % 12, 1);
   const down = Date.parse(failingSince ?? "");
   const since = known.length && Number.isFinite(down) ? Math.max(down, monthStart) : down;
   return !Number.isFinite(since) || now.getTime() - since >= OUTAGE_GRACE_DAYS * 86400000;

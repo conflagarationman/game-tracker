@@ -207,6 +207,8 @@ await test("an outage stays quiet while this month's pick is known, and speaks u
   assert.equal(red("2027-01-20T00:00:00Z", [...dec, { month: "2027-01" }]), false, "added by hand");
   assert.equal(red("2026-12-31T20:00:00Z", dec, new Error("could not parse a pick")), true, "ours to fix: always red");
   assert.equal(shouldFailRun(down, "2027-01-10T00:00:00Z", new Date("2027-01-11T00:00:00Z"), dec), false, "an outage that began mid-month gets its 3 days");
+  assert.equal(red("2027-02-01T12:00:00Z"), true, "a new month doesn't quiet an outage that already cost January");
+  assert.equal(red("2027-01-05T00:00:00Z", [...dec, { month: "2027-02" }]), true, "a later month doesn't stand in for this one");
 });
 
 // Arctic Shift stub: answers each title search from `byTitle`, recording what was asked.
