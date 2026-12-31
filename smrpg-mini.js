@@ -4,9 +4,12 @@
 // Where it all comes from: a private copy of the game played by a script in an emulator, watching its memory.
 //   $7E03C0, $4022DA, $4030xx   the picture set, the first object and the game's own flags: which game he's in
 //   $7E00C2                     how far down the river the screen is: his place in the fall, the beat of the barrels
+//   $402000/2   swimmer X/Y in sixteenths. $4023C0 + 96 per yellow coin, X/Y at +0/+2, +17 goes 1 to 2 on pickup.
+//   Verified all four sets on a 36 run and a 32 run with four green pickups. Slots reload over several frames.
 //   $40302A                     coins this run     $403079 bits 4 to 7   Frog Coins of the fall he has had
 //   $7E0A00..0A5F               the mine cart: part, clock, place, mushrooms, boost countdown ($15), side-view push ($16: 0 to 62, 4 + n/16 units a frame), speed ($18), on track ($19), jumping ($3A)
 //   Checked from c0 through the USA ride. X sets $15 to 119 after one tick even in side view, where $18 stays at 64.
+//   $403026   barrel lane marker, 22 then 21 then 22 on clean laps, still 22 after skipping switch one.
 //   $403024, $403026            Goomba Thumping's score and clock
 //   $4030EC                     prize target, set to the winning score plus two (USA event at ROM $1E3F00)
 // The pictures are drawn here from those numbers. Nothing of the game's own is in this file.
@@ -14,15 +17,22 @@
   const MUSIC = 0x1D04, EDGES = 0x64, RIVER = 0xC2, MAP = 0x3C0, CART = 0xA00, FIRST = 0x222DA, VAR = (v) => 0x23000 + v - 0x7000;
   const RANGES = [[EDGES, 0x36F], [CART, 0x60], [MUSIC, 1], [FIRST, 26], [VAR(0x7020), 0xE0]];   // all a look needs while one runs: few pieces, so it's quick
 
-  // The fall, in squares of 16 dots: the 36 coins in the order one swim can take them all, seen done.
+  const SWIM = 0x22000, FALL_RANGES = RANGES.map(r => r[0] === FIRST ? [SWIM, 0x6D2] : r);
+
+  // The fall, in squares of 16 dots: the 36 coins in the order that went best over 50 tries with shaky hands.
+  // 12 is the far left one: taking 13 first means climbing back a row, and lost it in a third of the tries.
   // Every group of nine goes once he's below its line, and falling in a hole skips coins.
-  const COINS = [[15,8],[17,9],[16,11],[18,12],[16,14],[16,16],[18,17],[15,18],[18,19],[15,21],[18,23],[19,25],[13,24],[12,26],[13,28],[11,30],[13,31],[10,33],
+  const COINS = [[15,8],[17,9],[16,11],[18,12],[16,14],[16,16],[18,17],[15,18],[18,19],[15,21],[18,23],[13,24],[19,25],[12,26],[13,28],[11,30],[13,31],[10,33],
     [13,34],[8,35],[10,36],[8,38],[9,40],[8,42],[9,45],[7,46],[5,47],[5,49],[4,50],[12,50],[12,53],[16,54],[13,55],[12,56],[11,57],[20,60]];
-  const FROGS = [4, 14, 22, 31], HARD = [7, 9, 13, 30, 32], LINES = [20, 34, 48, 61], HOLES = [[17,17],[12,30],[18,30],[8,41],[27,58]], GROUPS = [0x02, 0x06, 0x0E, 0x1E];
+  const FROGS = [4, 14, 22, 31], HARD = [6, 7, 8, 9, 12, 13, 14, 17, 20, 24, 30, 36], LINES = [20, 34, 48, 61], HOLES = [[17,17],[12,30],[18,30],[8,41],[27,58]], GROUPS = [0x02, 0x06, 0x0E, 0x1E];
+
+  // Bend the route around the holes, including the return from 7.
+  const VIA = { 6: [[16.5, 16], [18.5, 16]], 7: [[18.5, 18.5]], 16: [[11.5, 31.5]], 23: [[9.5, 42.5]] };
+  const PATH = COINS.flatMap(([x, y], i) => [...(VIA[i] || []), [x + .5, y + .5]]);
 
   // The barrels, in frames of the river's own count: one lap is 1020 of them, four times over, the last one short.
-  // [from, to, hops]: a hop is one press, `to` null; the holds are for a turbo button.
-  const LAP = 1020, START = 121, LAST = 595, BEATS = [[32, null, 1], [61, 173, 4], [271, null, 0], [302, 374, 3], [494, null, 0], [525, 595, 3], [728, 836, 4], [870, null, 2]];
+  // [from, to, hops]: a hop is one press, `to` null; runs are counted on landing. These are scroll marks, not a clock.
+  const LAP = 1020, START = 121, LAST = 595, BEATS = [[24, null, 1], [63, 173, 4], [270, null, 0], [301, 374, 3], [493, null, 0], [524, 595, 3], [732, 836, 4], [868, null, 2]];
   const beatsOf = (lap) => BEATS.filter(([at, , kind]) => (kind !== 2 || lap === 2 || lap === 3) && (lap < 4 || at < LAST));
 
   // The best ride the script found, 2:11.2: where it was every half second, for pace only. He's held against the
@@ -61,58 +71,136 @@
       const last = at != null && at >= WAY[part].t + (WAY[part].pts.length - 1) * STEP - 1;   // rolling out of a part: the clock stands still
       return { k: 'cart', part, t, pos, at, stock, speed, fast: timer > 0, timer, pace: 4 + push / 16, airborne, stopped, gap: at == null || last ? w ? w.gap : null : t - owed(part, at) };
     }
-    if (map === 0x77 && set === 5 && m.u8(FIRST + 1) === 7 && GROUPS.includes(flags)) {
-      const w = same('fall'), group = GROUPS.indexOf(flags), y = ((m.u16(RIVER) - 3225 & 0xFFF) - 10) / 16, had = FROGS.map((_, i) => m.bit(VAR(0x7079), 4 + i));
-      if (y > 70) return still();
-      // A Frog Coin taken on this run still doesn't count on it, so which ones pay is settled as it starts.
-      const open = w ? w.open : FROGS.filter((_, i) => !had[i]), pays = (n) => !open.includes(n);
-      // The count can run behind while he falls, but the game brings it up to date before it moves on to the next group, and
-      // that group's first coin is a second away: the look that sees the change knows what was missed. It never comes back.
-      const due = COINS.filter((_, i) => i < group * 9 && pays(i + 1)).length, gone = w && w.group === group ? w.gone : Math.max(0, due - coins);
-      // `late`: the page came in halfway, or didn't see a group change. Then more can be missed than it knows of.
-      const late = w ? w.late || w.group !== group && (w.group !== group - 1 || !!w.lost) : group > 0 || y > 10;
-      return { k: 'fall', y, group, coins, record, open, gone, late, behind: Math.max(0, due + COINS.filter(([, cy], i) => pays(i + 1) && i >= group * 9 && i < group * 9 + 9 && cy < y - 3).length - coins - gone) };
+    if (map === 0x77 && set === 5 && m.u8(FIRST + 1) === 7 && (GROUPS.includes(flags) || flags === 31 && same('fall'))) {
+      const scroll = (m.u16(RIVER) - 3225) & 0xFFF;
+      if (scroll > 1130 || coins == null || m.u8(VAR(0x7079)) == null) return still();
+      return waterfall(m, same('fall'), flags, scroll, coins, record);
     }
-    if (map === 0x3B && m.u8(EDGES) === 0 && more & 8) {
+    // The ride's own flag blinks off for a frame now and then: one look without it is still the ride.
+    const blink = !(more & 8);
+    if (map === 0x3B && m.u8(EDGES) === 0 && (!blink || same('barrels') && !was.blink)) {
       const at = m.u16(RIVER) - START; if (at < -60 || at > 3 * LAP + LAST + 160) return null;
-      const lap = Math.max(1, Math.floor(at / LAP) + 1); return { k: 'barrels', lap, at: at - (lap - 1) * LAP, coins, record };
+      const lap = Math.max(1, Math.floor(at / LAP) + 1), tick = at - (lap - 1) * LAP;
+      const lane = m.u8(VAR(0x7026)), prev = same('barrels');
+      const off = tick >= 300 && tick < 515 && lane === 22 || tick >= 525 && tick < 840 && lane === 21;
+      return { k: 'barrels', river: true, lap, at: tick, coins, record, off, blink, hit: !!prev && coins < prev.coins };
     }
     if (map === 0x30 && m.u8(EDGES) === 1 && m.u8(EDGES + 2) === 0x35 && more & 0x40) { const n = m.u8(VAR(0x7024)), left = m.u8(VAR(0x7026)); return left > 30 ? null : { k: 'thump', n: n > 200 ? n - 256 : n, left, target: m.u8(VAR(0x70EC)) }; }
     return null;
   }
 
-  // The coin to go for. His height says it for most, a little before the count does. Two of them stand no lower than the one
-  // before (13 and 30), so those wait for the count, unless he's far below them.
-  function nextOf(g) {
-    let i = 0, got = g.coins + g.gone;
-    for (; i < COINS.length && (got > 0 || i < g.group * 9); i++) if (!g.open.includes(i + 1)) got--;
-    while (i < COINS.length && COINS[i][1] < g.y - (i && COINS[i][1] <= COINS[i - 1][1] ? 2.5 : .3)) i++;
-    return i < COINS.length ? i : -1;
+  function waterfall(m, prev, flags, scroll, coins, record) {
+    const end = flags === 31, group = end ? 3 : GROUPS.indexOf(flags), first = group * 9;
+    const w = prev && prev.group <= group && prev.coins <= coins ? prev : null;
+    const green = FROGS.filter((_, i) => !m.bit(VAR(0x7079), 4 + i));
+    const open = w ? w.open : green; // a green pickup only pays on a later run
+    const late = w ? w.late || group > w.group + 1 || (group !== w.group && !!w.lost) : group > 0 || scroll > 170;
+    const rawX = m.u16(SWIM), rawY = m.u16(SWIM + 2);
+    const x = rawX && rawY ? rawX / 16 : null, height = x == null ? scroll : rawY / 16;
+    const y = (height - 10) / 16, depth = Math.max(scroll, height, w?.depth || 0);
+    // Match by tile, not index: the game keeps them in its own order.
+    const taken = [], visible = [];
+    for (let a = SWIM + 0x3C0; x && a <= SWIM + 0x6C0; a += 96) {
+      const i = COINS.findIndex(([cx, cy]) => cx === m.u8(a + 1) && cy === m.u8(a + 3));
+      if (i < first || i >= first + 9) continue;
+      visible.push(i);
+      // Old pickup flags survive briefly at the new positions. Ignore them
+      // below the deepest possible contact until the new row has loaded.
+      if (m.u8(a + 17) === 2 && COINS[i][1] * 16 + 6 <= depth) taken.push(i);
+    }
+    // Joining after a green pickup can look like a yellow on the counter.
+    // Its yellow slot is absent, even though the saved bit is already set.
+    const frog = FROGS[group] - 1;
+    if (late && visible.length === 8 && !visible.includes(frog) && !green.includes(frog + 1) &&
+        depth >= COINS[frog][1] * 16) taken.push(frog);
+    const pays = i => !open.includes(i + 1);
+    const due = COINS.slice(0, end ? 36 : first).filter((_, i) => pays(i)).length;
+    // If we joined late, already-set Frog bits cannot tell us which coins paid.
+    // Subtract this group's pickups before comparing. A later look can clear a stale total.
+    const complete = visible.length === COINS.slice(first, first + 9).filter((_, j) => pays(first + j)).length;
+    const missing = Math.max(0, due - coins + (end ? 0 : taken.length));
+    const keep = !end && !complete && w?.group === group;
+    const gone = late ? 0 : keep ? w.gone : missing;
+    // A slot and the total come in separate bridge answers. Confirm a deficit before calling it final.
+    const confirmed = end || w?.group === group && w.gone === gone;
+    const pending = COINS.map((_, i) => i).filter(i => i >= first && !taken.includes(i) && (pays(i) || green.includes(i + 1)));
+    // In a return test 20 pixels below the aim point worked, 22 failed.
+    const reachable = i => depth <= COINS[i][1] * 16 + 10 + 21;
+    let next = pending.find(reachable);
+    if (!visible.length) {
+      // The first field read has no swimmer slots. Don't infer a pickup from height.
+      next = pending.slice(Math.max(0, coins + gone - due)).find(reachable);
+    }
+    if (end || coins === 36) next = undefined;
+    const behind = complete ? pending.filter(i => i < first + 9 && !reachable(i)).length : 0;
+    return { k: 'fall', river: true, group, coins, record, open, gone, confirmed, late, behind, x, y, scroll, depth, taken, next: next ?? -1 };
   }
 
   const s1 = (n) => +n.toFixed(1);
   function fall(g) {
-    const next = nextOf(g), top = Math.max(5, Math.min(48, g.y - 3)), name = (i) => g.open.includes(i + 1) ? 'Frog Coin' : 'coin', most = 100 - g.open.length;
-    const way = (i) => { const [x, y] = COINS[i], [px, py] = COINS[i - 1] || [15, 5], dx = x - px, dy = y - py; return [dx ? `${Math.abs(dx)} ${dx > 0 ? 'right' : 'left'}` : 'straight', dy > 0 ? `${dy} down` : dy < 0 ? `${-dy} up` : ''].filter(Boolean).join(', '); };
-    const say = g.gone ? g.late ? `At least ${g.gone} missed for good.` : `${g.gone} missed for good. ${most - g.gone} is the most this run.` : g.behind ? `${g.behind} missed above you. Tap B to climb back.` : next < 0 ? 'That was the last one. Barrels next.' : HARD.includes(next + 1) ? 'Hard one. Tap B to hold still, then steer.' : 'Tap B 4 times a second to hold still.';
-    return `<div class="lv-mini fall"><div class="lv-line"><b class="lv-n">${g.coins}<small>/36</small></b><p><b>${next < 0 ? 'Done' : `Next: ${name(next)} ${next + 1}`}</b><span>${next < 0 ? '' : way(next)}</span></p></div>
-      <svg viewBox="2 ${s1(top)} 26 14.5" role="img" aria-label="The next coins"><polyline class="way" points="${COINS.map(([x, y]) => `${x + .5},${y + .5}`).join(' ')}"/>
+    const { next, x, scroll } = g, top = Math.max(5, Math.min(48, g.y - 3));
+    const most = 100 - g.open.length - g.gone;
+    const label = i => (g.open.includes(i + 1) ? 'Frog ' : '') + (i + 1);
+    const [cx, cy] = COINS[next] || [];
+    // Cross above the first hole. For the other side, drop clear before cutting across.
+    const wait = next === 7 && scroll < 292 || next === 16 && scroll < 502 || next === 23 && scroll < 675;
+    const aim = cx * 16 + 8 + (next === 5 ? 4 : 0);   // a hair right of 6 leaves the most time for the turn to 7
+    const dx = aim - x;
+    let move;
+    if (wait) move = 'Drop clear';
+    else if (x == null) move = next === 0 ? 'B + left' : 'Line up';
+    else if (Math.abs(dx) <= 5) move = g.y > cy + .25 ? 'Tap B' : 'Drop';
+    else move = dx > 0 ? 'B + right' : 'B + left';
+    const cue = g.lost ? 'Watch Mario' : next < 0 ? 'Barrels next' : move + ' · ' + label(next);
+    const tips = { 0: 'Go left first. Slow taps to cross.', 3: 'Line up early for 4.', 4: 'Next: touch 6, then right at once.',
+      5: 'Touch 6, then right + 3 taps a second.', 6: 'Right + 3 taps a second. Not faster.',
+      7: 'Drop past the hole, then left for 8.', 10: 'After 11, cross left for 12.', 11: 'Long way left. Slow taps keep you up.',
+      12: 'Long way right. Slow taps keep you up.', 13: 'Long way left. Slow taps keep you up.',
+      15: 'Stay left of the hole. Cross below it.', 16: 'Go below the hole, then right.',
+      17: 'After 18, slow taps right for 19.', 18: 'After 19, slow taps left for 20.', 19: 'Long way left. Slow taps keep you up.',
+      22: 'Stay right of the hole, then left.', 23: 'Pass on the right, then cut left.',
+      28: 'After 29, cross right on the same row.', 29: 'Longest cross. Slow taps, same row.', 30: 'After 31, slow taps right for 32.', 34: 'After 35, go right for the last coin.', 35: 'Long way right. Slow taps keep you up.' };
+    let from = cx;
+    const preview = next < 0 ? '' : COINS.map((_, i) => i).filter(i => i > next && !g.taken.includes(i)).slice(0, 2).map(i => {
+      const dx = COINS[i][0] - from;
+      from = COINS[i][0];
+      return label(i) + (dx ? dx > 0 ? ' right' : ' left' : ' down');
+    }).join(' · ');
+    const say = g.lost ? 'Waiting for a fresh reading.' : next < 0 ? 'One jump, then four.' :
+      tips[next] || 'Hold R2 to stop. Slow taps to cross.';
+    const warning = g.lost ? '' : g.gone && g.confirmed ? g.gone + ' missed for good. ' + most + ' at most.' : g.behind ? 'Miss above. Keep going.' : '';
+    return `<div class="lv-mini fall"><div class="lv-line"><b class="lv-n">${g.coins}<small>/36</small></b><p><b>${cue}</b><span>${next < 0 || g.lost ? '' : preview}</span></p></div>
+      <p class="lv-say">${say}</p>
+      <svg viewBox="2 ${s1(top)} 27 14.5" role="img" aria-label="The next coins"><polyline class="way" points="${PATH.map(p => p.join(',')).join(' ')}"/>
         ${LINES.map(y => `<path class="edge" d="M2 ${y}H28"/><text class="edge" x="27.8" y="${y - .25}">last chance above</text>`).join('')}
-        ${HOLES.map(([x, y]) => `<g class="hole"><circle cx="${x + .5}" cy="${y + .5}" r=".7"/><text x="${x + .5}" y="${y + 1.9}">hole</text></g>`).join('')}
-        ${COINS.map(([x, y], i) => `<g class="coin${g.open.includes(i + 1) ? ' frog' : ''}${HARD.includes(i + 1) ? ' hard' : ''}${i === next ? ' next' : next < 0 || i < next ? ' past' : ''}"><circle cx="${x + .5}" cy="${y + .5}" r=".72"/><text x="${x + .5}" y="${y + .82}">${i + 1}</text></g>`).join('')}
-        <path class="you" d="M2 ${s1(g.y + .5)}H28"/><path class="me" d="M2 ${s1(g.y - .1)}l1 .6l-1 .6z"/></svg>
-      <p class="lv-say${g.gone || g.behind ? ' bad' : ''}">${say}</p>
-      <p class="lv-foot"><span>${g.open.length ? `Green Frog Coin${g.open.length > 1 ? 's' : ''} ${g.open.join(' and ')}: not counted the first time${g.late ? '' : `, so ${most - g.gone} is the most now`}. Take ${g.open.length > 1 ? 'them' : 'it'} for next time.` : 'All 36 here, then 64 on the barrels.'}</span>${g.record == null ? '' : `<em>best ${g.record}</em>`}</p></div>`;
+        ${HOLES.map(([x, y]) => `<g class="hole"><circle cx="${x + .5}" cy="${y + .5}" r=".48"/><text x="${x === 27 || x === 17 ? x - 1.4 : x + 2.2}" y="${y + .8}">hole</text></g>`).join('')}
+        ${COINS.map(([x, y], i) => `<g class="coin${g.open.includes(i + 1) ? ' frog' : ''}${HARD.includes(i + 1) ? ' hard' : ''}${!g.lost && i === next ? ' next' : i < g.group * 9 || g.taken.includes(i) ? ' past' : ''}"><circle cx="${x + .5}" cy="${y + .5}" r=".72"/><text x="${x + .5}" y="${y + .82}">${i + 1}</text></g>`).join('')}
+        <path class="you" d="M2 ${s1(g.y + .5)}H28"/><path class="me" d="M${s1(x ? x / 16 - .6 : 2)} ${s1(g.y - .7)}h1.2l-.6 1.1z"/></svg>
+      <p class="lv-foot"><span>${warning ? `<strong class="bad">${warning}</strong> ` : ''}${g.open.length ? `Green ${g.open.join(', ')} only count on a later run.${g.late || g.gone ? '' : ' ' + most + ' at most.'}` : '36 here + 64 on barrels.'}</span>${g.record == null ? '' : `<em>best ${g.record}</em>`}</p></div>`;
   }
 
-  const WHAT = (b) => b[1] != null ? `Hold R2 for ${b[2]} hops` : b[2] === 0 ? 'Tap B to switch lanes' : b[2] === 2 ? 'Tap B over the fish' : 'Tap B once';
+  // Give a whole phrase before its first tap. The scroll pauses on contact and
+  // changes after a hit, so never ask for a reaction to a moving bottom-screen line.
+  const beatName = ([, , n]) => ['Switch', 'One', 'Fish', '3', '4'][n];
   function barrels(g) {
-    const here = beatsOf(g.lap), all = [...here.map(b => [b, 0]), ...g.lap < 4 ? beatsOf(g.lap + 1).map(b => [b, LAP]) : []];
-    const now = here.find(b => b[1] != null && g.at >= b[0] - 6 && g.at < b[1]), then = all.filter(([b, by]) => b[0] + by >= g.at && b !== now)[0];
-    return `<div class="lv-mini barrels"><div class="lv-line"><b class="lv-n">${g.coins}<small>/100</small></b><p><b>${now ? WHAT(now) : then ? WHAT(then[0]) : 'Done!'}</b><span>${now ? then ? `then ${WHAT(then[0]).toLowerCase().replace('tap b', 'tap B').replace('r2', 'R2')}` : 'last one' : then ? `in ${s1(Math.max(0, then[0][0] + then[1] - g.at) / 60)} s` : ''}</span></p></div>
-      <div class="lv-road"><i class="hit"></i><div class="run" style="--at:${Math.round(g.at)}">${all.map(([b, by]) => `<span class="${b[1] == null ? b[2] === 0 ? 'tap swap' : 'tap' : 'hold'}" style="--x:${b[0] + by}${b[1] == null ? '' : `;--w:${b[1] - b[0]}`}">${b[1] == null ? 'B' : `R2 ×${b[2]}`}</span>`).join('')}</div></div>
-      <p class="lv-say">Press as it reaches the line. Trust the barrels over this.</p>
-      <p class="lv-foot"><span>Lap ${g.lap} of 4. Same beat every lap${g.lap === 2 || g.lap === 3 ? ', with a fish at the end of this one' : g.lap === 4 ? ', but this one stops after the third hold' : ''}.</span>${g.record == null ? '' : `<em>best ${g.record}</em>`}</p></div>`;
+    const beats = beatsOf(g.lap), fish = beats.length === 8;
+    const phrases = [[1, 'One + four'], [3, 'Switch + three'], [5, 'Switch + three']];
+    if (g.lap < 4) phrases.push([6, 'Four']);
+    if (fish) phrases.push([7, 'Jump fish']);
+    const i = phrases.findIndex(([j]) => g.at <= (beats[j][1] ?? beats[j][0] + 8));
+    const next = g.lap < 4 ? 'One + four' : 'Finish';
+    const reset = g.lost || g.hit || g.off;
+    const run = i >= 0 && i < 3 && g.at > beats[phrases[i][0] - 1][0] + (i ? 3 : 10);
+    const cue = reset ? 'Watch coins' : run ? (i ? 'Three' : 'Four') : i < 0 ? next : phrases[i][1];
+    const current = j => !reset && i >= 0 && j <= phrases[i][0] && j >= (run ? phrases[i][0] : (phrases[i - 1]?.[0] ?? -1) + 1);
+    const then = i < 0 ? (g.lap < 4 ? 'Switch + three' : '') : phrases[i + 1]?.[1] || next;
+    const advice = reset ? 'Follow the next coins.' :
+      fish && i >= 3 ? 'After four, one tap over the fish.' :
+      'Tap B for one and switch. R2 for 3 and 4.';
+    return `<div class="lv-mini barrels"><div class="lv-line"><b class="lv-n">${g.coins}<small>/100</small></b><p><b>${cue}</b><span>${then && !reset ? 'Then ' + then : ''}</span></p></div>
+      <div class="lv-road">${beats.map((b, j) => `<span class="${b[1] == null ? b[2] ? 'tap' : 'tap swap' : 'hold'}${current(j) ? ' current' : ''}">${beatName(b)}</span>`).join('')}</div>
+      <p class="lv-say">${advice}</p>
+      <p class="lv-foot"><span>Lap ${g.lap} of 4. ${fish ? 'Fish last.' : g.lap === 4 ? 'Stop after the second three.' : 'Fish on laps 2 and 3.'}</span>${g.record == null ? '' : `<em>best ${g.record}</em>`}</p></div>`;
   }
 
   // Measured on the rails, independent of the pace ride. Each point ends a straight.
@@ -184,7 +272,7 @@
       const quick = distance <= coast;
       if (kind || quick) {
         const jump = kind === GAP, tight = kind === TIGHT;
-        const warn = jump ? g.speed * 1.25 : tight ? (quick ? 232 : 82) : 166;
+        const warn = jump ? v * 1.25 : tight ? (quick ? 232 : 82) : 166;
         return { x, y, jump, tight, left: distance, due: distance <= warn, near: distance <= 300 };
       }
       distance += Math.abs(x - rail[i + 1][0]) + Math.abs(y - rail[i + 1][1]);
@@ -199,7 +287,7 @@
     const rail = RAIL[g.part]; let distance = leg.left;
     for (let i = leg.i; i < rail.length; i++) {
       if (i > leg.i) distance += size(rail, i);
-      for (const [on, d] of PICKS[g.part]) if (on === i) { const left = distance - size(rail, i) + d; if (left > 8) return { left, due: left <= Math.max(64, g.speed) * 1.5, near: left <= 300 }; }
+      for (const [on, d] of PICKS[g.part]) if (on === i) { const left = distance - size(rail, i) + d; if (left > 8) return { left, due: left <= (g.fast ? 128 : Math.max(64, g.speed)) * 1.5, near: left <= 300 }; }
     }
     return null;
   }
@@ -230,7 +318,7 @@
 
   // Where X pays on the overhead tracks: the same rule the call uses, drawn.
   const zones = (part, stock = 9) => RAIL[part].slice(1).flatMap((end, k) => { const i = k + 1, rail = RAIL[part], len = size(rail, i), ok = (d) => roomForBoost(part, { i, left: len - d }, stock, place(rail, i, d));
-    let to = 0; while (to < len && ok(to)) to += 8; return to > 16 ? [[place(rail, i, 0), place(rail, i, to)]] : []; });
+    let to = 0; while (to < len && ok(to + 1)) to++; return to > 16 ? [[place(rail, i, 0), place(rail, i, to)]] : []; });
 
   function cart(g) {
     if (g.over) return `<div class="lv-mini cart over"><b class="lv-n">${clock(g.t)}</b><p class="lv-say${g.t < TARGET ? '' : ' bad'}">${g.t < TARGET ? 'Under 2:16!' : g.t === TARGET ? 'Exactly 2:16. Go faster.' : `${Math.ceil((g.t - TARGET) / 6) / 10} s over 2:16`}</p></div>`;
@@ -249,7 +337,7 @@
       <strong class="${cls}">${call}</strong><p>${hint}</p>
       <p>Part ${g.part} of 4 · <b>${g.stock}</b> mushroom${g.stock === 1 ? '' : 's'}</p>
       <b class="lv-n">${clock(g.t)}</b>${g.gap == null ? '' : `<p class="${g.gap < 0 ? 'good' : 'bad'}">${off < .1 ? 'Right on 2:16 pace' : `${off} s ${g.gap < 0 ? 'ahead of' : 'behind'} 2:16 pace`}</p>`}
-    </div><div>${pic}${key}</div></div>`;
+    </div>${rail ? `<div>${pic}${key}</div>` : ''}</div>`;
   }
 
   function thump(g) {
@@ -259,5 +347,5 @@
   }
 
   const view = (g) => ({ fall, barrels, cart, thump })[g.k](g);
-  root.GTSmrpgMini = { SPLITS, RAIL, PICKS, zones, place, RANGES, read, view, COINS, WAY, BEATS };
+  root.GTSmrpgMini = { SPLITS, RAIL, PICKS, zones, place, RANGES, read, view, COINS, WAY, BEATS, beatsOf, beatName, PATH, HARD, HOLES, LINES, FROGS, FALL_RANGES };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -617,7 +617,7 @@ function paintLive() {
   const at = step ? step.n : ''; if (!(liveOn() && rt.state.battle) && at !== wasAt) { wasAt = at; paintNext(); paintList(); }   // the story moved on, or can't be read any more: so does the guide on the other tab
   const was = fighting; fighting = !!(liveOn() && (rt.state.battle || rt.state.mini));
   if (fighting && !was && stepOpen) { stepOpen = 0; if (tab() === 'live') window.scrollTo(0, 0); return paintLive(); }   // the fight's own lines take over from the open step
-  if (fighting && !was && !boxesOpen && tab() === 'live') window.scrollTo(0, 0);   // a fight starts at the party, wherever he had read to; the box list keeps its place
+  if (fighting && !was && (!boxesOpen || rt.state.mini?.river) && tab() === 'live') window.scrollTo(0, 0);   // a fight starts at the party, wherever he had read to; the box list keeps its place except on the river
 }
 // A hidden box opened since the last look. `cheered`: the ones shown since the game was started, so a save state
 // loaded back and forth doesn't bring one up twice.
@@ -713,6 +713,14 @@ async function bridgeTick() {
   // The first look at a game opens the Live tab; after that the tab is his to pick.
   if (liveOn() && wentLive !== view.key && !typing()) { wentLive = view.key; mem.tab = 'live'; keep(); paintHead(); }
   paintLive(); paintWarn();
+  // A slow bridge can leave a direction from the wrong side of a hole on screen.
+  // Retire only this reading, even if the next request is still in flight.
+  const mini = rt.state?.mini;
+  if (mini?.river && !mini.lost) setTimeout(() => {
+    if (rt.state?.mini !== mini) return;
+    rt.state = { ...rt.state, mini: { ...mini, lost: 1 } };
+    paintLive();
+  }, 600);
   rtTimer = setTimeout(bridgeTick, wait);
 }
 

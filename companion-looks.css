@@ -182,14 +182,12 @@
 [data-look="smrpg"] .fall .hole circle{fill:#000;stroke:var(--bad);stroke-width:.14;} [data-look="smrpg"] .lv-mini .hole text{font-size:.68px;fill:var(--bad);}
 [data-look="smrpg"] .fall path.edge{stroke:var(--bad);stroke-width:.1;stroke-dasharray:.6 .4;} [data-look="smrpg"] .lv-mini text.edge{text-anchor:end;font-size:.72px;fill:var(--bad);}
 [data-look="smrpg"] .fall .you{stroke:#fff;stroke-width:.08;opacity:.6;} [data-look="smrpg"] .fall .me{fill:#fff;}
-[data-look="smrpg"] .lv-road{--k:2px;position:relative;height:clamp(112px,34vh,170px);overflow:hidden;border:2px solid #f4f5ff;border-radius:9px;background:#15131d;box-shadow:0 0 0 1px #120c26;}
-[data-look="smrpg"] .lv-road .hit{position:absolute;z-index:1;left:90px;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;}
-[data-look="smrpg"] .lv-road .run{position:absolute;inset:0;left:90px;transform:translateX(calc(var(--at)*var(--k)*-1));}
-@media (prefers-reduced-motion:no-preference){[data-look="smrpg"] .lv-road .run{animation:lv-run 1s linear forwards;}}
-@keyframes lv-run{to{transform:translateX(calc((var(--at) + 60)*var(--k)*-1));}}
-[data-look="smrpg"] .lv-road span{position:absolute;top:50%;left:calc(var(--x)*var(--k));height:64px;margin-top:-32px;display:grid;place-items:center;border-radius:9px;font:400 .95rem/1 var(--num);color:#2a1a02;white-space:nowrap;}
-[data-look="smrpg"] .lv-road .hold{width:calc(var(--w)*var(--k));background:var(--gold);}
-[data-look="smrpg"] .lv-road .tap{width:44px;margin-left:-6px;background:#7fd3ff;} [data-look="smrpg"] .lv-road .swap{background:var(--ok);}
+[data-look="smrpg"] .lv-mini:is(.fall,.barrels) .lv-n{font-size:1.25rem;}
+[data-look="smrpg"] .lv-mini:is(.fall,.barrels) .lv-line p b{font-size:clamp(1.55rem,6vw,2.1rem);line-height:1.05;}
+[data-look="smrpg"] .lv-road{display:flex;gap:4px;padding:12px 4px;border:2px solid #f4f5ff;border-radius:9px;background:#15131d;box-shadow:0 0 0 1px #120c26;}
+[data-look="smrpg"] .lv-road span{flex:1;display:grid;place-items:center;padding:12px 0;border-radius:6px;font:800 clamp(.75rem,2.8vw,1rem)/1 var(--px);color:#2a1a02;background:var(--gold);}
+[data-look="smrpg"] .lv-road .tap{flex:1.5;background:#7fd3ff;} [data-look="smrpg"] .lv-road .swap{flex:2.1;background:var(--ok);}
+[data-look="smrpg"] .lv-road .current{outline:2px solid #fff;transform:translateY(-4px);}
 [data-look="smrpg"] .lv-mini.cart{grid-template-columns: minmax(230px,1.2fr) minmax(0,1fr);gap:12px;align-items:center;} [data-look="smrpg"] .lv-mini.cart.over, [data-look="smrpg"] .lv-mini.cart.flat{grid-template-columns:none;}
 [data-look="smrpg"] .cart svg{max-height:54vh;}
 [data-look="smrpg"] .cart .lv-side{display:grid;gap:8px;text-align:center;}
