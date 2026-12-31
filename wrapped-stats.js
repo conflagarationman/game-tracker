@@ -364,84 +364,58 @@
 
 
   // ─── Year of Play poster ───────────────────────────────────────────────────────────────
-  // Every game finished in the year is a cartridge on a shelf, sized by hours, with the year's
-  // Game of the Year on its own pedestal in the middle. This is only the numbers and the
-  // geometry (poster units, a 4:3-tall 900x1200 sheet); wrapped.html draws it, at preview size
-  // and again at 4x for the PNG, so nothing here touches a canvas or a cover image.
-  const POSTER = { W: 900, H: 1200, GRID: 4, MARGIN: 60, SHELF_TOP: 215, SHELF_BOTTOM: 1030,
-    BOARD: 16, GAP: 12, ROW_GAP: 18, GOTY_W: 188 };
-
-  const snap = (n, grid) => Math.max(grid * 2, Math.round(n / grid) * grid);
-  // Cartridge width 56..104 by hours, rising fast then flattening (a 60h game is not 6x a 10h one).
-  const cartWidth = (h) => 56 + 48 * Math.min(1, Math.sqrt(Math.max(0, h) / 80));
-  const cartHeight = (w) => w * 1.18;
+  // Game of the Year in a wide panel on top, every other finish as a same-size box on shelves
+  // below. This is only the numbers and the geometry (poster units, a 4:3-tall 900x1200 sheet);
+  // wrapped.html draws it, at preview size and again at 4x for the PNG.
+  const POSTER = { W: 900, H: 1200, MARGIN: 36, HERO: { x: 36, y: 116, w: 828, h: 244 },
+    SHELF_TOP: 374, SHELF_TOP_NO_GOTY: 116, SHELF_BOTTOM: 1094, MAX_BOX: 180 };
+  // One box and its shelf, as parts of the box's width: platform strip, 3:4 cover, the shelf edge
+  // that carries the title, and the air above the next row.
+  const BOX = { strip: 0.16, art: 4 / 3, plate: 0.4, air: 0.08, gap: 0.12 };
+  const BOX_H = BOX.strip + BOX.art + BOX.plate + BOX.air;
 
   // Chronological like the Year Log: by month finished (undated last), then title.
   const byFinish = (a, b) => (a.cm == null ? 99 : a.cm) - (b.cm == null ? 99 : b.cm) || a.t.localeCompare(b.t);
 
-  // Fill rows left to right inside `inner` width, each row centred, every cart bottom-aligned.
-  function packRows(games, scale, inner) {
-    const G = POSTER.GRID, rows = [];
-    let row = null;
-    for (const g of games) {
-      const w = snap(cartWidth(hours(g)) * scale, G), h = snap(cartHeight(w), G);
-      const cart = { g, w, h, hours: hours(g) };
-      if (!row || row.w + POSTER.GAP + w > inner) { row = { carts: [], w: -POSTER.GAP, h: 0 }; rows.push(row); }
-      row.carts.push(cart); row.w += POSTER.GAP + w; row.h = Math.max(row.h, h);
-    }
-    return rows;
-  }
-
   function posterStats(games, year) {
-    const done = games.filter(g => g.cy === year && g.s === 'done' && !isIdle(g));
-    const rated = done.filter(g => g.r > 0).sort(byStanding);
+    // Every finish, idle games too, so the poster and the page give one count. An idle game adds no
+    // hours (see hours()) and can't be Game of the Year.
+    const done = games.filter(g => g.cy === year && g.s === 'done');
+    const rated = done.filter(g => g.r > 0 && !isIdle(g)).sort(byStanding);
     const goty = rated[0] || null;
     const others = done.filter(g => g !== goty).sort(byFinish);
     const totalH = done.reduce((t, g) => t + hours(g), 0);
     const byPlat = {};
     done.forEach(g => { const o = byPlat[g.p] || (byPlat[g.p] = { p: g.p, n: 0, h: 0 }); o.n++; o.h += hours(g); });
     const topPlatform = Object.values(byPlat).sort((a, b) => b.n - a.n || b.h - a.h || a.p.localeCompare(b.p))[0] || null;
-    // Longest streak uses every finish that year (idle games included), same as the page's streak.
-    const months = new Set(games.filter(g => g.cy === year && g.s === 'done' && g.cm != null).map(g => g.cm));
+    const months = new Set(done.filter(g => g.cm != null).map(g => g.cm));
     let streak = 0, run = 0;
     for (let m = 0; m < 12; m++) { run = months.has(m) ? run + 1 : 0; streak = Math.max(streak, run); }
     return { year, games: done.length, hours: totalH, topPlatform, streak, goty, others,
       layout: layoutPoster(goty, others) };
   }
 
-  // Shrinks the carts until the shelves fit between the header and the footer. Positions are in
-  // poster units; a cart's y is its top edge and its bottom sits on the board of its shelf.
+  // Tries every column count and keeps the one with the biggest boxes (a tie goes to fewer shelves). A box's x/y is its top-left
+  // corner (the platform strip); a short last row is centred.
   function layoutPoster(goty, others) {
-    const P = POSTER, inner = P.W - P.MARGIN * 2, avail = P.SHELF_BOTTOM - P.SHELF_TOP;
-    const gotyH = goty ? snap(cartHeight(P.GOTY_W), P.GRID) + 70 : 0;     // plaque + pedestal
-    const split = goty ? Math.ceil(others.length / 2) : others.length;
-    let scale = 1.5, top, bottom, total;   // sparse years get bigger carts, up to 1.5x
-    for (;;) {
-      top = packRows(others.slice(0, split), scale, inner);
-      bottom = packRows(others.slice(split), scale, inner);
-      const rows = top.length + bottom.length + (goty ? 1 : 0);
-      total = [...top, ...bottom].reduce((t, r) => t + r.h + P.BOARD, 0) + gotyH + (rows - 1) * P.ROW_GAP;
-      if (total <= avail || scale <= 0.25) break;
-      scale = Math.round((scale - 0.05) * 100) / 100;
+    const P = POSTER, n = others.length, inner = P.W - P.MARGIN * 2;
+    const y0 = goty ? P.SHELF_TOP : P.SHELF_TOP_NO_GOTY, avail = P.SHELF_BOTTOM - y0;
+    let best = { cols: 1, rows: 0, w: 0 };
+    for (let cols = 1; cols <= n; cols++) {
+      const rows = Math.ceil(n / cols);
+      const w = Math.min(P.MAX_BOX, inner / (cols * (1 + BOX.gap)), avail / (rows * BOX_H));
+      if (w >= best.w) best = { cols, rows, w };
     }
-    let y = P.SHELF_TOP + Math.max(0, (avail - total) / 2);
-    const carts = [], shelves = [];
-    const place = (rows) => rows.forEach(r => {
-      let x = (P.W - r.w) / 2;
-      r.carts.forEach(c => { carts.push({ g: c.g, x, y: y + r.h - c.h, w: c.w, h: c.h, hours: c.hours }); x += c.w + P.GAP; });
-      shelves.push({ y: y + r.h, x0: P.MARGIN - 20, x1: P.W - P.MARGIN + 20 });
-      y += r.h + P.BOARD + P.ROW_GAP;
+    const { cols, rows, w } = best;
+    const pitch = Math.min(inner / cols, w * 1.4), rowH = w * BOX_H;
+    const top = y0 + (avail - rows * rowH) / 2, boxes = [], shelves = [];
+    others.forEach((g, i) => {
+      const r = Math.floor(i / cols), inRow = Math.min(cols, n - r * cols);
+      const cell = (P.W - inRow * pitch) / 2 + (i % cols) * pitch, y = top + r * rowH + w * BOX.air;
+      boxes.push({ g, x: cell + (pitch - w) / 2, y, w, h: w * (BOX.strip + BOX.art), strip: w * BOX.strip, cell, pitch, plate: w * BOX.plate });
     });
-    place(top);
-    let gotyCart = null;
-    if (goty) {
-      const w = P.GOTY_W, h = snap(cartHeight(w), P.GRID), gy = y + 54;       // 54 = plaque above
-      gotyCart = { g: goty, x: (P.W - w) / 2, y: gy, w, h, hours: hours(goty), plaqueY: y };
-      shelves.push({ y: gy + h, x0: P.MARGIN - 20, x1: P.W - P.MARGIN + 20, goty: true });
-      y += gotyH + P.ROW_GAP;
-    }
-    place(bottom);
-    return { carts, goty: gotyCart, shelves, scale, W: P.W, H: P.H, grid: P.GRID };
+    for (let r = 0; r < rows; r++) shelves.push({ y: top + (r + 1) * rowH - w * BOX.plate, h: w * BOX.plate });
+    return { boxes, shelves, goty: goty ? { g: goty, hours: hours(goty), ...P.HERO } : null, cols, rows, W: P.W, H: P.H };
   }
 
   const api = { posterStats, layoutPoster, POSTER, yearStats, persona, hours, isIdle, parseHltb, DEVICE, RECENT_YEARS,

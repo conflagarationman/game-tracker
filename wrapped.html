@@ -9,10 +9,10 @@ scripts/freeze-wrapped.mjs) in preference to the live files.
   keys, Esc closes. A card whose data is missing is skipped, not shown empty. The last card has the
   share image and poster buttons.
 - The Year of Play poster (posterStats / layoutPoster in wrapped-stats.js, painted by drawPoster
-  here) is every non-Idle finish of the year as a pixel-art cartridge on a shelf, sized by hours
-  (actualHours, else the HLTB estimate), coloured by platform, with the title on a procedurally drawn
-  label. NEVER put cover art on a canvas: cross-origin images taint it and toBlob then fails. Game of
-  the Year is the highest rating, ties to the most hours, on the middle pedestal. "Download poster"
+  here) has Game of the Year in a panel on top and every other finish of the year, idle games too, as
+  a same-size box on a shelf with its full title on the shelf edge. Cover art on this canvas must come
+  through posterArt: it loads every picture with crossOrigin, so a host that doesn't allow it fails to
+  load (and gets a drawn box) instead of tainting the canvas and breaking toBlob. "Download poster"
   renders 3600x4800 (falling back to 3000x4000, then 1800x2400, where a browser caps canvas size);
   the print stylesheet prints only the poster.
 -->
@@ -491,9 +491,9 @@ function render(){
       <canvas id="poster-canvas" role="img" aria-label="${esc(posterAlt())}"></canvas>
       <div class="poster-acts">
         <button type="button" class="btn" onclick="downloadPoster()">Download poster</button>
-        <button type="button" class="btn" onclick="window.print()">Print</button>
+        <button type="button" class="btn" onclick="printPoster()">Print</button>
       </div>
-      <span class="note" id="poster-msg" role="status">${P.games} cartridges, sized by hours played${P.goty?'. Game of the Year in the middle':''}.</span>
+      <span class="note" id="poster-msg" role="status">${P.games} game${P.games===1?'':'s'} finished${P.goty?', Game of the Year on top':''}.</span>
     </div></div></section>`:''}
 
   <div class="share">
@@ -506,9 +506,7 @@ function render(){
 
 
 // ─── Year of Play poster ───────────────────────────────
-// Pixel-art cartridges on a shelf, drawn procedurally: platform colours and the title on a
-// label, never cover art, which would taint the canvas and break the PNG export. Geometry
-// comes from GTWrapped.posterStats (wrapped-stats.js, unit-tested); this file only paints it.
+// Geometry comes from GTWrapped.posterStats (wrapped-stats.js, unit-tested); this only paints it.
 function posterAlt(){
   const P=POSTER_D; if(!P||!P.games) return `${Y} Year of Play poster: nothing finished yet`;
   return `${Y} Year of Play poster: ${P.games} games, ${fmtH(P.hours)} hours${P.goty?`, Game of the Year ${P.goty.t}`:''}`;
@@ -518,11 +516,12 @@ function shade(hex,f){ // f<1 darkens, >1 lightens toward white
   const n=parseInt(hex.slice(1),16), ch=i=>{ const v=(n>>(16-8*i))&255; return Math.max(0,Math.min(255,Math.round(f>1?v+(255-v)*(f-1):v*f))); };
   return `rgb(${ch(0)},${ch(1)},${ch(2)})`;
 }
-function wrapTitle(x,title,maxW,maxLines,size){
+function wrapTitle(x,title,maxW,maxLines,size,font=fs=>`500 ${fs}px ${POSTER_FONT}`){
   // Shrinks the type until the title fits in maxLines, then ellipsises whatever still doesn't.
   for(let fs=size; fs>=Math.max(4,size*0.5); fs-=0.5){
-    x.font=`700 ${fs}px ${POSTER_FONT}`;
+    x.font=font(fs);
     const words=title.split(/\s+/), lines=[]; let cur='';
+    if(fs-0.5>=Math.max(4,size*0.5)&&words.some(w=>x.measureText(w).width>maxW)) continue; // smaller type before a broken word
     for(const w of words){
       let word=w;
       while(x.measureText(word).width>maxW&&word.length>1) { // a single over-long word: hard-break it
@@ -542,94 +541,160 @@ function wrapTitle(x,title,maxW,maxLines,size){
     }
   }
 }
-function drawCart(x,c,G){
-  const g=c.g, col=PC[g.p]||'var(--muted)', q=v=>Math.round(v/G)*G;
-  const X=q(c.x), Y0=q(c.y), W=c.w, H=c.h, big=!!c.goty;
-  // shell with notched top corners, a one-pixel bevel, and a connector strip with teeth
-  x.fillStyle='#2b2b33'; x.fillRect(X+G,Y0,W-G*3,H); x.fillRect(X,Y0+G,W,H-G);
-  x.fillStyle='#4a4a54'; x.fillRect(X+G,Y0,W-G*3,G/2); x.fillRect(X,Y0+G,G/2,H-G*2);
-  x.fillStyle='#1a1a20'; x.fillRect(X+W-G/2,Y0+G*2,G/2,H-G*3);
-  x.fillStyle='#1a1a20'; x.fillRect(X+G,Y0+H-G*2,W-G*2,G*2);
-  x.fillStyle='#a8863a'; for(let tx=X+G*2; tx<X+W-G*2; tx+=G*2) x.fillRect(tx,Y0+H-G*1.5,G,G);
-  // label
-  const lx=X+G*2, lw=W-G*4, ly=Y0+G*3, lh=Math.round((H-G*7)/G)*G;
-  x.fillStyle='#ece7d6'; x.fillRect(lx,ly,lw,lh);
-  x.fillStyle=col; x.fillRect(lx,ly,lw,G*3);                       // platform band
-  x.fillStyle=shade(col,0.55); x.fillRect(lx,ly+G*3,lw,G/2);
-  x.fillStyle=col; x.fillRect(lx,ly+lh-G*1.5,lw,G*1.5);             // bottom stripe
-  x.textBaseline='top'; x.textAlign='left';
-  const code=(PL[g.p]||g.p).toUpperCase();
-  x.font=`700 ${G*2}px ${POSTER_FONT}`; x.fillStyle='#14261a';
-  let tag=code; while(tag.length>1&&x.measureText(tag).width>lw-G) tag=tag.slice(0,-1);
-  x.fillText(tag,lx+G/2,ly+G*0.6);
-  // title
-  const bodyTop=ly+G*3.5+G/2, bodyH=lh-G*3.5-G*2, maxLines=big?4:W>=84?3:2;
-  const size=big?G*6:Math.max(G*1.6,Math.min(G*2.6,lw/9));
-  const t=wrapTitle(x,g.t,lw-G,maxLines,size); x.fillStyle='#14261a';
-  const lineH=t.fs*1.15, blockH=lineH*t.lines.length, startY=bodyTop+Math.max(0,(bodyH-blockH)/2);
-  x.font=`700 ${t.fs}px ${POSTER_FONT}`;
-  t.lines.forEach((ln,i)=>x.fillText(ln,lx+G/2,startY+i*lineH));
-  if(g.r&&(big||W>=84)){ x.font=`700 ${G*1.9}px ${POSTER_FONT}`; x.fillStyle='#14261a'; x.fillText(`${g.r}/10`,lx+G/2,ly+lh-G*1.4); }
+// ─── Poster art ───
+// Every picture is asked for with crossOrigin, so what loads is always safe to export. IGDB (the
+// cover id in igdb.json), Steam and cbrimages allow that; SteamGridDB doesn't, so a game with nothing
+// better goes through wsrv.nl, a public image relay that adds the permission. Nothing loads: drawn box.
+const CORS_HOSTS=/^https:\/\/(images\.igdb\.com|shared\.akamai\.steamstatic\.com|cdn\.cloudflare\.steamstatic\.com|static0\.cbrimages\.com|raw\.githubusercontent\.com)\//;
+const POSTER_IMG=new Map(); // url -> Promise<img|null>
+let POSTER_ART=new Map(), POSTER_LOAD=null, IGDB_COVERS=null; // POSTER_ART: game id -> img
+function posterImg(u){
+  if(!POSTER_IMG.has(u)) POSTER_IMG.set(u,new Promise(res=>{
+    const im=new Image(), done=ok=>{ clearTimeout(t); if(!ok) POSTER_IMG.delete(u); res(ok?im:null); }; // a failure is tried again next time
+    const t=setTimeout(()=>done(false),10000);
+    im.crossOrigin='anonymous'; im.referrerPolicy='no-referrer';
+    im.onload=()=>done(im.naturalWidth>1); im.onerror=()=>done(false); im.src=u;
+  }));
+  return POSTER_IMG.get(u);
+}
+function posterUrls(g,igdb,big){
+  const e=igdb[g.id], box=e&&/^\w+$/.test(e.cover||'')?`https://images.igdb.com/igdb/image/upload/t_cover_big_2x/${e.cover}.jpg`:null;
+  const own=artUrls(g,big), direct=own.filter(u=>CORS_HOSTS.test(u));
+  const relay=own.slice(0,1).map(u=>`https://wsrv.nl/?url=${encodeURIComponent(u)}&w=${big?1600:528}&output=jpg&q=88`);
+  return [...new Set(big?[...direct,box,...relay]:[box,...direct,...relay])].filter(Boolean);
+}
+// Loads the year's art once; `onArt` runs as pictures arrive. Resolves when every game is settled.
+function posterArt(onArt){
+  const P=POSTER_D; if(!P) return Promise.resolve();
+  if(POSTER_LOAD&&POSTER_LOAD.P===P) return POSTER_LOAD.done;
+  const load={P}; POSTER_LOAD=load;
+  load.done=(async()=>{
+    IGDB_COVERS=IGDB_COVERS||await fetch('igdb.json').then(r=>r.ok?r.json():null).then(j=>j&&j.games).catch(()=>null);
+    await Promise.all([P.goty,...P.others].filter(Boolean).map(async g=>{
+      if(POSTER_ART.has(g.id)) return;
+      for(const u of posterUrls(g,IGDB_COVERS||{},g===P.goty)){
+        const im=await posterImg(u); if(im){ POSTER_ART.set(g.id,im); if(onArt&&P===POSTER_D) onArt(); return; }
+      }
+    }));
+    if([P.goty,...P.others].some(g=>g&&!POSTER_ART.has(g.id))&&POSTER_LOAD===load) POSTER_LOAD=null; // ask again next time
+  })();
+  return load.done;
+}
+const within=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms))]);
+
+// Fills w x h with the picture, cropped like object-fit:cover.
+function coverImg(x,im,X,Y0,w,h){
+  const iw=im.naturalWidth, ih=im.naturalHeight, s=Math.max(w/iw,h/ih), sw=w/s, sh=h/s;
+  x.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,X,Y0,w,h);
+}
+// A soft copy of the picture as a backdrop (shrunk, then stretched: Safari has no canvas blur).
+function softImg(x,im,X,Y0,w,h){
+  const c=document.createElement('canvas'); c.width=24; c.height=Math.max(2,Math.round(24*h/w));
+  coverImg(c.getContext('2d'),im,0,0,c.width,c.height); x.drawImage(c,X,Y0,w,h);
+}
+function drawBox(x,b){
+  const g=b.g, col=PC[g.p]||'#9aa7b8', im=POSTER_ART.get(g.id), ay=b.y+b.strip, ah=b.h-b.strip, u=b.w/100;
+  x.fillStyle='#00000066'; x.fillRect(b.x+2.5*u,b.y+2.5*u,b.w,b.h-2.5*u);
+  if(im){
+    if(im.naturalWidth>im.naturalHeight*1.05){ // a wide or square picture is shown whole
+      softImg(x,im,b.x,ay,b.w,ah); x.fillStyle='#00000055'; x.fillRect(b.x,ay,b.w,ah);
+      const h=b.w*im.naturalHeight/im.naturalWidth; x.drawImage(im,b.x,ay+(ah-h)/2,b.w,h);
+    } else coverImg(x,im,b.x,ay,b.w,ah);
+  } else { // no picture: a plain printed box
+    x.fillStyle=shade(col,0.3); x.fillRect(b.x,ay,b.w,ah);
+    x.fillStyle=shade(col,0.48); x.beginPath(); x.moveTo(b.x,ay+ah); x.lineTo(b.x+b.w,ay+ah*0.45); x.lineTo(b.x+b.w,ay+ah); x.fill();
+    const f=fs=>`800 ${fs}px 'Syne', sans-serif`, t=wrapTitle(x,g.t,b.w*0.86,5,15*u,f), lh=t.fs*1.15;
+    x.font=f(t.fs); x.fillStyle='#fff'; x.textAlign='center'; x.textBaseline='middle';
+    t.lines.forEach((ln,i)=>x.fillText(ln,b.x+b.w/2,ay+ah*0.42+(i-(t.lines.length-1)/2)*lh));
+  }
+  x.fillStyle=col; x.fillRect(b.x,b.y,b.w,b.strip);
+  x.fillStyle='#10101a'; x.textBaseline='middle'; const ty=b.y+b.strip*0.54;
+  x.font=`500 ${10*u}px ${POSTER_FONT}`; x.textAlign='left'; x.fillText(PL[g.p]||g.p,b.x+4*u,ty);
+  if(g.r){ x.textAlign='right'; x.fillText(`${g.r}/10`,b.x+b.w-4*u,ty); }
+  x.strokeStyle='#ffffff2e'; x.lineWidth=0.8*u; x.strokeRect(b.x+0.4*u,b.y+0.4*u,b.w-0.8*u,b.h-0.8*u);
+}
+function drawHero(x,h){
+  const g=h.g, im=POSTER_ART.get(g.id), col=PC[g.p]||'#9aa7b8', wide=im&&im.naturalWidth>im.naturalHeight*1.05;
+  const aw=im?Math.min(h.w*0.53,h.h*im.naturalWidth/im.naturalHeight):0;
+  x.save(); x.beginPath(); x.rect(h.x,h.y,h.w,h.h); x.clip();
+  x.fillStyle=shade(col,0.22); x.fillRect(h.x,h.y,h.w,h.h);
+  if(im){ softImg(x,im,h.x,h.y,h.w,h.h); x.fillStyle='#0b0b14c4'; x.fillRect(h.x,h.y,h.w,h.h);
+    if(wide) coverImg(x,im,h.x,h.y,aw,h.h); else x.drawImage(im,h.x,h.y,aw,h.h); }
+  const tx=h.x+aw+30, tw=h.x+h.w-tx-24, f=fs=>`800 ${fs}px 'Syne', sans-serif`, t=wrapTitle(x,g.t,tw,3,42,f), lh=t.fs*1.1;
+  const facts=[PL[g.p]||g.p,`${g.r}/10`,h.hours?`${fmtH(h.hours)} hours`:''].filter(Boolean);
+  let y=h.y+(h.h-(34+lh*t.lines.length+44))/2;
+  x.textAlign='left'; x.textBaseline='top';
+  x.fillStyle='#ffd23a'; x.font=`500 17px ${POSTER_FONT}`; x.fillText('★ GAME OF THE YEAR',tx,y); y+=34;
+  x.fillStyle='#fff'; x.font=f(t.fs); t.lines.forEach(ln=>{ x.fillText(ln,tx,y); y+=lh; }); y+=16;
+  x.font=`500 18px ${POSTER_FONT}`; x.fillStyle='#e6e3d6'; x.fillText(facts.join('  ·  '),tx,y);
+  x.restore();
+  x.strokeStyle='#e8c547'; x.lineWidth=3; x.strokeRect(h.x+1.5,h.y+1.5,h.w-3,h.h-3);
 }
 function drawPoster(canvas,scale){
-  const P=POSTER_D, L=P.layout, W=L.W, H=L.H, G=L.grid;
+  const P=POSTER_D, L=P.layout, W=L.W, H=L.H, M=GTWrapped.POSTER.MARGIN;
   canvas.width=W*scale; canvas.height=H*scale;
-  const x=canvas.getContext('2d'); x.imageSmoothingEnabled=false;
+  const x=canvas.getContext('2d'); x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high';
   x.setTransform(scale,0,0,scale,0,0);
   // night wall with deterministic stars, so the same year always prints the same poster
   x.fillStyle='#12121c'; x.fillRect(0,0,W,H);
-  x.fillStyle='#181826'; for(let sx=0;sx<W;sx+=G*12) x.fillRect(sx,0,G/2,H);
   let seed=Y*9301+49297; const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
-  for(let i=0;i<70;i++){ x.fillStyle=rnd()>.8?'#e8c547':'#3a3a52'; x.fillRect(Math.round(rnd()*W/G)*G,Math.round(rnd()*190/G)*G,G,G); }
-  // title block
-  x.textBaseline='alphabetic'; x.textAlign='center';
-  x.fillStyle='#888890'; x.font=`500 20px ${POSTER_FONT}`; x.fillText('YEAR OF PLAY',W/2,64);
-  x.fillStyle='#2d3a0a'; x.font=`800 120px 'Syne', sans-serif`; x.fillText(String(P.year),W/2+G,164+G);
-  x.fillStyle='#e8c547'; x.fillText(String(P.year),W/2,164);
-  // shelves
+  for(let i=0;i<60;i++){ x.fillStyle=rnd()>.8?'#e8c547':'#3a3a52'; x.fillRect(Math.round(rnd()*W/4)*4,Math.round(rnd()*104/4)*4,3,3); }
+  x.textBaseline='alphabetic';
+  x.textAlign='left'; x.fillStyle='#f3efe0'; x.font=`800 46px 'Syne', sans-serif`; x.fillText('Year of Play',M,86);
+  x.textAlign='right'; x.fillStyle='#e8c547'; x.font=`800 78px 'Syne', sans-serif`; x.fillText(String(P.year),W-M,86);
+  if(L.goty) drawHero(x,L.goty);
+  // shelves: the board's front edge carries the titles
   L.shelves.forEach(s=>{
-    x.fillStyle='#a06a3f'; x.fillRect(s.x0,s.y,s.x1-s.x0,G); 
-    x.fillStyle='#7a4e2d'; x.fillRect(s.x0,s.y+G,s.x1-s.x0,12);
-    x.fillStyle='#4d2f1a'; x.fillRect(s.x0,s.y+G+12,s.x1-s.x0,G);
-    x.fillStyle='#00000040'; x.fillRect(s.x0+G,s.y+G*2+12,s.x1-s.x0-G*2,G*2);
+    x.fillStyle='#a06a3f'; x.fillRect(M-14,s.y,W-(M-14)*2,s.h*0.1);
+    x.fillStyle='#5a3820'; x.fillRect(M-14,s.y+s.h*0.1,W-(M-14)*2,s.h*0.9);
   });
-  L.carts.forEach(c=>drawCart(x,c,G));
-  if(L.goty){
-    const c=L.goty, cx=c.x+c.w/2;
-    // stepped gold halo, plaque, then the cartridge itself
-    [[1.9,'#ffd23a14'],[1.55,'#ffd23a1c'],[1.25,'#ffd23a26']].forEach(([m,f])=>{ const w=Math.round(c.w*m/G)*G, h=Math.round(c.h*m/G)*G; x.fillStyle=f; x.fillRect(Math.round((cx-w/2)/G)*G,Math.round((c.y+c.h/2-h/2)/G)*G,w,h); });
-    const pw=300, px=Math.round((W-pw)/G/2)*G;
-    x.fillStyle='#a8863a'; x.fillRect(px,c.plaqueY+G,pw,36); x.fillStyle='#ffd23a'; x.fillRect(px+G,c.plaqueY+G*2,pw-G*2,36-G*2);
-    x.fillStyle='#3a2a05'; x.font=`700 18px ${POSTER_FONT}`; x.textAlign='center'; x.textBaseline='middle';
-    x.fillText('★ GAME OF THE YEAR ★',W/2,c.plaqueY+G+18);
-    drawCart(x,Object.assign({},c,{goty:true}),G);
-    x.textAlign='center'; x.textBaseline='top'; x.fillStyle='#ffd23a'; x.font=`700 16px ${POSTER_FONT}`;
-    x.fillText(`${P.goty.r}/10 · ${fmtH(c.hours)}h`,W/2,c.y+c.h+G*5);
-  }
+  L.boxes.forEach(b=>{
+    drawBox(x,b);
+    const u=b.w/100, top=b.y+b.h+b.plate*0.1, t=wrapTitle(x,b.g.t,b.pitch-9*u,3,10.4*u), lh=t.fs*1.08;
+    x.font=`500 ${t.fs}px ${POSTER_FONT}`; x.fillStyle='#fbf3df'; x.textAlign='center'; x.textBaseline='middle';
+    t.lines.forEach((ln,i)=>x.fillText(ln,b.cell+b.pitch/2,top+b.plate*0.46+(i-(t.lines.length-1)/2)*lh));
+  });
   // footer
-  const fy=1068, items=[[String(P.games),'GAMES'],[`${fmtH(P.hours)}h`,'HOURS'],[P.topPlatform?(PL[P.topPlatform.p]||P.topPlatform.p):'–','TOP PLATFORM'],[P.streak?`${P.streak} mo`:'–','LONGEST STREAK']];
-  x.fillStyle='#1d1d2a'; x.fillRect(G*10,fy,W-G*20,96); x.fillStyle='#e8c547'; x.fillRect(G*10,fy,W-G*20,G/2);
-  const colW=(W-G*20)/4; x.textBaseline='alphabetic';
-  items.forEach(([n,l],i)=>{ const cx=G*10+colW*i+colW/2; x.textAlign='center';
-    let fs=40; x.font=`800 ${fs}px 'Syne', sans-serif`; while(fs>18&&x.measureText(n).width>colW-16){ fs-=2; x.font=`800 ${fs}px 'Syne', sans-serif`; }
-    x.fillStyle=['#42f5a0','#42c8f5','#e8c547','#ff4af0'][i]; x.fillText(n,cx,fy+54);
-    x.fillStyle='#888890'; x.font=`500 14px ${POSTER_FONT}`; x.fillText(l,cx,fy+80); });
-  x.fillStyle='#555560'; x.font=`500 14px ${POSTER_FONT}`; x.textAlign='center'; x.fillText('OCARINA OF TIME MANAGEMENT',W/2,H-18);
+  const fy=1106, items=[[String(P.games),'GAMES FINISHED'],[fmtH(P.hours),'HOURS'],[P.topPlatform?(PL[P.topPlatform.p]||P.topPlatform.p):'–','TOP PLATFORM'],[P.streak?`${P.streak} mo`:'–','LONGEST STREAK']];
+  const colW=(W-M*2)/4; x.textBaseline='alphabetic'; x.textAlign='center';
+  items.forEach(([n,l],i)=>{ const cx=M+colW*i+colW/2;
+    let fs=36; x.font=`800 ${fs}px 'Syne', sans-serif`; while(fs>18&&x.measureText(n).width>colW-16){ fs-=2; x.font=`800 ${fs}px 'Syne', sans-serif`; }
+    x.fillStyle=['#42f5a0','#42c8f5','#e8c547','#ff4af0'][i]; x.fillText(n,cx,fy+32);
+    x.fillStyle='#a3a3b0'; x.font=`500 12px ${POSTER_FONT}`; x.fillText(l,cx,fy+52); });
+  x.fillStyle='#77778a'; x.font=`500 11px ${POSTER_FONT}`; x.fillText('OCARINA OF TIME MANAGEMENT',W/2,H-14);
   x.textAlign='left';
+}
+let posterTick=0;
+function redrawPoster(){ // at most four times a second while pictures arrive
+  if(posterTick) return;
+  posterTick=setTimeout(()=>{ posterTick=0; const c=document.getElementById('poster-canvas'); if(c&&POSTER_D&&POSTER_D.games) drawPoster(c,2); },250);
 }
 async function drawPosterPreview(){
   const canvas=document.getElementById('poster-canvas'); if(!canvas) return;
   if(!POSTER_D||!POSTER_D.games) return;
   try{ await document.fonts.ready; }catch(e){}
   drawPoster(canvas,2);
+  if(!window.IntersectionObserver) return void posterArt(redrawPoster);
+  // The pictures wait until the poster is a couple of screens away.
+  const io=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){ io.disconnect(); posterArt(redrawPoster); } },{rootMargin:'1600px'});
+  io.observe(canvas);
+}
+async function printPoster(){
+  const c=document.getElementById('poster-canvas'), msg=document.getElementById('poster-msg');
+  msg.textContent='Getting the box art…';
+  await within(posterArt(redrawPoster),12000);
+  if(c&&POSTER_D) drawPoster(c,2);
+  msg.textContent=''; window.print();
 }
 // 3600x4800 (3:4, a 12x16 print at 300 dpi). That is over iOS Safari's canvas limit
 // (16.7 megapixels), so a failed export steps down to 3000x4000 and then 1800x2400
 // rather than giving up.
 async function downloadPoster(){
-  const msg=document.getElementById('poster-msg'); msg.textContent='Drawing…';
+  const msg=document.getElementById('poster-msg'); msg.textContent='Getting the box art…';
   try{
     await document.fonts.ready;
+    await within(posterArt(redrawPoster),25000);
+    msg.textContent='Drawing…';
     let blob=null, used=0;
     for(const s of [4,3.333,2]){
       const c=document.createElement('canvas'); drawPoster(c,s);
