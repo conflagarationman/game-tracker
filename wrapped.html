@@ -226,7 +226,7 @@ body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-he
 .st-sum b{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:400;}
 .st-sum span{font-weight:600;font-size:0.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 /* A phone on its side: whatever still doesn't fit scrolls inside the card, never under the buttons. */
-@media (max-height:500px){.st-card{justify-content:safe center;overflow-y:auto;}.st-count .bx{width:30px;}}
+@media (max-height:600px){.st-card{justify-content:safe center;overflow-y:auto;}.st-count .bx{width:30px;}}
 /* Short screens (a small phone, a laptop window): tighter gaps and smaller type keep a card off the buttons. */
 @media (max-height:740px){.st-card{gap:0.6rem;}.st-card .st-n{font-size:clamp(3rem,min(20vw,13vh),5.5rem);}.st-card .st-n.mid{font-size:clamp(1.7rem,min(9vw,6vh),3rem);}.st-count{gap:7px;}.st-pair .bx{width:72px;}.st-pair figure{gap:7px;}}
 @media (prefers-reduced-motion: reduce){.st-card .rise,.st-count li{animation:none !important;}}
@@ -321,7 +321,7 @@ function yearData(year){
 // of them is labelled as one picture. Small boxes ask for the small copy (SteamGridDB keeps one of about
 // 60 KB under /thumb/, as on index.html): a wall of 51 full-size covers would be 40 MB on a phone.
 const thumbOf=u=>{ const m=/^(https:\/\/cdn2\.steamgriddb\.com)\/grid\/([0-9a-f]+)\.\w+$/.exec(u||''); return m?`${m[1]}/thumb/${m[2]}.jpg`:u; };
-const artUrls=(g,big)=>{ const k=g.t.toLowerCase(), a=ART[k]||[], c=COVERS[k]; return [...new Set(big?[a[1],c]:[a[0],thumbOf(c),c])].filter(Boolean); };
+const artUrls=(g,big)=>{ const k=g.t.toLowerCase(), a=ART[k]||[], c=COVERS[k]; return [...new Set(big?[a[1],a[0],c]:[a[0],thumbOf(c),c])].filter(Boolean); };
 function box(g,cls=''){
   const [u,...more]=artUrls(g,cls.includes('big')), next=more.join(' '), c=PC[g.p]||'#555';
   return `<div class="bx ${cls}${u?'':' none'}">${u?`<img class="bx-b" alt="" aria-hidden="true"><img src="${esc(u)}" alt="" loading="lazy"${next?` data-next="${esc(next)}"`:''} onload="bxFit(this)" onerror="bxNext(this)">`:''}<div class="bx-ph" style="background:${c}22;color:${c}">${GTGlyph.svg(g.p)}</div></div>`;
@@ -817,10 +817,10 @@ function buildCards(d){
     `<div class="st-k rise">Your gaming age</div><div class="st-n rise" style="color:var(--fairy)">${d.age.year}</div>
      <div class="st-l rise">${d.age.year>=y-1?'You live on the release calendar.':d.age.year>=y-8?`You played like it was ${d.age.year}.`:`Your heart lives in ${d.age.year}.`}</div>
      ${d.oldest?`<div class="st-pair rise" style="grid-template-columns:1fr"><figure style="flex-direction:row;align-items:center">${box(d.oldest)}<figcaption><b>Oldest</b>${esc(d.oldest.t)}, from ${d.oldest.y}${d.oldest.y<y?`: ${y-d.oldest.y} years old when you finished it`:''}</figcaption></figure></div>`:''}
-     ${d.launchYear.length?`<div class="st-s rise">${d.launchYear.length} played the year ${d.launchYear.length===1?'it':'they'} came out:</div><div class="st-wall rise" role="img" aria-label="${esc(d.launchYear.map(g=>g.t).join(', '))}" style="--cols:7">${d.launchYear.slice(0,14).map(g=>box(g)).join('')}</div>`:''}`,d.oldest||all);
+     ${d.launchYear.length?`<div class="st-s rise">${d.launchYear.length} played the year ${d.launchYear.length===1?'it':'they'} came out:</div><div class="st-wall rise" role="img" aria-label="${esc(d.launchYear.map(g=>g.t).join(', '))}" style="--cols:${Math.max(7,Math.ceil(d.launchYear.length/2))}">${d.launchYear.map(g=>box(g)).join('')}</div>`:''}`,d.oldest||all);
   // 11. Game of the year, then the rest of the best.
   if(d.goty) C(BG(COL.gold,'50% 0%'),
-    `<div class="st-k rise">★ Game of the year</div>${box(d.goty,'big rise')}<div class="st-n mid rise">${esc(d.goty.t)}</div>
+    `<div class="st-k rise">★ Your Game of the Year</div>${box(d.goty,'big rise')}<div class="st-n mid rise">${esc(d.goty.t)}</div>
      <div class="st-s rise">${d.goty.r}/10 · ${PL[d.goty.p]||d.goty.p}${d.goty.cm!=null?' · finished in '+M[d.goty.cm]:''}${kindLabel(d.goty)?` · ↻ ${kindLabel(d.goty)}`:''}</div>`,d.goty);
   if(d.top.length>1) C(BG(COL.teal,'0% 100%'),
     `<div class="st-k rise">Best of the year</div><ol class="st-count">${d.top.map((g,i)=>`<li style="animation-delay:${0.15+i*0.2}s">${box(g)}<span class="r">${i+1}</span><span class="t">${esc(g.t)}</span><span class="v">${g.r}/10</span></li>`).join('')}</ol>`,d.top[1]);
@@ -865,7 +865,7 @@ function showCard(){
   const back=document.getElementById('st-bg'), key=c.back.map(g=>g.t).join('|');
   if(back.dataset.k!==key){ back.dataset.k=key; back.innerHTML=!key?'':c.back.length===1?(([u,...more])=>`<img src="${esc(u)}" alt="" data-next="${esc(more.join(' '))}" onerror="bxNext(this)">`)(artUrls(c.back[0]))
     :`<div class="st-mosaic">${Array.from({length:35},(_,i)=>box(c.back[i%Math.min(c.back.length,24)])).join('')}</div>`; }
-  el.innerHTML=c.html; el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
+  el.innerHTML=c.html; el.scrollTop=0;el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
   // A big number wider than the screen ("2,837h" on a 390px phone ran off the edge) steps its font
   // down until it fits, so every card stays screenshot-ready whatever the number.
   el.querySelectorAll('.st-n:not(.mid)').forEach(n=>{ let px=parseFloat(getComputedStyle(n).fontSize); while(n.scrollWidth>n.clientWidth+1&&px>24){ px-=4; n.style.fontSize=px+'px'; } });

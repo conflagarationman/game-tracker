@@ -400,7 +400,7 @@ await test("wrapped: a box uses the tall library art first, then the cover, then
   const at = () => page.locator("#st-count").innerText();
   await page.evaluate(() => openCards());
   await page.mouse.click(300, 300); ok((await at()).startsWith("2 /"), "a tap on the right of the card didn't go on: " + await at());
-  await page.evaluate(() => { const q = document.querySelector(".st-q"); if (q) q.click(); }); ok((await at()).startsWith("2 /"), "a quiz answer skipped the card");
+  await page.evaluate(() => { document.querySelector(".st-q").click(); }); ok(await page.locator(".st-q:disabled").count() === 3 && (await at()).startsWith("2 /"), "a quiz answer skipped the card");
   await page.mouse.click(40, 150); ok((await at()).startsWith("1 /"), "a tap on the left didn't go back: " + await at());
   // Every card stays between the header and the buttons: a phone, a small phone, a short laptop.
   const bad = [];

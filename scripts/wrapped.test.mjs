@@ -378,5 +378,14 @@ await test("vsHltb counts real finishes under the HowLongToBeat time and names t
   assert.equal(vsHltb([g({ actualHours: 5 })]), null);
 });
 
+await test("his own Game of the Year pick beats another 10 with more hours, in the page and the poster", () => {
+  const pick = g({ id: 522, t: "Picked", cy: 2026, r: 10, actualHours: 5 }), rival = g({ id: 9100, t: "Longer", cy: 2026, r: 10, actualHours: 90 });
+  const { yearStats, posterStats } = ctx.GTWrapped;
+  const s = yearStats([rival, pick], 2026, new Date("2027-01-02T12:00:00Z"));
+  assert.equal(s.goty.t, "Picked"); assert.equal(s.top[0].t, "Picked");
+  assert.equal(posterStats([rival, pick], 2026).goty.t, "Picked");
+  assert.equal(yearStats([rival, { ...pick, cy: 2025 }], 2026).goty.t, "Longer");   // only in its own year
+});
+
 console.log(`\n${pass}/${pass + fail} passing`);
 process.exit(fail ? 1 : 0);
