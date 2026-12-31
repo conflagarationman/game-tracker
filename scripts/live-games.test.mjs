@@ -758,10 +758,14 @@ await test("Midas River follows the swimmer, including the first left turn and t
     const g = Math.floor(n / 9);
     return run([fall(8, 0, 1), swimmer(g, n, x, y, Array.from({ length: n % 9 }, (_, i) => g * 9 + i + 1))]);
   };
-  for (const [n, x, y, dir] of [[7, 296, 282, "left"], [16, 184, 490, "right"], [23, 152, 650, "left"]]) {
+  for (const [n, x, y, dir] of [[7, 296, 282, "left"], [16, 184, 490, "right"], [23, 152, 656, "left"]]) {
     assert.equal(headline(at(n, x, y)), "Drop clear · " + (n + 1));
     assert.equal(headline(at(n, x, y + 26)), "B + " + dir + " · " + (n + 1));
   }
+  const dip = [fall(8, 0, 1), swimmer(0, 8, 262, 340, [1,2,3,4,5,6,7,8]), swimmer(0, 8, 270, 312, [1,2,3,4,5,6,7,8])];
+  assert.equal(headline(run(dip)), "B + right · 9", "back above it after a dip: still his to take");
+  assert.match(show(at(6, 296, 270)), /Touch 8, then right|3 taps a second/);
+  assert.match(show(at(7, 296, 282)), /Touch 8, then right/, "the turn after a coin is said before he has it");
   assert.equal(headline(at(11, 297, 381)), "B + left · 12", "the far left one first");
   assert.equal(headline(at(12, 216, 392)), "B + right · 13");
   assert.equal(headline(at(13, 312, 408)), "B + left · 14");

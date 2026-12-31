@@ -124,8 +124,9 @@
     // A slot and the total come in separate bridge answers. Confirm a deficit before calling it final.
     const confirmed = end || w?.group === group && w.gone === gone;
     const pending = COINS.map((_, i) => i).filter(i => i >= first && !taken.includes(i) && (pays(i) || green.includes(i + 1)));
-    // In a return test 20 pixels below the aim point worked, 22 failed.
-    const reachable = i => depth <= COINS[i][1] * 16 + 10 + 21;
+    // Where he is now, not the lowest he has been: a dip he climbs back out of must not cost the coin.
+    // In a return test 20 pixels below the aim point worked, 22 failed. A tap bobs him a few pixels either way.
+    const reachable = i => (x == null ? depth : height) <= COINS[i][1] * 16 + 10 + 24;
     let next = pending.find(reachable);
     if (!visible.length) {
       // The first field read has no swimmer slots. Don't infer a pickup from height.
@@ -143,7 +144,7 @@
     const label = i => (g.open.includes(i + 1) ? 'Frog ' : '') + (i + 1);
     const [cx, cy] = COINS[next] || [];
     // Cross above the first hole. For the other side, drop clear before cutting across.
-    const wait = next === 7 && scroll < 292 || next === 16 && scroll < 502 || next === 23 && scroll < 675;
+    const wait = next === 7 && scroll < 290 || next === 16 && scroll < 502 || next === 23 && scroll < 681;
     const aim = cx * 16 + 8 + (next === 5 ? 4 : 0);   // a hair right of 6 leaves the most time for the turn to 7
     const dx = aim - x;
     let move;
@@ -152,14 +153,16 @@
     else if (Math.abs(dx) <= 5) move = g.y > cy + .25 ? 'Tap B' : 'Drop';
     else move = dx > 0 ? 'B + right' : 'B + left';
     const cue = g.lost ? 'Watch Mario' : next < 0 ? 'Barrels next' : move + ' · ' + label(next);
+    // Shown on the way to a coin, so the turn after it is known before he touches it.
     const tips = { 0: 'Go left first. Slow taps to cross.', 3: 'Line up early for 4.', 4: 'Next: touch 6, then right at once.',
       5: 'Touch 6, then right + 3 taps a second.', 6: 'Right + 3 taps a second. Not faster.',
-      7: 'Drop past the hole, then left for 8.', 10: 'After 11, cross left for 12.', 11: 'Long way left. Slow taps keep you up.',
-      12: 'Long way right. Slow taps keep you up.', 13: 'Long way left. Slow taps keep you up.',
+      7: 'Under the hole. Touch 8, then right.', 8: 'Stay above the red line.', 10: 'Touch 11, then left at once.',
+      11: 'Touch 12, then right at once.', 12: 'Touch 13, then left at once.', 13: 'Long way left. Slow taps keep you up.',
       15: 'Stay left of the hole. Cross below it.', 16: 'Go below the hole, then right.',
-      17: 'After 18, slow taps right for 19.', 18: 'After 19, slow taps left for 20.', 19: 'Long way left. Slow taps keep you up.',
+      17: 'Touch 18, then right at once.', 18: 'Touch 19, then left at once.', 19: 'Long way left. Slow taps keep you up.',
       22: 'Stay right of the hole, then left.', 23: 'Pass on the right, then cut left.',
-      28: 'After 29, cross right on the same row.', 29: 'Longest cross. Slow taps, same row.', 30: 'After 31, slow taps right for 32.', 34: 'After 35, go right for the last coin.', 35: 'Long way right. Slow taps keep you up.' };
+      28: 'Touch 29, then right at once.', 29: 'Longest cross. Slow taps, same row.', 30: 'Touch 31, then right at once.',
+      34: 'Touch 35, then right at once.', 35: 'Long way right. Slow taps keep you up.' };
     let from = cx;
     const preview = next < 0 ? '' : COINS.map((_, i) => i).filter(i => i > next && !g.taken.includes(i)).slice(0, 2).map(i => {
       const dx = COINS[i][0] - from;
