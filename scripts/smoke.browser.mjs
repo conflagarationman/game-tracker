@@ -380,6 +380,25 @@ await test("covers: tiles ask for SteamGridDB's small copy, and one without a sm
   await ctx.close();
 });
 
+await test("wrapped: a box uses the tall library art first, then the cover, then the glyph, and wide art is shown whole", async () => {
+  const svg = (w, h) => ({ body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"/>`, contentType: "image/svg+xml" });
+  const done = JSON.parse(await readFile(join(ROOT, "games.json"), "utf8")).filter(g => g.s === "done" && g.cy === 2026).sort((a, b) => (b.r || 0) - (a.r || 0)).slice(0, 4);
+  const [a, b, c, d] = done.map(g => g.t.toLowerCase());
+  const { page, errors, ctx } = await open("wrapped.html?year=2026", 390, { routes: async p => {
+    await p.route("**/covers.json*", r => r.fulfill({ json: { [a]: "https://art.test/cover-a", [b]: "https://art.test/cover-b", [c]: "https://art.test/wide-c", [d]: "https://art.test/dead-d" } }));
+    await p.route("**/wrapped-art.json*", r => r.fulfill({ json: { [a]: ["https://art.test/tall-a", "https://art.test/tall-a-big"], [b]: ["https://art.test/dead-b", "https://art.test/dead-b"] } }));
+    await p.route("https://art.test/**", r => { const u = r.request().url(); return /dead/.test(u) ? r.fulfill({ status: 404, body: "" }) : r.fulfill(/wide/.test(u) ? svg(460, 215) : svg(300, 450)); });
+  } });
+  await page.waitForFunction(() => { const x = [...document.querySelectorAll(".wr-shelf .bx")]; return x[1]?.querySelector("img:not(.bx-b)")?.src.endsWith("cover-b") && x[2]?.classList.contains("wide") && x[3]?.classList.contains("none"); }, null, { timeout: 8000 });
+  const x = await page.locator(".wr-shelf .bx").evaluateAll(e => e.slice(0, 3).map(n => { const i = n.querySelector("img:not(.bx-b)"); return [i.src.split("/").pop(), getComputedStyle(i).objectFit]; }));
+  ok(x[0][0] === "tall-a" && x[0][1] === "cover", "tall art should come first and fill the box: " + x[0]);
+  ok(x[2][1] === "contain", "wide art is being cropped");
+  await page.evaluate(() => openCards());
+  for (let i = 0; i < 20; i++) { if (!await page.evaluate(() => { const c = document.getElementById("st-card"), f = document.querySelector(".st-foot"); return c.lastElementChild.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 1; })) ok(false, "card " + (i + 1) + " runs into the buttons"); await page.keyboard.press("ArrowRight"); }
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
 await test("first paint: the games show while prices are still loading, then prices join what's on screen", async () => {
   const soon = JSON.parse(await readFile(join(ROOT, "games.json"), "utf8")).find(g => g.s === "queue");
   let go; const gate = new Promise(r => { go = r; });
@@ -733,9 +752,9 @@ await test("platform glyphs: pixel SVGs replace the emoji fallbacks on index, wr
   ok(await a.page.locator(".hero-bg-fallback svg rect").first().evaluate(e => e.getAttribute("fill") === null && getComputedStyle(e.closest("svg")).fill !== "none"), "glyph isn't coloured through currentColor");
   await a.ctx.close();
   const w = await open("wrapped.html", 390);
-  await w.page.waitForSelector(".cov-ph");
-  ok(await w.page.locator(".cov-ph svg.pglyph").count() > 0, "no glyph in Wrapped");
-  ok(!(await w.page.locator(".cov-ph, .goty-img-ph").allInnerTexts()).some(t => EMOJI.test(t)), "emoji left in Wrapped");
+  await w.page.waitForSelector(".bx.none .bx-ph");
+  ok(await w.page.locator(".bx-ph svg.pglyph").count() > 0, "no glyph in Wrapped");
+  ok(!(await w.page.locator(".bx-ph").allInnerTexts()).some(t => EMOJI.test(t)), "emoji left in Wrapped");
   ok(await noSideScroll(w.page), "wrapped scrolls sideways");
   await w.ctx.close();
   const o = await open("owl.html", 390, { reducedMotion: "reduce" });
