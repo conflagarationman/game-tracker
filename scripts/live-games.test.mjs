@@ -761,6 +761,8 @@ await test("Midas River follows the swimmer, including the first left turn and t
   for (const [n, x, y, dir] of [[7, 296, 282, "left"], [16, 184, 490, "right"], [23, 152, 656, "left"]]) {
     assert.equal(headline(at(n, x, y)), "Drop clear · " + (n + 1));
     assert.equal(headline(at(n, x, y + 26)), "B + " + dir + " · " + (n + 1));
+    const up = at(n, x, y + 26), climbed = { ...up, mini: { ...up.mini, y: (y - 14) / 16 } };
+    assert.equal(headline(climbed), "Drop clear · " + (n + 1), "climbed back above the hole, the camera still below");
   }
   const dip = [fall(8, 0, 1), swimmer(0, 8, 262, 340, [1,2,3,4,5,6,7,8]), swimmer(0, 8, 270, 312, [1,2,3,4,5,6,7,8])];
   assert.equal(headline(run(dip)), "B + right · 9", "back above it after a dip: still his to take");
@@ -813,6 +815,9 @@ await test("Midas River keeps every pickup and mark, even when the total or the 
   const frog = run([fall(8, 0, 0, 0x30), fall(19.4, 1, 9, 0x30), fall(33.4, 2, 18, 0x30), fall(39, 2, 20, 0x70)]);
   assert.match(show(frog), /98 at most/);
   assert.equal(run([fall(39, 2, 20, 0x70)]).mini.open.length, 1);
+  let gap = run([before, swimmer(0, 8, 262, 300, [1,2,3,4,5,6,7,8])]); gap = S.decode(L.reader(S.ranges(gap), {}), gap); assert.ok(gap.mini.lost);
+  for (const o of [swimmer(1, 8, 262, 350, []), swimmer(1, 9, 262, 352, [10]), swimmer(1, 9, 262, 354, [10])]) gap = look(o, gap);
+  assert.match(show(gap), /1 missed for good. 99 at most/, "a lost reading as the row changes doesn't hide the miss");
   const lag = [before, fall(19, 0, 8), swimmer(1, 8, 291, 319, [])];
   assert.doesNotMatch(show(run(lag)), /missed for good/);
   assert.equal(run([...lag, swimmer(1, 9, 280, 330, [])]).mini.gone, 0);
@@ -847,7 +852,10 @@ await test("Midas barrels preview each short combination a full poll and reactio
   assert.equal(headline(run([missed])), "Watch coins");
   for (const at of [480, 505]) assert.equal(headline(run([wrong(at, 22)])), "Watch coins", "never switched: the next switch would take him the wrong way");
   assert.equal(headline(run([wrong(505, 21)])), "Three");
-  assert.equal(headline(run([barrel(790, 52), barrel(810, 47)])), "Watch coins");
+  assert.equal(headline(run([barrel(790, 52), barrel(810, 47), barrel(825, 47), barrel(860, 47)])), "Watch coins", "for a second after a hit");
+  assert.notEqual(headline(run([barrel(790, 52), barrel(810, 47), barrel(880, 47)])), "Watch coins");
+  assert.equal(headline(run([wrong(900, 21), wrong(1020 + 250, 21)])), "Watch coins", "a missed second switch is still wrong on the next lap");
+  assert.equal(headline(run([wrong(1020 + 310, 21)])), "Three", "and right again once the lanes agree");
   assert.deepEqual([run([barrel(1120)]).mini.lap, run([barrel(1120)]).mini.at, run([barrel(-5)]).mini.lap], [2, 100, 1]);
   assert.equal(run([{ raw: barrel(0).raw.filter(([a]) => a !== 0x23044) }]).mini, null);
   const css = readFileSync(new URL("../companion-looks.css", import.meta.url), "utf8");
@@ -858,14 +866,16 @@ await test("Midas barrels preview each short combination a full poll and reactio
 });
 await test("river cues take priority over the box list and expire even during a slow read", () => {
   const html = readFileSync(new URL("../companion.html", import.meta.url), "utf8");
-  const code = html.slice(html.indexOf("  const mini = rt.state?.mini;"), html.indexOf("  rtTimer = setTimeout(bridgeTick, wait);"));
+  const code = html.slice(html.indexOf("  const mini = rt.state?.mini, left"), html.indexOf("  rtTimer = setTimeout(bridgeTick, wait);"));
   assert.match(html, /!boxesOpen \|\| rt\.state\.mini\?\.river/);
   for (const state of [run([fall(7.25, 0, 0)]), run([barrel(240)])]) {
     const panel = s => S.view(s, { esc: String, boxes: true });
     assert.match(panel(state), /class="lv-mini (fall|barrels)"/);
     let callback, painted = false;
     const rt = { state };
-    vm.runInNewContext(code, { rt, paintLive: () => { painted = true; }, setTimeout: (fn, ms) => { assert.ok(ms <= 600); callback = fn; } });
+    const run1 = (took) => vm.runInNewContext(code, { rt, asked: 0, Date: { now: () => took }, paintLive: () => { painted = true; }, setTimeout: (fn, ms) => { assert.ok(ms <= 600 && took + ms <= 900); callback = fn; } });
+    run1(700); run1(1000); assert.ok(painted && rt.state.mini.lost, "an answer that took a second is old already");
+    rt.state = state; painted = false; run1(80);
     rt.state = run([barrel(500)]); callback();
     assert.equal(painted, false, "an older timeout leaves a fresh look alone");
     rt.state = state; callback();

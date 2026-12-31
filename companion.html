@@ -684,7 +684,7 @@ async function bridgeTick() {
   if (!D || document.hidden || !mem.bridge || rtBusy) return;
   rtBusy = true;
   let wait = 5000;
-  const before = rt.mod;
+  const before = rt.mod, asked = Date.now();
   try {
     if (Date.now() - rtAsked > 4000 || !rt.mod) {
       rt.ra = await GTLive.status(); rtAsked = Date.now(); rt.why = '';
@@ -714,13 +714,15 @@ async function bridgeTick() {
   if (liveOn() && wentLive !== view.key && !typing()) { wentLive = view.key; mem.tab = 'live'; keep(); paintHead(); }
   paintLive(); paintWarn();
   // A slow bridge can leave a direction from the wrong side of a hole on screen.
-  // Retire only this reading, even if the next request is still in flight.
-  const mini = rt.state?.mini;
-  if (mini?.river && !mini.lost) setTimeout(() => {
+  // Retire only this reading, even if the next request is still in flight. One that took long to
+  // come was already old when it arrived, so that counts too.
+  const mini = rt.state?.mini, left = Math.min(600, 900 - (Date.now() - asked));
+  const retire = () => {
     if (rt.state?.mini !== mini) return;
     rt.state = { ...rt.state, mini: { ...mini, lost: 1 } };
     paintLive();
-  }, 600);
+  };
+  if (mini?.river && !mini.lost) { if (left > 0) setTimeout(retire, left); else retire(); }
   rtTimer = setTimeout(bridgeTick, wait);
 }
 

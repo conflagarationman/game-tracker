@@ -82,8 +82,10 @@
       const at = m.u16(RIVER) - START; if (at < -60 || at > 3 * LAP + LAST + 160) return null;
       const lap = Math.max(1, Math.floor(at / LAP) + 1), tick = at - (lap - 1) * LAP;
       const lane = m.u8(VAR(0x7026)), prev = same('barrels');
-      const off = tick >= 300 && tick < 515 && lane === 22 || tick >= 525 && tick < 840 && lane === 21;
-      return { k: 'barrels', river: true, lap, at: tick, coins, record, off, blink, hit: !!prev && coins < prev.coins };
+      // The first switch of a lap takes him to 21, the second back to 22. He stays wrong, into the next lap too, until he's back.
+      const off = lane === 22 ? tick >= 300 && tick < 515 : lane === 21 && (tick < 285 || tick >= 525);
+      const hit = prev && coins < prev.coins ? at : prev ? prev.hit : null;   // where he lost coins last
+      return { k: 'barrels', river: true, lap, at: tick, coins, record, off, blink, hit, hurt: hit != null && at >= hit && at - hit < 60 };
     }
     if (map === 0x30 && m.u8(EDGES) === 1 && m.u8(EDGES + 2) === 0x35 && more & 0x40) { const n = m.u8(VAR(0x7024)), left = m.u8(VAR(0x7026)); return left > 30 ? null : { k: 'thump', n: n > 200 ? n - 256 : n, left, target: m.u8(VAR(0x70EC)) }; }
     return null;
@@ -94,7 +96,7 @@
     const w = prev && prev.group <= group && prev.coins <= coins ? prev : null;
     const green = FROGS.filter((_, i) => !m.bit(VAR(0x7079), 4 + i));
     const open = w ? w.open : green; // a green pickup only pays on a later run
-    const late = w ? w.late || group > w.group + 1 || (group !== w.group && !!w.lost) : group > 0 || scroll > 170;
+    const late = w ? w.late : group > 0 || scroll > 170;   // seen from the top: which Frogs were green then is known, whatever was missed since
     const rawX = m.u16(SWIM), rawY = m.u16(SWIM + 2);
     const x = rawX && rawY ? rawX / 16 : null, height = x == null ? scroll : rawY / 16;
     const y = (height - 10) / 16, depth = Math.max(scroll, height, w?.depth || 0);
@@ -144,7 +146,7 @@
     const label = i => (g.open.includes(i + 1) ? 'Frog ' : '') + (i + 1);
     const [cx, cy] = COINS[next] || [];
     // Cross above the first hole. For the other side, drop clear before cutting across.
-    const wait = next === 7 && scroll < 290 || next === 16 && scroll < 502 || next === 23 && scroll < 681;
+    const past = { 7: 290, 16: 502, 23: 681 }[next], wait = past && (scroll < past || x != null && g.y * 16 + 10 < past - 5);   // the camera, and his own height for when he climbs back above the hole
     const aim = cx * 16 + 8 + (next === 5 ? 4 : 0);   // a hair right of 6 leaves the most time for the turn to 7
     const dx = aim - x;
     let move;
@@ -192,7 +194,7 @@
     if (fish) phrases.push([7, 'Jump fish']);
     const i = phrases.findIndex(([j]) => g.at <= (beats[j][1] ?? beats[j][0] + 8));
     const next = g.lap < 4 ? 'One + four' : 'Finish';
-    const reset = g.lost || g.hit || g.off;
+    const reset = g.lost || g.hurt || g.off;
     const run = i >= 0 && i < 3 && g.at > beats[phrases[i][0] - 1][0] + (i ? 3 : 10);
     const cue = reset ? 'Watch coins' : run ? (i ? 'Three' : 'Four') : i < 0 ? next : phrases[i][1];
     const current = j => !reset && i >= 0 && j <= phrases[i][0] && j >= (run ? phrases[i][0] : (phrases[i - 1]?.[0] ?? -1) + 1);

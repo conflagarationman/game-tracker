@@ -3039,7 +3039,12 @@ await test("live tab: a timed game takes over, fits the Thor's bottom screen, an
     const end = await page.evaluate((sel) => document.querySelector(sel).getBoundingClientRect().bottom, sel); ok(end <= height + 4, `${n}: ends at ${end} of ${height}`); if (height === 468) await shot(page, `live-timed-${n}`);
   } }
   assert.equal(JSON.stringify(await page.evaluate(() => { remember(true); const s = JSON.parse(localStorage.getItem("gt_left_off"))[471].s; return [!!rt.state.mini, s.mini, s.quick]; })), "[true,null,false]", "saved as where he left off");
-  await page.emulateMedia({ reducedMotion: "reduce" }); b.game = field; await page.waitForSelector("#live .lv-goals"); b.game = T.barrels; await page.waitForSelector(".lv-road .run"); assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".lv-road .run")).animationName), "none");
+  await page.emulateMedia({ reducedMotion: "reduce" }); b.game = field; await page.waitForSelector("#live .lv-goals"); b.game = T.barrels; await page.waitForSelector(".lv-road .current"); assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".lv-road .current")).animationName), "none");
+  b.game = field; await page.waitForSelector("#live .lv-goals"); b.game = T.fall; await page.waitForSelector(".lv-mini.fall");   // every river line in the page's own fonts: one line each
+  const long = await page.evaluate(async () => { await document.fonts.ready; const g = rt.state.mini, box = document.querySelector(".lv-mini").parentElement, bad = []; const all = Array.from({ length: 37 }, (_, i) => ({ ...g, next: i < 36 ? i : -1, x: 100, y: 5 }));
+    for (let lap = 1; lap < 5; lap++) for (let at = 0; at < 1020; at += 30) all.push({ k: "barrels", lap, at, coins: 88 }); for (const v of all) { box.innerHTML = GTSmrpgMini.view(v); for (const el of box.querySelectorAll(".lv-say,.lv-line p b")) { const r = document.createRange(); r.selectNodeContents(el); if (new Set([...r.getClientRects()].map(q => Math.round(q.top))).size !== 1) bad.push(el.textContent); } } return [...new Set(bad)]; });
+  assert.deepEqual(long, [], "wraps on the Thor");
+  b.game = field; await page.waitForSelector("#live .lv-goals"); b.game = T.barrels; await page.waitForSelector(".lv-mini.barrels");
   b.dark = true; await page.waitForSelector(".lv-mini", { state: "detached", timeout: 4000 }); b.dark = false; await page.waitForSelector(".lv-mini"); b.down = true; await page.waitForSelector(".lv-mini", { state: "detached", timeout: 7000 });
   assert.deepEqual(errors, []); await ctx.close();
 });
