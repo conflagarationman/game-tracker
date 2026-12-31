@@ -124,7 +124,7 @@
     const keep = !end && !complete && w?.group === group;
     const gone = late ? 0 : keep ? w.gone : missing;
     // A slot and the total come in separate bridge answers. Confirm a deficit before calling it final.
-    const confirmed = end || w?.group === group && w.gone === gone;
+    const confirmed = end || w?.group === group && w.gone === gone && (complete || w.confirmed);
     const pending = COINS.map((_, i) => i).filter(i => i >= first && !taken.includes(i) && (pays(i) || green.includes(i + 1)));
     // Where he is now, not the lowest he has been: a dip he climbs back out of must not cost the coin.
     // In a return test 20 pixels below the aim point worked, 22 failed. A tap bobs him a few pixels either way.
@@ -136,7 +136,7 @@
     }
     if (end || coins === 36) next = undefined;
     const behind = complete ? pending.filter(i => i < first + 9 && !reachable(i)).length : 0;
-    return { k: 'fall', river: true, group, coins, record, open, gone, confirmed, late, behind, x, y, scroll, depth, taken, next: next ?? -1 };
+    return { k: 'fall', river: true, group, coins, record, open, gone, confirmed, late, behind, x, y, scroll, depth, taken, todo: pending, next: next ?? -1 };
   }
 
   const s1 = (n) => +n.toFixed(1);
@@ -165,13 +165,15 @@
       22: 'Stay right of the hole, then left.', 23: 'Pass on the right, then cut left.',
       28: 'Touch 29, then right at once.', 29: 'Longest cross. Slow taps, same row.', 30: 'Touch 31, then right at once.',
       34: 'Touch 35, then right at once.', 35: 'Long way right. Slow taps keep you up.' };
+    const WAYS = { 0: 'left', 6: 'right', 13: 'left', 19: 'left', 35: 'right' };   // tips that name the way he's crossing: not once he's there, or past it
     let from = cx;
-    const preview = next < 0 ? '' : COINS.map((_, i) => i).filter(i => i > next && !g.taken.includes(i)).slice(0, 2).map(i => {
+    const preview = next < 0 ? '' : g.todo.filter(i => i > next).slice(0, 2).map(i => {
       const dx = COINS[i][0] - from;
       from = COINS[i][0];
       return label(i) + (dx ? dx > 0 ? ' right' : ' left' : ' down');
     }).join(' · ');
     const say = g.lost ? 'Waiting for a fresh reading.' : next < 0 ? 'One jump, then four.' :
+      next in WAYS && !move.endsWith(WAYS[next]) ? (next === 6 ? 'Drop right of the hole, then left.' : 'Line up, then drop.') :
       tips[next] || 'Hold R2 to stop. Slow taps to cross.';
     const warning = g.lost ? '' : g.gone && g.confirmed ? g.gone + ' missed for good. ' + most + ' at most.' : g.behind ? 'Miss above. Keep going.' : '';
     return `<div class="lv-mini fall"><div class="lv-line"><b class="lv-n">${g.coins}<small>/36</small></b><p><b>${cue}</b><span>${next < 0 || g.lost ? '' : preview}</span></p></div>

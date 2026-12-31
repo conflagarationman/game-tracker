@@ -766,7 +766,6 @@ await test("Midas River follows the swimmer, including the first left turn and t
   }
   const dip = [fall(8, 0, 1), swimmer(0, 8, 262, 340, [1,2,3,4,5,6,7,8]), swimmer(0, 8, 270, 312, [1,2,3,4,5,6,7,8])];
   assert.equal(headline(run(dip)), "B + right · 9", "back above it after a dip: still his to take");
-  assert.match(show(at(6, 296, 270)), /Touch 8, then right|3 taps a second/);
   assert.match(show(at(7, 296, 282)), /Touch 8, then right/, "the turn after a coin is said before he has it");
   assert.equal(headline(at(11, 297, 381)), "B + left · 12", "the far left one first");
   assert.equal(headline(at(12, 216, 392)), "B + right · 13");
@@ -815,6 +814,12 @@ await test("Midas River keeps every pickup and mark, even when the total or the 
   const frog = run([fall(8, 0, 0, 0x30), fall(19.4, 1, 9, 0x30), fall(33.4, 2, 18, 0x30), fall(39, 2, 20, 0x70)]);
   assert.match(show(frog), /98 at most/);
   assert.equal(run([fall(39, 2, 20, 0x70)]).mini.open.length, 1);
+  const past7 = (x) => show(at7(x)).match(/<p class="lv-say">(.*?)<\/p>/)[1], at7 = (x) => run([before, swimmer(0, 6, x, 268, [1,2,3,4,5,6])]);
+  assert.deepEqual([270, 296, 306].map(x => [headline(at7(x)), past7(x)]), [["B + right · 7", "Right + 3 taps a second. Not faster."], ["Drop · 7", "Drop right of the hole, then left."], ["B + left · 7", "Drop right of the hole, then left."]], "the two lines never point two ways");
+  const early = [fall(7.25, 0, 0, 0xD0), fall(19.4, 1, 9, 0xD0), swimmer(1, 12, 216, 392, [10,11,12], 0xF0)];
+  assert.match(show(run(early)), /<span>15 left · 16 left<\/span>/, "green 14 is in hand already: not in the preview");
+  const partial = swimmer(1, 9, 280, 350, []); partial.raw = partial.raw.filter(([a]) => a < 0x223C0 || a > 0x223C0 + 96 * 4 + 17);
+  assert.doesNotMatch(show(run([before, fall(19, 0, 8), swimmer(1, 8, 280, 340, []), partial])), /missed for good/, "half an answer confirms nothing");
   let gap = run([before, swimmer(0, 8, 262, 300, [1,2,3,4,5,6,7,8])]); gap = S.decode(L.reader(S.ranges(gap), {}), gap); assert.ok(gap.mini.lost);
   for (const o of [swimmer(1, 8, 262, 350, []), swimmer(1, 9, 262, 352, [10]), swimmer(1, 9, 262, 354, [10])]) gap = look(o, gap);
   assert.match(show(gap), /1 missed for good. 99 at most/, "a lost reading as the row changes doesn't hide the miss");
