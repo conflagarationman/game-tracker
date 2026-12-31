@@ -5,7 +5,8 @@
 //   $7E03C0, $4022DA, $4030xx   the picture set, the first object and the game's own flags: which game he's in
 //   $7E00C2                     how far down the river the screen is: his place in the fall, the beat of the barrels
 //   $40302A                     coins this run     $403079 bits 4 to 7   Frog Coins of the fall he has had
-//   $7E0A00..0A5F               the mine cart: part, clock, place, mushrooms, speed
+//   $7E0A00..0A5F               the mine cart: part, clock, place, mushrooms, boost countdown ($15), side-view push ($16: 0 to 62, 4 + n/16 units a frame), speed ($18), on track ($19), jumping ($3A)
+//   Checked from c0 through the USA ride. X sets $15 to 119 after one tick even in side view, where $18 stays at 64.
 //   $403024, $403026            Goomba Thumping's score and clock
 //   $4030EC                     prize target, set to the winning score plus two (USA event at ROM $1E3F00)
 // The pictures are drawn here from those numbers. Nothing of the game's own is in this file.
@@ -24,17 +25,16 @@
   const LAP = 1020, START = 121, LAST = 595, BEATS = [[32, null, 1], [61, 173, 4], [271, null, 0], [302, 374, 3], [494, null, 0], [525, 595, 3], [728, 836, 4], [870, null, 2]];
   const beatsOf = (lap) => BEATS.filter(([at, , kind]) => (kind !== 2 || lap === 2 || lap === 3) && (lap < 4 || at < LAST));
 
-  // The best ride the script found, 2:11.2: where it was every half second, and when it did what. He's held against the
-  // achievement's 2:16, so against this ride with its clock stretched to end right there. Parts 1 and 3 are seen
+  // The best ride the script found, 2:11.2: where it was every half second, for pace only. He's held against the
+  // achievement's 2:16: each part of this ride with its clock stretched to that part's own target (SPLITS). Parts 1 and 3 are seen
   // from behind and have a place on a map, 2 and 4 from the side and only a distance.
   const RIDE = { 1: [16, '8,995 8,940 8,880 8,816 8,716 8,596 8,476 8,356 8,262 8,196 56,184 116,184 136,224 136,284 136,344 164,376 184,416 184,476 184,536 184,596 184,656 236,664 280,648 280,588 280,528 280,468 280,408 280,348 281,296 312,272 312,212 328,227 328,332 328,452 328,572 328,675 402,680 456,672 456,612 456,552 456,492 464,440 524,440 584,440 600,396 600,336 600,276 600,216 588,168 528,168 468,168 408,168 392,124 392,64 396,8 456,8 516,8 576,8 636,8 696,8 756,8 816,8 873,8 870,24 810,24 750,24 712,46 712,106 712,166 712,226 712,286 712,346 712,406 712,466 712,526 712,586 712,646 712,706 712,766 712,826 712,886 712,946 750,968 810,968 870,968 904,952 944,936 968,900 968,840'], 2: [2690, '4 147 383 619 856 1089 1325 1561 1798 2001 2198 2434 2671 2907 3132 3313 3541 3777 4000 4181 4414 4650 4886 5120 5316 5547 5783 6019 6254 6450 6591 6711 6831'],
     3: [3690, '8,996 23,968 80,968 140,968 200,968 260,968 322,968 328,876 328,756 328,636 328,532 328,495 328,500 317,520 312,566 254,568 194,568 168,619 168,736 168,855 133,904 88,868 88,755 88,635 88,515 88,396 88,306 91,248 120,204 120,89 185,72 252,72 280,104 324,120 376,128 376,188 384,232 392,186 392,126 408,143 408,202 424,228 424,170 426,120 440,186 440,300 440,420 440,540 440,634 440,719 440,836 440,955 472,962 472,881 472,767 506,712 536,758 536,818 547,856 552,776 552,656 552,536 552,416 552,344 552,344 539,360 536,295 536,197 536,104 605,104 680,104 787,104 840,130 852,168 856,122 856,62 878,24 904,68 904,176 870,232 793,232 734,232 680,249 680,356 680,476 680,596 680,699 680,783 680,844 680,904 620,904 600,944 608,1000 712,1000 827,1000 922,1000 930,952 936,994 968,978 968,918'], 4: [6700, '70 189 309 429 549 669 789 909 1029 1154 1362 1598 1834 2067 2280 2516 2752 2988 3222 3458 3694 3930 4167 4403 4639 4875 5110 5336 5572 5808 6045 6278 6514 6750 6987 7223 7459 7695 7932 8162'] }, END = 7874;
-  const MUSHROOMS = [91,575,2036,2244,2806,2845,2878,2972,3082,3160,3241,3350,3379,3503,3547,3560,3877,4877,5007,5209,6102,6325,6960,7099,7167,7239,7299,7364,7431,7497], BRAKES = [842,914,1058,1874,2546,2941,3221,3957,4253,4485,4557,4757,4829,4901,4965,5213,5309,5413,5709,5805,5861,6029,6501,6549], BOOSTS = [98,930,2693,2821,2973,3133,3253,3405,3669,3861,4173,4309,4501,4981,5141,5269,5429,5645,5773,5981,6133,6437,6962,7106,7234,7354,7490,7618,7738,7874];
   const TARGET = 136 * 60, STEP = 30, clock = (t) => `${Math.floor(t / 3600)}:${String(Math.floor(t % 3600 / 60)).padStart(2, '0')}.${Math.floor(t % 60 / 6)}`;
   const WAY = Object.fromEntries(Object.entries(RIDE).map(([k, [t, s]]) => [k, { t, pts: s.split(' ').map(p => p.split(',').map(Number)) }]));
-  const spot = (part, t) => { const { t: t0, pts } = WAY[part], i = Math.max(0, Math.min(pts.length - 1.001, (t - t0) / STEP)), a = pts[i | 0], b = pts[(i | 0) + 1]; return a.map((v, k) => v + (b[k] - v) * (i % 1)); };
-  const within = (part, ts) => { const { t, pts } = WAY[part]; return ts.filter(x => x >= t && x < t + pts.length * STEP); };
-
+  // When to be out of each part to make 2:16, worked back from the emulator's winning rides by a player who shakes a little.
+  const SPLITS = [0, 45, 60, 116, 136].map(n => n * 60);
+  const owed = (part, at) => { const { t, pts } = WAY[part], from = part === 1 ? 0 : t, a = SPLITS[part - 1]; return a + (at - from) / (t + (pts.length - 1) * STEP - from) * (SPLITS[part] - a); };
   // How far along the script's ride he is, as its clock there. The track crosses itself, so where he was a look ago decides,
   // and with no look before, his clock breaks a near tie.
   function along(part, pos, was, now) {
@@ -43,7 +43,7 @@
       const a = pts[i], d = a.map((v, k) => pts[i + 1][k] - v), len = d.reduce((n, v) => n + v * v, 0), f = len ? Math.max(0, Math.min(1, d.reduce((n, v, k) => n + v * (pos[k] - a[k]), 0) / len)) : 0;
       const off = Math.hypot(...a.map((v, k) => v + d[k] * f - pos[k])), at = t + (i + f) * STEP, far = off + (was == null ? Math.abs(at - now) / 40 : 0); if (!best || far < best.far) best = { off, far, at }; } return best; };
     const i = was == null ? -1 : (was - t) / STEP | 0, close = i < 0 ? null : near(i - 1, i + 8), any = close && close.off < 90 ? close : near(0, pts.length);
-    return any.off < 150 ? any.at : was ?? null;
+    return any.off < 150 ? any.at : null;
   }
 
   // What he's in right now: { k: 'fall' | 'barrels' | 'cart' | 'thump', … } or null.
@@ -52,11 +52,14 @@
     if ([map, set, flags, more, music, m.u8(CART), m.u16(RIVER)].some(v => v == null)) return still();
     const coins = m.u8(VAR(0x702A)), record = m.u8(VAR(0x70B3)), part = m.u8(CART + 1), t = m.u16(CART + 9);
     if (music === 0x23 && m.u8(CART) === 0 && part >= 1 && part <= 5 && t < 36000 && (part < 5 || same('cart'))) {
-      const w = same('cart'), stock = m.u8(CART + 0x14), fast = m.u8(CART + 0x18) > 74;
+      const w = same('cart'), stock = m.u8(CART + 0x14), speed = m.u8(CART + 0x18), timer = m.u8(CART + 0x15), push = m.u8(CART + 0x16), stopped = m.u8(CART + 0x19) === 0;
       if (part === 5) return { ...w, part, t, over: true };
-      const pos = part % 2 ? [m.u16(CART + 0x0F), m.u16(CART + 0x12)] : [m.u16(CART + 0x5D)], at = along(part, pos, w && w.part === part && t >= w.t ? w.at : null, t);
+      const pos = part % 2 ? [m.u16(CART + 0x0F), m.u16(CART + 0x12)] : [m.u16(CART + 0x5D)];
+      if ([stock, speed, timer, push, ...pos].some(v => v == null)) return still();
+      const airborne = part % 2 === 1 && m.u8(CART + 0x3A) === 1;
+      const at = stopped ? null : along(part, pos, w && w.part === part && t >= w.t ? w.at : null, t);
       const last = at != null && at >= WAY[part].t + (WAY[part].pts.length - 1) * STEP - 1;   // rolling out of a part: the clock stands still
-      return { k: 'cart', part, t, pos, at, stock, fast, gap: at == null || last ? w ? w.gap : null : t - at * TARGET / END };
+      return { k: 'cart', part, t, pos, at, stock, speed, fast: timer > 0, timer, pace: 4 + push / 16, airborne, stopped, gap: at == null || last ? w ? w.gap : null : t - owed(part, at) };
     }
     if (map === 0x77 && set === 5 && m.u8(FIRST + 1) === 7 && GROUPS.includes(flags)) {
       const w = same('fall'), group = GROUPS.indexOf(flags), y = ((m.u16(RIVER) - 3225 & 0xFFF) - 10) / 16, had = FROGS.map((_, i) => m.bit(VAR(0x7079), 4 + i));
@@ -112,17 +115,141 @@
       <p class="lv-foot"><span>Lap ${g.lap} of 4. Same beat every lap${g.lap === 2 || g.lap === 3 ? ', with a fish at the end of this one' : g.lap === 4 ? ', but this one stops after the third hold' : ''}.</span>${g.record == null ? '' : `<em>best ${g.record}</em>`}</p></div>`;
   }
 
+  // Measured on the rails, independent of the pace ride. Each point ends a straight.
+  // A tight bend threw the cart off even at 64. The three breaks need a jump.
+  const GAP = 'gap', TIGHT = 'tight', RAIL = {
+    1: [
+      [8,1016], [8,184], [136,184], [136,376], [184,376], [184,664],
+      [280,664], [280,296,TIGHT], [312,296], [312,200,TIGHT], [328,200], [328,680],
+      [456,680], [456,440], [600,440], [600,168], [392,168], [392,8],
+      [888,8,TIGHT], [888,24], [712,24], [712,536,GAP], [712,968], [904,968,TIGHT],
+      [904,936], [968,936], [968,776],
+    ],
+    3: [
+      [8,1016], [8,968], [184,968,GAP], [328,968], [328,520,TIGHT], [312,520],
+      [312,568], [168,568], [168,904], [88,904], [88,248,TIGHT], [120,248],
+      [120,72], [280,72], [280,120], [376,120], [376,232,TIGHT], [392,232],
+      [392,120,TIGHT], [408,120], [408,232,TIGHT], [424,232], [424,120,TIGHT], [440,120],
+      [440,984], [472,984], [472,712], [536,712], [536,856,TIGHT], [552,856],
+      [552,360,TIGHT], [536,360,TIGHT], [536,104], [840,104], [840,168,TIGHT], [856,168],
+      [856,24], [904,24], [904,232], [680,232], [680,296,GAP], [680,904],
+      [600,904], [600,1000], [920,1000], [920,952,TIGHT], [936,952], [936,1000],
+      [968,1000], [968,888],
+    ],
+  };
+  // The mushrooms worth a jump, tested over 250 rides in the emulator: missing an early one costs up to 13 seconds. Overhead: [the
+  // straight it's on, how far along it]. From the side: the distances to press B at, which keep him on the top rail.
+  const PICKS = { 1: [[1, 166], [5, 200], [21, 104], [22, 8]], 3: [[4, 14], [20, 56], [24, 56], [24, 790], [39, 136], [41, 536]] };
+  const HOPS = { 2: [864, 1915, 2230, 2665, 3160, 3370, 3680, 4180, 5870, 6128], 4: [2500, 3020, 3530, 4050] };
+  const size = (rail, i) => Math.abs(rail[i][0] - rail[i - 1][0]) + Math.abs(rail[i][1] - rail[i - 1][1]);
+  const place = (rail, i, d) => rail[i - 1].slice(0, 2).map((v, k) => v + Math.sign(rail[i][k] - v) * Math.min(d, Math.abs(rail[i][k] - v)));
+
+  function approach(part, [x, y]) {
+    const rail = RAIL[part];
+    // Prefer the outgoing straight at a shared endpoint. Ignore the cart while off the rails.
+    for (let i = rail.length - 1; i > 0; i--) {
+      const [a, b] = rail[i - 1], [c, d, kind] = rail[i];
+      const left = Math.abs(x - c) + Math.abs(y - d);
+      if (left + Math.abs(x - a) + Math.abs(y - b) === Math.abs(c - a) + Math.abs(d - b)) return { i, left, kind };
+    }
+    // The turn can overshoot its vertex by a couple of units for one tick.
+    const corner = rail.findIndex(([a, b]) => Math.abs(x - a) + Math.abs(y - b) <= 2);
+    if (corner >= 0 && corner < rail.length - 1) return approach(part, rail[corner]);
+    return null;
+  }
+
+  // Leave room for the button press and the next brake. Save the last pickup
+  // after the first gap for the cave. In part 3 keep a small stock for the
+  // longer runs beyond the hairpins. The last short bends waste most of a boost.
+  function roomForBoost(part, leg, stock, [x, y]) {
+    if (!leg) return part === 4 || x <= 6400;
+    if (leg.left < 235) return false;
+    if (part === 1) return leg.i !== 7 && leg.i !== 22;
+    if (leg.i === 4 || (leg.i === 24 && y > 480)) return stock >= 2;
+    return leg.i !== 33 && leg.i !== 44;
+  }
+
+  // Show one hazard, even around a short bend. At normal speed the other
+  // turns need nothing. At speed the next ordinary corner matters too.
+  function danger(g, leg) {
+    if (!leg) return null;
+    const rail = RAIL[g.part];
+    // On the coast speed falls one per tick. Skip an ordinary bend if
+    // the cart will already be below the limit when it gets there.
+    // A boost still running goes four units a tick at most, then coasts from full speed.
+    const v = g.fast ? 128 : g.speed, coast = (g.fast ? g.timer * 4 : 0) + Math.max(0, v - 95) * (v + 95) / 64;
+    let distance = leg.left;
+    for (let i = leg.i; i < rail.length - 1; i++) {
+      const [x, y, kind] = rail[i];
+      const quick = distance <= coast;
+      if (kind || quick) {
+        const jump = kind === GAP, tight = kind === TIGHT;
+        const warn = jump ? g.speed * 1.25 : tight ? (quick ? 232 : 82) : 166;
+        return { x, y, jump, tight, left: distance, due: distance <= warn, near: distance <= 300 };
+      }
+      distance += Math.abs(x - rail[i + 1][0]) + Math.abs(y - rail[i + 1][1]);
+    }
+    return null;
+  }
+
+  // The next mushroom that needs a jump. `due`: about a second away overhead, two thirds from the side.
+  function pickup(g, leg) {
+    if (HOPS[g.part]) { const d = HOPS[g.part].map(x => x - g.pos[0]).find(d => d > 0); return d == null ? null : { due: d <= 40 * g.pace, near: d <= 300 }; }
+    if (!leg) return null;
+    const rail = RAIL[g.part]; let distance = leg.left;
+    for (let i = leg.i; i < rail.length; i++) {
+      if (i > leg.i) distance += size(rail, i);
+      for (const [on, d] of PICKS[g.part]) if (on === i) { const left = distance - size(rail, i) + d; if (left > 8) return { left, due: left <= Math.max(64, g.speed) * 1.5, near: left <= 300 }; }
+    }
+    return null;
+  }
+
+  function cartAdvice(g, leg, next, pick) {
+    if (g.lost || g.stopped || (RAIL[g.part] && !leg)) return ['', 'Wait', g.lost ? 'Waiting for a reading' : 'Watch the track'];
+    const open = roomForBoost(g.part, leg, g.stock, g.pos);
+    // Overhead X and Y have no effect in the air. Side view accepts X.
+    if (g.airborne) {
+      if (next && next.due && !next.jump) return ['brake', 'Landing', 'Brake on landing'];
+      return ['', 'Landing', open && g.stock && !g.fast ? 'X on landing' : 'Watch the track'];
+    }
+    const up = pick && pick.due && !(next && next.jump && pick.left > next.left && pick.left - next.left < 60), side = !leg, grab = side && g.part === 2 ? 'B, stay on the top rail' : 'B for the mushroom';
+    if (next && next.due && !next.jump) return ['brake', 'Brake', up ? 'Y, then B for the mushroom' : next.tight ? 'Hold Y into the tight turn' : 'Y until you slow down'];
+    // Overhead a jump blocks X, and the mushroom is worth more than the half second. From the side both work at once.
+    if (up && !side) return ['mush', 'Jump', open && g.stock && !g.fast ? 'B for the mushroom, then X' : grab];
+    if (up && !(open && g.stock && !g.fast)) return ['mush', 'Jump', grab];
+    const hint = up ? grab : pick && pick.near && !(next && next.near) ? 'Mushroom ahead' : next && next.near ? next.jump ? 'Gap ahead. Get ready for B' : next.tight ? 'Tight turn ahead' : 'Brake before the bend' : '';
+    if (open && g.stock && !g.fast) return ['boost', 'Boost now', up ? g.part === 2 ? 'X, and B to stay on the top rail' : 'X, and B for the mushroom' : hint ? 'X · ' + hint : 'Press X'];
+    if (next && next.due) return ['mush', 'Jump', 'B over the gap'];
+    if (g.fast) {
+      const later = !g.stock ? 'Watch for mushrooms' : open ? 'X when the flash ends' : 'Save for part 3';
+      return ['fast', 'Boosting', hint || (leg ? 'Watch the next bend' : later)];
+    }
+    if (g.stock) return ['', 'Save X', hint || (g.part === 2 ? 'Save for part 3' : 'Wait for open track')];
+    return ['', 'No stock', hint || 'Watch for mushrooms'];
+  }
+
+  // Where X pays on the overhead tracks: the same rule the call uses, drawn.
+  const zones = (part, stock = 9) => RAIL[part].slice(1).flatMap((end, k) => { const i = k + 1, rail = RAIL[part], len = size(rail, i), ok = (d) => roomForBoost(part, { i, left: len - d }, stock, place(rail, i, d));
+    let to = 0; while (to < len && ok(to)) to += 8; return to > 16 ? [[place(rail, i, 0), place(rail, i, to)]] : []; });
+
   function cart(g) {
-    if (g.over) return `<div class="lv-mini cart over"><b class="lv-n">${clock(g.t)}</b><p class="lv-say${g.t < TARGET ? '' : ' bad'}">${g.t < TARGET ? 'Under 2:16. That’s the one!' : `${s1((g.t - TARGET) / 60)} s over 2:16`}</p></div>`;
-    const { pts } = WAY[g.part], at = g.at ?? WAY[g.part].t, soon = (ts, by = 100) => within(g.part, ts).find(t => t > at + 4 && t < at + by), map = g.part % 2 === 1;
-    const brake = map ? soon(BRAKES) : null, mush = soon(MUSHROOMS, 80);   // the one that comes first
-    const call = brake && !(mush < brake) ? ['brake', 'Brake, a tap'] : mush ? ['mush', 'Mushroom: jump'] : g.stock && !g.fast && (soon(BOOSTS, 40) || g.part === 4) ? ['boost', 'Boost: X'] : g.fast ? ['fast', 'Boosting'] : ['', map ? 'No brake here' : 'Jump the gaps'];
-    const mark = (cls, ts, r) => within(g.part, ts).map(t => { const [x, y] = spot(g.part, t); return map ? `<circle class="${cls}${t < at ? ' past' : ''}" cx="${s1(x)}" cy="${s1(y)}" r="${r}"/>` : `<circle class="${cls}" cx="${s1(x)}" cy="90" r="42"/>`; }).join('');
-    const off = Math.floor(Math.abs(g.gap) / 6) / 10, line = (from, to) => pts.slice(from, to).map(p => p.join()).join(' '), T = WAY[g.part].t;
-    const pic = map ? `<svg viewBox="-45 -45 1090 1090" role="img" aria-label="The track"><polyline class="track" points="${line(0)}"/>${within(g.part, BOOSTS).map(t => `<polyline class="fast" points="${line((t - T) / STEP | 0, ((t - T) / STEP | 0) + 6)}"/>`).join('')}${mark('brake', BRAKES, 20)}${mark('mush', MUSHROOMS, 26)}<circle class="me" cx="${g.pos[0]}" cy="${g.pos[1]}" r="34"/></svg>`
-      : `<svg viewBox="${Math.round(g.pos[0] - 300)} 0 3000 180" role="img" aria-label="Mushrooms ahead"><path class="track" d="M0 140H${pts[pts.length - 1][0] + 200}"/>${mark('mush', MUSHROOMS)}<circle class="me" cx="${g.pos[0]}" cy="90" r="52"/></svg>`;
-    return `<div class="lv-mini cart${map ? '' : ' flat'}">${pic}<div class="lv-side"><b class="lv-n">${clock(g.t)}</b>${g.gap == null ? '' : `<p class="${g.gap < 0 ? 'good' : 'bad'}">${off < .1 ? 'Right on 2:16 pace' : `${off} s ${g.gap < 0 ? 'ahead of' : 'behind'} 2:16 pace`}</p>`}
-      <strong class="${call[0]}">${call[1]}</strong><p><b>${g.stock}</b> mushroom${g.stock === 1 ? '' : 's'}</p><p class="lv-foot"><span>Part ${g.part} of 4.${map ? ' Red: brake. Blue: mushroom. Orange: boost.' : ''}</span></p></div></div>`;
+    if (g.over) return `<div class="lv-mini cart over"><b class="lv-n">${clock(g.t)}</b><p class="lv-say${g.t < TARGET ? '' : ' bad'}">${g.t < TARGET ? 'Under 2:16!' : g.t === TARGET ? 'Exactly 2:16. Go faster.' : `${Math.ceil((g.t - TARGET) / 6) / 10} s over 2:16`}</p></div>`;
+    const rail = RAIL[g.part], leg = rail && approach(g.part, g.pos);
+    const next = !g.stopped && !g.lost && danger(g, leg);
+    const pick = !g.stopped && !g.lost && pickup(g, leg), [cls, call, hint] = cartAdvice(g, leg, next, pick);
+    const off = Math.floor(Math.abs(g.gap) / 6) / 10;
+    const pic = rail ? `<svg viewBox="-55 -55 1120 1120" role="img" aria-label="Track and next danger">
+      <polyline class="track" points="${rail.map(([x, y]) => x + ',' + y).join(' ')}"/>
+      ${zones(g.part, Math.max(1, g.stock)).map(z => `<polyline class="fast" points="${z.map(p => p.join()).join(' ')}"/>`).join('')}
+      ${PICKS[g.part].map(([i, d]) => { const [x, y] = place(rail, i, d), gone = leg && (i < leg.i || i === leg.i && d <= size(rail, i) - leg.left); return `<circle class="mush${gone ? ' past' : ''}" cx="${x}" cy="${y}" r="24"/>`; }).join('')}
+      ${next ? `<circle class="${next.jump ? 'gap' : 'brake'}" cx="${next.x}" cy="${next.y}" r="44"/>` : ''}
+      ${leg && !g.stopped && !g.lost ? `<circle class="me" cx="${g.pos[0]}" cy="${g.pos[1]}" r="32"/>` : ''}
+    </svg>` : '', key = rail ? '<p class="lv-foot"><span>Orange: press X. Blue: mushroom. Red: brake. Yellow: gap.</span></p>' : '';
+    return `<div class="lv-mini cart${rail ? '' : ' flat'}"><div class="lv-side">
+      <strong class="${cls}">${call}</strong><p>${hint}</p>
+      <p>Part ${g.part} of 4 · <b>${g.stock}</b> mushroom${g.stock === 1 ? '' : 's'}</p>
+      <b class="lv-n">${clock(g.t)}</b>${g.gap == null ? '' : `<p class="${g.gap < 0 ? 'good' : 'bad'}">${off < .1 ? 'Right on 2:16 pace' : `${off} s ${g.gap < 0 ? 'ahead of' : 'behind'} 2:16 pace`}</p>`}
+    </div><div>${pic}${key}</div></div>`;
   }
 
   function thump(g) {
@@ -132,5 +259,5 @@
   }
 
   const view = (g) => ({ fall, barrels, cart, thump })[g.k](g);
-  root.GTSmrpgMini = { RANGES, read, view, COINS, WAY, BEATS };
+  root.GTSmrpgMini = { SPLITS, RAIL, PICKS, zones, place, RANGES, read, view, COINS, WAY, BEATS };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
