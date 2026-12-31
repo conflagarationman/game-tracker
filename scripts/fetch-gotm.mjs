@@ -13,7 +13,8 @@
 // every new OAuth app behind manual pre-approval that personal scripts rarely get. This repo
 // never had working keys (gotm.json was seeded by hand). Arctic Shift needs no key, archives
 // new posts as they appear, and returns the full selftext. It's a third party with no uptime
-// guarantee, which is why a failed fetch keeps the last known picks and turns the run red.
+// guarantee: it went down on 2026-12-22 and stayed down. A failed fetch keeps the last known picks, and
+// gotm-lookup on Beast (Jonny's private notes repo, twice a day) finds the new pick another way: see postFromInput().
 //
 // Everything above the network boundary is a pure function so the parsing and the date maths
 // are unit-tested against a captured post, the same discipline as sync-apis.mjs.
@@ -99,6 +100,7 @@ export function parseTitle(title) {
   let game = m[3], platform = null;
   const p = /^(.*?)\s*\(([^()]+)\)\s*$/.exec(game);
   if (p) { game = p[1].trim(); platform = p[2].trim(); }
+  if (!game.trim()) return null;   // "JAN '27 GotM - (GBA)" names no game
   return { month: ym, game: game.trim(), platform };
 }
 
@@ -270,11 +272,20 @@ export async function fetchLatestGotmPost(fetchImpl = fetch, opts = {}) {
 // Someone else's outage isn't worth a failure email until it lasts: the list only changes once a
 // month and the last known picks stay up. Anything else (no post found, a title this can't read) is
 // ours to fix, so it goes red on the first run.
+// While this month's pick is already known the outage costs nothing, so it stays a warning however long it
+// lasts (from 2026-12-22 a daily red for it could have hidden a real sync failure). The 3 days then count
+// from the start of the first month without a pick.
 export const OUTAGE_GRACE_DAYS = 3;
-export function shouldFailRun(error, failingSince, now = new Date()) {
+export function shouldFailRun(error, failingSince, now = new Date(), picks = []) {
   if (!error) return false;
   if (!error.outage) return true;
-  const since = Date.parse(failingSince ?? "");
+  const nowIdx = monthIndex(ymNow(now));
+  const known = (picks || []).map(p => monthIndex(p?.month)).filter(i => i != null && i <= nowIdx);
+  const missing = known.length ? Math.max(...known) + 1 : nowIdx;   // the first month without a pick
+  if (missing > nowIdx) return false;
+  const monthStart = Date.UTC(Math.floor(missing / 12), missing % 12, 1);
+  const down = Date.parse(failingSince ?? "");
+  const since = known.length && Number.isFinite(down) ? Math.max(down, monthStart) : down;
   return !Number.isFinite(since) || now.getTime() - since >= OUTAGE_GRACE_DAYS * 86400000;
 }
 
@@ -310,6 +321,22 @@ export function mergeResult(previousFile, next, nowYm, error) {
   };
 }
 
+// The way in while Arctic Shift is down: gotm-lookup on Beast finds the post through another Reddit search
+// and starts this workflow with what it saw. Only the title is used, and it has to pass the same parser. The month has
+// to be this one in UTC (the pick goes up around 01:00 UTC on the 1st), so an old post can't come in this way. A link already
+// known for the month stays.
+export function postFromInput(env, nowYm, known = []) {
+  const title = String(env.GOTM_TITLE || "").trim();
+  if (!title) return null;
+  const pick = parseTitle(title);
+  if (!pick) throw new Error(`could not parse a pick from the given title: ${title.slice(0, 200)}`);
+  if (pick.month !== nowYm) throw new Error(`the given pick is for ${pick.month}, not ${nowYm}`);
+  const id = String(env.GOTM_POST_ID || "").trim();
+  if (!/^[a-z0-9]{4,12}$/.test(id)) throw new Error("a pick given by title needs its post id too");
+  const link = known.find(p => p?.month === pick.month)?.url;
+  return { title, body: "", url: link || `https://www.reddit.com/r/${SUBREDDIT}/comments/${id}/` };
+}
+
 async function main() {
   let previousFile = null;
   try { previousFile = JSON.parse(await fs.readFile(FILE, "utf8")); } catch { /* first run */ }
@@ -317,7 +344,7 @@ async function main() {
   const nowYm = ymNow();
   let out, failure = null;
   try {
-    const post = await fetchLatestGotmPost();
+    const post = postFromInput(process.env, nowYm, previousFile?.picks) || await fetchLatestGotmPost();
     const current = parseTitle(post.title);
     const previous = parsePreviousList(post.body);
     if (!current) throw new Error(`could not parse a pick from title: ${post.title}`);
@@ -334,11 +361,11 @@ async function main() {
 
   await fs.writeFile(FILE, JSON.stringify(out, null, 2) + "\n");
 
-  // The error marker is written first, then (after shouldFailRun's 3 days for an outage) this exits non-zero so the workflow goes red and
+  // The error marker is written first, then (when shouldFailRun says so) this exits non-zero so the workflow goes red and
   // GitHub's own failure notification fires. That's the "tell me when the fetch breaks"
   // channel, and it needs no extra service or secret.
-  if (shouldFailRun(failure, out.failingSince)) process.exit(1);
-  if (failure) console.log(`::warning::Game of the Month source is down since ${out.failingSince}; this run goes red after ${OUTAGE_GRACE_DAYS} days.`);
+  if (shouldFailRun(failure, out.failingSince, new Date(), out.picks)) process.exit(1);
+  if (failure) console.log(`::warning::Game of the Month source is down since ${out.failingSince}; this run goes red once a month has had no pick for ${OUTAGE_GRACE_DAYS} days.`);
 }
 
 // argv[1] is undefined under `node -e` / `--input-type=module`, and pathToFileURL throws on

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import {
   parseTitle, parsePreviousList, buildPicks, monthsLeft, monthIndex, toTag, mergeResult,
-  fetchLatestGotmPost, assertNotBackwards, GOTM_HOSTS, ELIGIBLE_MONTHS, shouldFailRun,
+  fetchLatestGotmPost, assertNotBackwards, GOTM_HOSTS, ELIGIBLE_MONTHS, shouldFailRun, postFromInput,
 } from "./fetch-gotm.mjs";
 
 let pass = 0, fail = 0;
@@ -197,6 +197,20 @@ await test("only a short outage at the source keeps the run green", () => {
   assert.equal(shouldFailRun(new Error("could not parse a pick"), "2026-12-24T00:00:00Z", now), true);
 });
 
+await test("an outage stays quiet while this month's pick is known, and speaks up 3 days into a month without one", () => {
+  const down = Object.assign(new Error("500"), { outage: true });
+  const since = "2026-12-22T22:02:30Z", dec = [{ month: "2026-11" }, { month: "2026-12" }];
+  const red = (iso, picks = dec, err = down) => shouldFailRun(err, since, new Date(iso), picks);
+  assert.equal(red("2026-12-31T20:00:00Z"), false, "December is known: nothing is missing");
+  assert.equal(red("2027-01-02T20:00:00Z"), false, "January may simply not be posted yet");
+  assert.equal(red("2027-01-04T00:00:00Z"), true, "January is really missing");
+  assert.equal(red("2027-01-20T00:00:00Z", [...dec, { month: "2027-01" }]), false, "added by hand");
+  assert.equal(red("2026-12-31T20:00:00Z", dec, new Error("could not parse a pick")), true, "ours to fix: always red");
+  assert.equal(shouldFailRun(down, "2027-01-10T00:00:00Z", new Date("2027-01-11T00:00:00Z"), dec), false, "an outage that began mid-month gets its 3 days");
+  assert.equal(red("2027-02-01T12:00:00Z"), true, "a new month doesn't quiet an outage that already cost January");
+  assert.equal(red("2027-01-05T00:00:00Z", [...dec, { month: "2027-02" }]), true, "a later month doesn't stand in for this one");
+});
+
 // Arctic Shift stub: answers each title search from `byTitle`, recording what was asked.
 const arcticStub = (byTitle, calls = []) => async (url) => {
   const u = new URL(String(url));
@@ -370,6 +384,25 @@ await test("the post's own list still wins over a known pick for the same month"
   const known = [{ month: "2026-02", game: "999", url: null }];
   const picks = buildPicks({ current: null, previous: [{ month: "2026-02", game: "999: Nine Hours", url: "p" }], known }, "2026-09");
   assert.deepEqual([picks[0].game, picks[0].url], ["999: Nine Hours", "p"]);
+});
+
+await test("a title found another way becomes the month's pick, and nothing else gets in", async () => {
+  const give = (GOTM_TITLE, GOTM_POST_ID = "1abcde", known) => postFromInput({ GOTM_TITLE, GOTM_POST_ID }, "2026-12", known);
+  assert.equal(postFromInput({}, "2026-12"), null, "no input: the normal fetch runs");
+  assert.equal(give("  "), null);
+  const post = give("DEC '26 GotM - The Legend of Zelda: Ocarina of Time (N64)", "1y9pkbw");
+  assert.equal(post.url, "https://www.reddit.com/r/SBCGaming/comments/1y9pkbw/");
+  const known = [{ month: "2025-11", game: "Alien Hominid", url: "u" }];
+  const picks = buildPicks({ current: { ...parseTitle(post.title), url: post.url }, previous: parsePreviousList(post.body), known }, "2026-12");
+  assert.deepEqual(picks.map(p => [p.month, p.game, p.isCurrent]),
+    [["2025-11", "Alien Hominid", false], ["2026-12", "The Legend of Zelda: Ocarina of Time", true]]);
+  assert.equal(give("DEC '26 GotM - X (N64)", "1abcde", [{ month: "2026-12", url: "full-link" }]).url, "full-link", "a known link stays");
+  assert.throws(() => give("JAN '27 GotM - Something (GBA)"), /not 2026-12/);
+  assert.throws(() => give("DEC '26 GotM - (GBA)"), /could not parse/);
+  assert.throws(() => give("DEC '26 GotM - X", ""), /post id/);
+  assert.throws(() => give("OCT '26 GotM - Parasite Eve (PS1)"), /not 2026-12/);
+  assert.throws(() => give("My favourite handheld"), /could not parse/);
+  assert.throws(() => give("DEC '26 GotM - X", "../../evil"), /post id/);
 });
 
 console.log(`\n${pass}/${pass + fail} passing`);

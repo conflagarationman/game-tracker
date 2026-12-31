@@ -9,6 +9,14 @@ on:
         description: "Also fill a slice of library-meta.json (Steam genres/Metacritic/Deck)"
         type: boolean
         default: false
+      gotm_title:
+        description: "Title of the new r/SBCGaming pick post, while Arctic Shift is down (sent by gotm-lookup on Beast)"
+        type: string
+        default: ""
+      gotm_post_id:
+        description: "That post's Reddit id"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -56,6 +64,9 @@ jobs:
       - name: Refresh the r/SBCGaming Game of the Month list
         id: gotm
         continue-on-error: true
+        env:
+          GOTM_TITLE: ${{ inputs.gotm_title }}
+          GOTM_POST_ID: ${{ inputs.gotm_post_id }}
         run: node scripts/fetch-gotm.mjs
 
       # Genres, Metacritic and Deck rating for the owl's Steam wildcards, a slice a day (it
@@ -142,7 +153,7 @@ jobs:
       # After the commit and the healthcheck ping on purpose: a failed club fetch has already
       # kept the last known picks and recorded its error in gotm.json, and the Steam/RA sync
       # succeeded. Going red here is the notification that the club list is going stale. An outage at
-      # the source stays green for its first 3 days (shouldFailRun in scripts/fetch-gotm.mjs).
+      # the source stays green until a month has had no pick for 3 days (shouldFailRun in scripts/fetch-gotm.mjs).
       - name: Fail the run if the club fetch failed
         if: steps.gotm.outcome == 'failure'
         run: |
