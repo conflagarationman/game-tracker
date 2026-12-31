@@ -380,6 +380,49 @@ await test("covers: tiles ask for SteamGridDB's small copy, and one without a sm
   await ctx.close();
 });
 
+await test("wrapped: a box uses the tall library art first, then the cover, then the glyph, and wide art is shown whole", async () => {
+  const svg = (w, h) => ({ body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"/>`, contentType: "image/svg+xml" });
+  const done = JSON.parse(await readFile(join(ROOT, "games.json"), "utf8")).filter(g => g.s === "done" && g.cy === 2026).sort((a, b) => (b.r || 0) - (a.r || 0)).slice(0, 4);
+  const [a, b, c, d] = done.map(g => g.t.toLowerCase());
+  const { page, errors, ctx } = await open("wrapped.html?year=2026", 390, { routes: async p => {
+    await p.route("**/wrapped-2026.json*", r => r.fulfill({ status: 404, body: "" })); // the same games.json before and after the freeze
+    await p.route("**/covers.json*", r => r.fulfill({ json: { [a]: "https://art.test/cover-a", [b]: "https://art.test/cover-b", [c]: "https://art.test/wide-c", [d]: "https://art.test/dead-d" } }));
+    await p.route("**/wrapped-art.json*", r => r.fulfill({ json: { [a]: ["https://art.test/tall-a", "https://art.test/tall-a-big"], [b]: ["https://art.test/dead-b", "https://art.test/dead-b"] } }));
+    await p.route("https://art.test/**", r => { const u = r.request().url(); return /dead/.test(u) ? r.fulfill({ status: 404, body: "" }) : r.fulfill(/wide/.test(u) ? svg(460, 215) : svg(300, 450)); });
+  } });
+  await page.waitForFunction(() => { const x = [...document.querySelectorAll(".wr-shelf .bx")]; return x[1]?.querySelector("img:not(.bx-b)")?.src.endsWith("cover-b") && x[2]?.classList.contains("wide") && x[3]?.classList.contains("none"); }, null, { timeout: 8000 });
+  const x = await page.locator(".wr-shelf .bx").evaluateAll(e => e.slice(0, 3).map(n => { const i = n.querySelector("img:not(.bx-b)"); return [i.src.split("/").pop(), getComputedStyle(i).objectFit]; }));
+  ok(x[0][0] === "tall-a" && x[0][1] === "cover", "tall art should come first and fill the box: " + x[0]);
+  ok(x[2][1] === "contain", "wide art is being cropped");
+  // A picture that fails after its card is gone must not throw.
+  await page.evaluate(() => { const i = new Image(); bxNext(i); });
+  // "Tap the right side to keep going" has to work on the card itself, and a quiz answer must not skip on.
+  const at = () => page.locator("#st-count").innerText();
+  await page.evaluate(() => openCards());
+  await page.mouse.click(300, 300); ok((await at()).startsWith("2 /"), "a tap on the right of the card didn't go on: " + await at());
+  await page.evaluate(() => { document.querySelector(".st-q").click(); }); ok(await page.locator(".st-q:disabled").count() === 3 && (await at()).startsWith("2 /"), "a quiz answer skipped the card");
+  await page.mouse.click(40, 150); ok((await at()).startsWith("1 /"), "a tap on the left didn't go back: " + await at());
+  // Every card stays between the header and the buttons: a phone, a small phone, a short laptop.
+  const bad = [];
+  for (const [w, h] of [[390, 760], [375, 667], [1280, 720]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate(() => openCards());
+    await page.addStyleTag({ content: ".story *{animation:none!important}" });
+    for (let i = 0, n = await page.evaluate(() => ST.cards.length); i < n; i++) {
+      await page.waitForFunction(() => [...document.querySelectorAll("#st-card img:not(.bx-b)")].every(x => x.complete), null, { timeout: 5000 });
+      const over = await page.evaluate(() => { const c = document.getElementById("st-card"), t = s => document.querySelector(s).getBoundingClientRect(); return Math.round(Math.max(c.lastElementChild.getBoundingClientRect().bottom - t(".st-foot").top, t(".st-head").bottom - c.firstElementChild.getBoundingClientRect().top)); });
+      if (over > 1) bad.push(`card ${i + 1} runs ${over}px over at ${w}x${h}`);
+      await page.keyboard.press("ArrowRight");
+    }
+  }
+  await page.setViewportSize({ width: 844, height: 390 }); // on its side a long card scrolls inside its own box
+  await page.evaluate(() => { ST.i = ST.cards.findIndex(c => c.html.includes("Your most played")); showCard(); });
+  ok(await page.evaluate(() => document.getElementById("st-card").getBoundingClientRect().bottom <= document.querySelector(".st-foot").getBoundingClientRect().top + 1 && getComputedStyle(document.getElementById("st-card")).overflowY === "auto"), "a card runs under the buttons on its side");
+  ok(!bad.length, bad.join("; "));
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
 await test("first paint: the games show while prices are still loading, then prices join what's on screen", async () => {
   const soon = JSON.parse(await readFile(join(ROOT, "games.json"), "utf8")).find(g => g.s === "queue");
   let go; const gate = new Promise(r => { go = r; });
@@ -733,9 +776,9 @@ await test("platform glyphs: pixel SVGs replace the emoji fallbacks on index, wr
   ok(await a.page.locator(".hero-bg-fallback svg rect").first().evaluate(e => e.getAttribute("fill") === null && getComputedStyle(e.closest("svg")).fill !== "none"), "glyph isn't coloured through currentColor");
   await a.ctx.close();
   const w = await open("wrapped.html", 390);
-  await w.page.waitForSelector(".cov-ph");
-  ok(await w.page.locator(".cov-ph svg.pglyph").count() > 0, "no glyph in Wrapped");
-  ok(!(await w.page.locator(".cov-ph, .goty-img-ph").allInnerTexts()).some(t => EMOJI.test(t)), "emoji left in Wrapped");
+  await w.page.waitForSelector(".bx.none .bx-ph");
+  ok(await w.page.locator(".bx-ph svg.pglyph").count() > 0, "no glyph in Wrapped");
+  ok(!(await w.page.locator(".bx-ph").allInnerTexts()).some(t => EMOJI.test(t)), "emoji left in Wrapped");
   ok(await noSideScroll(w.page), "wrapped scrolls sideways");
   await w.ctx.close();
   const o = await open("owl.html", 390, { reducedMotion: "reduce" });

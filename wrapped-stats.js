@@ -65,7 +65,11 @@
   }
 
   // Best first: rating, then hours, then title so ties don't shuffle between loads.
-  const byStanding = (a, b) => (b.r || 0) - (a.r || 0) || hours(b) - hours(a) || a.t.localeCompare(b.t);
+  // Jonny's own Game of the Year, by tracker id, comes before all of that: several games can share a
+  // 10, and hours keep moving. 2026: Zelda: Ocarina of Time on Switch 2 (his call, 2026-12-31).
+  const GOTY_PICK = { 2026: 522 };
+  const picked = (g) => (g.r > 0 && GOTY_PICK[g.cy] === g.id ? 1 : 0);
+  const byStanding = (a, b) => picked(b) - picked(a) || (b.r || 0) - (a.r || 0) || hours(b) - hours(a) || a.t.localeCompare(b.t);
 
   // ─── From the ledgers (ledger.json, achievements-log.json) ──────────────────────────────
   // Hours actually played in a year, every game, finished or not. A snapshot can dip (a game's
