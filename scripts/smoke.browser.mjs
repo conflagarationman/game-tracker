@@ -1219,6 +1219,16 @@ await test("wrapped.html poster: real art goes in and still exports, a refusing 
   await page.waitForSelector("#poster-canvas");
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("text=Download poster")]);
   ok(/\.png$/.test(download.suggestedFilename()), "no PNG came out");
+  // The saved file itself, not a second drawing: the winner's and the relayed picture are in it.
+  const { readFile: rf } = await import("node:fs/promises");
+  const saved = await page.evaluate(async b64 => {
+    const im = new Image(); im.src = "data:image/png;base64," + b64; await im.decode();
+    const c = document.createElement("canvas"); c.width = 900; c.height = 1200; const x = c.getContext("2d"); x.drawImage(im, 0, 0, 900, 1200);
+    const L = POSTER_D.layout, b = L.boxes.find(b => b.g.id === 2), px = (X, Y) => [...x.getImageData(X, Y, 1, 1).data].slice(0, 3).join();
+    return [im.naturalWidth, im.naturalHeight, px(L.goty.x + 60, L.goty.y + 120), px(b.x + b.w / 2, b.y + b.h / 2)].join(" ");
+  }, (await rf(await download.path())).toString("base64"));
+  ok(saved === "3600 4800 255,0,0 0,255,0", `the saved PNG is ${saved}`);
+  ok(/1 game has no picture/.test(await page.textContent("#poster-msg")), "a missing picture isn't mentioned");
   const got = await page.evaluate(() => {
     const c = document.createElement("canvas"); drawPoster(c, 1); const x = c.getContext("2d"), L = POSTER_D.layout;
     const px = b => [...x.getImageData(b.x + b.w / 2, b.y + b.strip + 6, 1, 1).data].slice(0, 3).join();

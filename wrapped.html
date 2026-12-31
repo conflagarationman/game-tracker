@@ -570,7 +570,7 @@ function posterArt(onArt){
   if(POSTER_LOAD&&POSTER_LOAD.P===P) return POSTER_LOAD.done;
   const load={P}; POSTER_LOAD=load;
   load.done=(async()=>{
-    IGDB_COVERS=IGDB_COVERS||await fetch('igdb.json',{signal:AbortSignal.timeout(8000)}).then(r=>r.ok?r.json():null).then(j=>j&&j.games).catch(()=>null);
+    IGDB_COVERS=IGDB_COVERS||await within(fetch('igdb.json').then(r=>r.ok?r.json():null).then(j=>j&&j.games).catch(()=>null),8000);
     await Promise.all([P.goty,...P.others].filter(Boolean).map(async g=>{
       if(POSTER_ART.has(g.id)) return;
       for(const u of posterUrls(g,IGDB_COVERS||{},g===P.goty)){
@@ -597,7 +597,7 @@ function drawBox(x,b){
   const g=b.g, col=PC[g.p]||'#9aa7b8', im=POSTER_ART.get(g.id), ay=b.y+b.strip, ah=b.h-b.strip, u=b.w/100;
   x.fillStyle='#00000066'; x.fillRect(b.x+2.5*u,b.y+2.5*u,b.w,b.h-2.5*u);
   if(im){
-    if(im.naturalWidth>im.naturalHeight*1.05){ // a wide or square picture is shown whole
+    if(im.naturalWidth>im.naturalHeight*0.9){ // a wide or square picture is shown whole
       softImg(x,im,b.x,ay,b.w,ah); x.fillStyle='#00000055'; x.fillRect(b.x,ay,b.w,ah);
       const h=b.w*im.naturalHeight/im.naturalWidth; x.drawImage(im,b.x,ay+(ah-h)/2,b.w,h);
     } else coverImg(x,im,b.x,ay,b.w,ah);
@@ -696,6 +696,7 @@ async function downloadPoster(){
     await document.fonts.ready;
     await within(posterArt(redrawPoster),25000);
     msg.textContent='Drawing…';
+    const bare=[POSTER_D.goty,...POSTER_D.others].filter(g=>g&&!POSTER_ART.has(g.id)).length;
     let blob=null, used=0;
     for(const s of [4,3.333,2]){
       const c=document.createElement('canvas'); drawPoster(c,s);
@@ -705,7 +706,7 @@ async function downloadPoster(){
     const file=new File([blob],`year-of-play-${Y}.png`,{type:'image/png'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=file.name; a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-    msg.textContent=`Saved ${900*used} × ${1200*used}.`;
+    msg.textContent=`Saved ${900*used} × ${1200*used}.${bare?` ${bare} game${bare===1?' has':'s have'} no picture on it. Download again to retry.`:''}`;
   }catch(e){ msg.textContent=`Couldn’t make the poster: ${e.message}`; }
 }
 
