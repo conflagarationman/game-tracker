@@ -404,6 +404,7 @@ await test("wrapped: a box uses the tall library art first, then the cover, then
   await page.mouse.click(40, 150); ok((await at()).startsWith("1 /"), "a tap on the left didn't go back: " + await at());
   // The last card of 2026 links on to Steph's TV Wrapped, and a tap on the link's left end isn't a step back.
   const next = "a.st-go[href='https://family-holocron.pages.dev/steph-tv-tracker/wrapped.html?year=2026']";
+  await page.addStyleTag({ content: ".story *{animation:none!important}" });
   await page.evaluate(() => { ST.i = ST.cards.length - 1; showCard(); document.querySelector("a.st-go")?.addEventListener("click", e => { e.preventDefault(); window.__went = 1; }); });
   ok(await page.locator(next).count() === 1, "2026's last card has no link to Steph's TV Wrapped");
   const spot = await page.locator(next).boundingBox(), last = await at();
