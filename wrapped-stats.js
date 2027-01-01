@@ -36,12 +36,15 @@
   // sync-apis.mjs), else the HowLongToBeat estimate. A return trip's `priorH` (hours from before
   // this run: Palworld's early access, most of Brotato) belongs to earlier years, so it comes off.
   // Thor hours (RetroAchievements' play clock, or typed in from a game's own) sit in `trackedH` and stand in for
-  // the estimate too. Switch `trackedH` doesn't: it starts mid-game, when the log began.
+  // the estimate too. Switch `trackedH` doesn't: it starts mid-game, when the log began. Unless he told us the
+  // rest: `beforeLogH` is the play from before the log (Nintendo's history starts 2026-07-03), so the two add up.
   const THOR = new Set(['ayn', 'retro']);
   const thorHours = (g) => THOR.has(g.p) && g.trackedH > 0 ? g.trackedH : 0;
+  const beforeLog = (g) => /^switch/.test(g.p) && g.beforeLogH > 0 ? g.beforeLogH : 0;
+  const switchHours = (g) => beforeLog(g) ? beforeLog(g) + (g.trackedH || 0) : 0;
   const hours = (g) => {
     if (isIdle(g)) return 0;
-    const real = g.actualHours || thorHours(g);
+    const real = g.actualHours || thorHours(g) || switchHours(g);
     return real ? Math.max(0, real - (typeof g.priorH === 'number' ? g.priorH : 0)) : (parseHltb(g.h) || 0);
   };
   // A year the tracker really covers. Years before it (backfilled finishes: 2025 has 3) would make
@@ -102,6 +105,12 @@
       if (!g || f.h <= 0 || f.d < from) continue;
       const h = typeof g.priorH === 'number' ? Math.max(0, f.h - g.priorH) : g.y === year ? f.h : 0;
       if (h > 0) { add(g.id, h, null); fromStart.add(g.id); credited[g.id] = h; }
+    }
+    // Switch play from before the log (`beforeLogH`) is play of the year the log began, and only that year's.
+    const logStart = ledger.since || Object.keys(ledger.days).sort()[0] || '';
+    if (logStart.slice(0, 4) === String(year)) for (const g of games) {
+      const h = beforeLog(g);
+      if (h && counts(g.id)) { add(g.id, h, null); fromStart.add(g.id); credited[g.id] = (credited[g.id] || 0) + h; }
     }
     const list = Object.entries(per).map(([k, h]) => ({ g: byId.get(Number(k)), hours: Math.round(h * 10) / 10 }))
       .filter(x => x.g && !isIdle(x.g) && x.hours > 0)
@@ -247,7 +256,7 @@
 
     // Share of the year's hours (Steam Replay's headline view).
     const hoursShare = done.filter(g => hours(g) > 0)
-      .map(g => ({ g, hours: hours(g), pct: totalH ? hours(g) / totalH * 100 : 0, real: !!(g.actualHours || thorHours(g)) }))
+      .map(g => ({ g, hours: hours(g), pct: totalH ? hours(g) / totalH * 100 : 0, real: !!(g.actualHours || thorHours(g) || switchHours(g)) }))
       .sort((a, b) => b.hours - a.hours);
 
     // New / recent / classic, weighted by hours like Steam's, with counts alongside.

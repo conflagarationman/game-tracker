@@ -2717,7 +2717,8 @@
     "start": null,
     "queued": null,
     "release": null,
-    "trackedH": 2.6
+    "trackedH": 2.6,
+    "beforeLogH": 102.4
   },
   {
     "id": 212,
