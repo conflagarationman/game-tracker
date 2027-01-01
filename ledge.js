@@ -66,7 +66,7 @@ var Ledge = (function () {
   // An idle game's hours are a machine left running, not play (house rule), so it shows none.
   function progress(g, estimate) {
     if (/\bidle\b/i.test(g.g || '')) return { part: null, big: '', rest: '' };
-    var h = Math.max(0, Math.round(((g.actualHours || g.trackedH || 0) - (g.actualHours && g.priorH || 0)) * 10) / 10), logged = !g.actualHours && !!g.trackedH;
+    var h = Math.max(0, Math.round(((g.actualHours || (g.trackedH || 0) + (g.beforeLogH || 0)) - (g.actualHours && g.priorH || 0)) * 10) / 10), logged = !g.actualHours && !!g.trackedH && !g.beforeLogH;
     if (!h) return { part: null, big: '', rest: estimate ? 'About ' + estimate + ' hours to beat' : '' };
     var big = h + (h === 1 ? ' hour' : ' hours') + (logged ? ' logged' : '');
     if (!estimate) return { part: null, big: big, rest: '' };

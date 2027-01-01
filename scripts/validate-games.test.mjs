@@ -49,6 +49,16 @@ await test("replay and priorH are optional: absent or valid passes, anything els
   assert.match(errs, /priorH must be hours/);
 });
 
+await test("beforeLogH is optional: hours on a Switch game pass, a negative or another platform is refused", () => {
+  const base = lib(3);
+  const head = clone(base);
+  head[0].p = "switch2"; head[0].beforeLogH = 102.4;
+  assert.deepEqual(validateGames(base, head).errors, []);
+  head[0].beforeLogH = -1;
+  head[1].p = "steam"; head[1].beforeLogH = 5;
+  assert.equal(validateGames(base, head).errors.filter(e => /beforeLogH must be hours/.test(e)).length, 2);
+});
+
 await test("igdb is optional: an IGDB id, false or null passes, anything else is refused", () => {
   const base = lib(3);
   const head = clone(base);

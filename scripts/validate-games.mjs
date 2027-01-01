@@ -19,7 +19,7 @@ export const KEYS = [
   "achPct", "achCount", "actualHours", "lastPlayed", "casual", "note", "start", "queued", "release",
 ];
 // Keys a record may carry but needn't: absent means the default (2026-10-17).
-export const OPTIONAL_KEYS = ["replay", "priorH", "igdb", "trackedH"];
+export const OPTIONAL_KEYS = ["replay", "priorH", "igdb", "trackedH", "beforeLogH"];
 // What kind of return trip a game is: a replay, a run back to 100% it, or its 1.0 launch after
 // early access. `true` is the first version's plain "replay" and still means that.
 export const RETURN_KINDS = ["replay", "100pct", "1.0"];
@@ -63,6 +63,7 @@ function checkRecord(r, i) {
   if (r.replay !== undefined && ![false, true, null, ...RETURN_KINDS].includes(r.replay)) errs.push(`${where}: replay must be one of ${RETURN_KINDS.join(", ")} (or false)`);
   if (r.priorH !== undefined && !isNullOr(r.priorH, v => typeof v === "number" && v >= 0)) errs.push(`${where}: priorH must be hours (a number, 0 or more) or null`);
   if (r.trackedH !== undefined && !isNullOr(r.trackedH, v => typeof v === "number" && v >= 0)) errs.push(`${where}: trackedH must be hours (a number, 0 or more) or null`);
+  if (r.beforeLogH !== undefined && !isNullOr(r.beforeLogH, v => typeof v === "number" && v >= 0 && ["switch", "switch2"].includes(r.p))) errs.push(`${where}: beforeLogH must be hours (a number, 0 or more) on a Switch game, or null`);
   // `igdb` pins a game's IGDB match (backfill-igdb.mjs): an id, or false for "not on IGDB, stop asking".
   if (r.igdb !== undefined && !(r.igdb === null || r.igdb === false || (Number.isInteger(r.igdb) && r.igdb > 0))) errs.push(`${where}: igdb must be an IGDB id (a positive whole number), false, or null`);
   for (const k of ["start", "queued", "release", "lastPlayed"]) {

@@ -52,7 +52,7 @@ The read surface: reads games.json and friends and renders them. Things the code
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Roboto+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="ledge.css?v=4">
-<script src="ledge.js?v=4"></script>
+<script src="ledge.js?v=5"></script>
 <script>if(typeof Ledge==='undefined'){window.Ledge={on:()=>false,sync(){}};document.documentElement.setAttribute('data-look','classic');}</script><!-- didn't load: the old look, whole -->
 <script src="season.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -1418,9 +1418,11 @@ function isCold(g){
 
 // Real hours: Steam and PS5 report lifetime playtime (actualHours). The Switch only reports what
 // Home Assistant has logged since Dec 2026 (trackedH), so it says "logged" and never stands in for
-// a lifetime figure.
+// a lifetime figure, unless `beforeLogH` (his own number for the play before the log) fills in the rest.
+const switchTotal=g=>Math.round((g.beforeLogH+(g.trackedH||0))*10)/10;
 const THOR_P=new Set(['ayn','retro']);   // their trackedH is RetroAchievements' clock, or typed in from the game's own
 function playedEl(g){
+  if(g.beforeLogH) return `<span class="actual-time" title="Switch play: ${g.beforeLogH}h from before the log, plus what it logged">▶ ${switchTotal(g)}h</span>`;
   if(g.actualHours) return `<span class="actual-time" title="Real play time">▶ ${g.actualHours}h</span>`;
   if(g.trackedH) return `<span class="actual-time" title="${THOR_P.has(g.p)?'Thor play, from RetroAchievements or the game\'s own clock':'Switch play logged since Dec 2026'}">▶ ${g.trackedH}h<span class="hltb-sm"> logged</span></span>`;
   return '';
@@ -3036,7 +3038,8 @@ function openGame(id){
   if (d && d.series) add('Series', esc(d.series));
   add('Released', d && d.released ? esc(fmtDate(d.released)+', '+d.released.slice(0,4)) : (g.y ? String(g.y) : ''));
   add('Length', [g.h ? `⏱ ${esc(g.h)} est` : '', ttbLine(d) ? `IGDB: ${ttbLine(d)}` : ''].filter(Boolean).join('<br>'));
-  if (g.actualHours || g.trackedH) add('Played', `▶ ${g.actualHours || g.trackedH}h${g.actualHours ? '' : ` logged on ${THOR_P.has(g.p)?'the Thor':'Switch'}`}${g.lastPlayed ? ` · last ${esc(fmtDate(g.lastPlayed))}` : ''}`);
+  if (g.beforeLogH) add('Played', `▶ ${switchTotal(g)}h on Switch${g.lastPlayed ? ` · last ${esc(fmtDate(g.lastPlayed))}` : ''}`);
+  else if (g.actualHours || g.trackedH) add('Played', `▶ ${g.actualHours || g.trackedH}h${g.actualHours ? '' : ` logged on ${THOR_P.has(g.p)?'the Thor':'Switch'}`}${g.lastPlayed ? ` · last ${esc(fmtDate(g.lastPlayed))}` : ''}`);
   else if (g.lastPlayed) add('Played', `last ${esc(fmtDate(g.lastPlayed))}`);
   if (g.achCount) add('Achievements', `${g.achCount[0]}/${g.achCount[1]} (${g.achPct ?? 0}%)`);
   if (g.gotm) add('Club', `GOTM ${esc(g.gotm)}${g.gotmFlair ? ' · flair ✓' : ''}`);

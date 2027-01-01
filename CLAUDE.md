@@ -128,6 +128,9 @@ One flat array. Every record carries every key, `null` for unset.
   "trackedH": null,       // OPTIONAL: hours logged, not lifetime. Switch = bot-owned (switch-play.json). ayn/retro
                           // = RetroAchievements' lifetime clock (syncRaHours, only goes up), or typed in from the
                           // game's own clock when RA has none. priorH 0 = all of it is this year's play
+  "beforeLogH": null,     // OPTIONAL, Switch only, yours: 2026 hours from before the log's first day (2026-07-03), which
+                          // Nintendo's history can't give. Adds to trackedH; the bots never touch it. His total
+                          // minus trackedH. Lower it if older days are ever added to switch-play.json
   "igdb": 119171,         // OPTIONAL: pins the IGDB match (an id), or false = not on IGDB. Absent = automatic
   "note": null,
   "start": null,          // YYYY-MM-DD
