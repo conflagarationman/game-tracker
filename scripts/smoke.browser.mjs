@@ -402,6 +402,15 @@ await test("wrapped: a box uses the tall library art first, then the cover, then
   await page.mouse.click(300, 300); ok((await at()).startsWith("2 /"), "a tap on the right of the card didn't go on: " + await at());
   await page.evaluate(() => { document.querySelector(".st-q").click(); }); ok(await page.locator(".st-q:disabled").count() === 3 && (await at()).startsWith("2 /"), "a quiz answer skipped the card");
   await page.mouse.click(40, 150); ok((await at()).startsWith("1 /"), "a tap on the left didn't go back: " + await at());
+  // The last card of 2026 links on to Steph's TV Wrapped, and a tap on the link's left end isn't a step back.
+  const next = "a.st-go[href='https://family-holocron.pages.dev/steph-tv-tracker/wrapped.html?year=2026']";
+  await page.addStyleTag({ content: ".story *{animation:none!important}" });
+  await page.evaluate(() => { ST.i = ST.cards.length - 1; showCard(); document.querySelector("a.st-go")?.addEventListener("click", e => { e.preventDefault(); window.__went = 1; }); });
+  ok(await page.locator(next).count() === 1, "2026's last card has no link to Steph's TV Wrapped");
+  const spot = await page.locator(next).boundingBox(), last = await at();
+  await page.mouse.click(spot.x + 12, spot.y + spot.height / 2);
+  ok(await page.evaluate(() => window.__went === 1) && await at() === last, "a tap on the link stepped the card");
+  ok(await page.evaluate(() => { const y = D.year; D.year = 2027; const c = buildCards(D); D.year = y; return !c.some(x => x.html.includes("st-go")); }), "another year links to the 2026 TV page");
   // Every card stays between the header and the buttons: a phone, a small phone, a short laptop.
   const bad = [];
   for (const [w, h] of [[390, 760], [375, 667], [1280, 720]]) {
