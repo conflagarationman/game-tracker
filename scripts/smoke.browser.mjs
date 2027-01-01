@@ -1994,7 +1994,7 @@ for (const width of [390, 1280]) {
     }
     const nums = await page.locator("#queue .lg-num").allInnerTexts(), ids = await page.locator("#queue .lg-next").evaluateAll(e => e.map(x => Number(x.dataset.open)));
     assert.deepEqual([nums.map(Number), ids], [nums.map((_, i) => i + 1), games.filter(g => g.s === "queue").map(g => g.id)], "Up next isn't numbered 1..N in array order");
-    ok(await page.locator("#now .hero-card, #queue .qtile").count() === 0, "old cards are drawn too");
+    ok(await page.locator("#now .hero-card, #queue .qtile, #coming .qtile").count() === 0, "old cards are drawn too");
     ok(await noSideScroll(page), "page scrolls sideways");
     ok(!errors.length, errors.join(" | "));
     await ctx.close();
@@ -2004,6 +2004,24 @@ for (const width of [390, 1280]) {
 const LEDGE_GAMES = [{ id: 1, t: "First", p: "switch", s: "playing", r: 6, lastPlayed: "2026-12-10" }, { id: 2, t: "Second", p: "steam", s: "playing", casual: true, achCount: [3, 10], lastPlayed: "2026-12-05" },
   { id: 3, t: "Third", p: "ps5", s: "playing" }];
 const ledgeGames = p => p.route("**/games.json*", r => r.fulfill({ json: LEDGE_GAMES }));
+await test("ledge: Coming soon shows dated covers, soonest first, a tap opens the sheet, and it's gone with nothing coming", async () => {
+  const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const soon = [{ id: 31, t: "Later", p: "switch2", s: "soon", release: day(20) }, { id: 32, t: "Sooner", p: "steam", s: "queue", release: day(1) },
+    { id: 33, t: "Already out", p: "steam", s: "soon", release: day(-1) }, { id: 34, t: "Done", p: "steam", s: "done", release: day(5) }];
+  const at = games => open("index.html#/now", 390, { look: "ledge", routes: p => p.route("**/games.json*", r => r.fulfill({ json: games })) });
+  const { page, errors, ctx } = await at(LEDGE_GAMES.concat(soon));
+  await page.waitForSelector("#now .lg-case");
+  ok(await page.locator("#coming-sec").isVisible(), "Coming soon is hidden");
+  assert.deepEqual(await page.locator("#coming .lg-next").evaluateAll(e => e.map(x => [x.querySelector(":scope > b").textContent, x.querySelector("small").textContent])), [["Sooner", "Tomorrow"], ["Later", "in 20 days"]]);
+  await page.locator("#coming .lg-next").first().click();
+  ok(await page.locator("dialog[open] .sh-title").innerText() === "Sooner", "a tap didn't open its sheet");
+  ok(!errors.length, errors.join(" | "));
+  await ctx.close();
+  const none = await at(LEDGE_GAMES);
+  await none.page.waitForSelector("#now .lg-case");
+  ok(await none.page.locator("#coming-sec").isHidden(), "Coming soon shows with nothing coming");
+  await none.ctx.close();
+});
 await test("ledge: a side case comes forward, the front one opens the sheet", async () => {
   const { page, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", reducedMotion: "reduce", routes: ledgeGames });
   await page.waitForSelector('#now .lg-case[data-pos="right"]');

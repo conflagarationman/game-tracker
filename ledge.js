@@ -5,7 +5,7 @@
 //   - one device: "Use the old Now tab" at the foot of the page (localStorage gt_look = classic|ledge)
 //   - everyone:   set EVERYONE below to 'classic' (it beats what each device saved; '' = let them choose)
 //   - one visit:  index.html?look=classic
-// Both looks draw into the same #now, #queue and #ongoing, so usage counts, links and the play check
+// Both looks draw into the same #now, #queue, #coming and #ongoing, so usage counts, links and the play check
 // don't care which is on. Edit mode always uses the old cards: they are what drag and tap-to-move know.
 //
 // Loaded in <head> so the look is set before first paint. The first block is DOM-free and tested in
@@ -284,6 +284,12 @@ var Ledge = (function () {
         + (h ? '<small>' + h + (h === 1 ? ' hour' : ' hours') + '</small>' : '') + '</button>';
     }).join('');
   }
+  // Coming soon: the same covers as Up next, with the date where the hours go. `when` is index.html's wording.
+  function coming(games, when) {
+    return games.map(function (g) {
+      return '<button type="button" class="lg-next" data-open="' + g.id + '"><span class="lg-art">' + art(g, 't_cover_big') + '</span><b>' + esc(g.t) + '</b><small>' + esc(when(g)) + '</small></button>';
+    }).join('');
+  }
   var allOn = false, rows;
   function always(ongoing) {
     rows = ongoing;
@@ -336,7 +342,7 @@ var Ledge = (function () {
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.id === 'look-switch') return setLook(look === 'ledge' ? 'classic' : 'ledge');
-    if (!on() || !b.closest('#now, #queue, #ongoing')) return;
+    if (!on() || !b.closest('#now, #queue, #coming, #ongoing')) return;
     if (b.dataset.fin) finish(Number(b.dataset.fin));
     else if (b.dataset.open) openGame(Number(b.dataset.open));
     else if ('more' in b.dataset) { allOn = true; b.closest('#ongoing').innerHTML = always(rows); }
@@ -348,7 +354,7 @@ var Ledge = (function () {
   });
   document.addEventListener('DOMContentLoaded', function () { paintSwitch(); if (!bare) swipes(); });
 
-  api.EVERYONE = EVERYONE; api.on = on; api.sync = sync; api.now = now; api.next = next; api.always = always; api.finish = finish; api.setLook = setLook;
+  api.EVERYONE = EVERYONE; api.on = on; api.sync = sync; api.now = now; api.next = next; api.coming = coming; api.always = always; api.finish = finish; api.setLook = setLook;
   return api;
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Ledge;
