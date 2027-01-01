@@ -2005,10 +2005,10 @@ const LEDGE_GAMES = [{ id: 1, t: "First", p: "switch", s: "playing", r: 6, lastP
   { id: 3, t: "Third", p: "ps5", s: "playing" }];
 const ledgeGames = p => p.route("**/games.json*", r => r.fulfill({ json: LEDGE_GAMES }));
 await test("ledge: Coming soon shows dated covers, soonest first, a tap opens the sheet, and it's gone with nothing coming", async () => {
-  const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const day = n => `2026-06-${String(10 + n).padStart(2, "0")}`;   // the page's clock stands at noon on June 10
   const soon = [{ id: 31, t: "Later", p: "switch2", s: "soon", release: day(20) }, { id: 32, t: "Sooner", p: "steam", s: "queue", release: day(1) },
     { id: 33, t: "Already out", p: "steam", s: "soon", release: day(-1) }, { id: 34, t: "Done", p: "steam", s: "done", release: day(5) }];
-  const at = games => open("index.html#/now", 390, { look: "ledge", routes: p => p.route("**/games.json*", r => r.fulfill({ json: games })) });
+  const at = (games, more) => open("index.html#/now", 390, { look: "ledge", routes: async p => { await p.clock.setFixedTime(new Date(2026, 5, 10, 12)); await p.route("**/games.json*", r => r.fulfill({ json: games })); if (more) await more(p); } });
   const { page, errors, ctx } = await at(LEDGE_GAMES.concat(soon));
   await page.waitForSelector("#now .lg-case");
   ok(await page.locator("#coming-sec").isVisible(), "Coming soon is hidden");
@@ -2017,6 +2017,11 @@ await test("ledge: Coming soon shows dated covers, soonest first, a tap opens th
   ok(await page.locator("dialog[open] .sh-title").innerText() === "Sooner", "a tap didn't open its sheet");
   ok(!errors.length, errors.join(" | "));
   await ctx.close();
+  const js = readFileSync(join(ROOT, "ledge.js"), "utf8").replace("api.coming = coming;", "");
+  const old = await at(LEDGE_GAMES.concat(soon), p => p.route("**/ledge.js*", r => r.fulfill({ contentType: "text/javascript", body: js })));
+  await old.page.waitForSelector("#now .lg-case");
+  ok(await old.page.locator("#coming .qtile").count() === 2 && !old.errors.length, "an older ledge.js breaks Coming soon");
+  await old.ctx.close();
   const none = await at(LEDGE_GAMES);
   await none.page.waitForSelector("#now .lg-case");
   ok(await none.page.locator("#coming-sec").isHidden(), "Coming soon shows with nothing coming");

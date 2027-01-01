@@ -1643,10 +1643,11 @@ function comingTile(g){
     <div class="gtitle">${esc(g.t)}</div>
   </div>`);
 }
+// An older cached ledge.js has no coming(): the plain tiles still work.
 function renderComing(){
   const list=comingList();
   document.getElementById('coming-sec').hidden=!list.length;
-  document.getElementById('coming').innerHTML=Ledge.on()?Ledge.coming(list,comingWhen):list.map(comingTile).join('');
+  document.getElementById('coming').innerHTML=Ledge.on()&&Ledge.coming?Ledge.coming(list,comingWhen):list.map(comingTile).join('');
 }
 
 // A live-service game has no queue number, no HLTB estimate, and no achievement bar to earn —
