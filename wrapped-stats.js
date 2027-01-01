@@ -40,7 +40,7 @@
   // rest: `beforeLogH` is the play from before the log (Nintendo's history starts 2026-07-03), so the two add up.
   const THOR = new Set(['ayn', 'retro']);
   const thorHours = (g) => THOR.has(g.p) && g.trackedH > 0 ? g.trackedH : 0;
-  const beforeLog = (g) => g.beforeLogH > 0 ? g.beforeLogH : 0;
+  const beforeLog = (g) => /^switch/.test(g.p) && g.beforeLogH > 0 ? g.beforeLogH : 0;
   const switchHours = (g) => beforeLog(g) ? beforeLog(g) + (g.trackedH || 0) : 0;
   const hours = (g) => {
     if (isIdle(g)) return 0;

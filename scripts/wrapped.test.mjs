@@ -238,12 +238,14 @@ await test("playedHours credits a baseline only for a game released this year, a
 
 await test("Switch hours from before the log count once, in the year the log began, and make the total real", () => {
   const p = g({ id: 981, t: "Pokopia", p: "switch2", s: "ongoing", y: 2025, trackedH: 2.6, beforeLogH: 102.4 });
-  const ledger = { since: "2026-07-03", days: { "2026-07-03": { 981: 0 }, "2026-08-07": { 981: 1 }, "2026-12-31": { 981: 2.6 }, "2027-01-02": { 981: 4.6 } } };
-  const y26 = playedHours(ledger, [p], 2026), y27 = playedHours(ledger, [p], 2027);
-  assert.equal(y26.games[0].hours, 105);
+  const ledger = { since: "2026-07-03", days: { "2026-07-03": { 981: 0, 982: 0 }, "2026-08-07": { 981: 1, 982: 1 }, "2026-12-31": { 981: 2.6, 982: 50 }, "2027-01-02": { 981: 4.6 } } };
+  const y26 = playedHours(ledger, [g({ id: 982, t: "Lazarus", p: "ayn", s: "playing" }), p], 2026), y27 = playedHours(ledger, [p], 2027);
+  assert.equal(y26.games.map(x => `${x.g.t} ${x.hours}`).join(), "Pokopia 105,Lazarus 50");
+  assert.equal(y26.total, 155);
   assert.equal(y26.untimed, 102.4);                                   // not in the month chart: when isn't known
-  assert.equal(y26.months.reduce((a, b) => a + b, 0), 2.6);
+  assert.equal(y26.months.reduce((a, b) => a + b, 0), 52.6);
   assert.equal(y27.total, 2);
+  assert.equal(playedHours(ledger, [{ ...p, p: "steam" }], 2026).total, 2.6);   // moved platform: ignored
   assert.equal(ctx.GTWrapped.hours(p), 105);
   assert.equal(ctx.GTWrapped.hours({ ...p, beforeLogH: null, h: "40h" }), 40);   // the log alone still isn't a lifetime figure
 });
