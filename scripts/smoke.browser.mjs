@@ -1255,6 +1255,9 @@ await test("wrapped.html poster: real art goes in and still exports, a refusing 
     try { const c = document.createElement("canvas"); drawPoster(c, 1); return c.toDataURL().length; } finally { POSTER_D = keep; }
   });
   ok(big > 50000, `a 300-game year looks empty (${big})`);
+  // The share image uses the same pictures, and still exports.
+  const share = await page.evaluate(() => { const c = drawShareCard(), x = c.getContext("2d"); c.toDataURL("image/png"); return [...x.getImageData(140, 520, 1, 1).data].slice(0, 3).join(); });
+  ok(share === "255,0,0", `the winner's picture isn't on the share image (${share})`);
   ok(errors.length === 0, errors.join(" | "));
   await ctx.close();
 });

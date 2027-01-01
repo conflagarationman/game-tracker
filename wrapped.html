@@ -223,8 +223,9 @@ body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-he
 .st-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,17,23,.45),rgba(13,17,23,.3) 35%,rgba(13,17,23,.82));}
 .st-sum{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:color-mix(in srgb, var(--bg) 55%, transparent);border:1px solid var(--border2);border-radius:14px;padding:14px;}
 .st-sum div{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.st-sum .wide{grid-column:1/-1;margin-top:-8px;}
 .st-sum b{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:400;}
-.st-sum span{font-weight:600;font-size:0.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.st-sum span{font-weight:600;font-size:0.9rem;line-height:1.25;overflow-wrap:anywhere;}
 /* A phone on its side: whatever still doesn't fit scrolls inside the card, never under the buttons. */
 @media (max-height:600px){.st-card{justify-content:safe center;overflow-y:auto;}.st-count .bx{width:30px;}}
 /* Short screens (a small phone, a laptop window): tighter gaps and smaller type keep a card off the buttons. */
@@ -659,7 +660,7 @@ function drawPoster(canvas,scale){
     t.lines.forEach((ln,i)=>x.fillText(ln,b.cell+b.pitch/2,top+b.plate*0.46+(i-(t.lines.length-1)/2)*lh));
   });
   // footer
-  const fy=1106, items=[[String(P.games),'GAMES FINISHED'],[fmtH(P.hours),'HOURS'],[P.topPlatform?(PL[P.topPlatform.p]||P.topPlatform.p):'–','TOP PLATFORM'],[P.streak?`${P.streak} mo`:'–','LONGEST STREAK']];
+  const fy=1106, items=[[String(P.games),'GAMES FINISHED'],[fmtH(P.hours),'HOURS IN THEM'],[P.topPlatform?(PL[P.topPlatform.p]||P.topPlatform.p):'–','TOP PLATFORM'],[P.streak?`${P.streak} mo`:'–','LONGEST STREAK']];
   const colW=(W-M*2)/4; x.textBaseline='alphabetic'; x.textAlign='center';
   items.forEach(([n,l],i)=>{ const cx=M+colW*i+colW/2;
     let fs=36; x.font=`800 ${fs}px 'Syne', sans-serif`; while(fs>18&&x.measureText(n).width>colW-16){ fs-=2; x.font=`800 ${fs}px 'Syne', sans-serif`; }
@@ -714,74 +715,76 @@ async function downloadPoster(){
 }
 
 // ─── Share image ───────────────────────────────────────
-// 1080x1350 (4:5, what phones and most feeds show uncropped). Drawn from the data rather than
-// screenshotted, so cover art from other origins can't taint the canvas and block the export.
+// 1080x1350 (4:5, what phones and most feeds show uncropped). Drawn from the data with the
+// poster's own painters, so its covers come from posterArt too and can't block the export.
 function drawShareCard(){
-  const d=D, W=1080, H=1350, c=document.createElement('canvas');
+  const d=D, W=1080, H=1350, P=70, c=document.createElement('canvas');
   c.width=W; c.height=H;
-  const x=c.getContext('2d');
-  const font=(w,s,fam='Syne')=>`${w} ${s}px ${fam==='mono'?"'DM Mono', monospace":"'Syne', sans-serif"}`;
-  x.fillStyle='#14261a'; x.fillRect(0,0,W,H);
-  let gr=x.createRadialGradient(0,0,0,0,0,900); gr.addColorStop(0,'rgba(200,245,66,0.18)'); gr.addColorStop(1,'rgba(200,245,66,0)');
+  const x=c.getContext('2d'); x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high';
+  const mono=s=>`500 ${s}px ${POSTER_FONT}`, syne=s=>`800 ${s}px 'Syne', sans-serif`;
+  const shrink=(t,s,max,f=syne)=>{ x.font=f(s); while(s>12&&x.measureText(t).width>max){ s-=1; x.font=f(s); } return s; };
+  x.fillStyle='#12121c'; x.fillRect(0,0,W,H);
+  let gr=x.createRadialGradient(0,0,0,0,0,900); gr.addColorStop(0,'rgba(200,245,66,0.14)'); gr.addColorStop(1,'rgba(200,245,66,0)');
   x.fillStyle=gr; x.fillRect(0,0,W,H);
-  gr=x.createRadialGradient(W,H,0,W,H,900); gr.addColorStop(0,'rgba(66,200,245,0.16)'); gr.addColorStop(1,'rgba(66,200,245,0)');
+  gr=x.createRadialGradient(W,H,0,W,H,900); gr.addColorStop(0,'rgba(66,200,245,0.14)'); gr.addColorStop(1,'rgba(66,200,245,0)');
   x.fillStyle=gr; x.fillRect(0,0,W,H);
-
-  const P=80;
-  x.fillStyle='#888890'; x.font=font(500,26,'mono'); x.fillText((d.current?'SO FAR THIS YEAR':'MY YEAR IN GAMES'),P,120);
-  x.fillStyle='#e8c547'; x.font=font(800,190); x.fillText(String(d.year),P-8,300);
-  const fit=(t,max)=>{ if(x.measureText(t).width<=max) return t; while(t.length>1&&x.measureText(t+'…').width>max) t=t.slice(0,-1); return t+'…'; };
+  // header: the year on the left, who you were on the right
+  x.textBaseline='alphabetic'; x.textAlign='left';
+  x.fillStyle='#a3a3b0'; x.font=mono(24); x.fillText(d.current?'SO FAR THIS YEAR':'MY YEAR IN GAMES',P,92);
+  x.fillStyle='#e8c547'; x.font=syne(118); x.fillText(String(d.year),P-5,202);
   if(d.persona){
-    x.fillStyle='#f0f0f0'; x.font=font(800,40); x.fillText(fit(d.persona.title.toUpperCase(),W-P*2),P,365);
-    x.fillStyle='#888890'; x.font=font(500,24,'mono'); x.fillText(fit(d.persona.line,W-P*2),P,405);
+    x.textAlign='right'; x.fillStyle='#f0f0f0'; shrink(d.persona.title,36,370); x.fillText(d.persona.title,W-P,160);
+    x.fillStyle='#a3a3b0'; shrink(d.persona.line,20,370,mono); x.fillText(d.persona.line,W-P,196);
   }
-
-  const stats=[[String(d.done.length),'finished','#42f5a0'],[`${fmtH(d.totalH)}h`,'played','#42c8f5'],[d.avg!=null?d.avg.toFixed(1):'–','avg rating','#e8c547']];
-  stats.forEach(([n,l,col],i)=>{ const sx=P+i*320;
-    // Syne is very wide: shrink a long figure ("1,204h") to its column instead of colliding.
-    let size=84; x.font=font(800,size);
-    while(size>40&&x.measureText(n).width>270){ size-=4; x.font=font(800,size); }
-    x.fillStyle=col; x.fillText(n,sx,505);
-    x.fillStyle='#888890'; x.font=font(500,24,'mono'); x.fillText(l.toUpperCase(),sx,545); });
-
-  x.fillStyle='#888890'; x.font=font(500,24,'mono'); x.fillText('BEST OF THE YEAR',P,625);
-  (d.top.length?d.top:d.done.slice(0,5)).forEach((g,i)=>{ const y=690+i*86;
-    x.fillStyle='#555560'; x.font=font(500,30,'mono'); x.fillText(String(i+1),P,y);
-    x.fillStyle=PC[g.p]||'#888'; x.beginPath(); x.arc(P+62,y-10,9,0,Math.PI*2); x.fill();
-    // A long title shrinks first (44px down to 32px); only then is it cut, and at a word break, so
-    // the shared picture never ends in a half word like "Ocarina of Time (S…".
-    const tw=W-P*2-260; let ts=44; x.font=font(700,ts);
-    while(ts>32&&x.measureText(g.t).width>tw){ ts-=2; x.font=font(700,ts); }
-    let tt=g.t;
-    if(x.measureText(tt).width>tw){ const words=tt.split(' '); while(words.length>1&&x.measureText(words.join(' ')+'…').width>tw) words.pop(); tt=words.join(' ').replace(/[\s:(\-–]+$/,'')+'…'; tt=fit(tt,tw); }
-    x.fillStyle='#f0f0f0'; x.fillText(tt,P+90,y);
-    if(g.r){ x.fillStyle='#e8c547'; x.font=font(700,40,'mono'); const s=`${g.r}/10`; x.fillText(s,W-P-x.measureText(s).width,y); } });
-
-  const by=1150, bw=W-P*2, tot=d.done.length||1; let bx=P;
-  x.fillStyle='#888890'; x.font=font(500,24,'mono'); x.fillText('WHERE I PLAYED',P,by-24);
-  d.plats.forEach(([p,n])=>{ const w=n/tot*bw; x.fillStyle=PC[p]||'#888'; x.fillRect(bx,by,w,22); bx+=w; });
-  x.font=font(500,22,'mono'); let lx=P;
-  d.plats.slice(0,5).forEach(([p,n])=>{ const s=`${PL[p]||p} ${n}`; x.fillStyle=PC[p]||'#888'; x.fillRect(lx,by+48,14,14); x.fillStyle='#888890'; x.fillText(s,lx+22,by+62); lx+=x.measureText(s).width+52; });
-
-  // Footer: the year's streak and launch-year count, the Replay/Year in Review-style extras.
+  const col=(W-P*2)/3; x.textAlign='left';
+  [[String(d.done.length),'FINISHED','#42f5a0'],[`${fmtH(d.totalH)}h`,'IN THOSE GAMES','#42c8f5'],[d.avg!=null?d.avg.toFixed(1):'–','AVG RATING','#e8c547']].forEach(([n,l,k],i)=>{
+    x.fillStyle=k; shrink(n,64,col-24); x.fillText(n,P+i*col,300);
+    x.fillStyle='#a3a3b0'; x.font=mono(20); x.fillText(l,P+i*col,334); });
+  // the best of the year: the winner's panel, then the next four as boxes
+  const top=(d.top.length?d.top:d.done).slice(0,5), win=d.goty||null, rest=top.filter(g=>g!==win).slice(0,win?4:5);
+  let y=368;
+  if(win){ const k=(W-P*2)/GTWrapped.POSTER.HERO.w; x.save(); x.translate(P,y); x.scale(k,k);
+    drawHero(x,{g:win,hours:GTWrapped.hours(win),x:0,y:0,w:GTWrapped.POSTER.HERO.w,h:GTWrapped.POSTER.HERO.h}); x.restore(); y+=GTWrapped.POSTER.HERO.h*k; }
+  if(rest.length){
+    const pitch=(W-P*2)/rest.length, w=Math.min(212,pitch-24), strip=w*0.16, by=y+30;
+    rest.forEach((g,i)=>{ const cx=P+pitch*(i+0.5); drawBox(x,{g,x:cx-w/2,y:by,w,h:strip+w*4/3,strip});
+      const t=wrapTitle(x,g.t,pitch-14,2,23), lh=t.fs*1.15;
+      x.font=mono(t.fs); x.fillStyle='#f3efe0'; x.textAlign='center'; x.textBaseline='top';
+      t.lines.forEach((ln,j)=>x.fillText(ln,cx,by+strip+w*4/3+14+j*lh)); });
+  }
+  // where: one bar, and every platform named under it
+  const py=1142, bw=W-P*2, tot=d.done.length||1; let bx=P;
+  x.textAlign='left'; x.textBaseline='alphabetic'; x.fillStyle='#a3a3b0'; x.font=mono(20); x.fillText('WHERE I PLAYED',P,py-12);
+  d.plats.forEach(([p,n])=>{ const w=n/tot*bw; x.fillStyle=PC[p]||'#888'; x.fillRect(bx,py,w,20); bx+=w; });
+  const names=d.plats.map(([p,n])=>[p,`${PL[p]||p} ${n}`]); let lx=P, ly=py+52; x.font=mono(20);
+  names.forEach(([p,s])=>{ const w=x.measureText(s).width+20; if(lx>P&&lx+w>W-P){ lx=P; ly+=32; }
+    x.fillStyle=PC[p]||'#888'; x.fillRect(lx,ly-13,13,13); x.fillStyle='#c9c9d2'; x.fillText(s,lx+20,ly); lx+=w+28; });
+  // footer: streak, launch-year and mastered counts, then the name on its own line
   const foot=[d.streak.len>1?`${d.streak.len}-month streak`:'', d.launchYear.length?`${d.launchYear.length} played at launch`:'', d.perfect.length?`${d.perfect.length} mastered`:'']
     .filter(Boolean).join('  ·  ').toUpperCase();
-  if(foot){ x.fillStyle='#888890'; x.font=font(500,22,'mono'); x.fillText(fit(foot,W-P*2-170),P+170,H-60); }
-  x.fillStyle='#555560'; x.font=font(500,22,'mono'); x.fillText('OCARINA OF TIME MANAGEMENT',P,H-60);
+  x.textAlign='center';
+  if(foot){ x.fillStyle='#c9c9d2'; shrink(foot,20,bw,mono); x.fillText(foot,W/2,H-64); }
+  x.fillStyle='#77778a'; x.font=mono(18); x.fillText('OCARINA OF TIME MANAGEMENT',W/2,H-30);
+  x.textAlign='left';
   return c;
 }
 
 async function shareImage(){
   const msg=document.getElementById('share-msg');
   try{
+    msg.textContent='Getting the box art…';
     await document.fonts.ready;
+    await within(posterArt(redrawPoster),3000); // short: the share sheet needs the tap to be recent
     const blob=await new Promise(r=>drawShareCard().toBlob(r,'image/png'));
     const file=new File([blob],`games-${Y}.png`,{type:'image/png'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:`${Y} in games`}); msg.textContent=''; return; }
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file],title:`${Y} in games`}); msg.textContent=''; return; }
+      catch(e){ if(e.name!=='NotAllowedError') throw e; } // the tap was too long ago: save it instead
+    }
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=file.name; a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     msg.textContent='Saved.';
-  }catch(e){ if(e.name!=='AbortError') msg.textContent=`Couldn’t make the image: ${e.message}`; }
+  }catch(e){ msg.textContent=e.name==='AbortError'?'':`Couldn’t make the image: ${e.message}`; }
 }
 
 // ─── Story mode ────────────────────────────────────────
@@ -919,7 +922,8 @@ function buildCards(d){
      ${best.length?`<div class="st-row rise">${best.map(g=>box(g)).join('')}</div>`:''}
      <div class="st-sum rise">
        ${top.length?`<div><b>Most played</b>${top.slice(0,3).map((x,i)=>`<span>${i+1}. ${esc(x.g.t)}</span>`).join('')}</div>`:''}
-       <div><b>The numbers</b><span>${d.done.length} finished</span>${P&&P.total?`<span>${fmtH(P.total)}h ${steamOnly?'on Steam':'played'}</span>`:''}${U?`<span>${U.count.toLocaleString()} unlocks</span>`:''}${d.goty?`<span>GOTY: ${esc(d.goty.t)}</span>`:''}</div>
+       <div><b>The numbers</b><span>${d.done.length} finished</span>${P&&P.total?`<span>${fmtH(P.total)}h ${steamOnly?'on Steam':'played'}</span>`:''}${U?`<span>${U.count.toLocaleString()} unlocks</span>`:''}</div>
+       ${d.goty?`<div class="wide"><span>GOTY: ${esc(d.goty.t)}</span></div>`:''}
      </div>
      <div class="st-acts rise"><button type="button" class="btn" onclick="shareImage()">Save share image</button>${POSTER_D&&POSTER_D.games?'<button type="button" class="btn" onclick="downloadPoster()">Poster</button>':''}<button type="button" class="btn" onclick="closeCards()">See all the numbers</button>${+d.year===2026?`<a class="btn st-go" href="https://family-holocron.pages.dev/steph-tv-tracker/wrapped.html?year=2026">Next: Steph’s TV Wrapped →</a>`:''}</div>`,all);
   return out;
@@ -949,7 +953,7 @@ function showCard(){
 function stepCard(n){ const i=ST.i+n; if(i<0||i>=ST.cards.length) return; ST.i=i; showCard(); }
 function openCards(){
   if(!D) return;
-  ST.cards=buildCards(D); ST.i=0;
+  ST.cards=buildCards(D); ST.i=0; posterArt(redrawPoster); // ready for the share image on the last card
   document.getElementById('st-title').textContent=`${D.year} in games`;
   document.getElementById('story').hidden=false; document.body.style.overflow='hidden';
   showCard(); document.getElementById('st-x').focus({preventScroll:true});
