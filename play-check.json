@@ -7,13 +7,18 @@
     "switch"
   ],
   "recent": {
+    "1": {
+      "mins": 110,
+      "lastPlayed": "2026-12-31",
+      "src": "switch"
+    },
     "56": {
       "lastPlayed": "2026-12-31",
       "src": "ra"
     },
     "216": {
-      "mins": 45,
-      "lastPlayed": "2026-12-28",
+      "mins": 80,
+      "lastPlayed": "2026-12-31",
       "src": "switch"
     },
     "231": {
@@ -93,15 +98,15 @@
       "lastPlayed": "2026-12-19"
     },
     {
+      "title": "Stage Tour",
+      "source": "switch",
+      "mins": 65,
+      "lastPlayed": "2026-12-31"
+    },
+    {
       "title": "The Jackbox Survey Scramble",
       "source": "steam",
       "mins": 63
-    },
-    {
-      "title": "Stage Tour",
-      "source": "switch",
-      "mins": 60,
-      "lastPlayed": "2026-12-30"
     },
     {
       "title": "Super Mario Bros. 3",
