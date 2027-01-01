@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2027-01-01T05:59:16.733Z",
+  "fetchedAt": "2027-01-01T14:52:29.696Z",
   "sourceUrl": "https://www.reddit.com/r/SBCGaming/comments/1yyhebg/",
   "generatedFor": "2027-01",
   "current": {
@@ -296,6 +296,6 @@
       "isCurrent": true
     }
   ],
-  "error": null,
-  "failingSince": null
+  "error": "arctic shift search author=hbi2k -> 500 (after 4 attempts): {\"data\": null, \"error\": \"Technical difficulties\"}; arctic shift search \"Game of the Month\" -> 500 (after 4 attempts): {\"data\": null, \"error\": \"Technical difficulties\"}; arctic shift search \"GotM\" -> 500 (after 4 attempts): {\"data\": null, \"error\": \"Technical difficulties\"}",
+  "failingSince": "2027-01-01T14:52:29.696Z"
 }
