@@ -1211,6 +1211,54 @@ for (const width of [390, 1280]) {
   });
 }
 
+await test("wrapped.html poster: real art goes in and still exports, a refusing host is relayed, nothing gives a drawn box", async () => {
+  const mk = (id, t, r) => ({ id, t, p: "switch", s: "done", r, g: "RPG", y: 2026, h: "5h", cy: 2026, cm: 1 });
+  const art = "https://cdn2.steamgriddb.com/grid/", cors = { "access-control-allow-origin": "*" }, asked = [];
+  const svg = c => ({ contentType: "image/svg+xml", body: `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="${c}"/></svg>` });
+  const { page, errors, ctx } = await open("wrapped.html?year=2026", 1280, { routes: async p => {
+    await p.route("**/wrapped-2026.json*", r => r.fulfill({ status: 404, body: "" }));
+    await p.route("**/games.json*", r => r.fulfill({ json: [mk(1, "Winner", 10), mk(2, "Relayed", 5), mk(3, "Drawn Box With No Picture", 4)] }));
+    await p.route("**/igdb.json*", r => r.fulfill({ json: { games: { 1: { cover: "co1" }, 3: { cover: "../bad" } } } }));
+    await p.route("**/wrapped-art.json*", r => r.fulfill({ json: {} }));
+    await p.route("**/covers.json*", r => r.fulfill({ json: { relayed: art + "b".repeat(32) + ".png" } }));
+    await p.route("https://cdn2.steamgriddb.com/**", r => r.fulfill(svg("#00f")));                       // no CORS header
+    await p.route("https://images.igdb.com/**", r => { asked.push(r.request().url()); return r.fulfill({ ...svg("#f00"), headers: cors }); });
+    await p.route("https://wsrv.nl/**", r => { asked.push(r.request().url()); return r.fulfill({ ...svg("#0f0"), headers: cors }); });
+  } });
+  await page.waitForSelector("#poster-canvas");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("text=Download poster")]);
+  ok(/\.png$/.test(download.suggestedFilename()), "no PNG came out");
+  // The saved file itself, not a second drawing: the winner's and the relayed picture are in it.
+  const { readFile: rf } = await import("node:fs/promises");
+  const saved = await page.evaluate(async b64 => {
+    const im = new Image(); im.src = "data:image/png;base64," + b64; await im.decode();
+    const c = document.createElement("canvas"); c.width = 900; c.height = 1200; const x = c.getContext("2d"); x.drawImage(im, 0, 0, 900, 1200);
+    const L = POSTER_D.layout, b = L.boxes.find(b => b.g.id === 2), px = (X, Y) => [...x.getImageData(X, Y, 1, 1).data].slice(0, 3).join();
+    return [im.naturalWidth, im.naturalHeight, px(L.goty.x + 60, L.goty.y + 120), px(b.x + b.w / 2, b.y + b.h / 2)].join(" ");
+  }, (await rf(await download.path())).toString("base64"));
+  ok(saved === "3600 4800 255,0,0 0,255,0", `the saved PNG is ${saved}`);
+  ok(/1 game has no picture/.test(await page.textContent("#poster-msg")), "a missing picture isn't mentioned");
+  const got = await page.evaluate(() => {
+    const c = document.createElement("canvas"); drawPoster(c, 1); const x = c.getContext("2d"), L = POSTER_D.layout;
+    const px = b => [...x.getImageData(b.x + b.w / 2, b.y + b.strip + 6, 1, 1).data].slice(0, 3).join();
+    return { goty: [...x.getImageData(L.goty.x + 60, L.goty.y + 120, 1, 1).data].slice(0, 3).join(), boxes: Object.fromEntries(L.boxes.map(b => [b.g.t, px(b)])), art: POSTER_ART.size,
+      drawn: px(L.boxes.find(b => b.g.id === 3)), want: shade(PC.switch, 0.3).replace(/[^\d,]/g, "") };
+  });
+  ok(got.drawn === got.want, `no drawn box for the game without a picture (${got.drawn}, wanted ${got.want})`);
+  ok(got.goty === "255,0,0", `winner's IGDB cover not drawn (${got.goty})`);
+  ok(got.boxes.Relayed === "0,255,0", `relayed cover not drawn (${got.boxes.Relayed})`);
+  ok(got.art === 2, `${got.art} pictures, expected 2 and one drawn box`);
+  ok(asked.length === 2 && !asked.some(u => u.includes("bad")), `odd picture requests: ${asked.join(" ")}`);
+  const big = await page.evaluate(() => { // a year with far more games than any so far still paints
+    const gs = Array.from({ length: 300 }, (_, i) => ({ id: 1000 + i, t: `A Fairly Long Game Title Number ${i}`, p: "steam", s: "done", r: 5, g: "RPG", h: "5h", cy: 2026, cm: i % 12 }));
+    const keep = POSTER_D; POSTER_D = GTWrapped.posterStats(gs, 2026);
+    try { const c = document.createElement("canvas"); drawPoster(c, 1); return c.toDataURL().length; } finally { POSTER_D = keep; }
+  });
+  ok(big > 50000, `a 300-game year looks empty (${big})`);
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
 await test("library: dropped games have their own chip, and it counts them all", async () => {
   const { page, errors, ctx } = await open("index.html#/library", 1280);
   await page.waitForSelector("#lib-grid .lib-tile");

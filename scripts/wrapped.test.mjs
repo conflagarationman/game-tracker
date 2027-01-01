@@ -139,7 +139,7 @@ await test("the real games.json produces a full review for every year it has", a
 });
 
 // ─── Year of Play poster ───
-const rects = (l) => [...l.carts, ...(l.goty ? [l.goty] : [])];
+const rects = (l) => [...l.boxes, ...(l.goty ? [l.goty] : [])];
 
 await test("poster: Game of the Year is the highest rating, ties go to the most hours", () => {
   const p = posterStats([g({ t: "Nine Short", r: 9, h: "5h" }), g({ t: "Nine Long", r: 9, h: "40h" }), g({ t: "Eight", r: 8, h: "90h" })], 2026);
@@ -149,29 +149,40 @@ await test("poster: Game of the Year is the highest rating, ties go to the most 
   assert.equal(real.goty.t, "Played", "actualHours outranks the HLTB estimate");
 });
 
-await test("poster: Idle-genre games, other years and unfinished games are left off", () => {
-  const p = posterStats([g({ t: "Keep" }), g({ t: "Clicker", g: "Idle", r: 10 }), g({ t: "Old", cy: 2025 }), g({ t: "Playing", s: "playing", cy: null })], 2026);
-  assert.deepEqual(plain(rects(p.layout).map(c => c.g.t)), ["Keep"]);
-  assert.equal(p.games, 1);
-  assert.equal(p.goty, null, "an Idle game never wins Game of the Year");
+await test("poster: every finish of the year is on it, idle games too; other years and unfinished games are not", () => {
+  const games = [g({ t: "Keep", r: 7, h: "4h" }), g({ t: "Clicker", g: "Idle", r: 10, h: "90h" }), g({ t: "Old", cy: 2025 }), g({ t: "Playing", s: "playing", cy: null })];
+  const p = posterStats(games, 2026);
+  assert.deepEqual(plain(rects(p.layout).map(c => c.g.t)).sort(), ["Clicker", "Keep"]);
+  assert.equal(p.games, 2);
+  assert.equal(p.games, ctx.GTWrapped.yearStats(games, 2026).done.length, "the poster and the page give one count");
+  assert.equal(p.goty.t, "Keep", "an Idle game never wins Game of the Year");
+  assert.equal(p.hours, 4, "an Idle game adds no hours");
 });
 
-await test("poster: carts grow with hours, using real playtime before the estimate", () => {
-  const p = posterStats([g({ t: "Tiny", h: "1h" }), g({ t: "Mid", h: "20h" }), g({ t: "Huge", h: "9h", actualHours: 200 })], 2026);
-  const w = Object.fromEntries(rects(p.layout).map(c => [c.g.t, c.w]));
-  assert.ok(w.Tiny < w.Mid && w.Mid < w.Huge, JSON.stringify(w));
+await test("poster: every box is the same size, whatever the hours, and 50 fill a 10 by 5 grid", () => {
+  const gs = Array.from({ length: 51 }, (_, i) => g({ t: `G${i}`, r: i ? 5 : 10, h: `${i * 3 + 1}h` }));
+  const l = posterStats(gs, 2026).layout;
+  assert.equal(l.boxes.length, 50);
+  assert.equal(new Set(l.boxes.map(b => b.w)).size, 1);
+  assert.deepEqual([l.cols, l.rows], [10, 5]);
+  const sparse = posterStats(gs.slice(0, 4), 2026).layout;
+  assert.ok(sparse.rows === 1 && sparse.boxes[0].w > l.boxes[0].w, "a small year gets one shelf of bigger boxes");
 });
 
-await test("poster: the winner sits dead centre and every cart stays on the sheet without overlapping", () => {
-  for (const n of [0, 1, 7, 42, 160]) {
+await test("poster: the winner is on top, and boxes and their titles stay on the sheet without overlapping", () => {
+  for (const n of [0, 1, 2, 7, 42, 51, 53, 160]) {
     const gs = Array.from({ length: n }, (_, i) => g({ t: `G${i}`, r: i % 10 + 1, h: `${i % 40 + 1}h`, cm: i % 12 }));
-    const l = posterStats(gs, 2026).layout, all = rects(l);
-    assert.equal(all.length, n);
-    if (n) assert.equal(l.goty.x + l.goty.w / 2, POSTER.W / 2, `${n}: goty centred`);
-    for (const c of all) assert.ok(c.x >= 0 && c.x + c.w <= POSTER.W && c.y >= POSTER.SHELF_TOP - 1 && c.y + c.h <= POSTER.SHELF_BOTTOM + 1, `${n}: ${c.g.t} off the shelf area`);
+    const l = posterStats(gs, 2026).layout, e = 0.01;
+    assert.equal(rects(l).length, n);
+    // The space each game owns: its column, from the box's top to the bottom of its shelf edge.
+    const all = l.boxes.map(b => ({ g: b.g, x: b.cell, w: b.pitch, y: b.y, h: b.h + b.plate }));
+    for (const c of all) {
+      assert.ok(c.x >= POSTER.MARGIN - e && c.x + c.w <= POSTER.W - POSTER.MARGIN + e && c.y + c.h <= POSTER.SHELF_BOTTOM + e, `${n}: ${c.g.t} off the shelves`);
+      if (l.goty) assert.ok(c.y > l.goty.y + l.goty.h, `${n}: ${c.g.t} runs into the winner`);
+    }
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j];
-      assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${n}: ${a.g.t} overlaps ${b.g.t}`);
+      assert.ok(a.x + a.w <= b.x + e || b.x + b.w <= a.x + e || a.y + a.h <= b.y + e || b.y + b.h <= a.y + e, `${n}: ${a.g.t} overlaps ${b.g.t}`);
     }
   }
 });
@@ -179,9 +190,9 @@ await test("poster: the winner sits dead centre and every cart stays on the shee
 await test("poster: footer numbers are the year's games, hours, top platform and longest streak", () => {
   const p = posterStats([g({ p: "switch", cm: 0, h: "10h" }), g({ p: "switch", cm: 1, h: "20h" }), g({ p: "steam", cm: 2, h: "30h" }),
     g({ p: "steam", cm: 5, h: "1h" }), g({ p: "steam", cm: 5, g: "Idle" })], 2026);
-  assert.equal(p.games, 4);                                   // the Idle game is off the shelf
+  assert.equal(p.games, 5);                                   // the Idle game counts as a finish
   assert.equal(p.hours, 61);
-  assert.equal(p.topPlatform.p, "steam");                     // 2 vs 2 games: steam has 31h, switch 30h
+  assert.equal(p.topPlatform.p, "steam");                     // 3 games to 2
   assert.equal(p.streak, 3);                                  // Jan, Feb, Mar
   const tie = posterStats([g({ p: "ps5", h: "5h" }), g({ p: "steam", h: "50h" })], 2026);
   assert.equal(tie.topPlatform.p, "steam", "a tied platform count goes to the most hours");
