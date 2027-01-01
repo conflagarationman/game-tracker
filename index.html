@@ -51,8 +51,8 @@ The read surface: reads games.json and friends and renders them. Things the code
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%8E%AE</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Roboto+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="ledge.css?v=3">
-<script src="ledge.js?v=3"></script>
+<link rel="stylesheet" href="ledge.css?v=4">
+<script src="ledge.js?v=4"></script>
 <script>if(typeof Ledge==='undefined'){window.Ledge={on:()=>false,sync(){}};document.documentElement.setAttribute('data-look','classic');}</script><!-- didn't load: the old look, whole -->
 <script src="season.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -1631,19 +1631,23 @@ function comingList(){
   return G.filter(g=>g.release && g.s!=='done' && g.s!=='dropped' && -daysSince(g.release)>=0)
     .sort((a,b)=>a.release.localeCompare(b.release));
 }
+function comingWhen(g){
+  const d=-daysSince(g.release);
+  return d===0?'Out today 🎉':d===1?'Tomorrow':d<=60?`in ${d} days`:fmtDate(g.release)+(g.release.slice(0,4)!==String(NOW.getFullYear())?' '+g.release.slice(0,4):'');
+}
 function comingTile(g){
   const d=-daysSince(g.release);
-  const when=d===0?'Out today 🎉':d===1?'Tomorrow':d<=60?`in ${d} days`:fmtDate(g.release)+(g.release.slice(0,4)!==String(NOW.getFullYear())?' '+g.release.slice(0,4):'');
   const tip=[g.t, PL[g.p]||g.p, `releases ${g.release}`, g.note?`📌 ${g.note}`:''].filter(Boolean).join(' · ');
   return cardLink(g, `<div class="card qtile cs-tile${d<=7?' cs-near':''}" data-id="${g.id}" title="${esc(tip)}">
-    <div class="qt-art${getCover(g)?'':' no-cover'}">${heroArt(g, { small: true })}<span class="cs-when">${when}</span></div>
+    <div class="qt-art${getCover(g)?'':' no-cover'}">${heroArt(g, { small: true })}<span class="cs-when">${comingWhen(g)}</span></div>
     <div class="gtitle">${esc(g.t)}</div>
   </div>`);
 }
+// An older cached ledge.js has no coming(): the plain tiles still work.
 function renderComing(){
   const list=comingList();
   document.getElementById('coming-sec').hidden=!list.length;
-  document.getElementById('coming').innerHTML=list.map(comingTile).join('');
+  document.getElementById('coming').innerHTML=Ledge.on()&&Ledge.coming?Ledge.coming(list,comingWhen):list.map(comingTile).join('');
 }
 
 // A live-service game has no queue number, no HLTB estimate, and no achievement bar to earn —

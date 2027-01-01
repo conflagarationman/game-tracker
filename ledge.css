@@ -5,7 +5,6 @@ html{--look-css:2;}   /* tells the script this file arrived */
 #look-switch{font:inherit;font-size:0.8rem;min-height:44px;padding:0 0.9rem;border-radius:99px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;}
 html[data-look="ledge"]{--cw:min(47vw,200px);}
 html[data-look="ledge"] body:has(#tab-now:not([hidden])) #news,
-html[data-look="ledge"] #coming-sec,
 html[data-look="ledge"] #now-playing-heading{display:none;}
 html[data-look="ledge"] #now{display:block;overflow:visible;scroll-snap-type:none;min-height:calc(var(--cw)*1.333 + 300px);}
 .lg-case,.lg-next,.lg-row{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer;}
@@ -44,8 +43,8 @@ html[data-look="ledge"] #now>*{scroll-snap-align:none;}
 .lg-btn.pri{background:var(--accent);color:var(--on-accent);border:0;}
 :is(.lg-btn,.lg-row,.lg-next):active{filter:brightness(1.2);}
 
-html[data-look="ledge"] #queue{display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:none;padding:3px 3px 8px;margin:0 -3px;min-height:196px;}
-html[data-look="ledge"] #queue::-webkit-scrollbar{display:none;}
+html[data-look="ledge"] :is(#queue,#coming){display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:none;padding:3px 3px 8px;margin:0 -3px;min-height:196px;}
+html[data-look="ledge"] :is(#queue,#coming)::-webkit-scrollbar{display:none;}
 .lg-next{flex:0 0 104px;display:flex;flex-direction:column;padding:0;}
 .lg-art{display:block;width:100%;aspect-ratio:3/4;}.lg-art img{box-shadow:0 0 0 1px rgba(255,255,255,.12);}
 .lg-next>b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:0.875rem;line-height:1.25;margin-top:9px;overflow-wrap:anywhere;}.lg-next small{font-size:0.875rem;color:var(--muted);}
