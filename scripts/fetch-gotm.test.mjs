@@ -72,6 +72,9 @@ await test("parseTitle also handles the alternating 'Host Presents MON 'YY GotM'
   assert.deepEqual(parseTitle("JAN '27 GotM - brunoxid0 presents Snatcher (Sega CD)"),
     { month: "2027-01", game: "Snatcher", platform: "Sega CD" }, "the host's name after the dash isn't part of the game");
   assert.equal(parseTitle("NOV '26 GotM - Linux_Assassin Presents: Bonk's Revenge (TG16)").game, "Bonk's Revenge");
+  assert.equal(parseTitle("JAN '27 GotM - Disney Presents Test Game (GBA)").game, "Disney Presents Test Game", "one-word brand in a title stays");
+  assert.equal(parseTitle("JAN '27 GotM - brunoxid0 presents (Sega CD)"), null, "a host with no game is no pick");
+  assert.equal(parseTitle("JAN '27 GotM - brunoxid0 presents"), null);
   assert.equal(parseTitle("JAN '27 GotM - Dr. Seuss Presents Fox in Socks (GBA)").game, "Dr. Seuss Presents Fox in Socks", "a real title with the word keeps it");
   assert.equal(parseTitle("hbi2k Presents Bogusmonth '26 GotM - Nope"), null, "an unreal month is not a pick here either");
 });
