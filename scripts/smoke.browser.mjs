@@ -1258,6 +1258,15 @@ await test("wrapped.html poster: real art goes in and still exports, a refusing 
   // The share image uses the same pictures, and still exports.
   const share = await page.evaluate(() => { const c = drawShareCard(), x = c.getContext("2d"); c.toDataURL("image/png"); return [...x.getImageData(140, 520, 1, 1).data].slice(0, 3).join(); });
   ok(share === "255,0,0", `the winner's picture isn't on the share image (${share})`);
+  // The button itself: a share sheet that refuses (the tap was too long ago) saves the file, a cancel doesn't.
+  await page.evaluate(() => { navigator.canShare = () => true; navigator.share = async () => { throw new DOMException("late", "NotAllowedError"); }; });
+  const [late] = await Promise.all([page.waitForEvent("download"), page.evaluate(() => shareImage())]);
+  const sp = await rf(await late.path());
+  ok(sp.readUInt32BE(16) === 1080 && sp.readUInt32BE(20) === 1350, "the saved share image isn't 1080x1350");
+  let extra = 0; page.on("download", () => extra++);
+  await page.evaluate(() => { navigator.share = async () => { throw new DOMException("no", "AbortError"); }; return shareImage(); });
+  await page.waitForTimeout(300);
+  ok(extra === 0 && await page.textContent("#share-msg") === "", "a cancelled share still saved a file or left a message");
   ok(errors.length === 0, errors.join(" | "));
   await ctx.close();
 });

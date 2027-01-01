@@ -223,6 +223,7 @@ body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-he
 .st-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,17,23,.45),rgba(13,17,23,.3) 35%,rgba(13,17,23,.82));}
 .st-sum{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:color-mix(in srgb, var(--bg) 55%, transparent);border:1px solid var(--border2);border-radius:14px;padding:14px;}
 .st-sum div{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.st-card:has(.st-sum){justify-content:safe center;overflow-y:auto;}
 .st-sum .wide{grid-column:1/-1;margin-top:-8px;}
 .st-sum b{font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:400;}
 .st-sum span{font-weight:600;font-size:0.9rem;line-height:1.25;overflow-wrap:anywhere;}
@@ -717,6 +718,7 @@ async function downloadPoster(){
 // ─── Share image ───────────────────────────────────────
 // 1080x1350 (4:5, what phones and most feeds show uncropped). Drawn from the data with the
 // poster's own painters, so its covers come from posterArt too and can't block the export.
+const shareGames=d=>(d.top.length?d.top:d.done).slice(0,5);
 function drawShareCard(){
   const d=D, W=1080, H=1350, P=70, c=document.createElement('canvas');
   c.width=W; c.height=H;
@@ -741,14 +743,14 @@ function drawShareCard(){
     x.fillStyle=k; shrink(n,64,col-24); x.fillText(n,P+i*col,300);
     x.fillStyle='#a3a3b0'; x.font=mono(20); x.fillText(l,P+i*col,334); });
   // the best of the year: the winner's panel, then the next four as boxes
-  const top=(d.top.length?d.top:d.done).slice(0,5), win=d.goty||null, rest=top.filter(g=>g!==win).slice(0,win?4:5);
+  const top=shareGames(d), win=d.goty||null, rest=top.filter(g=>g!==win).slice(0,win?4:5);
   let y=368;
   if(win){ const k=(W-P*2)/GTWrapped.POSTER.HERO.w; x.save(); x.translate(P,y); x.scale(k,k);
     drawHero(x,{g:win,hours:GTWrapped.hours(win),x:0,y:0,w:GTWrapped.POSTER.HERO.w,h:GTWrapped.POSTER.HERO.h}); x.restore(); y+=GTWrapped.POSTER.HERO.h*k; }
   if(rest.length){
     const pitch=(W-P*2)/rest.length, w=Math.min(212,pitch-24), strip=w*0.16, by=y+30;
     rest.forEach((g,i)=>{ const cx=P+pitch*(i+0.5); drawBox(x,{g,x:cx-w/2,y:by,w,h:strip+w*4/3,strip});
-      const t=wrapTitle(x,g.t,pitch-14,2,23), lh=t.fs*1.15;
+      const t=wrapTitle(x,g.t,pitch-14,4,23), lh=t.fs*1.15;
       x.font=mono(t.fs); x.fillStyle='#f3efe0'; x.textAlign='center'; x.textBaseline='top';
       t.lines.forEach((ln,j)=>x.fillText(ln,cx,by+strip+w*4/3+14+j*lh)); });
   }
@@ -774,7 +776,9 @@ async function shareImage(){
   try{
     msg.textContent='Getting the box art…';
     await document.fonts.ready;
-    await within(posterArt(redrawPoster),3000); // short: the share sheet needs the tap to be recent
+    // Only the covers on it, and not for long: the share sheet needs the tap to be recent.
+    const need=()=>shareGames(D).some(g=>!POSTER_ART.has(g.id)), all=posterArt(redrawPoster).then(()=>true);
+    for(let t=0; t<30&&need(); t++) if(await within(all,100)) break;
     const blob=await new Promise(r=>drawShareCard().toBlob(r,'image/png'));
     const file=new File([blob],`games-${Y}.png`,{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
