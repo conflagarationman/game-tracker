@@ -420,7 +420,7 @@
   // A fight stays in its room and the saved party in its save, so those aren't asked for until it's over.
   // The timed games (smrpg-mini.js) are looked for on the field, and while one runs only its own memory is asked for, so it's quick.
   const MINI = root.GTSmrpgMini;
-  const ranges = (prev) => prev && prev.mini ? MINI.RANGES : [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 1], [SLOTS, 0x600], [VAR(0x7020), 0xE0], [CHESTS, 24], [ORDER, 17], ...prev && prev.battle ? [[LOCK, 1], [BATTLE_POWER, 2]] : [[SAVED, 6], [EDGES, MAP + 19 - EDGES], [CART, 0x60], [FIRST, 26]]];
+  const ranges = (prev) => prev?.mini?.k === 'fall' ? MINI.FALL_RANGES : prev && prev.mini ? MINI.RANGES : [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 1], [SLOTS, 0x600], [VAR(0x7020), 0xE0], [CHESTS, 24], [ORDER, 17], ...prev && prev.battle ? [[LOCK, 1], [BATTLE_POWER, 2]] : [[SAVED, 6], [EDGES, MAP + 19 - EDGES], [CART, 0x60], [FIRST, 26]]];
 
   // Null unless a save is really being played: before that this memory is junk or the title demo.
   function decode(m, prev) {
@@ -620,7 +620,7 @@
   // opts: { esc, left, foes: show enemies, boxes: show the box list, ticked: [box numbers], next: the guide's next story step,
   //   l3: the Level 3 run is on, route: its checked file, step: the step he opened, ticks: the steps he ticked }
   function view(s, { esc, left = null, foes = false, boxes = false, ticked = [], next = '', coach = null, l3 = false, route: plan = null, step = 0, ticks = [] }) {
-    if (s.mini && !boxes) return MINI.view(s.mini);
+    if (s.mini && (!boxes || s.mini.river)) return MINI.view(s.mini);
     if (l3 && plan && step && !boxes) return routePage(s, { esc, ...plan, ticks, step });
     const bar = (at, of, cls = '') => `<div class="bar ${cls}"><i style="width:${of ? Math.max(0, Math.min(100, at / of * 100)) : 0}%"></i></div>`;
     // Experience: a thin line for how far along this level is, and what's still to go in words. In a fight only the line, to keep it calm.

@@ -727,24 +727,167 @@ await test("a timed game takes over by itself, asks for little while it runs, an
   assert.equal(S.decode(L.reader(S.ranges(lost), {}), lost).mini, null, "nothing for a second");
   assert.equal(look(cart(1, 916, 312, 212)).mini.k, "cart", "the page opened in the middle of a ride"); assert.equal(plain(S.warn(s, null)).length, 0);
 });
-await test("Midas River's fall: the next coin, the Frog Coins that don't count yet, and what's missed for good", () => {
-  let s = run([fall(8.2, 0, 1, 0x30)]); assert.deepEqual([s.mini.coins, plain(s.mini.open), s.mini.gone], [1, [22, 31], 0]);
-  assert.match(show(s), /Next: coin 2</); assert.match(show(s), /2 right, 1 down/); assert.match(show(s), /22 and 31: not counted the first time, so 98/);
-  assert.match(show(run([fall(12.5, 0, 4)])), /Next: coin 5</); assert.doesNotMatch(show(run([fall(12.5, 0, 4)])), /not counted/);
-  assert.equal(run([fall(19.4, 0, 5)]).mini.behind, 1, "six are well above him"); assert.match(show(run([fall(19.4, 0, 5)])), /1 missed above you/);
-  const nine = (n, ...more) => run([fall(18.9, 0, n - 1), fall(19.4, 1, n), ...more]).mini;   // the count catches up as the group changes
-  assert.deepEqual([nine(9).gone, nine(8).gone, nine(8).behind], [0, 1, 0]); assert.equal(nine(8, fall(21, 1, 9), fall(24.5, 1, 9)).gone, 1, "the next coin doesn't make up for it"); assert.match(show(run([fall(8, 0, 0), fall(19, 0, 8), fall(19.4, 1, 8)])), /1 missed for good\. 99 is/);
-  assert.match(show(run([fall(8, 0, 0, 0x30), fall(19.4, 1, 9, 0x30), fall(33.4, 2, 18, 0x30), fall(39, 2, 20, 0x70)])), /98 is the most now/, "a Frog Coin taken on this run doesn't count on it"); assert.equal(run([fall(39, 2, 20, 0x70)]).mini.open.length, 1, "on the next one it does");
-  const half = [fall(39, 2, 17, 0x70)]; assert.match(show(run(half)), /At least 1 missed for good/, "opened halfway"); assert.doesNotMatch(show(run(half)), /is the most/); assert.match(show(run([fall(8, 0, 0, 0x30), fall(19, 0, 7, 0x30), fall(19.4, 1, 7, 0x30)])), /2 missed for good\. 96 is[^]*so 96 is/);
-  assert.equal(run([fall(19, 0, 9), ...Array(4).fill(fall(100, 0, 9))]).mini, null, "nowhere on the river");
-  assert.match(show(run([fall(59.8, 3, 35)])), /Next: coin 36</); assert.match(show(run([fall(60.1, 3, 36)])), /Barrels next/);
-  const next = (...a) => +show(run([fall(...a)])).match(/coin (\d+)</)[1]; assert.deepEqual([next(25.2, 1, 12), next(25.2, 1, 13), next(50.4, 3, 29), next(50.4, 3, 30), next(27, 1, 12), next(13, 0, 3)], [13, 14, 30, 31, 15, 5], "level with the one before: the count says when he has it");
+const swimmer = (group, n, x, y, taken, frogs = 0xF0) => {
+  const o = fall((y - 10) / 16, group, n, frogs);
+  o.raw.push([0x22000, [...u2(x * 16), ...u2(y * 16)]]);
+  const order = group === 1 ? [10, 11, 12, 14, 13, 15, 16, 17, 18] : Array.from({ length: 9 }, (_, i) => group * 9 + i + 1);
+  order.forEach((id, i) => {
+    const a = 0x223C0 + 96 * i, [cx, cy] = S.MINI.COINS[id - 1];
+    o.raw.push([a, [128, cx, 128, cy]], [a + 17, [taken.includes(id) ? 2 : 1]]);
+  });
+  return o;
+};
+const headline = s => show(s).match(/<p><b>(.*?)<\/b>/)[1];
+await test("Midas River follows the swimmer, including the first left turn and the cuts above and below holes", () => {
+  assert.equal(headline(run([fall(7.25, 0, 0)])), "B + left · 1");
+  const start = fall(7.25, 0, 0, 0x30);
+  const s = run([start, swimmer(0, 1, 253, 138, [1], 0x30)]);
+  assert.deepEqual([s.mini.x, s.mini.y, plain(s.mini.open), s.mini.gone], [253, 8, [22, 31], 0]);
+  assert.equal(headline(s), "B + right · 2");
+  assert.match(show(s), /3 left · 4 right/);
+  assert.match(show(s), /Green 22, 31 .*98 at most/);
+  assert.equal(headline(run([start, swimmer(0, 1, 290, 138, [1])])), "B + left · 2", "already past its column");
+  const lead = run([start, swimmer(0, 4, 291, 202, [1,2,3,4])]);
+  assert.match(show(lead), /touch 6, then right at once/);
+  assert.match(show(lead), /6 down · 7 right/);
+  const wet = S.ranges(lead);
+  assert.equal(wet.length, 5);
+  assert.ok(wet.some(([a, n]) => a === 0x22000 && n >= 0x6D2 && n <= 2048));
+  assert.equal((show(lead).match(/class="coin[^"]* frog/g) || []).length, 2);
+  const at = (n, x, y) => {
+    const g = Math.floor(n / 9);
+    return run([fall(8, 0, 1), swimmer(g, n, x, y, Array.from({ length: n % 9 }, (_, i) => g * 9 + i + 1))]);
+  };
+  for (const [n, x, y, dir] of [[7, 296, 282, "left"], [16, 184, 490, "right"], [23, 152, 656, "left"]]) {
+    assert.equal(headline(at(n, x, y)), "Drop clear · " + (n + 1));
+    assert.equal(headline(at(n, x, y + 26)), "B + " + dir + " · " + (n + 1));
+    const up = at(n, x, y + 26), climbed = { ...up, mini: { ...up.mini, y: (y - 14) / 16 } };
+    assert.equal(headline(climbed), "Drop clear · " + (n + 1), "climbed back above the hole, the camera still below");
+  }
+  const dip = [fall(8, 0, 1), swimmer(0, 8, 262, 340, [1,2,3,4,5,6,7,8]), swimmer(0, 8, 270, 312, [1,2,3,4,5,6,7,8])];
+  assert.equal(headline(run(dip)), "B + right · 9", "back above it after a dip: still his to take");
+  assert.match(show(at(7, 296, 282)), /Touch 8, then right/, "the turn after a coin is said before he has it");
+  assert.equal(headline(at(11, 297, 381)), "B + left · 12", "the far left one first");
+  assert.equal(headline(at(12, 216, 392)), "B + right · 13");
+  assert.equal(headline(at(13, 312, 408)), "B + left · 14");
+  assert.equal(headline(at(29, 74, 808)), "B + right · 30");
+  assert.equal(headline(at(35, 191, 923)), "B + right · 36");
+  assert.equal(headline(run([fall(60.1, 3, 36)])), "Barrels next");
+  assert.equal(run([fall(19, 0, 9), ...Array(4).fill(fall(100, 0, 9))]).mini, null);
+  assert.equal(headline(S.decode(L.reader(S.ranges(s), {}), s)), "Watch Mario");
 });
-await test("Midas River's barrels: the same beat every lap, the fish on two and three, the last one short", () => {
-  const say = (at) => show(run([barrel(at)])).match(/<p><b>(.*?)<\/b>/)[1];
-  assert.deepEqual([0, 40, 100, 200, 280, 400, 700].map(say), ["Tap B once", "Hold R2 for 4 hops", "Hold R2 for 4 hops", "Tap B to switch lanes", "Hold R2 for 3 hops", "Tap B to switch lanes", "Hold R2 for 4 hops"]);
-  assert.deepEqual([26, 32, 33, 268, 274].map(say), ["Tap B once", "Tap B once", "Hold R2 for 4 hops", "Tap B to switch lanes", "Hold R2 for 3 hops"], "a tap stays up until it is due"); assert.equal(say(840), "Tap B once", "no fish on lap one"); assert.equal(say(1020 + 840), "Tap B over the fish"); assert.equal(say(2040 + 840), "Tap B over the fish"); assert.equal(say(3060 + 600), "Done!");
-  assert.deepEqual([run([barrel(1020 + 100)]).mini.lap, run([barrel(1020 + 100)]).mini.at, run([barrel(-5)]).mini.lap], [2, 100, 1]); assert.equal(run([{ raw: barrel(0).raw.filter(([a]) => a !== 0x23044) }]).mini, null, "the same place without the game");
+await test("Midas River keeps every pickup and mark, even when the total or the camera lags", () => {
+  let s = run([fall(7.25, 0, 0)]);
+  for (let i = 0; i < 36; i++) {
+    const [x, y] = S.MINI.COINS[i], group = Math.floor(i / 9);
+    const have = Array.from({ length: i % 9 }, (_, j) => group * 9 + j + 1);
+    s = look(swimmer(group, i, x * 16 + 8, y * 16 + 10, have), s);
+    assert.equal(s.mini.next, i);
+    assert.equal(headline(s), "Drop · " + (i + 1), "aligned at coin " + (i + 1));
+    for (const side of [-1, 1]) {
+      const offset = look(swimmer(group, i, x * 16 + 8 + side * 12, y * 16 + 10, have), s);
+      assert.equal(headline(offset), (side > 0 ? "B + left · " : "B + right · ") + (i + 1));
+    }
+    assert.equal(s.mini.gone, 0);
+    const say = show(s).match(/<p class="lv-say">(.*?)<\/p>/)[1];
+    assert.ok(say.length <= 45, "one line on the Thor: " + say);
+    assert.match(show(s), new RegExp('class="coin[^"]* next"[^]*?>' + (i + 1) + '</text>'));
+    s = look(swimmer(group, i + 1, x * 16 + 8, y * 16 + 10, [...have, i + 1]), s);
+    assert.equal(s.mini.next, i < 35 ? i + 1 : -1);
+  }
+  const html = show(s);
+  for (const [mark, n] of [["hole", 5], ["coin", 36], ["path class=\"edge\"", 4]]) {
+    assert.equal(html.split(mark === "coin" ? 'class="coin' : mark === "hole" ? 'class="hole"' : mark).length - 1, n);
+  }
+  for (const i of [6,7,8,9,12,13,14,17,20,24,30,36]) assert.ok(S.MINI.HARD.includes(i));
+  const before = fall(7.25, 0, 0);
+  const other = swimmer(0, 1, 280, 154, [2]);
+  assert.equal(headline(run([before, other])), "B + left · 1", "within one row, go back");
+  assert.doesNotMatch(show(run([before, other])), /missed for good|2 right/);
+  const reload = swimmer(2, 18, 181, 547, [19,20,21,22]);
+  assert.equal(run([fall(33, 1, 18), reload]).mini.next, 18, "old flags at new positions");
+  const late = run([fall(24, 1, 8), swimmer(1, 8, 270, 390, [])]);
+  assert.doesNotMatch(show(late), /missed for good|at most/, "Frog 4 may have been green");
+  const picked = swimmer(0, 3, 291, 202, [1,2,3]);
+  picked.raw.push([0x223C0 + 96 * 3, [0,0,0,255]]); // coin 4 was green and has gone
+  assert.equal(run([fall(12, 0, 3), picked]).mini.next, 4, "late join after green 4 still points at 5");
+  const frog = run([fall(8, 0, 0, 0x30), fall(19.4, 1, 9, 0x30), fall(33.4, 2, 18, 0x30), fall(39, 2, 20, 0x70)]);
+  assert.match(show(frog), /98 at most/);
+  assert.equal(run([fall(39, 2, 20, 0x70)]).mini.open.length, 1);
+  const past7 = (x) => show(at7(x)).match(/<p class="lv-say">(.*?)<\/p>/)[1], at7 = (x) => run([before, swimmer(0, 6, x, 268, [1,2,3,4,5,6])]);
+  assert.deepEqual([270, 296, 306].map(x => [headline(at7(x)), past7(x)]), [["B + right · 7", "Right + 3 taps a second. Not faster."], ["Drop · 7", "Drop right of the hole, then left."], ["B + left · 7", "Drop right of the hole, then left."]], "the two lines never point two ways");
+  const early = [fall(7.25, 0, 0, 0xD0), fall(19.4, 1, 9, 0xD0), swimmer(1, 12, 216, 392, [10,11,12], 0xF0)];
+  assert.match(show(run(early)), /<span>15 left · 16 left<\/span>/, "green 14 is in hand already: not in the preview");
+  const partial = swimmer(1, 9, 280, 350, []); partial.raw = partial.raw.filter(([a]) => a < 0x223C0 || a > 0x223C0 + 96 * 4 + 17);
+  assert.doesNotMatch(show(run([before, fall(19, 0, 8), swimmer(1, 8, 280, 340, []), partial])), /missed for good/, "half an answer confirms nothing");
+  let gap = run([before, swimmer(0, 8, 262, 300, [1,2,3,4,5,6,7,8])]); gap = S.decode(L.reader(S.ranges(gap), {}), gap); assert.ok(gap.mini.lost);
+  for (const o of [swimmer(1, 8, 262, 350, []), swimmer(1, 9, 262, 352, [10]), swimmer(1, 9, 262, 354, [10])]) gap = look(o, gap);
+  assert.match(show(gap), /1 missed for good. 99 at most/, "a lost reading as the row changes doesn't hide the miss");
+  const lag = [before, fall(19, 0, 8), swimmer(1, 8, 291, 319, [])];
+  assert.doesNotMatch(show(run(lag)), /missed for good/);
+  assert.equal(run([...lag, swimmer(1, 9, 280, 330, [])]).mini.gone, 0);
+  assert.match(show(run([...lag, swimmer(1, 9, 248, 346, [10])])), /1 missed for good. 99 at most/);
+  const last = swimmer(3, 35, 184, 975, []);
+  last.raw.push([0x23043, [31]]);
+  assert.match(show(run([before, fall(19.4, 1, 9), fall(33.4, 2, 18), fall(47.4, 3, 27), last])), /1 missed for good. 99 at most/);
+});
+await test("Midas barrels preview each short combination a full poll and reaction before the press", () => {
+  const say = at => headline(run([barrel(at)]));
+  for (let lap = 0; lap < 4; lap++) {
+    const base = lap * 1020;
+    for (const [at, text] of [[24, "One + four"], [270, "Switch + three"], [493, "Switch + three"], ...lap < 3 ? [[732, "Four"]] : []]) {
+      for (const ahead of [50, 39, 0]) assert.equal(say(base + at - ahead), text);
+    }
+    const html = show(run([barrel(base + 200)]));
+    assert.equal((html.match(/class="tap swap/g) || []).length, 2);
+    assert.equal((html.match(/class="hold/g) || []).length, lap === 3 ? 3 : 4);
+    assert.match(html, /Tap B for one and switch\. R2 for 3 and 4\./);
+    if (lap === 1 || lap === 2) {
+      assert.match(show(run([barrel(base + 790)])), /Then Jump fish/);
+      assert.equal(say(base + 840), "Jump fish");
+    } else assert.doesNotMatch(html, />Fish</);
+  }
+  assert.deepEqual([40, 280, 510, 840, 3660].map(say), ["Four", "Three", "Three", "One + four", "Finish"]);
+  const wrong = (at, lane) => { const b = barrel(at); b.raw.push([0x23026, [lane]]); return b; };
+  const blink = barrel(640); blink.raw.push([0x23044, [0x41]]);
+  assert.equal(headline(run([barrel(625), blink])), "Four", "the ride's flag is off for one look");
+  assert.equal(run([barrel(625), blink, blink]).mini, null);
+  assert.equal(run([blink]).mini, null);
+  const missed = barrel(314); missed.raw.push([0x23026, [22]]);
+  assert.equal(headline(run([missed])), "Watch coins");
+  for (const at of [480, 505]) assert.equal(headline(run([wrong(at, 22)])), "Watch coins", "never switched: the next switch would take him the wrong way");
+  assert.equal(headline(run([wrong(505, 21)])), "Three");
+  assert.equal(headline(run([barrel(790, 52), barrel(810, 47), barrel(825, 47), barrel(860, 47)])), "Watch coins", "for a second after a hit");
+  assert.notEqual(headline(run([barrel(790, 52), barrel(810, 47), barrel(880, 47)])), "Watch coins");
+  assert.equal(headline(run([wrong(900, 21), wrong(1020 + 250, 21)])), "Watch coins", "a missed second switch is still wrong on the next lap");
+  assert.equal(headline(run([wrong(1020 + 310, 21)])), "Three", "and right again once the lanes agree");
+  assert.deepEqual([run([barrel(1120)]).mini.lap, run([barrel(1120)]).mini.at, run([barrel(-5)]).mini.lap], [2, 100, 1]);
+  assert.equal(run([{ raw: barrel(0).raw.filter(([a]) => a !== 0x23044) }]).mini, null);
+  const css = readFileSync(new URL("../companion-looks.css", import.meta.url), "utf8");
+  assert.match(css, /\.lv-mini:is\(\.fall,\.barrels\) \.lv-line p b\{font-size:clamp\(1\.55rem/);
+  assert.match(css, /\.lv-mini:is\(\.fall,\.barrels\) \.lv-n\{font-size:1\.25rem/);
+  assert.match(css, /\.lv-road\{display:flex/);
+  assert.doesNotMatch(css, /(?:\.lv-road|\.lv-line p b)[^{]*\{[^}]*(?:display:none|visibility:hidden|opacity:0[;}])/);
+});
+await test("river cues take priority over the box list and expire even during a slow read", () => {
+  const html = readFileSync(new URL("../companion.html", import.meta.url), "utf8");
+  const code = html.slice(html.indexOf("  const mini = rt.state?.mini, left"), html.indexOf("  rtTimer = setTimeout(bridgeTick, wait);"));
+  assert.match(html, /!boxesOpen \|\| rt\.state\.mini\?\.river/);
+  for (const state of [run([fall(7.25, 0, 0)]), run([barrel(240)])]) {
+    const panel = s => S.view(s, { esc: String, boxes: true });
+    assert.match(panel(state), /class="lv-mini (fall|barrels)"/);
+    let callback, painted = false;
+    const rt = { state };
+    const run1 = (took) => vm.runInNewContext(code, { rt, asked: 0, Date: { now: () => took }, paintLive: () => { painted = true; }, setTimeout: (fn, ms) => { assert.ok(ms <= 600 && took + ms <= 900); callback = fn; } });
+    run1(700); run1(1000); assert.ok(painted && rt.state.mini.lost, "an answer that took a second is old already");
+    rt.state = state; painted = false; run1(80);
+    rt.state = run([barrel(500)]); callback();
+    assert.equal(painted, false, "an older timeout leaves a fresh look alone");
+    rt.state = state; callback();
+    assert.ok(painted);
+    assert.match(panel(rt.state), /<p><b>Watch (Mario|coins)<\/b>/);
+    assert.doesNotMatch(panel(rt.state), /class="[^"]* (current|next)"/);
+  }
 });
 await test("the mine cart: where he is on the track, against the achievement's 2:16, and the clock at the end", () => {
   const s = run([cart(1, 916, 312, 212, 1)]); assert.ok(Math.abs(s.mini.at - 916) < 3, s.mini.at); assert.match(show(s), /0:15\.2/); assert.match(show(s), /class="good">0.2 s ahead of 2:16 pace/, 'the 2:11 ride is five seconds ahead at the end, next to nothing here');
@@ -808,6 +951,27 @@ await test("mine cart: a mushroom worth a jump is called before he gets there, a
   const fast = (push) => { const c = cart(4, 7200, 2360, 0, 0); c.raw.push([0xA16, [push]]); return show(run([c])).match(/<strong class="[^"]*">([^<]+)/)[1]; }; assert.deepEqual([fast(0), fast(62)], ["Jump", "Jump"]); const far = (push) => { const c = cart(4, 7200, 2240, 0, 0); c.raw.push([0xA16, [push]]); return show(run([c])).match(/<strong class="[^"]*">([^<]+)/)[1]; }; assert.deepEqual([far(0), far(62)], ["No stock", "Jump"], "at full push he gets there twice as fast");
   assert.equal(said(1, 200, 8, 420, 0, 128)[0], "Boosting"); const brakes = (timer) => show(run([cart(1, 300, 8, 340, 0, 128, timer)])).match(/<strong class="[^"]*">([^<]+)/)[1]; assert.deepEqual([brakes(60), brakes(5)], ["Brake", "Boosting"], "a boost about to end coasts through");
   assert.deepEqual(said(2, 2700, 800, 0, 0), ["Jump", "B, stay on the top rail"]); assert.equal(said(2, 2700, 800, 0, 2)[0], "Boost now", "X works in the air there"); assert.match(said(2, 2700, 800, 0, 2)[1], /top rail/);
+});
+await test("mine cart warns for boost speed as soon as X takes effect", () => {
+  for (const [x, y, cue] of [[712, 406, "B over the gap"], [8, 1000, "B for the mushroom"]]) {
+    const ride = timer => show(run([cart(1, 100, x, y, 0, 64, timer)]));
+    assert.doesNotMatch(ride(0), new RegExp(cue));
+    assert.match(ride(60), new RegExp(cue));
+  }
+});
+await test("orange ends at the last usable X position", () => {
+  const end = S.MINI.zones(1)[0][1];
+  assert.deepEqual(plain(end), [8, 184 + 235]);
+  const here = y => show(run([cart(1, 300, 8, y, 1)]));
+  assert.match(here(end[1]), /Boost now/);
+  assert.doesNotMatch(here(end[1] - 1), /Boost now/);
+});
+await test("side views omit the empty map column", () => {
+  for (const part of [2, 4]) {
+    const html = S.MINI.view(run([cart(part, 3000, 1200, 0)]).mini);
+    assert.match(html, /lv-side/);
+    assert.doesNotMatch(html, /<div>\s*<\/div>/);
+  }
 });
 await test("mine cart: the orange stretches are the places the call says X", () => {
   const { RAIL, zones, place } = S.MINI; let on = 0;
