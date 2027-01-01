@@ -1271,6 +1271,21 @@ await test("wrapped.html poster: real art goes in and still exports, a refusing 
   await ctx.close();
 });
 
+await test("Game of the Month: a source that's down gets one plain sentence, never the raw error", async () => {
+  const now = new Date(), ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`, mon = now.toLocaleString("en-US", { month: "short" });
+  const pick = month => ({ month, tag: month === ym ? "This month" : "Jan 2020", game: "Test Pick", platform: null, url: null, monthsLeft: 5, retired: false, lastChance: false, isCurrent: month === ym });
+  for (const [have, error] of [[false, 'arctic shift search "GotM" -> 500: {"data": null}'], [true, 'arctic shift search "GotM" -> 500: {"data": null}'], [false, null]]) { // generatedFor is this month both times: a refresh can work before the pick is posted
+  const { page, errors, ctx } = await open("index.html#/pick", 390, { routes: p => p.route("**/gotm.json*", r => r.fulfill({ json: { generatedFor: ym, picks: [pick(have ? ym : "2020-01")], error } })) });
+  await page.waitForSelector("#gotm-heading", { state: "attached" });
+  const text = await page.evaluate(() => document.getElementById("gotm-heading").closest("section").textContent);
+  ok(text.includes("couldn’t be refreshed, so this is the last saved copy.") === !!error, `odd message: ${text}`);
+  ok(text.includes(error ? `${mon}’s pick isn’t on it yet.` : "this month’s pick isn’t listed yet.") === !have, `wrong about this month's pick (on the list: ${have}): ${text}`);
+  ok(!/arctic|500|null/.test(text), "the raw error is on the page");
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+  }
+});
+
 await test("library: dropped games have their own chip, and it counts them all", async () => {
   const { page, errors, ctx } = await open("index.html#/library", 1280);
   await page.waitForSelector("#lib-grid .lib-tile");

@@ -100,6 +100,10 @@ export function parseTitle(title) {
   let game = m[3], platform = null;
   const p = /^(.*?)\s*\(([^()]+)\)\s*$/.exec(game);
   if (p) { game = p[1].trim(); platform = p[2].trim(); }
+  // The host's name sometimes comes after the dash: "JAN '27 GotM - brunoxid0 presents Snatcher (Sega CD)".
+  // One user name, then a small "presents" or "Presents:" with a colon, so a real title like
+  // "Disney Presents Something" stays whole. A host with no game after it is no pick.
+  game = game.replace(/^(?:u\/)?[\w-]{3,20}\s+(?:presents:?|Presents:)(?:\s+|$)/, "");
   if (!game.trim()) return null;   // "JAN '27 GotM - (GBA)" names no game
   return { month: ym, game: game.trim(), platform };
 }
