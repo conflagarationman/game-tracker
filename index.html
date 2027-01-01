@@ -2077,14 +2077,16 @@ function renderGotm(){
   const cur = GOTM.picks.find(p => p.isCurrent);
   const src = GOTM.sourceUrl ? `<a href="${esc(GOTM.sourceUrl)}" target="_blank" rel="noopener noreferrer">r/SBCGaming</a>` : 'r/SBCGaming';
   const staleBits = [];
-  if(GOTM.error) staleBits.push(`<span class="gotm-warn">⚠ Club list couldn’t be refreshed (${esc(GOTM.error)}) — showing the last known copy.</span>`);
   const genIdx = gotmMonthIndex(GOTM.generatedFor);
   const genLabel = genIdx!=null ? `${M[genIdx%12]} ${Math.floor(genIdx/12)}` : GOTM.generatedFor;
   if(GOTM.seeded) staleBits.push(`Seeded by hand from the ${genLabel} post; the first successful fetch replaces it.`);
   const nowIdx = NOW.getFullYear()*12 + NOW.getMonth();
-  if(genIdx!=null && genIdx < nowIdx) staleBits.push(`Club list last refreshed for ${genLabel}; this month’s pick isn’t listed yet.`);
+  const noPick = genIdx!=null && genIdx < nowIdx;
+  // The raw error stays in gotm.json: a person only needs to know the list is a saved copy.
+  if(GOTM.error) staleBits.push(`<span class="gotm-warn">⚠ The site the club list comes from is having trouble, so this is the last saved list.${noPick?` ${M[nowIdx%12]}’s pick isn’t on it yet.`:''}</span>`);
+  else if(noPick) staleBits.push(`Club list last refreshed for ${genLabel}; this month’s pick isn’t listed yet.`);
   if(cur && !outstanding.some(p => p.isCurrent)) staleBits.push(`This month’s pick (${esc(cur.game)}) is already claimed.`);
-  staleBits.push('Completion rules differ every month — check each pick’s own post.');
+  staleBits.push('Completion rules differ every month, so check each pick’s own post.');
 
   sec.innerHTML = `
     <div class="gotm-head">
