@@ -1,6 +1,7 @@
 {
- "generated": "2026-12-31T15:13:12+00:00",
+ "generated": "2027-01-01T13:20:52+00:00",
  "inbox": [
+  "page:xenogears-ds",
   "page:ico-dual-screen",
   "page:link-to-the-past-2d-hd-for-android",
   "page:fallout-2-ce-mobile-dual-screen",
@@ -20,39 +21,7 @@
   "page:rerac-for-android-dual-screen-mod",
   "page:paint-splash",
   "release:SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED:1.7",
-  "page:torchlight-rekindled",
-  "page:minecraft",
-  "page:thor-rts",
-  "page:zelda-wind-waker-hd",
-  "page:pt-for-android",
-  "page:cinderbox-ds",
-  "release:igawa6/dusklight:v2.0.3-ds-3.0.3",
-  "page:ppsspp-duo",
-  "page:padport",
-  "page:eden-duo",
-  "page:selaco",
-  "page:tomba-2",
-  "page:chronoduo",
-  "page:digimon-world-2003",
-  "page:metroid-prime-hunters",
-  "page:zedex",
-  "page:ctr",
-  "page:dualsouls",
-  "page:eden-ds",
-  "page:silksong",
-  "page:stardew-valley",
-  "page:golden-eye",
-  "page:harvest-moon",
-  "page:kanto-gear",
-  "page:balatro",
-  "page:super-metroid",
-  "page:zelda-minish-cap",
-  "page:dusklight",
-  "page:morrowind",
-  "page:zelda-link-to-the-past",
-  "page:banjo-kazooie",
-  "page:doom",
-  "page:emulnk"
+  "page:torchlight-rekindled"
  ],
  "items": {
   "page:armadalive": {
@@ -69,34 +38,6 @@
    "title": "ArmadaLive",
    "url": "https://andreyvelsk.github.io/GAFT/project/armadalive/"
   },
-  "page:balatro": {
-   "cat": "game",
-   "date": "2026-08-02",
-   "detail": "Play Balatro across both screens of a dual-screen Android handheld. Your hand, the Play/Sort/Discard buttons and the shop live on the lower touchscreen; the table, jokers and score stay on top.",
-   "first_seen": "2026-12-17",
-   "game": "Balatro Dual Screen",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:balatro dual screen",
-   "source": "GAFT",
-   "title": "Balatro Dual Screen",
-   "url": "https://andreyvelsk.github.io/GAFT/project/balatro/"
-  },
-  "page:banjo-kazooie": {
-   "cat": "game",
-   "date": "2026-06-16",
-   "detail": "Android port of BanjoRecomp, with dual-screen support",
-   "first_seen": "2026-12-17",
-   "game": "Banjo - Kazooie",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:banjo kazooie",
-   "source": "GAFT",
-   "title": "Banjo - Kazooie",
-   "url": "https://andreyvelsk.github.io/GAFT/project/banjo-kazooie/"
-  },
   "page:chronicletwo-dual-screen": {
    "cat": "game",
    "date": "2026-12-23",
@@ -110,48 +51,6 @@
    "source": "GAFT",
    "title": "ChronicleTwo Dual Screen (Dark Chronicle / Dark Cloud 2)",
    "url": "https://andreyvelsk.github.io/GAFT/project/chronicletwo-dual-screen/"
-  },
-  "page:chronoduo": {
-   "cat": "game",
-   "date": "2026-09-08",
-   "detail": "A DS-style second screen for the official Chrono Trigger Android game: live world map, party status and the battle menu on the bottom display",
-   "first_seen": "2026-12-17",
-   "game": "ChronoDuo",
-   "hope": false,
-   "kind": "page",
-   "link_ok": false,
-   "mute_key": "ra:chronoduo",
-   "source": "GAFT",
-   "title": "ChronoDuo",
-   "url": "https://andreyvelsk.github.io/GAFT/project/chronoduo/"
-  },
-  "page:cinderbox-ds": {
-   "cat": "game",
-   "date": "2026-10-06",
-   "detail": "A free, open-source SMAPI mod that turns the AYN Thor's second screen into a touch companion for Stardew Valley running in Cinderbox.",
-   "first_seen": "2026-12-17",
-   "game": "Cinderbox Dual Screen",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:cinderbox dual screen",
-   "source": "GAFT",
-   "title": "Cinderbox Dual Screen",
-   "url": "https://andreyvelsk.github.io/GAFT/project/cinderbox-ds/"
-  },
-  "page:ctr": {
-   "cat": "game",
-   "date": "2026-08-31",
-   "detail": "Native port of Crash Team Racing with a second screen companion display",
-   "first_seen": "2026-12-17",
-   "game": "Crash Team Racing: CTR-DS",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:crash team racing ctr ds",
-   "source": "GAFT",
-   "title": "Crash Team Racing: CTR-DS",
-   "url": "https://andreyvelsk.github.io/GAFT/project/ctr/"
   },
   "page:dark-souls-ii-scholar-of-the-first-sin": {
    "cat": "game",
@@ -167,90 +66,6 @@
    "title": "Dark Souls II: Scholar of the First Sin",
    "url": "https://andreyvelsk.github.io/GAFT/project/dark-souls-ii-scholar-of-the-first-sin/"
   },
-  "page:digimon-world-2003": {
-   "cat": "game",
-   "date": "2026-09-05",
-   "detail": "An Android DS companion for Digimon World 2003 (PAL) + Flawe's Mod 2.0 \u2014 live maps, battle stats and digivolution info on the AYN Thor's second screen",
-   "first_seen": "2026-12-17",
-   "game": "Digimon World 2003 Dual Screen",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:digimon world 2003 dual screen",
-   "source": "GAFT",
-   "title": "Digimon World 2003 Dual Screen",
-   "url": "https://andreyvelsk.github.io/GAFT/project/digimon-world-2003/"
-  },
-  "page:doom": {
-   "cat": "game",
-   "date": "2026-06-16",
-   "detail": "Implementation of UZDoom android port for dual-screen devices",
-   "first_seen": "2026-12-17",
-   "game": "DOOM (1993)",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:doom 1993",
-   "source": "GAFT",
-   "title": "DOOM (1993)",
-   "url": "https://andreyvelsk.github.io/GAFT/project/doom/"
-  },
-  "page:dualsouls": {
-   "cat": "game",
-   "date": "2026-08-29",
-   "detail": "A native Android port of Hollow Knight for the AYN Thor with a full dual-screen companion: live HUD, map, inventory, charms and story overlays on the bottom screen.",
-   "first_seen": "2026-12-17",
-   "game": "Hollow Knight: Dual Souls",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:hollow knight dual souls",
-   "source": "GAFT",
-   "title": "Hollow Knight: Dual Souls",
-   "url": "https://andreyvelsk.github.io/GAFT/project/dualsouls/"
-  },
-  "page:dusklight": {
-   "cat": "game",
-   "date": "2026-07-27",
-   "detail": "This project is a fork of the original Dusklight project, specifically ported to Android and featuring a second-screen mod designed for dual-screen devices",
-   "first_seen": "2026-12-17",
-   "game": "The Legend of Zelda: Twilight Princess dualscreen",
-   "hope": false,
-   "kind": "page",
-   "link_ok": false,
-   "mute_key": "ra:the legend of zelda twilight princess dualscreen",
-   "source": "GAFT",
-   "title": "The Legend of Zelda: Twilight Princess dualscreen",
-   "url": "https://andreyvelsk.github.io/GAFT/project/dusklight/"
-  },
-  "page:eden-ds": {
-   "cat": "emulator",
-   "date": "2026-08-29",
-   "detail": "An Android-focused fork of the Eden emulator with a dedicated dual-screen companion for the AYN Thor. Currently supports The Legend of Zelda: Breath of the Wild and Mario Kart 8 Deluxe.",
-   "first_seen": "2026-12-17",
-   "game": "Eden DS",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:eden ds",
-   "source": "GAFT",
-   "title": "Eden DS",
-   "url": "https://andreyvelsk.github.io/GAFT/project/eden-ds/"
-  },
-  "page:eden-duo": {
-   "cat": "emulator",
-   "date": "2026-09-27",
-   "detail": "A Nintendo Switch emulator for dual-screen Android handhelds that adds live touch companion screens on the second display.",
-   "first_seen": "2026-12-17",
-   "game": "Eden Duo",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:eden duo",
-   "source": "GAFT",
-   "title": "Eden Duo",
-   "url": "https://andreyvelsk.github.io/GAFT/project/eden-duo/"
-  },
   "page:elden-ds": {
    "cat": "game",
    "date": "2026-12-28",
@@ -264,20 +79,6 @@
    "source": "GAFT",
    "title": "Elden DS",
    "url": "https://andreyvelsk.github.io/GAFT/project/elden-ds/"
-  },
-  "page:emulnk": {
-   "cat": "emulator",
-   "date": "2026-06-15",
-   "detail": "Emulator companion app that turns your second screen into a themed dashboard, built for dual-display handhelds",
-   "first_seen": "2026-12-17",
-   "game": "Emulnk",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:emulnk",
-   "source": "GAFT",
-   "title": "Emulnk",
-   "url": "https://andreyvelsk.github.io/GAFT/project/emulnk/"
   },
   "page:fallout-2-ce-mobile-dual-screen": {
    "cat": "game",
@@ -321,34 +122,6 @@
    "title": "GBA DS",
    "url": "https://andreyvelsk.github.io/GAFT/project/gba-ds/"
   },
-  "page:golden-eye": {
-   "cat": "game",
-   "date": "2026-08-11",
-   "detail": "A native PC port of GoldenEye 007 (Xbox 360 / XBLA)",
-   "first_seen": "2026-12-17",
-   "game": "GoldenEye 007",
-   "hope": false,
-   "kind": "page",
-   "link_ok": false,
-   "mute_key": "ra:goldeneye 007",
-   "source": "GAFT",
-   "title": "GoldenEye 007",
-   "url": "https://andreyvelsk.github.io/GAFT/project/golden-eye/"
-  },
-  "page:harvest-moon": {
-   "cat": "game",
-   "date": "2026-08-11",
-   "detail": "An Android port of Harvest Moon 64: Recompiled, the static recompilation of Harvest Moon 64 built on N64: Recompiled and RT64.",
-   "first_seen": "2026-12-17",
-   "game": "Harvest Moon 64",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:harvest moon 64",
-   "source": "GAFT",
-   "title": "Harvest Moon 64",
-   "url": "https://andreyvelsk.github.io/GAFT/project/harvest-moon/"
-  },
   "page:ico-dual-screen": {
    "cat": "game",
    "date": "2026-12-31",
@@ -376,20 +149,6 @@
    "source": "GAFT",
    "title": "ISAT-android",
    "url": "https://andreyvelsk.github.io/GAFT/project/isat-android/"
-  },
-  "page:kanto-gear": {
-   "cat": "game",
-   "date": "2026-08-11",
-   "detail": "A Nintendo DS-style second screen for Pok\u00e9mon Red, Blue and Yellow",
-   "first_seen": "2026-12-17",
-   "game": "Kanto Gear",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:kanto gear",
-   "source": "GAFT",
-   "title": "Kanto Gear",
-   "url": "https://andreyvelsk.github.io/GAFT/project/kanto-gear/"
   },
   "page:knight-of-lodis-recomp": {
    "cat": "game",
@@ -419,48 +178,6 @@
    "title": "link to the past 2d hd for android",
    "url": "https://andreyvelsk.github.io/GAFT/project/link-to-the-past-2d-hd-for-android/"
   },
-  "page:metroid-prime-hunters": {
-   "cat": "game",
-   "date": "2026-09-05",
-   "detail": "A native Android port of the Metroid Prime Hunters recompilation with true dual-screen support and touch controls for the AYN Thor",
-   "first_seen": "2026-12-17",
-   "game": "Metroid Prime Hunters",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:metroid prime hunters",
-   "source": "GAFT",
-   "title": "Metroid Prime Hunters",
-   "url": "https://andreyvelsk.github.io/GAFT/project/metroid-prime-hunters/"
-  },
-  "page:minecraft": {
-   "cat": "game",
-   "date": "2026-11-23",
-   "detail": "A dual-screen Minecraft Java client for Android handhelds like the AYN Thor and Retroid Pocket Duo.",
-   "first_seen": "2026-12-17",
-   "game": "ShulkDS",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:shulkds",
-   "source": "GAFT",
-   "title": "ShulkDS",
-   "url": "https://andreyvelsk.github.io/GAFT/project/minecraft/"
-  },
-  "page:morrowind": {
-   "cat": "game",
-   "date": "2026-07-27",
-   "detail": "A second-screen for OpenMW on the AYN Thor handheld. The game plays on the top screen while the bottom screen shows live stats, inventory, magic, journal, and a minimap.",
-   "first_seen": "2026-12-17",
-   "game": "OpenMW-DS",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:openmw ds",
-   "source": "GAFT",
-   "title": "OpenMW-DS",
-   "url": "https://andreyvelsk.github.io/GAFT/project/morrowind/"
-  },
   "page:omori-dual-space": {
    "cat": "game",
    "date": "2026-12-23",
@@ -489,20 +206,6 @@
    "title": "OpenFusion:Pocket",
    "url": "https://andreyvelsk.github.io/GAFT/project/openfusion-pocket/"
   },
-  "page:padport": {
-   "cat": "emulator",
-   "date": "2026-10-02",
-   "detail": "Play RPG Maker games on Android with gamepad support, touch controls, and game-specific dual-screen features.",
-   "first_seen": "2026-12-17",
-   "game": "PadPort",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:padport",
-   "source": "GAFT",
-   "title": "PadPort",
-   "url": "https://andreyvelsk.github.io/GAFT/project/padport/"
-  },
   "page:paint-splash": {
    "cat": "game",
    "date": "2026-12-18",
@@ -516,34 +219,6 @@
    "source": "GAFT",
    "title": "Paint Splash",
    "url": "https://andreyvelsk.github.io/GAFT/project/paint-splash/"
-  },
-  "page:ppsspp-duo": {
-   "cat": "emulator",
-   "date": "2026-10-03",
-   "detail": "A fork of PPSSPP that keeps the game on the main screen and puts mods, quick actions or a touch gamepad on the AYN Thor's second screen.",
-   "first_seen": "2026-12-17",
-   "game": "PPSSPP Duo",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:ppsspp duo",
-   "source": "GAFT",
-   "title": "PPSSPP Duo",
-   "url": "https://andreyvelsk.github.io/GAFT/project/ppsspp-duo/"
-  },
-  "page:pt-for-android": {
-   "cat": "game",
-   "date": "2026-10-11",
-   "detail": "An experimental Android port of LoreanXavier's native PC version of P.T., with dual-screen support for the AYN Thor.",
-   "first_seen": "2026-12-17",
-   "game": "P.T. for Android",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:p t for android",
-   "source": "GAFT",
-   "title": "P.T. for Android",
-   "url": "https://andreyvelsk.github.io/GAFT/project/pt-for-android/"
   },
   "page:racit": {
    "cat": "game",
@@ -601,48 +276,6 @@
    "title": "RetroDS",
    "url": "https://andreyvelsk.github.io/GAFT/project/retrods/"
   },
-  "page:selaco": {
-   "cat": "game",
-   "date": "2026-09-27",
-   "detail": "The handheld's bottom panel becomes Selaco's own codex \u2014 datalogs, objectives, milestones, statistics and the manual \u2014 while the top screen stays the game.",
-   "first_seen": "2026-12-17",
-   "game": "Selaco",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:selaco",
-   "source": "GAFT",
-   "title": "Selaco",
-   "url": "https://andreyvelsk.github.io/GAFT/project/selaco/"
-  },
-  "page:silksong": {
-   "cat": "game",
-   "date": "2026-08-29",
-   "detail": "Hollow Knight: Silksong with an interactive map, inventory, crests, tasks and journal on the second screen, plus optional Steam integration for game files and cloud saves.",
-   "first_seen": "2026-12-17",
-   "game": "Hollow Knight: Silksong",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:hollow knight silksong",
-   "source": "GAFT",
-   "title": "Hollow Knight: Silksong",
-   "url": "https://andreyvelsk.github.io/GAFT/project/silksong/"
-  },
-  "page:sisyphus": {
-   "cat": "app",
-   "date": "2026-12-24",
-   "detail": "Offline PuzzleScript player for dual-screen handhelds: the puzzle on top, and undo, restart, controls and a paged notebook on the second screen.",
-   "first_seen": "2026-12-24",
-   "game": "Sisyphus",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:sisyphus",
-   "source": "GAFT",
-   "title": "Sisyphus",
-   "url": "https://andreyvelsk.github.io/GAFT/project/sisyphus/"
-  },
   "page:slay-the-spire-2-dual-screen": {
    "cat": "game",
    "date": "2026-12-27",
@@ -657,34 +290,6 @@
    "title": "Slay the Spire 2 \u2014 Dual Screen",
    "url": "https://andreyvelsk.github.io/GAFT/project/slay-the-spire-2-dual-screen/"
   },
-  "page:stardew-valley": {
-   "cat": "game",
-   "date": "2026-08-29",
-   "detail": "Native lower-screen companion for Stardew Valley on the AYN Thor: Today, Map, Farm, Journal, Bundles and Calendar pages with touch inventory controls.",
-   "first_seen": "2026-12-17",
-   "game": "Stardew Valley",
-   "hope": false,
-   "kind": "page",
-   "link_ok": false,
-   "mute_key": "ra:stardew valley",
-   "source": "GAFT",
-   "title": "Stardew Valley",
-   "url": "https://andreyvelsk.github.io/GAFT/project/stardew-valley/"
-  },
-  "page:super-metroid": {
-   "cat": "game",
-   "date": "2026-08-02",
-   "detail": "An Android port of Super Metroid with a second screen mod for dual screen devices like the AYN Thor",
-   "first_seen": "2026-12-17",
-   "game": "Super Metroid Android",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:super metroid android",
-   "source": "GAFT",
-   "title": "Super Metroid Android",
-   "url": "https://andreyvelsk.github.io/GAFT/project/super-metroid/"
-  },
   "page:thor-back-button-hero": {
    "cat": "tool",
    "date": "2026-10-31",
@@ -698,34 +303,6 @@
    "source": "GAFT",
    "title": "Thor Back Button Hero",
    "url": "https://andreyvelsk.github.io/GAFT/project/thor-back-button-hero/"
-  },
-  "page:thor-rts": {
-   "cat": "game",
-   "date": "2026-10-15",
-   "detail": "A native Android port of Command & Conquer: Generals Zero Hour for the AYN Thor, with controller support and a two-screen command deck.",
-   "first_seen": "2026-12-17",
-   "game": "Thor RTS",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:thor rts",
-   "source": "GAFT",
-   "title": "Thor RTS",
-   "url": "https://andreyvelsk.github.io/GAFT/project/thor-rts/"
-  },
-  "page:tomba-2": {
-   "cat": "game",
-   "date": "2026-09-12",
-   "detail": "A native Android recompilation of Tomba! 2 with a live second-screen companion \u2014 items, events, status and a walkthrough reader on the AYN Thor",
-   "first_seen": "2026-12-17",
-   "game": "Tomba! 2 Recompiled Dual Screen",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:tomba 2 recompiled dual screen",
-   "source": "GAFT",
-   "title": "Tomba! 2 Recompiled Dual Screen",
-   "url": "https://andreyvelsk.github.io/GAFT/project/tomba-2/"
   },
   "page:torchlight-rekindled": {
    "cat": "game",
@@ -797,19 +374,19 @@
    "title": "WiiDS",
    "url": "https://andreyvelsk.github.io/GAFT/project/wiids/"
   },
-  "page:zedex": {
-   "cat": "emulator",
-   "date": "2026-09-01",
-   "detail": "A modern ZX Spectrum emulator for Android with full dual-screen support \u2014 controls, menus and indicators on the second display of the AYN Thor",
-   "first_seen": "2026-12-17",
-   "game": "Zedex",
+  "page:xenogears-ds": {
+   "cat": "game",
+   "date": "2026-12-31",
+   "detail": "Xenogears running natively on the AYN Thor, with maps, dialogue choices, battle commands and menus to touch on the bottom screen.",
+   "first_seen": "2027-01-01",
+   "game": "Xenogears DS",
    "hope": false,
    "kind": "page",
    "link_ok": true,
-   "mute_key": "ra:zedex",
+   "mute_key": "ra:xenogears ds",
    "source": "GAFT",
-   "title": "Zedex",
-   "url": "https://andreyvelsk.github.io/GAFT/project/zedex/"
+   "title": "Xenogears DS",
+   "url": "https://andreyvelsk.github.io/GAFT/project/xenogears-ds/"
   },
   "page:zeewolf-style-helicopter-game": {
    "cat": "game",
@@ -824,48 +401,6 @@
    "source": "GAFT",
    "title": "Zeewolf-style Helicopter Game",
    "url": "https://andreyvelsk.github.io/GAFT/project/zeewolf-style-helicopter-game/"
-  },
-  "page:zelda-link-to-the-past": {
-   "cat": "game",
-   "date": "2026-07-10",
-   "detail": "A port of Zelda3 to Android with a second screen mod for dual screen devices like the AYN Thor",
-   "first_seen": "2026-12-17",
-   "game": "The Legend of Zelda: A Link to the Past",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:the legend of zelda a link to the past",
-   "source": "GAFT",
-   "title": "The Legend of Zelda: A Link to the Past",
-   "url": "https://andreyvelsk.github.io/GAFT/project/zelda-link-to-the-past/"
-  },
-  "page:zelda-minish-cap": {
-   "cat": "game",
-   "date": "2026-08-01",
-   "detail": "The handheld's bottom panel becomes a live map, quest status and touch inventory, so the top screen can be nothing but the game.",
-   "first_seen": "2026-12-17",
-   "game": "The Legend of Zelda: The Minish Cap",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:the legend of zelda the minish cap",
-   "source": "GAFT",
-   "title": "The Legend of Zelda: The Minish Cap",
-   "url": "https://andreyvelsk.github.io/GAFT/project/zelda-minish-cap/"
-  },
-  "page:zelda-wind-waker-hd": {
-   "cat": "game",
-   "date": "2026-10-15",
-   "detail": "A native Android port of The Wind Waker HD (Wii U) that runs the game on the AYN Thor's second screen as a touch GamePad.",
-   "first_seen": "2026-12-17",
-   "game": "The Legend of Zelda: The Wind Waker HD",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:the legend of zelda the wind waker hd",
-   "source": "GAFT",
-   "title": "The Legend of Zelda: The Wind Waker HD",
-   "url": "https://andreyvelsk.github.io/GAFT/project/zelda-wind-waker-hd/"
   },
   "page:zeroranger-twinport": {
    "cat": "game",
@@ -965,20 +500,6 @@
    "title": "Wind Waker HD Enhanced 1.7",
    "url": "https://github.com/SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED/releases/tag/1.7"
   },
-  "release:igawa6/dusklight:v2.0.3-ds-3.0.3": {
-   "cat": "",
-   "date": "2026-10-06",
-   "detail": "Dual-Screen 3.0.3 (based on Dusklight v2.0.3)",
-   "first_seen": "2026-12-17",
-   "game": "Dusklight",
-   "hope": false,
-   "kind": "release",
-   "link_ok": true,
-   "mute_key": "ra:dusklight",
-   "source": "igawa6/dusklight",
-   "title": "Dusklight v2.0.3-ds-3.0.3",
-   "url": "https://github.com/igawa6/dusklight/releases/tag/v2.0.3-ds-3.0.3"
-  },
   "release:lidor30/pokedaisy:v1.7.3": {
    "cat": "",
    "date": "2026-12-30",
@@ -997,8 +518,7 @@
  "more": [
   "page:thor-back-button-hero",
   "page:armadalive",
-  "page:walkthor",
-  "page:sisyphus"
+  "page:walkthor"
  ],
  "tinker": [
   {
