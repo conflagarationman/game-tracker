@@ -1272,14 +1272,18 @@ await test("wrapped.html poster: real art goes in and still exports, a refusing 
 });
 
 await test("Game of the Month: a source that's down gets one plain sentence, never the raw error", async () => {
-  const pick = { month: "2026-12", tag: "Dec 2026", game: "Test Pick", platform: null, url: null, monthsLeft: 5, retired: false, lastChance: false, isCurrent: false };
-  const { page, errors, ctx } = await open("index.html#/pick", 390, { routes: p => p.route("**/gotm.json*", r => r.fulfill({ json: { generatedFor: "2020-01", picks: [pick], error: 'arctic shift search "GotM" -> 500: {"data": null}' } })) });
+  const now = new Date(), ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`, mon = now.toLocaleString("en-US", { month: "short" });
+  const pick = month => ({ month, tag: month === ym ? "This month" : "Jan 2020", game: "Test Pick", platform: null, url: null, monthsLeft: 5, retired: false, lastChance: false, isCurrent: month === ym });
+  for (const have of [false, true]) { // generatedFor is this month both times: a refresh can work before the pick is posted
+  const { page, errors, ctx } = await open("index.html#/pick", 390, { routes: p => p.route("**/gotm.json*", r => r.fulfill({ json: { generatedFor: ym, picks: [pick(have ? ym : "2020-01")], error: 'arctic shift search "GotM" -> 500: {"data": null}' } })) });
   await page.waitForSelector(".gotm-warn", { state: "attached" });
   const text = await page.evaluate(() => document.getElementById("gotm-heading").closest("section").textContent);
-  ok(/having trouble, so this is the last saved list\. [A-Z][a-z]+’s pick isn’t on it yet\./.test(text), `odd message: ${text}`);
+  ok(text.includes("having trouble, so this is the last saved list."), `odd message: ${text}`);
+  ok(text.includes(`${mon}’s pick isn’t on it yet.`) === !have, `wrong about this month's pick (on the list: ${have}): ${text}`);
   ok(!/arctic|500|null/.test(text), "the raw error is on the page");
   ok(errors.length === 0, errors.join(" | "));
   await ctx.close();
+  }
 });
 
 await test("library: dropped games have their own chip, and it counts them all", async () => {

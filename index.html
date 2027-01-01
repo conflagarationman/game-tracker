@@ -2081,7 +2081,7 @@ function renderGotm(){
   const genLabel = genIdx!=null ? `${M[genIdx%12]} ${Math.floor(genIdx/12)}` : GOTM.generatedFor;
   if(GOTM.seeded) staleBits.push(`Seeded by hand from the ${genLabel} post; the first successful fetch replaces it.`);
   const nowIdx = NOW.getFullYear()*12 + NOW.getMonth();
-  const noPick = genIdx!=null && genIdx < nowIdx;
+  const noPick = !GOTM.picks.some(p => gotmMonthIndex(p.month) === nowIdx);
   // The raw error stays in gotm.json: a person only needs to know the list is a saved copy.
   if(GOTM.error) staleBits.push(`<span class="gotm-warn">⚠ The site the club list comes from is having trouble, so this is the last saved list.${noPick?` ${M[nowIdx%12]}’s pick isn’t on it yet.`:''}</span>`);
   else if(noPick) staleBits.push(`Club list last refreshed for ${genLabel}; this month’s pick isn’t listed yet.`);

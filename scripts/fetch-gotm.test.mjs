@@ -69,6 +69,10 @@ await test("parseTitle also handles the alternating 'Host Presents MON 'YY GotM'
   assert.deepEqual(parseTitle(HOST_TITLE), { month: "2026-09", game: "Civilization Revolution", platform: "DS" });
   assert.deepEqual(parseTitle("u/somehost Presents jan '27 gotm - Some Game"),
     { month: "2027-01", game: "Some Game", platform: null }, "case must not matter");
+  assert.deepEqual(parseTitle("JAN '27 GotM - brunoxid0 presents Snatcher (Sega CD)"),
+    { month: "2027-01", game: "Snatcher", platform: "Sega CD" }, "the host's name after the dash isn't part of the game");
+  assert.equal(parseTitle("NOV '26 GotM - Linux_Assassin Presents: Bonk's Revenge (TG16)").game, "Bonk's Revenge");
+  assert.equal(parseTitle("JAN '27 GotM - Dr. Seuss Presents Fox in Socks (GBA)").game, "Dr. Seuss Presents Fox in Socks", "a real title with the word keeps it");
   assert.equal(parseTitle("hbi2k Presents Bogusmonth '26 GotM - Nope"), null, "an unreal month is not a pick here either");
 });
 
