@@ -1,7 +1,8 @@
 {
- "generated": "2027-01-01T13:20:52+00:00",
+ "generated": "2027-01-01T15:20:13+00:00",
  "inbox": [
   "page:xenogears-ds",
+  "page:bloodborne-thor-companion",
   "page:ico-dual-screen",
   "page:link-to-the-past-2d-hd-for-android",
   "page:fallout-2-ce-mobile-dual-screen",
@@ -37,6 +38,34 @@
    "source": "GAFT",
    "title": "ArmadaLive",
    "url": "https://andreyvelsk.github.io/GAFT/project/armadalive/"
+  },
+  "page:better-dual-screen-assistant": {
+   "cat": "tool",
+   "date": "2026-11-01",
+   "detail": "A drop-in replacement for the stock dual-screen assistants on the AYN Thor and Retroid Pocket Duo that adds customizable quick settings, live hardware telemetry, screen recording, and system-wide theming.",
+   "first_seen": "2027-01-01",
+   "game": "Better Dual Screen Assistant",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:better dual screen assistant",
+   "source": "GAFT",
+   "title": "Better Dual Screen Assistant",
+   "url": "https://andreyvelsk.github.io/GAFT/project/better-dual-screen-assistant/"
+  },
+  "page:bloodborne-thor-companion": {
+   "cat": "game",
+   "date": "2026-11-01",
+   "detail": "A dual-screen build of the Bloodborne Android port that runs the game on the AYN Thor's upper screen with an integrated companion on the lower screen.",
+   "first_seen": "2027-01-01",
+   "game": "Bloodborne \u00b7 Thor Companion",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:bloodborne thor companion",
+   "source": "GAFT",
+   "title": "Bloodborne \u00b7 Thor Companion",
+   "url": "https://andreyvelsk.github.io/GAFT/project/bloodborne-thor-companion/"
   },
   "page:chronicletwo-dual-screen": {
    "cat": "game",
@@ -516,6 +545,7 @@
   }
  },
  "more": [
+  "page:better-dual-screen-assistant",
   "page:thor-back-button-hero",
   "page:armadalive",
   "page:walkthor"
