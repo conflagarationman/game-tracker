@@ -1940,7 +1940,7 @@ function renderSteam(){
   if (!show) return;
   const short = G.filter(g => (g.s === 'queue' || g.s === 'soon') && (g.p === 'steam' || g.p === 'steamdeck' || g.p === 'pc') && !isOwned(g.t)).sort((a, b) => (a.s === 'queue' ? 0 : 1) - (b.s === 'queue' ? 0 : 1));
   const when = s.on ? `On now, until ${fmtDate(s.end)}.` : `Starts ${s.days === 0 ? 'today' : s.days === 1 ? 'tomorrow' : 'in ' + s.days + ' days'}, ${fmtDate(s.start)} to ${fmtDate(s.end)}.`;
-  sec.innerHTML = `<h2 id="steam-heading">🎄 Steam ${esc(saleName(s))}</h2><p>${esc(when)} ${short.length ? `Your Steam shortlist (${short.length}), Up next first:` : 'Everything on your Steam shortlist is already in your library.'}</p>
+  sec.innerHTML = `<h2 id="steam-heading">🏷️ Steam ${esc(saleName(s))}</h2><p>${esc(when)} ${short.length ? `Your Steam shortlist (${short.length}), Up next first:` : 'Everything on your Steam shortlist is already in your library.'}</p>
     ${short.length ? `<div class="steam-list">${(STEAM_ALL ? short : short.slice(0, 8)).map(g => `<a href="${esc(steamSearch(g.t))}" target="_blank" rel="noopener">${esc(g.t)}${onArcade(g.t) ? ' 🍎' : ''}</a>`).join('')}${!STEAM_ALL && short.length > 8 ? `<button type="button" class="lib-chip" onclick="STEAM_ALL=true;renderSteam()">+${short.length - 8} more</button>` : ''}</div>` : ''}`;
 }
 
@@ -1955,7 +1955,7 @@ function renderNews(){
   if (!el) return;
   const parts = [];
   const s = steamSale();
-  if (s && (s.on || s.days <= 30)) parts.push(`<a href="#/deals" onclick="event.preventDefault();goDeals('${s.on || s.days <= STEAM_SOON_DAYS ? 'steam-sec' : 'deals-sec'}')">🎄 Steam ${esc(saleName(s))} ${s.on ? `<b>on now</b>, until ${esc(fmtDate(s.end))}` : s.days === 0 ? '<b>starts today</b>' : `in <b>${s.days} day${s.days === 1 ? '' : 's'}</b>`}</a>`);
+  if (s && (s.on || s.days <= 30)) parts.push(`<a href="#/deals" onclick="event.preventDefault();goDeals('${s.on || s.days <= STEAM_SOON_DAYS ? 'steam-sec' : 'deals-sec'}')">🏷️ Steam ${esc(saleName(s))} ${s.on ? `<b>on now</b>, until ${esc(fmtDate(s.end))}` : s.days === 0 ? '<b>starts today</b>' : `in <b>${s.days} day${s.days === 1 ? '' : 's'}</b>`}</a>`);
   const fresh = DEKU ? DEKU.items.filter(d => d.r && isNewLow(d) && !isOwned(d.n)).length : 0;
   if (fresh) parts.push(`<a href="#/deals" onclick="event.preventDefault();DEALS.view='new';renderDeals();goDeals('deals-sec')">✨ <b>${fresh}</b> new low${fresh === 1 ? '' : 's'}</a>`);
   if (RADAR && Date.now() - Date.parse(RADAR.updatedAt) < RADAR_FRESH_DAYS * 86400000) {
@@ -1981,7 +1981,7 @@ function radarCard(x, g){
     : `<a class="rd-add" href="add.html?t=${encodeURIComponent(x.name)}&p=${encodeURIComponent(x.add || 'steam')}&s=soon" aria-label="Add ${esc(x.name)} to Someday">+ Someday</a>`;
   return `<li class="rd-card"><a class="rd-art" href="${esc(x.url || '#')}" target="_blank" rel="noopener" title="${esc(x.summary || x.name)}">${art}</a>
     <div class="rd-name">${esc(x.name)}</div><div class="rd-meta">${esc(meta)}</div>
-    <div class="rd-foot">${x.rating ? `<span class="rd-rate" title="${x.ratings} rating${x.ratings===1?'':'s'} on IGDB">★ ${x.rating}</span>` : x.genre ? `<span class="rd-rate">${esc(x.genre)}</span>` : ''}${act}</div>${(x.platforms || []).includes('PC') && !x.owned && !isOwned(x.name) && steamSale() && steamSale().on ? `<a class="rd-steam" href="${esc(steamSearch(x.name))}" target="_blank" rel="noopener">🎄 Steam sale</a>` : ''}${onArcade(x.name) ? ARCADE_TAG : ''}
+    <div class="rd-foot">${x.rating ? `<span class="rd-rate" title="${x.ratings} rating${x.ratings===1?'':'s'} on IGDB">★ ${x.rating}</span>` : x.genre ? `<span class="rd-rate">${esc(x.genre)}</span>` : ''}${act}</div>${(x.platforms || []).includes('PC') && !x.owned && !isOwned(x.name) && steamSale() && steamSale().on ? `<a class="rd-steam" href="${esc(steamSearch(x.name))}" target="_blank" rel="noopener">🏷️ Steam sale</a>` : ''}${onArcade(x.name) ? ARCADE_TAG : ''}
     ${(() => { const dk = dekuFor(x.name); return dk ? `<a class="rd-wish" href="${esc(dekuUrl(dk))}" target="_blank" rel="noopener" title="On your Deku Deals wishlist">♥ ${dk.p != null ? dekuLine(dk, { short: true }) : 'On your wishlist'}</a>` : ''; })()}</li>`;
 }
 function renderRadar(){
