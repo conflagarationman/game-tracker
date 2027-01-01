@@ -1278,7 +1278,7 @@ await test("Game of the Month: a source that's down gets one plain sentence, nev
   const { page, errors, ctx } = await open("index.html#/pick", 390, { routes: p => p.route("**/gotm.json*", r => r.fulfill({ json: { generatedFor: ym, picks: [pick(have ? ym : "2020-01")], error: 'arctic shift search "GotM" -> 500: {"data": null}' } })) });
   await page.waitForSelector(".gotm-warn", { state: "attached" });
   const text = await page.evaluate(() => document.getElementById("gotm-heading").closest("section").textContent);
-  ok(text.includes("having trouble, so this is the last saved list."), `odd message: ${text}`);
+  ok(text.includes("couldn’t be refreshed, so this is the last saved copy."), `odd message: ${text}`);
   ok(text.includes(`${mon}’s pick isn’t on it yet.`) === !have, `wrong about this month's pick (on the list: ${have}): ${text}`);
   ok(!/arctic|500|null/.test(text), "the raw error is on the page");
   ok(errors.length === 0, errors.join(" | "));
