@@ -217,10 +217,10 @@ silent over-counting as the failure mode. Don't relitigate this with a `continuo
   still blank (`g`, `y`, `h`) from IGDB, under the same never-overwrite rule. HLTB renames its search endpoint every few months;
   the script reads the new name from the site's JS, and goes red if no lookup succeeds.
 - Bot pushes use `GITHUB_TOKEN`, which never re-triggers a workflow, so nothing loops.
-- **Cover art on a canvas only through `posterArt`** (`wrapped.html` poster): it loads with
+- **Cover art on a canvas only through `posterArt`** (`wrapped.html` poster and share image): it loads with
   `crossOrigin`, so a host that doesn't allow it gives a drawn box. An ordinary `<img>` from another
   site taints the canvas and `toBlob` fails. IGDB, Steam and cbrimages allow it; SteamGridDB doesn't
-  (those games use the IGDB cover id, or the wsrv.nl relay). The share image stays art-free.
+  (those games use the IGDB cover id, or the wsrv.nl relay).
 
 ## Korok.js contract
 
