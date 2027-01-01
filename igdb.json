@@ -1,5 +1,5 @@
 {
- "updatedAt": "2027-01-01T05:33:35.538Z",
+ "updatedAt": "2027-01-01T14:49:01.908Z",
  "games": {
   "1": {
    "id": 366893,
@@ -5081,6 +5081,16 @@
    "reason": "no exact title match",
    "candidates": [],
    "triedAt": "2026-12-30T20:32:43.164Z",
+   "v": 2
+  },
+  "568": {
+   "title": "Snatcher",
+   "reason": "2 IGDB games share this title; add a year, or pin one with \"igdb\": <id>",
+   "candidates": [
+    "Snatcher (?, id 345624)",
+    "Snatcher (1988, id 197937)"
+   ],
+   "triedAt": "2027-01-01T14:49:01.908Z",
    "v": 2
   }
  }
