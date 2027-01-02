@@ -2281,7 +2281,7 @@ function renderTonight(){
 async function startGame(id, fromSheet){
   const g = byId(id), s = SHEET;
   if (!g || (!FamilyAuth.canWrite() && !await mayEdit())) return;   // before the sheet goes, so a cancel leaves it open
-  if (fromSheet && SHEET === s) closeSheet();
+  if (fromSheet){ if (SHEET !== s) return; closeSheet(); }   // closed while Face ID was up: leave the game alone
   saveEdit(g, { s:'playing', start: todayStr() });
 }
 

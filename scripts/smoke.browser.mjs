@@ -1042,7 +1042,7 @@ await test("add.html: markup in a link, a title or a server error is shown as te
 for (const width of [390, 1280]) {
   await test(`owl.html at ${width}px: three answers, Yes rerolls, No starts the game`, async () => {
     // Reduced motion skips the typewriter, so every line lands at once.
-    const { page, writes, errors, ctx } = await open("owl.html", width, { reducedMotion: "reduce" });
+    const { page, writes, errors, ctx } = await open("owl.html", width, { reducedMotion: "reduce", unlocked: true });
     const answer = async () => { const b = page.locator(".choice:not([disabled])").first(); await b.waitFor(); await b.click(); };
     await answer(); await answer(); await answer();               // device, time, mood
     await page.waitForSelector("#pick.show");
@@ -1149,7 +1149,7 @@ for (const width of [390, 1280]) {
   await test(`owl.html?pick= at ${width}px opens on the weekend pick, and a key that's gone falls back to the questions`, async () => {
     const games = JSON.parse(await readFile(join(ROOT, "games.json"), "utf8"));
     const want = games.find(g => g.s === "queue" && !g.release);
-    const { page, writes, errors, ctx } = await open(`owl.html?pick=${encodeURIComponent("id:" + want.id)}`, width, { reducedMotion: "reduce" });
+    const { page, writes, errors, ctx } = await open(`owl.html?pick=${encodeURIComponent("id:" + want.id)}`, width, { reducedMotion: "reduce", unlocked: true });
     await page.waitForSelector("#pick.show");
     ok(await page.locator(".pick-title").innerText() === want.t, "opened on " + await page.locator(".pick-title").innerText());
     await page.waitForFunction(() => document.querySelectorAll(".opt").length === 3);
@@ -2303,6 +2303,21 @@ await test("ledge: on a locked device the finish card stays open with its rating
   });
   assert.equal(await page.locator(".lg-fin[open]").count(), 1);
   assert.deepEqual(await state(), was); assert.deepEqual(writes, []); assert.deepEqual(errors, []); await ctx.close();
+});
+
+await test("add, owl and Thor pages: a cancelled Face ID sends nothing and keeps what was typed", async () => {
+  const cancel = page => page.evaluate(() => { window.asked = 0; FamilyAuth.unlock = async () => { window.asked++; return false; }; });
+  const asked = page => page.evaluate(() => window.asked);
+  let p = await open("add.html?t=Typed%20Title", 390);
+  await p.page.waitForFunction(() => document.getElementById("t").value === "Typed Title"); await cancel(p.page);
+  const said = await p.page.evaluate(() => callWorker("/games/add", { t: "x" }).catch(e => e.message));
+  assert.match(said, /view only/); assert.equal(await p.page.inputValue("#t"), "Typed Title");
+  assert.equal(await asked(p.page), 1); assert.deepEqual(p.writes, []); await p.ctx.close();
+  p = await open("thor.html", 390); await cancel(p.page);
+  assert.equal(await p.page.evaluate(() => worker("/thor/decide", {})), false); assert.equal(await asked(p.page), 1); assert.deepEqual(p.writes, []); await p.ctx.close();
+  p = await open("owl.html", 390, { reducedMotion: "reduce" }); await cancel(p.page);
+  assert.equal(await p.page.evaluate(() => workerCall("/owl/skip", {})), null); assert.equal(await asked(p.page), 0);   // "Not this one" never asks
+  assert.equal(await p.page.evaluate(() => postWorker("/games/edit", {})), false); assert.equal(await asked(p.page), 1); assert.deepEqual(p.writes, []); await p.ctx.close();
 });
 
 await test("ledge.css not loading means the old Now tab", async () => {
