@@ -312,7 +312,8 @@ function setGotmValue(value) {
   // A tag whose pick isn't in the list (older than the fetched history, or gotm.json missing)
   // still has to be selectable, or opening that game and saving would silently clear its tag.
   if (value && !CLUB_PICKS.some(p => p.tag === value)) {
-    sel.insertAdjacentHTML('beforeend', `<option value="${value}">${value} — (not in fetched club list)</option>`);
+    // Built as a node, never as HTML: ?gotm= puts whatever a link says here.
+    sel.add(new Option(`${value} — (not in fetched club list)`, value));
   }
   sel.value = value;
 }
@@ -333,7 +334,7 @@ async function loadClubPicks() {
   $('gotm').innerHTML = '<option value="">— none —</option>' +
     CLUB_PICKS.map(p => {
       const left = p.retired ? 'expired' : p.monthsLeft === 1 ? 'last chance' : `${p.monthsLeft}mo left`;
-      return `<option value="${p.tag}">${p.tag} — ${escAttr(p.game)} (${left})</option>`;
+      return `<option value="${escAttr(p.tag)}">${escAttr(p.tag)} — ${escAttr(p.game)} (${escAttr(left)})</option>`;
     }).join('');
   setGotmValue(keep);
 }
@@ -446,10 +447,31 @@ function readForm() {
   };
 }
 
-function showMsg(text, ok) {
-  const el = $('msg');
+// Messages carry titles, link text and server errors, so they are written as plain text. The two
+// extras a message can have (the tracker link, a warning line) are built here as nodes.
+function setMsg(el, text, ok, { link = false, warn = '' } = {}) {
   el.className = 'msg ' + (ok ? 'ok' : 'err');
-  el.innerHTML = text;
+  el.textContent = text;
+  if (link) {
+    const a = document.createElement('a');
+    a.href = 'index.html';
+    a.textContent = 'View tracker →';
+    el.append(' ', a);
+  }
+  if (warn) {
+    const w = document.createElement('span');
+    w.style.color = 'var(--warn)';
+    w.textContent = warn;
+    el.append(document.createElement('br'), w);
+  }
+}
+
+function showMsg(text, ok, extra) { setMsg($('msg'), text, ok, extra); }
+
+// "couldn't auto-trigger" line for a save whose follow-up workflows didn't start.
+function triggerWarning(data, verb) {
+  const failed = ((data && data.triggers) || []).filter(t => !t.ok);
+  return failed.length ? `⚠ ${verb}, but couldn't auto-trigger: ${failed.map(t => t.workflow).join(', ')}. They'll still run on their normal schedule.` : '';
 }
 
 async function callWorker(path, body) {
@@ -494,7 +516,7 @@ $('delete-btn').addEventListener('click', async () => {
   $('submit-btn').disabled = true;
   try {
     await callWorker('/games/delete', { id: editingId });
-    showMsg(`Deleted "${g.t}". <a href="index.html">View tracker &rarr;</a>`, true);
+    showMsg(`Deleted "${g.t}".`, true, { link: true });
     $('existing').value = '';
     $('existing').dispatchEvent(new Event('change'));
     await loadGames();
@@ -533,20 +555,10 @@ $('submit-btn').addEventListener('click', async () => {
   try {
     if (editingId) {
       const data = await callWorker('/games/edit', { id: editingId, ...input });
-      let msg = `Saved "${input.t}". <a href="index.html">View tracker &rarr;</a>`;
-      const failed = ((data && data.triggers) || []).filter(t => !t.ok);
-      if (failed.length) {
-        msg += `<br><span style="color:var(--warn)">⚠ Saved, but couldn't auto-trigger: ${failed.map(t => t.workflow).join(', ')}. They'll still run on their normal schedule.</span>`;
-      }
-      showMsg(msg, true);
+      showMsg(`Saved "${input.t}".`, true, { link: true, warn: triggerWarning(data, 'Saved') });
     } else {
       const data = await callWorker('/games/add', input);
-      let msg = `Added "${input.t}". <a href="index.html">View tracker &rarr;</a>`;
-      const failed = (data.triggers || []).filter(t => !t.ok);
-      if (failed.length) {
-        msg += `<br><span style="color:var(--warn)">⚠ Added, but couldn't auto-trigger: ${failed.map(t => t.workflow).join(', ')}. They'll still run on their normal schedule.</span>`;
-      }
-      showMsg(msg, true);
+      showMsg(`Added "${input.t}".`, true, { link: true, warn: triggerWarning(data, 'Added') });
       clearForm();
     }
     await loadGames();
@@ -616,11 +628,10 @@ let roDrag = null;
 const roIds = () => roOrder.map(g => g.id);
 const roDirty = () => roIds().join(',') !== roSaved.join(',');
 
-function roShowMsg(text, ok) {
+function roShowMsg(text, ok, extra) {
   const el = $('ro-msg');
-  if (!text) { el.className = 'msg'; el.innerHTML = ''; return; }
-  el.className = 'msg ' + (ok ? 'ok' : 'err');
-  el.innerHTML = text;
+  if (!text) { el.className = 'msg'; el.textContent = ''; return; }
+  setMsg(el, text, ok, extra);
 }
 
 // Escapes what goes into the row markup. Titles are free text from this very form, and one
@@ -745,7 +756,7 @@ $('ro-save').addEventListener('click', async () => {
     await callWorker('/games/reorder', { ids: roIds() });
     await loadGames();
     roLoad();
-    roShowMsg('Order saved. <a href="index.html">View tracker &rarr;</a>', true);
+    roShowMsg('Order saved.', true, { link: true });
   } catch (err) {
     // A 409 means the queue changed underneath this list (a drag on the tracker, another
     // tab, a delete). Reloading is the honest recovery — silently retrying with these ids
