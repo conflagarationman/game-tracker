@@ -1168,13 +1168,49 @@ for (const width of [390, 1280]) {
 
 for (const width of [390, 1280]) {
   await test(`wrapped.html renders at ${width}px and draws a share image`, async () => {
-    const { page, errors, ctx } = await open("wrapped.html", width);
+    // Pin to the frozen 2026 year so a brand-new year with <3 finishes can't drop .persona-t.
+    const { page, errors, ctx } = await open("wrapped.html?year=2026", width);
     await page.waitForSelector("#wr-hero .wr-big");
+    await page.waitForFunction(() => new Date().getFullYear() <= 2026 || !!FROZEN[2026]);
     ok(await noSideScroll(page), "page scrolls sideways");
     for (const sel of [".persona-t", "#h-hours", "#h-eras", ".standouts li", "#h-how", "#h-ach", "#h-asf"])
       ok(await page.locator(sel).count() > 0, `${sel} missing`);
     const png = await page.evaluate(() => drawShareCard().toDataURL("image/png").length);
     ok(png > 20000, `share image looks empty (${png} bytes)`);
+    ok(errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  });
+
+  await test(`wrapped.html at ${width}px handles a thin new year (1 finish, no persona)`, async () => {
+    // Default page (no ?year=) on Jan 2 of a synthetic year with one finish: persona() returns null under 3.
+    const thinGames = [
+      ...Array.from({ length: 5 }, (_, i) => ({ id: 9901 + i, t: `Last Year ${i + 1}`, p: "steam", s: "done", r: 8, g: "RPG", y: 2098, h: "10h", cy: 2098, cm: i, actualHours: 10 })),
+      { id: 9909, t: "First Finish", p: "steam", s: "done", r: 9, g: "Action", y: 2099, h: "6h", cy: 2099, cm: 0, actualHours: 6 },
+    ];
+    const { page, errors, ctx } = await open("wrapped.html", width, { routes: async p => {
+      await p.clock.setFixedTime(new Date(2099, 0, 2, 12));
+      await p.route("**/games.json*", r => r.fulfill({ json: thinGames }));
+      await p.route(/(covers|wrapped-art)\.json/, r => r.fulfill({ json: {} }));
+      await p.route("**/igdb.json*", r => r.fulfill({ json: { games: {} } }));
+      await p.route(/(asf-idle|ledger|achievements-log)\.json/, r => r.fulfill({ status: 404, body: "" }));
+    } });
+    await page.waitForSelector("#wr-hero .wr-big");
+    ok((await page.locator("#wr-hero h1").innerText()).trim() === "2099", "didn't open on the new year");
+    ok((await page.locator('#years .yr-chip[aria-current="page"]').innerText()).trim() === "2099", "new year chip not active");
+    ok(await page.locator("#wr-hero").isVisible(), "hero not visible");
+    ok(await page.locator(".persona-t").count() === 0, ".persona-t shown with only 1 finish");
+    ok(await noSideScroll(page), "page scrolls sideways");
+    const png = await page.evaluate(() => drawShareCard().toDataURL("image/png").length);
+    ok(png > 20000, `share image looks empty (${png} bytes)`);
+    await page.evaluate(() => openCards());
+    const cards = await page.evaluate(() => ST.cards.length);
+    ok(cards > 0, "the short story has no cards");
+    for (let i = 0; i < cards; i++) {
+      ok(await page.evaluate(() => document.getElementById("story").hidden ? -1 : ST.i) === i, `the short story should be on card ${i + 1}`);
+      const over = await page.evaluate(() => { const c = document.getElementById("st-card"); return c.scrollHeight > c.clientHeight + 2 || document.documentElement.scrollWidth > innerWidth + 1; });
+      ok(!over, `short story card ${i + 1} overflows`);
+      await page.keyboard.press("ArrowRight");
+    }
     ok(errors.length === 0, errors.join(" | "));
     await ctx.close();
   });
@@ -1184,8 +1220,12 @@ await test("Year in review opens the Wrapped story: quiz, countdown, every card 
   const { page, errors, ctx } = await open("index.html", 390);
   ok(await page.locator('.stats-cta a[href="wrapped.html?cards=1"]').count() === 1, "Year in review should open the story");
   await ctx.close();
-  const w = await open("wrapped.html?cards=1", 390);
+  // Pinned to 2026: a new year has fewer cards (2027 had exactly 12 on Jan 2). The thin-year test above steps through a short story.
+  const w = await open("wrapped.html?year=2026&cards=1", 390);
   await w.page.waitForSelector("#story:not([hidden]) .st-card");
+  // the link opens the story before the frozen year has loaded; open it again so the cards come from the frozen file
+  await w.page.waitForFunction(() => new Date().getFullYear() <= 2026 || !!FROZEN[2026]);
+  await w.page.evaluate(() => openCards());
   const n = await w.page.evaluate(() => ST.cards.length);
   ok(n >= 12, `only ${n} story cards`);
   await w.page.keyboard.press("ArrowRight");
