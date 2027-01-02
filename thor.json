@@ -1,6 +1,8 @@
 {
- "generated": "2027-01-02T13:28:57+00:00",
+ "generated": "2027-01-02T15:29:28+00:00",
  "inbox": [
+  "page:pokemon-platinum",
+  "page:thor-conquer",
   "page:xenogears-ds",
   "page:bloodborne-thor-companion",
   "page:ico-dual-screen",
@@ -248,6 +250,20 @@
    "title": "Paint Splash",
    "url": "https://andreyvelsk.github.io/GAFT/project/paint-splash/"
   },
+  "page:pokemon-platinum": {
+   "cat": "game",
+   "date": "2026-11-02",
+   "detail": "A native port of Pok\u00e9mon Platinum for the AYN Thor that runs the decompiled game directly and adds a Gear companion on the lower screen.",
+   "first_seen": "2027-01-02",
+   "game": "Pok\u00e9mon Platinum",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:pok mon platinum",
+   "source": "GAFT",
+   "title": "Pok\u00e9mon Platinum",
+   "url": "https://andreyvelsk.github.io/GAFT/project/pokemon-platinum/"
+  },
   "page:racit": {
    "cat": "game",
    "date": "2026-11-25",
@@ -331,6 +347,20 @@
    "source": "GAFT",
    "title": "Thor Back Button Hero",
    "url": "https://andreyvelsk.github.io/GAFT/project/thor-back-button-hero/"
+  },
+  "page:thor-conquer": {
+   "cat": "game",
+   "date": "2026-11-02",
+   "detail": "Native dual-screen port of Command &amp; Conquer Red Alert and Tiberian Dawn for the AYN Thor, with a touch command deck on the second screen.",
+   "first_seen": "2027-01-02",
+   "game": "Thor Conquer",
+   "hope": false,
+   "kind": "page",
+   "link_ok": true,
+   "mute_key": "ra:thor conquer",
+   "source": "GAFT",
+   "title": "Thor Conquer",
+   "url": "https://andreyvelsk.github.io/GAFT/project/thor-conquer/"
   },
   "page:ufo50-twinport": {
    "cat": "game",
