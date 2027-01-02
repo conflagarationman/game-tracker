@@ -649,19 +649,21 @@ async function commit(p){
   const conv = CONV;
   const g = p.g;
   owlPose();
-  let line;
+  let line, saved = true;
   if ((g && (g.s === 'playing' || g.s === 'ongoing')) || !CAN_EDIT){
     line = `Hoo hoo hoo! Then off you go to ${red(p.t)}. I'll be watching.`;
   } else {
     await say('Hoo…');
     const ok = g ? await startGame(g) : await addGame(p);
     if (conv !== CONV) return;
+    saved = ok;
     line = ok
       ? `Hoo hoo hoo! ${red(p.t)} is in Now Playing. Off you go. I'll be watching.`
       : `Hoo… the message didn't reach the tracker. Go play ${red(p.t)} anyway, and mark it later.`;
   }
   // Accepting a game wipes its turn-downs, so one you went and played isn't remembered as unwanted.
-  if (skipCount(p) > 0) forget(p.key);
+  // Not when the start didn't save, and never worth a Face ID question of its own.
+  if (saved && skipCount(p) > 0 && FamilyAuth.canWrite()) forget(p.key);
   flap();
   await say(line);
   if (conv !== CONV) return;
@@ -670,6 +672,8 @@ async function commit(p){
 
 // The Worker's JSON answer, or null when the write didn't go through.
 async function workerCall(path, body){
+  // Locked: Face ID first. Not for "Not this one": the owl just remembers it until you leave, and says so.
+  if (!FamilyAuth.canWrite() && (path === '/owl/skip' || !await FamilyAuth.unlock())) return null;
   try {
     const res = await fetch(WORKER.url + path, {
       method:'POST',
