@@ -218,6 +218,11 @@ button.lv-g{border-color:var(--border2);cursor:pointer;}
 p.lv-box{display:block;cursor:auto;padding:10px 0;min-height:0;}
 .lv-box.had{color:var(--dim);}
 .lv-had{margin-top:14px;}
+.lv-stop{border-bottom:1px solid var(--border);}
+.lv-stop summary{display:flex;gap:10px;align-items:center;min-height:44px;padding:4px 0;cursor:pointer;line-height:1.25;list-style:none;} .lv-stop summary::-webkit-details-marker{display:none;}
+.lv-stop summary::before{content:"›";flex:none;color:var(--accent);font-weight:700;} .lv-stop[open] summary::before{transform:rotate(90deg);}
+.lv-gain{display:grid;margin-left:auto;text-align:right;font-size:.8rem;font-weight:700;white-space:nowrap;} .lv-gain .fp{color:var(--accent);} .lv-gain .fc{color:var(--ok);}
+.lv-stop img{display:block;width:100%;height:auto;margin-bottom:10px;border-radius:6px;} .lv-use{margin:8px 0 0;line-height:1.35;} .lv-use b{color:var(--warn);}
 .lv-had summary{cursor:pointer;color:var(--accent);font-weight:600;padding:8px 0;font-size:.9rem;}
 .lv-box .miss{color:var(--warn);font-size:.78rem;white-space:nowrap;}
 .lv-box .lv-near{padding:1px 8px;border-radius:9px;background:var(--accent);color:var(--on-accent);font-size:.78rem;white-space:nowrap;}
@@ -295,6 +300,7 @@ body.typing .head{position:relative;}   /* a keyboard is up: stuck to the top it
 </main>
 <input type="file" id="art-file" accept=".json,application/json" hidden aria-label="Art pack">
 <input type="file" id="route-file" accept=".json,application/json" hidden aria-label="Route file">
+<input type="file" id="spots-file" accept=".json,application/json" hidden aria-label="Pictures of the spots">
 <div class="toast" id="toast" role="status"></div>
 <div class="app-in" id="app-in" hidden><h2>Second Screen app</h2><p id="app-in-say"></p><button type="button" class="ib go" id="app-in-go"></button></div>
 
@@ -388,6 +394,7 @@ function choose(asked) {
   if (running) { next.src = p.view.src; next.ref = p.view.ref; }
   const changed = !view || !next || view.key !== next.key || view.src !== next.src || String(view.ref) !== String(next.ref);
   if (changed) { live = null; list = null; only = null; lastTick = null; shown = PAGE; }
+  if (was && next && (was.src !== next.src || String(was.ref) !== String(next.ref))) { boxesOpen = false; stepOpen = 0; }   // an open page belongs to the game it's about
   view = next;
   // Added to the tracker just now: the same game under its new key keeps its unsent note.
   if (was && view && was.key !== view.key && was.src && was.src === view.src && String(was.ref) === String(view.ref) && drafts[was.key]) { drafts[view.key] = drafts[was.key]; delete drafts[was.key]; keepDrafts(); }
@@ -526,6 +533,8 @@ function remember(now) {
   if (s && m && !s.battle && !s.up && !s.half && s.opened && !s.off && rt.seen !== (lastLooks[m.ref] || {}).at) { lastLooks = { ...lastLooks, [m.ref]: { at: rt.seen, s: { ...s, den: null, mini: null, quick: false } } }; unsaved = true; }
   if (unsaved && (now || !s || Date.now() - lookAt > 20000)) { lookAt = Date.now(); unsaved = false; try { localStorage.setItem(OFF, JSON.stringify(lastLooks)); } catch (e) {} }
 }
+// What he has switched on, opened and ticked: the same for the running game and for where he left off, or a button there says the opposite of what it does.
+const chosen = (m) => ({ esc, left: wanted(), l3: !!mem.l3, route: routeOf(m), step: stepOpen, ticks: (mem.steps || {})[m.ref] || [], boxes: boxesOpen, ticked: (mem.boxes || {})[m.ref] || [], pics: spotsOf(m) });
 // Not running, or not yet: where he left off, and one line on what brings it back. The long story is folded: here it has worked before.
 function leftOff(m) {
   const x = mem.bridge && !(rt.ra && rt.mod === m && rt.why === 'memory') && lastLooks[m.ref]; if (!x || !x.s || !(x.at <= Date.now() + 60000)) return '';
@@ -537,7 +546,7 @@ function leftOff(m) {
   try {   // an older page's look may not fit this one
     const step = (route(told(x.s)) || {}).story;
     return `<div class="lv-off"><p><b>Where you left off</b><span>${esc(when)}</span></p><p>${say}</p>${rt.why === 'bridge' || rt.ra === null ? `<details class="lv-why"><summary>Not working?</summary>${help}</details>` : ''}</div>
-      <div class="lv-old">${m.view(x.s, { esc, left: wanted(), foes: false, boxes: boxesOpen, ticked: (mem.boxes || {})[m.ref] || [], next: step ? step.r : '' })}</div>`;
+      <div class="lv-old">${m.view(x.s, { ...chosen(m), next: step ? step.r : '' })}</div>`;
   } catch (e) { return ''; }
 }
 // Why there's nothing to show yet, and the one thing to do about it.
@@ -553,7 +562,7 @@ function liveHelp(m) {
   return say(m.begin || 'Load your save and it shows up here.');
 }
 // An art pack: { v: 1, ref: the game's RetroAchievements id, art: { name: [width, height, PNG data URL] } }.
-const artOf = (pack, ref, names = /^([fbmzhw][0-4]|u[0-2]|glove|bg|frame|logo)$/) => pack && pack.v === 1 && pack.ref === ref && pack.art && typeof pack.art === 'object' ? Object.entries(pack.art).filter(([k, a]) => names.test(k) && Array.isArray(a) && [a[0], a[1]].every(n => Number.isInteger(n) && n > 0 && n <= 512) && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(a[2])) : [];
+const artOf = (pack, ref, names = /^([fbmzhw][0-4]|u[0-2]|glove|bg|frame|logo)$/, most = 512, kind = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/) => pack && pack.v === 1 && pack.ref === ref && pack.art && typeof pack.art === 'object' ? Object.entries(pack.art).filter(([k, a]) => names.test(k) && Array.isArray(a) && [a[0], a[1]].every(n => Number.isInteger(n) && n > 0 && n <= most) && typeof a[2] === 'string' && kind.test(a[2])) : [];
 const packs = () => { try { return JSON.parse(localStorage.getItem('gt_look_art') || '{}') || {}; } catch (e) { return {}; } };
 function wearArt(look) {
   const root = document.documentElement, m = modOf();
@@ -563,6 +572,7 @@ function wearArt(look) {
   if (art.length) root.dataset.art = art.map(([k]) => k).join(' '); else delete root.dataset.art;
   if (look && m && m.wear) m.wear(Object.fromEntries(art), paintLive);   // a module that paints for itself gets them as they are
 }
+const allOpen = (art) => Promise.all(art.map(async ([, a]) => { const i = Object.assign(new Image(), { src: a[2] }); await i.decode(); if (i.naturalWidth !== a[0] || i.naturalHeight !== a[1]) throw new Error('not the size it says'); }));   // every picture has to open
 async function pickArt(file) {
   const m = modOf(); if (!file || !m || !m.look) return;
   try {
@@ -570,7 +580,7 @@ async function pickArt(file) {
     const good = artOf(JSON.parse(await file.text()), m.ref, m.pack);
     if (!good.length) throw new Error('not a pack for this game');
     const whole = m.whole ? m.whole() || { none: [] } : {}, got = Object.fromEntries(good); if (!Object.entries(whole).every(([k, [w, h]]) => got[k] && got[k][0] === w && got[k][1] === h)) throw new Error('not all of it is in there');   // a game that paints from its pack needs every piece
-    await Promise.all(good.map(async ([, a]) => { const i = Object.assign(new Image(), { src: a[2] }); await i.decode(); if (i.naturalWidth !== a[0] || i.naturalHeight !== a[1]) throw new Error('not the size it says'); }));   // every picture has to open
+    await allOpen(good);
     localStorage.setItem('gt_look_art', JSON.stringify({ ...packs(), [m.look]: { v: 1, ref: m.ref, art: Object.fromEntries(good) } }));
     wearArt(m.look); paintLive(); toast('The game’s own pictures are on.');
   } catch (e) { toast(`That file isn’t an art pack for ${m.title}.`, true); }
@@ -600,18 +610,34 @@ async function pickRoute(file) {
     routes = null; paintLive(); toast('The route is in.');
   } catch (e) { toast(`That file isn’t a route for ${m.title}.`, true); }
 }
+// Pictures of the spots on a game's own list (smrpg.js says which): like an art pack, a private file kept on this device only.
+const SPOTS = 'gt_live_spots';
+let spots = null;   // the checked pictures by game, read once
+const spotsIn = (m, pack) => artOf(pack, m.ref, { test: m.shots }, 1000, /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/);
+const spotsOf = (m) => { if (!m || !m.shots) return null; if (!spots) { let all; try { all = JSON.parse(localStorage.getItem(SPOTS) || '{}') || {}; } catch (e) { all = {}; } spots = { all }; }
+  if (spots[m.ref] === undefined) { const good = spotsIn(m, spots.all[m.ref]); spots[m.ref] = good && good.length ? Object.fromEntries(good) : null; } return spots[m.ref]; };
+async function pickSpots(file) {
+  const m = modOf(); if (!file || !m || !m.shots) return;
+  try {
+    if (file.size > 1500000) throw new Error('too big');
+    const x = JSON.parse(await file.text()), good = spotsIn(m, x); if (!good || !good.length || good.length !== Object.keys(x.art).length) throw new Error('not pictures for this game, or not all of them');   // half a file would push out a whole one
+    await allOpen(good); spotsOf(m);
+    try { localStorage.setItem(SPOTS, JSON.stringify({ ...spots.all, [m.ref]: { v: 1, ref: m.ref, art: Object.fromEntries(good) } })); } catch (e) { return toast('No room to keep the pictures on this device.', true); }
+    spots = null; $('live')._html = ''; paintLive(); toast('The pictures are in.');
+  } catch (e) { toast(`That file has no pictures for ${m.title}.`, true); }
+}
 // How tall the bar on top is, for what sticks under it. A warning that opens or closes changes it between two draws.
 new ResizeObserver(() => $('live').style.setProperty('--head', document.querySelector('.head').offsetHeight + 'px')).observe(document.querySelector('.head'));
 function paintLive() {
   const m = modOf(), el = $('live');
   if (!m || Date.now() - held < 500) return;   // swapping the page under a finger would lose the tap
   if (m.journal) return paintJournal(m, el);
-  const ticked = (mem.boxes || {})[m.ref] || [];
   const step = liveOn() && !rt.state.battle && (route() || {}).story;
-  const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, l3: !!mem.l3, route: routeOf(m), step: stepOpen, ticks: (mem.steps || {})[m.ref] || [], boxes: boxesOpen, ticked, coach: rt.coach, next: step ? step.r : '' }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !m.plain && !rt.state.battle && !rt.state.mini && !boxesOpen && !stepOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : leftOff(m) || liveHelp(m);
+  const html = liveOn() ? m.view(rt.state, { ...chosen(m), foes: !!mem.foes, coach: rt.coach, next: step ? step.r : '' }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !m.plain && !rt.state.battle && !rt.state.mini && !boxesOpen && !stepOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : leftOff(m) || liveHelp(m);
   if (el._html !== html) {   // a fold he opened stays open
     const open = [...el.querySelectorAll('details[open]')].map(d => d.className);
     el.innerHTML = html; el._html = html; el.querySelectorAll('details').forEach(d => { if (open.includes(d.className)) d.open = true; });
+    const mine = spotsOf(m); el.querySelectorAll('img[data-pic]').forEach(i => { i.src = mine[i.dataset.pic][2]; });   // put in afterwards, so the page's words stay short enough to compare every second
   }
   if (liveOn() && m.paint) m.paint(el, rt.state);
   const at = step ? step.n : ''; if (!(liveOn() && rt.state.battle) && at !== wasAt) { wasAt = at; paintNext(); paintList(); }   // the story moved on, or can't be read any more: so does the guide on the other tab
@@ -798,13 +824,15 @@ for (const id of ['live', 'plan']) $(id).addEventListener('click', (e) => {
   if (b.dataset.live === 'art') $('art-file').click();
   if (b.dataset.live === 'foes') { mem.foes = !mem.foes; keep(); }
   if (b.dataset.live === 'l3') { mem.l3 = !mem.l3; keep(); }
-  if (b.dataset.live === 'boxes') { boxesOpen = !boxesOpen; window.scrollTo(0, 0); }
+  if (b.dataset.live === 'boxes' || b.dataset.live === 'hunt') { boxesOpen = !boxesOpen && b.dataset.live; window.scrollTo(0, 0); }   // one list at a time
+  if (b.dataset.live === 'picsfile') $('spots-file').click();
   if (b.dataset.live === 'route') { stepOpen = Number(b.dataset.n) || 0; window.scrollTo(0, 0); }
   if (b.dataset.live === 'routetick') { const m = modOf(), n = Number(b.dataset.n), had = (mem.steps || {})[m.ref] || []; mem.steps = { ...mem.steps, [m.ref]: had.includes(n) ? had.filter(x => x !== n) : [...had, n] }; keep(); }
   if (b.dataset.live === 'routefile') $('route-file').click();
   paintLive();
 });
 $('art-file').addEventListener('change', (e) => { pickArt(e.target.files[0]); e.target.value = ''; });
+$('spots-file').addEventListener('change', (e) => { pickSpots(e.target.files[0]); e.target.value = ''; });
 $('route-file').addEventListener('change', (e) => { pickRoute(e.target.files[0]); e.target.value = ''; });
 $('live').addEventListener('change', (e) => {
   const n = Number(e.target.dataset.box), m = modOf(); if (!n || !m) return;

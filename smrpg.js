@@ -9,7 +9,7 @@
 //   $7FF8BD/BE and $7EE010/11       Jump bonus and odd cast. USA ROM 29130 copies to battle, 2926D back,
 //                                    2BF8D reads power. Snes9x traces on Spikey, Mack and Smithy. $7EFA00
 //                                    advanced on Defend alone. It counts rounds, not Jump casts.
-//   $7FF8C0, $7EE013                 Super Jump record and this try's count, followed through 100 in a row.
+//   $7FF8C0, $402CEB (0x22CEB)       Super Jump record and this try's count, followed through 100 in a row.
 //   $7E0820, $7E0830                 who has joined, in the menu's order, and how many: followed through a
 //                                    whole recorded playthrough, like the star's level-ups and `tale` below.
 //   $7FFBC2                          the same as it was saved, how many first: see `savedParty`. Seen in an emulator with
@@ -17,6 +17,9 @@
 //   $403D80 (0x23D80)                one bit per treasure box in the whole game, in room order, 1 until
 //                                    it's opened. Counted out from the original room list and matched
 //                                    against the 100+ box addresses SMRPG_apworld knows.
+//   $402D20 (0x22D20)                one bit per person or thing in the whole game, in room order, 0 once it's gone for good.
+//                                    The Rose Way Flower's (THERE), and the marks in HUNT: each picked up in Snes9x with its bit watched, but
+//                                    for the hotel, the mine cart's and Midas River's, which are read out of the event scripts.
 //   which story flag opens or ends a missable (MISS): read out of the original game's event scripts.
 //   $7E0064, $7E03C0, $4022DA (0x222DA)   which room he's in, for the hidden boxes: see BOX_ROOMS.
 //   $7E0A00                          the mine cart's own memory; the timed games are in smrpg-mini.js.
@@ -34,7 +37,7 @@
     5:'Hammer',6:'Froggie Stick',7:'Nok Nok Shell',8:'Punch Glove',9:'Finger Shot',10:'Cymbals',11:'Chomp',12:'Masher',
     13:'Chomp Shell',14:'Super Hammer',15:'Hand Gun',16:'Whomp Glove',17:'Slap Glove',18:'Troopa Shell',19:'Parasol',20:'Hurly Gloves',
     21:'Double Punch',22:'Ribbit Stick',23:'Spiked Link',24:'Mega Glove',25:'War Fan',26:'Hand Cannon',27:'Sticky Glove',28:'Ultra Hammer',
-    29:'Super Slap',30:'Drill Claw',31:'Star Gun',32:'Sonic Cymbal',33:'Lazy Shell',34:'Frying Pan',35:'Hammer',37:'Shirt',
+    29:'Super Slap',30:'Drill Claw',31:'Star Gun',32:'Sonic Cymbal',33:'Lazy Shell',34:'Frying Pan',35:'Lucky Hammer',37:'Shirt',
     38:'Pants',39:'Thick Shirt',40:'Thick Pants',41:'Mega Shirt',42:'Mega Pants',43:'Work Pants',44:'Mega Cape',45:'Happy Shirt',
     46:'Happy Pants',47:'Happy Cape',48:'Happy Shell',49:'Polka Dress',50:'Sailor Shirt',51:'Sailor Pants',52:'Sailor Cape',53:'Nautica Dress',
     54:'Courage Shell',55:'Fuzzy Shirt',56:'Fuzzy Pants',57:'Fuzzy Cape',58:'Fuzzy Dress',59:'Fire Shirt',60:'Fire Pants',61:'Fire Cape',
@@ -91,6 +94,7 @@
   // A saved yes/no as [address, bit, the value that means yes].
   const flag = (v, b) => [VAR(v), b, true];
   const chest = (n) => [CHESTS + (n >> 3), n & 7, false];
+  const THERE = 0x22D20, gone = (n) => [THERE + (n >> 3), n & 7, false], ROSE = 535;
 
   // The 39 hidden boxes, in story order: [area, where, how the game remembers it's open]. A box that
   // sits in several versions of its room has a mark for each, and any one of them counts.
@@ -420,7 +424,7 @@
   // A fight stays in its room and the saved party in its save, so those aren't asked for until it's over.
   // The timed games (smrpg-mini.js) are looked for on the field, and while one runs only its own memory is asked for, so it's quick.
   const MINI = root.GTSmrpgMini;
-  const ranges = (prev) => prev?.mini?.k === 'fall' ? MINI.FALL_RANGES : prev && prev.mini ? MINI.RANGES : [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, 1], [SLOTS, 0x600], [VAR(0x7020), 0xE0], [CHESTS, 24], [ORDER, 17], ...prev && prev.battle ? [[LOCK, 1], [BATTLE_POWER, 2]] : [[SAVED, 6], [EDGES, MAP + 19 - EDGES], [CART, 0x60], [FIRST, 26]]];
+  const ranges = (prev) => prev?.mini?.k === 'fall' ? MINI.FALL_RANGES : prev && prev.mini ? MINI.RANGES : [[CHAR, 0xC4], [MUSIC, 1], [BATTLE, 1], [JUMPS, THERE + (ROSE >> 3) - JUMPS + 1], [SLOTS, 0x600], [VAR(0x7020), 0xE0], [CHESTS, 24], [ORDER, 17], ...prev && prev.battle ? [[LOCK, 1], [BATTLE_POWER, 2]] : [[SAVED, 6], [EDGES, MAP + 19 - EDGES], [CART, 0x60], [FIRST, 26]]];
 
   // Null unless a save is really being played: before that this memory is junk or the title demo.
   function decode(m, prev) {
@@ -540,14 +544,14 @@
   // What the saved variables say: the story so far and the boxes. A fight borrows that memory for its own
   // sums and puts it back before it ends, so until then this is what it was before the fight.
   function tale(m, prev, battle, has) {
-    if (battle) { const { opened = null, off = 0, miss = null, boxes = null, jump30 = null, jump100 = null, tip = null, thump = null, story = null, froze = null, steps = null, doors = null } = prev || {}; return { opened, off, miss, boxes, jump30, jump100, tip, thump, story, froze, steps, doors }; }
+    if (battle) { const { opened = null, off = 0, miss = null, boxes = null, jump30 = null, jump100 = null, tip = null, thump = null, story = null, froze = null, steps = null, doors = null, hunt = null } = prev || {}; return { opened, off, miss, boxes, jump30, jump100, tip, thump, story, froze, steps, doors, hunt }; }
     const n = m.u8(VAR(0x70C8)), chests = n != null && n <= BOXES.length ? n : null;
     // Which boxes are open. Only believed while the marks add up to the game's own count; opening one
     // changes the two a moment apart, so a short mismatch keeps the last good answer.
     const marks = BOXES.map(([, , ...f]) => isSet(m, f)), list = marks.includes(null) || chests == null ? null : marks.flatMap((x, i) => x ? [i + 1] : []);
     const agrees = !!list && list.length === chests, off = agrees ? 0 : ((prev && prev.off) || 0) + 1;
     const opened = agrees ? list : list && prev && prev.opened && off < 5 ? prev.opened : null;
-    return { opened, off, miss: standing(m, opened, (n) => has.some(x => x.n === n)), boxes: chests,
+    return { opened, off, hunt: agrees ? hunted(m) : opened ? prev.hunt || null : null, miss: standing(m, opened, (n) => has.some(x => x.n === n)), boxes: chests,
       jump30: m.bit(VAR(0x7092), 0), jump100: m.bit(VAR(0x7092), 2), tip: m.bit(VAR(0x7063), 0), thump: m.u8(VAR(0x70EC)),
       story: n == null ? null : Object.keys(STORY).filter(k => isSet(m, STORY[k])), froze: n == null ? null : isSet(m, CROCO),
       steps: n == null ? null : Object.keys(PASSED).map(Number).filter(k => isSet(m, PASSED[k])), doors: n == null ? null : DOORS.filter(f => isSet(m, f)).length };
@@ -569,12 +573,54 @@
     return news.every(n => here.includes(n)) ? news : [];
   }
 
+  // The Flowers and Frog Coins that were left in a save near the end, from the end of the map back to the start:
+  // { t: the place, marks: [[FP, Frog Coins, how the game remembers it], …], do: what to do, pics: names in the private file of pictures }.
+  const stays = (n) => (m) => { const v = m.u8(VAR(0x70D7)); return v == null ? null : v >= n; };   // the suite, booked so many times
+  const HUNT = [
+    { t: 'Smithy’s Factory', marks: [[1, 0, chest(154)], [1, 0, chest(155)]], pics: ['factory'], do: ['In the falling Axem Reds room, drop into the pit to reach the side room with four boxes.', 'The two boxes on the left are the Flowers. The other two are mushrooms.'] },
+    { t: 'Barrel Volcano', marks: [[1, 0, chest(123)], [1, 0, chest(124)]], pics: ['volcano-ledge', 'volcano-boxes'], do: ['Second room, the one with the lava pool.', 'Hop down, cross the lava, and jump up on the ledge in the lower right corner.', 'Walk off its lower right edge. It leads to a secret room with both boxes.'] },
+    { t: 'Bean Valley, up the vines', marks: [[0, 1, chest(128)], [1, 0, chest(130)], [1, 0, chest(131)]], pics: ['bean-vine', 'bean-cloud', 'bean-cloud2'], do: ['On the second vine screen, climb the left vine.', 'Climb the blue vine, then the orange one above it. Stand on top of the orange vine and press B without touching the D-pad. A hidden yellow block appears.', 'Go up the red vine, jump left to the yellow block, then left again to the green vine. Climb it to the cloud.', 'Hit the left box for the Frog Coin. The box next to it has a Rare Scarf, so leave a bag slot free.', 'Then step into the upper hole. You land between two Flower boxes. The lower hole just takes you back.'] },
+    { t: 'Bean Valley, five pipes', marks: [[0, 1, flag(0x708C, 2)], [0, 1, chest(97)]], pics: ['bean-coin', 'bean-spring', 'bean-box'], do: ['Go down the pipe on the right.', 'In the far corner, stand at the foot of the yellow steps and jump. An invisible Frog Coin.', 'Climb the steps, follow the top ledge to the left end, and jump on the springboard. You come up next to a box with the second one.'] },
+    { t: 'Sunken Ship', marks: [[1, 0, flag(0x7058, 0)], [0, 1, chest(65)]], pics: ['ship-crates', 'ship-wall', 'ship-secret'], do: ['Flower: at the top of the long stairs with the running rats, climb the crates and hop off the back. You get it by landing there.', 'Frog Coin: past King Calamari, in the room with three Dry Bones and a wall of crates. Climb the small crate at the left end and press Up into the gap. The box is in the room behind.'] },
+    { t: 'Marrymore hotel', marks: [[1, 0, stays(1)], [3, 0, stays(3)], [5, 0, flag(0x7063, 0)]], pics: [], do: ['Empty some bag slots first: these prizes are items you use from the menu.', 'Book the suite at the desk three times, 200 coins each. The 1st gives a Flower Tab (+1), the 3rd a Flower Jar (+3). The 5th, 10th and 15th pay 1, 2 and 3 Frog Coins.', 'Then sleep in the suite until the bill is more than you have. You work it off as a bellhop. The right guest has about a 1 in 5 chance of tipping a Flower Box (+5), which is also Always Tip the Bellhops.'] },
+    { t: 'Booster Tower, 7th floor', marks: [[0, 1, flag(0x708C, 1)]], pics: ['booster'], do: ['The floor with the parachuting Spookums. Stand on the low block in the right corner, under the ledge by the door, and jump.'] },
+    { t: 'Booster Pass', marks: [[0, 1, flag(0x708C, 7)]], pics: ['pass-bush'], do: ['Right by the entrance. Press A at the right-hand bush, facing it.'] },
+    { t: 'Moleville Mines', marks: [[0, 1, flag(0x7057, 6)]], pics: ['mines-track', 'mines-coin'], do: ['In the long room with the track, walk along the rails to the right end.', 'A Shy Guy in a cart shoves you back a room. The Frog Coin is on the floor in front of you.'] },
+    { t: 'Mushroom Kingdom, outside', marks: [[0, 1, flag(0x705D, 3)]], pics: ['toad'], do: ['Talk to the Toad whose wallet you returned, by the red-roofed houses.'] },
+    { t: 'Midas River', marks: [[0, 1, flag(0x7079, 6)], [0, 1, flag(0x7079, 7)], [0, 1, flag(0x7078, 6)]], pics: ['midas'], do: ['Two loose ones: 22 and 31 on the river’s map here.', 'The third is in the cave between them: steer into the hole on the left, just above coin 24. You come back out in the same place.', 'For a 100-coin run, skip the cave.'] },
+    { t: 'Kero Sewers, the box that bites', marks: [[3, 0, chest(14)]], pics: [], do: ['The ? box that turns into Pandorite. Beat it for a Flower Jar.', 'It only counts once you use it: open the menu, choose Item, use the Flower Jar.'] },
+    { t: 'Kero Sewers', marks: [[1, 0, chest(13)]], pics: ['kero'], do: ['In the room with four rats, take the pipe on the right.', 'Walk up and left to the stairs. The box hangs over them.'] },
+    { t: 'Rose Way', marks: [[1, 0, gone(ROSE)]], pics: ['rose-start', 'rose-end'], do: ['Walk in from the Mushroom Kingdom side of the map. From Rose Town the blocks are parked in the wrong places.', 'Ride block 1 to the first mushroom and hop on block 2 behind you.', 'Stay on until its second stop, then hop on block 3, to the right.', 'Stay on through one stop. At the next one, the Flower is beside you. Jump only when a block is yellow.'] },
+  ];
+  // What's had at each stop, as [[yes or no, …], …], or null while any of it can't be read.
+  const hunted = (m) => { const got = HUNT.map(h => h.marks.map(([, , f]) => typeof f === 'function' ? f(m) : isSet(m, f))); return got.flat().includes(null) ? null : got; };
+  const FLOWERS = { 'Flower Tab': 1, 'Flower Jar': 3, 'Flower Box': 5 };   // what using one adds to the most FP
+  const some = (fp, coins) => [fp ? `<span class="fp">+${fp} FP</span>` : '', coins ? `<span class="fc">+${coins} Frog Coin${coins > 1 ? 's' : ''}</span>` : ''].join('');
+
+  function huntPage(s, { esc, pics }) {
+    const stops = HUNT.map((h, i) => { const got = s.hunt ? s.hunt[i] : h.marks.map(() => false), open = h.marks.filter((_, k) => !got[k]), sum = (k) => open.reduce((n, x) => n + x[k], 0); return { ...h, i, fp: sum(0), coins: sum(1), some: open.length && open.length < h.marks.length }; });
+    const open = stops.filter(h => h.fp || h.coins), had = stops.filter(h => !open.includes(h)), sum = (k) => open.reduce((n, h) => n + h[k], 0), fp = sum('fp'), coins = sum('coins');
+    const bag = s.fpMax < 99 ? s.bag.filter(x => FLOWERS[x.n]) : [], held = Math.min(99 - s.fpMax, bag.reduce((n, x) => n + FLOWERS[x.n] * (x.x || 1), 0)), spare = s.fpMax + held + fp - 99, known = !!s.hunt, short = known ? 100 - s.frog - coins : 0;   // not known: no telling how many are still to come
+    const note = !known ? 'Can’t read which ones you have right now, so this is all of them.' : [
+      fp && s.fpMax + held < 99 ? `${fp} FP left here${spare > 0 ? `, ${spare} more than you need` : spare < 0 ? `, ${-spare} short of 99` : ', just enough'}.` : '',
+      s.frog < 100 ? coins ? `${coins} Frog Coin${coins > 1 ? 's' : ''} left here, which makes ${Math.min(100, s.frog + coins)}.` : 'No Frog Coins left here.' : ''].filter(Boolean).join(' ');
+    const pic = (h, k) => pics && pics[k] ? `<img data-pic="${k}" alt="${esc(h.t)}: the marked spot" width="${pics[k][0]}" height="${pics[k][1]}">` : '';
+    return `<div class="lv-head"><button type="button" class="ib" data-live="hunt">← Back</button><p>Max FP <b>${s.fpMax}</b>/99, Frog Coins <b>${s.frog}</b>/100</p></div>
+      ${bag.length ? `<p class="lv-use"><b>Use the ${bag.map(x => esc(x.n)).join(' and the ')} in your bag.</b> It counts once it’s used: +${held} FP.</p>` : ''}<p class="lv-note">${note}</p>
+      ${open.map(h => `<details class="lv-stop s${h.i}"><summary><b>${esc(h.t)}</b><span class="lv-gain">${some(h.fp, h.coins)}</span></summary>${h.some ? '<p class="lv-note">You have part of this one.</p>' : ''}<ol class="lv-do">${h.do.map(d => `<li>${esc(d)}</li>`).join('')}</ol>${h.pics.map(k => pic(h, k)).join('')}</details>`).join('')}
+      ${had.length ? `<details class="lv-had"><summary>Done (${had.length})</summary>${had.map(h => `<p class="lv-box had">${esc(h.t)}</p>`).join('')}</details>` : ''}
+      ${short > 0 ? `<h3 class="lv-area">The last ${short} Frog Coins</h3><ul class="lv-do"><li>Spend none: the achievement needs 100 at once.</li><li>Climb the Land’s End cliff in under 11 seconds. It pays 5 each time, as often as you like: ${short > 5 ? `${Math.ceil(short / 5)} climbs` : 'one climb'} would do it.</li><li>A 100-coin Midas River run pays 5 too.</li></ul>` : ''}
+      ${s.fpMax + held < 99 ? '<h3 class="lv-area">Spare Flowers</h3><ul class="lv-do"><li>Bowser’s Keep: two of the action rooms hold a Flower each. The six doors are shuffled each time you enter from the map.</li><li>Seaside Town: give Mushrooms to the Mushroom Boy. About 1 in 25 gives a Flower Tab.</li></ul>' : ''}
+      <p class="lv-note">It ticks itself from the save. These are the ones that were left near the end of a first playthrough, not every one in the game.</p>
+      <button type="button" class="ib lv-wide" data-live="picsfile">${pics ? 'Change the pictures' : 'Add the pictures of the spots'}</button>`;
+  }
+
   // The achievements the game keeps a number for, by their exact name on the site.
   const GOALS = [
-    { a: 'Hidden Treasure Hunter', n: 'Hidden boxes', of: BOXES.length, get: (s) => s.boxes, boxes: true },
+    { a: 'Hidden Treasure Hunter', n: 'Hidden boxes', of: BOXES.length, get: (s) => s.boxes, open: 'boxes' },
     { a: 'Where\'s My Super Suit', n: 'Super Jumps', of: 100, get: (s) => Math.max(s.best || 0, s.jumps || 0, s.jump100 ? 100 : s.jump30 ? 30 : 0) || s.best },
-    { a: 'Flower Power Wizard', n: 'Max FP', of: 99, get: (s) => s.fpMax },
-    { a: 'Frog Coin Collector', n: 'Frog Coins', of: 100, get: (s) => s.frog },
+    { a: 'Flower Power Wizard', n: 'Max FP', of: 99, get: (s) => s.fpMax, open: 'hunt' },
+    { a: 'Frog Coin Collector', n: 'Frog Coins', of: 100, get: (s) => s.frog, open: 'hunt' },
   ];
   // Still wanted ones first, nearest to done first. `left` is null when the list isn't known.
   function goals(state, left) {
@@ -618,9 +664,11 @@
   }
 
   // opts: { esc, left, foes: show enemies, boxes: show the box list, ticked: [box numbers], next: the guide's next story step,
+  //   boxes can be 'hunt' for the Flowers and Frog Coins instead, pics: { name: [width, height] } of his own pictures of the spots,
   //   l3: the Level 3 run is on, route: its checked file, step: the step he opened, ticks: the steps he ticked }
-  function view(s, { esc, left = null, foes = false, boxes = false, ticked = [], next = '', coach = null, l3 = false, route: plan = null, step = 0, ticks = [] }) {
+  function view(s, { esc, left = null, foes = false, boxes = false, ticked = [], next = '', coach = null, l3 = false, route: plan = null, step = 0, ticks = [], pics = null }) {
     if (s.mini && (!boxes || s.mini.river)) return MINI.view(s.mini);
+    if (boxes === 'hunt') return huntPage(s, { esc, pics });
     if (l3 && plan && step && !boxes) return routePage(s, { esc, ...plan, ticks, step });
     const bar = (at, of, cls = '') => `<div class="bar ${cls}"><i style="width:${of ? Math.max(0, Math.min(100, at / of * 100)) : 0}%"></i></div>`;
     // Experience: a thin line for how far along this level is, and what's still to go in words. In a fight only the line, to keep it calm.
@@ -701,7 +749,7 @@
     const G = goals(s, left), open = G.filter(g => !g.earned);
     // The achievement's own picture, linked from RetroAchievements like every badge on the page.
     const art = (g) => { const a = (left || []).find(x => x.n === g.a); return a && a.b ? `<img class="bdg" src="https://media.retroachievements.org/Badge/${esc(a.b)}.png" alt="" width="40" height="40" decoding="async" onerror="this.remove()">` : ''; };
-    const goal = (g) => { const [tag, end, more] = g.boxes ? ['button type="button" data-live="boxes"', 'button', ' ›'] : ['div', 'div', ''];
+    const goal = (g) => { const [tag, end, more] = g.open ? [`button type="button" data-live="${g.open}"`, 'button', ' ›'] : ['div', 'div', ''];
       return `<${tag} class="lv-g">${art(g)}<p>${esc(g.n)}${more}<em><b>${g.at}</b>/${g.of}</em></p>${bar(g.at, g.of)}</${end}>`; };
     const tips = [];
     if (wants('Goomba Thumper') && s.thump != null && s.thump >= 20 && s.thump < 100) tips.push(`Goomba Thumping: prize target ${s.thump}, 35 earns the achievement.`);
@@ -735,6 +783,6 @@
       <button type="button" class="ib lv-wide lv-tog" data-live="l3" aria-pressed="${l3}">${l3 ? 'Turn off the Level 3 run line' : 'Level 3 run: show XP to spare'}</button>${l3 && !plan ? '<button type="button" class="ib lv-wide" data-live="routefile">Add the Level 3 route file</button>' : ''}`;
   }
 
-  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, MINI, BOXES, BOX_ROOMS, CAVE, SONGS, NOTES, MISS, STORY, PASSED, ranges, decode, found, goals, warn, picks, done, route, along, view };
+  root.GTSmrpg = { ref: 471, id: 56, title: 'Super Mario RPG', look: 'smrpg', crc: ['1b8a0625'], file: /super ?mario ?rpg/i, not: /japan|\bjpn?\b|[([]j[\])]|^(?!.*(usa|\(u\))).*europe|hack|random|translat|armageddon|revolution|\[[tbh]/i, MINI, BOXES, BOX_ROOMS, CAVE, SONGS, NOTES, MISS, STORY, PASSED, HUNT, shots: (k) => HUNT.some(h => h.pics.includes(k)), ranges, decode, found, goals, warn, picks, done, route, along, view };
   root.GTLive.register(root.GTSmrpg);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

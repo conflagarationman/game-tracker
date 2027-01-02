@@ -2544,8 +2544,42 @@ await test("live tab: Mario RPG's Level 3 route comes from a picked file, follow
   const low = await page.evaluate(() => Math.round(document.querySelector(".lv-plan").getBoundingClientRect().bottom)); ok(low <= 468, `the fight's lines end at ${low}`); await fits("fight"); await shot(page, "live-route-fight");
   b.game = { ...two, flags: [...two.flags, [0x7082, 0], [0x7055, 2], [0x7083, 6]] }; await page.waitForFunction(() => /^7/.test((document.querySelector(".lv-step") || {}).innerText || ""));
   await page.reload(); await page.waitForSelector(".lv-step"); assert.match(await page.innerText(".lv-step"), /^7/, "the route or his tick was lost");
-  b.game = two; await page.waitForFunction(() => /^3/.test(document.querySelector(".lv-step").innerText)); assert.deepEqual(errors, []);
+  b.game = two; await page.waitForFunction(() => /^3/.test(document.querySelector(".lv-step").innerText));
+  // With the game closed the route is still there to read, and the button still says what it does.
+  const line = await page.innerText(".lv-l3"), close = () => page.evaluate(() => { rtAsked = 0; rt.seen = 0; return bridgeTick(); });
+  b.game = { ...two, boxes: 2, chests: [1, 10] }; await page.waitForFunction(() => rt.state.opened && !rt.state.off); await page.evaluate(() => remember(true));
+  b.ra = { state: "CONTENTLESS", system: "", game: "", crc: "" }; await close(); await page.waitForSelector(".lv-off");
+  assert.equal(await page.innerText(".lv-l3"), line); assert.match(await page.innerText(".lv-step"), /^3\s*Made-up step 3/); assert.equal(await page.getAttribute('[data-live="l3"]', "aria-pressed"), "true"); await fits("left off"); await shot(page, "live-route-left-off");
+  await page.click(".lv-step"); await page.waitForSelector(".lv-off + .lv-old .lv-step-t"); assert.match(await page.innerText(".lv-step-t"), /^3 /);
+  // An open step or box list stays behind when he goes to another game.
+  const go = (v) => page.evaluate(v => { const o = document.querySelector("#game"); o.value = v; o.dispatchEvent(new Event("change", { bubbles: true })); }, v), here = await page.evaluate(() => view.key), other = await page.evaluate(() => [...document.querySelectorAll("#game option")].map(o => o.value).find(v => v && v !== view.key));
+  for (const [what, tap] of [[".lv-step-t", ""], [".lv-box", '[data-live="boxes"]']]) { if (tap) { await page.click(tap); await page.waitForSelector(what); } await go(other); await page.waitForFunction(v => view.key === v, other); await go(here); await page.waitForSelector(".lv-off"); await page.waitForSelector(".lv-step"); assert.equal(await page.locator(what).count(), 0, `${what} came along to another game and back`); }
+  await page.click('[data-live="l3"]'); await page.waitForSelector('[data-live="l3"][aria-pressed="false"]'); assert.equal(await page.locator(".lv-l3, .lv-step").count(), 0, "one tap didn't turn it off"); assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+// The pictures of the spots are private: a dot stands in for them.
+await test("live tab: Mario RPG's last Flowers and Frog Coins open from their goals, tick themselves, and take pictures from a private file", async () => {
+  const dot = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", rose = [[0x22D62, [0x80]]];
+  const save = { boxes: 2, chests: [1, 10], fpMax: 82, frog: 74, bag: [116, 96], raw: rose }, state = freshState(), b = { asked: [], ra: RPG, game: save };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
+  const stops = () => page.locator(".lv-stop").count(), note = (re) => page.waitForFunction(re => new RegExp(re).test(document.querySelector("#live").innerText), re);
+  const fits = async (what) => { for (const [width, height] of [[538, 468], [413, 360], [360, 560]]) { await page.setViewportSize({ width, height }); ok(await noSideScroll(page), `${what}: sideways scroll at ${width}`); assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".lv-stop summary")].filter(x => x.scrollWidth > x.clientWidth + 1 || x.offsetHeight > 64).map(x => x.innerText)), [], `${what}: a stop doesn't fit at ${width}`); } await page.setViewportSize({ width: 538, height: 468 }); };
+  await page.waitForSelector("#live .lv-goals"); await page.evaluate(() => document.fonts.ready); assert.match((await page.locator('.lv-goals [data-live="hunt"]').allInnerTexts()).join(), /›\s*(82|74)\//); await shot(page, "hunt-goals");
+  await page.click('.lv-goals [data-live="hunt"]'); await page.waitForSelector(".lv-stop"); assert.equal(await stops(), 14); assert.match(await page.innerText(".lv-use"), /^Use the Flower Jar in your bag/); assert.equal(await page.locator(".lv-art").count(), 0); await fits("list"); await shot(page, "hunt-list");
+  // Found one: its stop goes to Done, and the one he's reading stays open.
+  await page.click(".lv-stop.s1 summary"); await page.waitForSelector(".lv-stop.s1[open] li"); await fits("open stop");
+  b.game = { ...save, chests: [1, 10, 13], fpMax: 83 }; await note("Done \\(1\\)"); assert.equal(await stops(), 13); assert.equal(await page.locator(".lv-stop[open]").count(), 1); assert.equal(await page.getAttribute(".lv-stop[open]", "class"), "lv-stop s1");
+  // His pictures: refused when they're not for this game, kept through a reload, and never asked of a server.
+  const give = (x) => page.setInputFiles("#spots-file", { name: "a.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(x)) }), toast = (re) => page.waitForFunction(re => new RegExp(re).test(document.querySelector("#toast").textContent), re);
+  for (const art of [{ f0: [1, 1, dot] }, { "volcano-ledge": [1, 1, "https://example.com/a.png"] }, { "volcano-ledge": [1, 1, "data:image/svg+xml;base64,AAAA"] }, { "volcano-ledge": [2, 1, dot] }]) { await give({ v: 1, ref: 471, art }); await toast("no pictures"); assert.equal(await page.locator(".lv-stop img").count(), 0); await page.evaluate(() => { document.querySelector("#toast").textContent = ""; }); }
+  await give({ v: 1, ref: 471, art: { "volcano-ledge": [1, 1, dot], kero: [1, 1, dot] } }); await toast("pictures are in"); await page.waitForFunction(() => { const i = document.querySelector(".lv-stop.s1[open] img"); return i && i.complete && i.naturalWidth === 1; }); await fits("picture");
+  await give({ v: 1, ref: 471, art: { kero: [1, 1, dot], "volcano-ledge": [9, 9, "no"] } }); await toast("no pictures");
+  await page.reload(); await page.waitForSelector("#live .lv-goals"); await page.click('.lv-goals [data-live="hunt"]'); await page.click(".lv-stop.s1 summary"); assert.equal(await page.getAttribute(".lv-stop.s1 img", "src"), dot, "half a file pushed out a whole one");
+  // The game closed: the list is still there to read. Back leads to the map.
+  await page.evaluate(() => remember(true)); b.ra = { state: "CONTENTLESS", system: "", game: "", crc: "" }; await page.evaluate(() => { rtAsked = 0; rt.seen = 0; return bridgeTick(); }); await page.waitForSelector(".lv-off + .lv-old .lv-stop"); assert.equal(await stops(), 13); assert.equal(await page.getAttribute(".lv-stop.s1 img", "src"), dot);
+  await page.click('.lv-head [data-live="hunt"]'); await page.waitForSelector("#live .lv-goals"); assert.equal(await stops(), 0);
+  assert.deepEqual(errors, []); await ctx.close();
 });
 
 await test("live tab: Yoshi's Island in its own look, with what the room still has, at the Thor's sizes", async () => {
