@@ -2544,7 +2544,17 @@ await test("live tab: Mario RPG's Level 3 route comes from a picked file, follow
   const low = await page.evaluate(() => Math.round(document.querySelector(".lv-plan").getBoundingClientRect().bottom)); ok(low <= 468, `the fight's lines end at ${low}`); await fits("fight"); await shot(page, "live-route-fight");
   b.game = { ...two, flags: [...two.flags, [0x7082, 0], [0x7055, 2], [0x7083, 6]] }; await page.waitForFunction(() => /^7/.test((document.querySelector(".lv-step") || {}).innerText || ""));
   await page.reload(); await page.waitForSelector(".lv-step"); assert.match(await page.innerText(".lv-step"), /^7/, "the route or his tick was lost");
-  b.game = two; await page.waitForFunction(() => /^3/.test(document.querySelector(".lv-step").innerText)); assert.deepEqual(errors, []);
+  b.game = two; await page.waitForFunction(() => /^3/.test(document.querySelector(".lv-step").innerText));
+  // With the game closed the route is still there to read, and the button still says what it does.
+  const line = await page.innerText(".lv-l3"), close = () => page.evaluate(() => { rtAsked = 0; rt.seen = 0; return bridgeTick(); });
+  b.game = { ...two, boxes: 2, chests: [1, 10] }; await page.waitForFunction(() => rt.state.opened && !rt.state.off); await page.evaluate(() => remember(true));
+  b.ra = { state: "CONTENTLESS", system: "", game: "", crc: "" }; await close(); await page.waitForSelector(".lv-off");
+  assert.equal(await page.innerText(".lv-l3"), line); assert.match(await page.innerText(".lv-step"), /^3\s*Made-up step 3/); assert.equal(await page.getAttribute('[data-live="l3"]', "aria-pressed"), "true"); await fits("left off"); await shot(page, "live-route-left-off");
+  await page.click(".lv-step"); await page.waitForSelector(".lv-off + .lv-old .lv-step-t"); assert.match(await page.innerText(".lv-step-t"), /^3 /);
+  // An open step or box list stays behind when he goes to another game.
+  const go = (v) => page.evaluate(v => { const o = document.querySelector("#game"); o.value = v; o.dispatchEvent(new Event("change", { bubbles: true })); }, v), here = await page.evaluate(() => view.key), other = await page.evaluate(() => [...document.querySelectorAll("#game option")].map(o => o.value).find(v => v && v !== view.key));
+  for (const [what, tap] of [[".lv-step-t", ""], [".lv-box", '[data-live="boxes"]']]) { if (tap) { await page.click(tap); await page.waitForSelector(what); } await go(other); await page.waitForFunction(v => view.key === v, other); await go(here); await page.waitForSelector(".lv-off"); await page.waitForSelector(".lv-step"); assert.equal(await page.locator(what).count(), 0, `${what} came along to another game and back`); }
+  await page.click('[data-live="l3"]'); await page.waitForSelector('[data-live="l3"][aria-pressed="false"]'); assert.equal(await page.locator(".lv-l3, .lv-step").count(), 0, "one tap didn't turn it off"); assert.deepEqual(errors, []);
   await ctx.close();
 });
 

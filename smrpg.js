@@ -9,7 +9,7 @@
 //   $7FF8BD/BE and $7EE010/11       Jump bonus and odd cast. USA ROM 29130 copies to battle, 2926D back,
 //                                    2BF8D reads power. Snes9x traces on Spikey, Mack and Smithy. $7EFA00
 //                                    advanced on Defend alone. It counts rounds, not Jump casts.
-//   $7FF8C0, $7EE013                 Super Jump record and this try's count, followed through 100 in a row.
+//   $7FF8C0, $402CEB (0x22CEB)       Super Jump record and this try's count, followed through 100 in a row.
 //   $7E0820, $7E0830                 who has joined, in the menu's order, and how many: followed through a
 //                                    whole recorded playthrough, like the star's level-ups and `tale` below.
 //   $7FFBC2                          the same as it was saved, how many first: see `savedParty`. Seen in an emulator with
@@ -34,7 +34,7 @@
     5:'Hammer',6:'Froggie Stick',7:'Nok Nok Shell',8:'Punch Glove',9:'Finger Shot',10:'Cymbals',11:'Chomp',12:'Masher',
     13:'Chomp Shell',14:'Super Hammer',15:'Hand Gun',16:'Whomp Glove',17:'Slap Glove',18:'Troopa Shell',19:'Parasol',20:'Hurly Gloves',
     21:'Double Punch',22:'Ribbit Stick',23:'Spiked Link',24:'Mega Glove',25:'War Fan',26:'Hand Cannon',27:'Sticky Glove',28:'Ultra Hammer',
-    29:'Super Slap',30:'Drill Claw',31:'Star Gun',32:'Sonic Cymbal',33:'Lazy Shell',34:'Frying Pan',35:'Hammer',37:'Shirt',
+    29:'Super Slap',30:'Drill Claw',31:'Star Gun',32:'Sonic Cymbal',33:'Lazy Shell',34:'Frying Pan',35:'Lucky Hammer',37:'Shirt',
     38:'Pants',39:'Thick Shirt',40:'Thick Pants',41:'Mega Shirt',42:'Mega Pants',43:'Work Pants',44:'Mega Cape',45:'Happy Shirt',
     46:'Happy Pants',47:'Happy Cape',48:'Happy Shell',49:'Polka Dress',50:'Sailor Shirt',51:'Sailor Pants',52:'Sailor Cape',53:'Nautica Dress',
     54:'Courage Shell',55:'Fuzzy Shirt',56:'Fuzzy Pants',57:'Fuzzy Cape',58:'Fuzzy Dress',59:'Fire Shirt',60:'Fire Pants',61:'Fire Cape',

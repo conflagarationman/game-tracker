@@ -70,6 +70,7 @@ await test("a save on the field: party, bag, purse and the counters", () => {
   assert.deepEqual(plain(s.party.filter(p => p.in).map(p => p.n)), ["Mario", "Geno", "Mallow"]);
   assert.deepEqual(plain(s.party[0]), { n: "Mario", i: 0, lv: 20, hp: 150, max: 180, exp: 0, own: [20, 10, 15, 10, 25], cap: 180, gear: ["Hammer", null, "Jump Shoes"], in: true });
   assert.deepEqual(plain(s.bag), [{ n: "Mushroom", x: 2 }, { n: "Pick Me Up", x: 1 }]);
+  const gear = S.view(look({ raw: [[0x1F80C, [35]]] }), { esc: String }); assert.match(gear, /lv-gear[^]{0,80}Lucky Hammer/, "the game calls both Hammer, and only one of them is Lucky");
   assert.deepEqual(plain([s.spare, s.keys]), [[{ n: "Signal Ring", x: 1 }], [{ n: "Room Key", x: 1 }]]);
 });
 // The Level 3 route. The words here are made up: the real ones are a private file.

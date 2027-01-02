@@ -388,6 +388,7 @@ function choose(asked) {
   if (running) { next.src = p.view.src; next.ref = p.view.ref; }
   const changed = !view || !next || view.key !== next.key || view.src !== next.src || String(view.ref) !== String(next.ref);
   if (changed) { live = null; list = null; only = null; lastTick = null; shown = PAGE; }
+  if (was && next && (was.src !== next.src || String(was.ref) !== String(next.ref))) { boxesOpen = false; stepOpen = 0; }   // an open page belongs to the game it's about
   view = next;
   // Added to the tracker just now: the same game under its new key keeps its unsent note.
   if (was && view && was.key !== view.key && was.src && was.src === view.src && String(was.ref) === String(view.ref) && drafts[was.key]) { drafts[view.key] = drafts[was.key]; delete drafts[was.key]; keepDrafts(); }
@@ -526,6 +527,8 @@ function remember(now) {
   if (s && m && !s.battle && !s.up && !s.half && s.opened && !s.off && rt.seen !== (lastLooks[m.ref] || {}).at) { lastLooks = { ...lastLooks, [m.ref]: { at: rt.seen, s: { ...s, den: null, mini: null, quick: false } } }; unsaved = true; }
   if (unsaved && (now || !s || Date.now() - lookAt > 20000)) { lookAt = Date.now(); unsaved = false; try { localStorage.setItem(OFF, JSON.stringify(lastLooks)); } catch (e) {} }
 }
+// What he has switched on, opened and ticked: the same for the running game and for where he left off, or a button there says the opposite of what it does.
+const chosen = (m) => ({ esc, left: wanted(), l3: !!mem.l3, route: routeOf(m), step: stepOpen, ticks: (mem.steps || {})[m.ref] || [], boxes: boxesOpen, ticked: (mem.boxes || {})[m.ref] || [] });
 // Not running, or not yet: where he left off, and one line on what brings it back. The long story is folded: here it has worked before.
 function leftOff(m) {
   const x = mem.bridge && !(rt.ra && rt.mod === m && rt.why === 'memory') && lastLooks[m.ref]; if (!x || !x.s || !(x.at <= Date.now() + 60000)) return '';
@@ -537,7 +540,7 @@ function leftOff(m) {
   try {   // an older page's look may not fit this one
     const step = (route(told(x.s)) || {}).story;
     return `<div class="lv-off"><p><b>Where you left off</b><span>${esc(when)}</span></p><p>${say}</p>${rt.why === 'bridge' || rt.ra === null ? `<details class="lv-why"><summary>Not working?</summary>${help}</details>` : ''}</div>
-      <div class="lv-old">${m.view(x.s, { esc, left: wanted(), foes: false, boxes: boxesOpen, ticked: (mem.boxes || {})[m.ref] || [], next: step ? step.r : '' })}</div>`;
+      <div class="lv-old">${m.view(x.s, { ...chosen(m), next: step ? step.r : '' })}</div>`;
   } catch (e) { return ''; }
 }
 // Why there's nothing to show yet, and the one thing to do about it.
@@ -606,9 +609,8 @@ function paintLive() {
   const m = modOf(), el = $('live');
   if (!m || Date.now() - held < 500) return;   // swapping the page under a finger would lose the tap
   if (m.journal) return paintJournal(m, el);
-  const ticked = (mem.boxes || {})[m.ref] || [];
   const step = liveOn() && !rt.state.battle && (route() || {}).story;
-  const html = liveOn() ? m.view(rt.state, { esc, left: wanted(), foes: !!mem.foes, l3: !!mem.l3, route: routeOf(m), step: stepOpen, ticks: (mem.steps || {})[m.ref] || [], boxes: boxesOpen, ticked, coach: rt.coach, next: step ? step.r : '' }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !m.plain && !rt.state.battle && !rt.state.mini && !boxesOpen && !stepOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : leftOff(m) || liveHelp(m);
+  const html = liveOn() ? m.view(rt.state, { ...chosen(m), foes: !!mem.foes, coach: rt.coach, next: step ? step.r : '' }) + (Date.now() - rt.seen > 6000 ? '<p class="lv-note">Not updating right now, still trying.</p>' : '') + (m.look && !m.plain && !rt.state.battle && !rt.state.mini && !boxesOpen && !stepOpen ? `<button type="button" class="ib lv-wide lv-art" data-live="art">${document.documentElement.dataset.art ? 'Change the pictures' : 'Add the game’s own pictures'}</button>` : '') : leftOff(m) || liveHelp(m);
   if (el._html !== html) {   // a fold he opened stays open
     const open = [...el.querySelectorAll('details[open]')].map(d => d.className);
     el.innerHTML = html; el._html = html; el.querySelectorAll('details').forEach(d => { if (open.includes(d.className)) d.open = true; });
