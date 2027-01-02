@@ -670,6 +670,8 @@ async function commit(p){
 
 // The Worker's JSON answer, or null when the write didn't go through.
 async function workerCall(path, body){
+  // Locked: Face ID first. Not for "Not this one": the owl just remembers it until you leave, and says so.
+  if (!FamilyAuth.canWrite() && (path === '/owl/skip' || !await FamilyAuth.unlock())) return null;
   try {
     const res = await fetch(WORKER.url + path, {
       method:'POST',

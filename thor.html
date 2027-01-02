@@ -107,6 +107,7 @@ function todayStr(){
 }
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2400); }
 async function worker(path, body){
+  if (!FamilyAuth.canWrite() && !await FamilyAuth.unlock()) return false;
   try {
     const res = await fetch(WORKER.url + path, { method:'POST',
       headers: WORKER.headers(), body: JSON.stringify(body) });

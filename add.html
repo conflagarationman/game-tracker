@@ -475,6 +475,7 @@ function triggerWarning(data, verb) {
 }
 
 async function callWorker(path, body) {
+  if (!FamilyAuth.canWrite() && !await FamilyAuth.unlock()) throw new Error('this device is view only until you unlock it with Face ID');
   const res = await fetch(WORKER.url + path, {
     method: 'POST',
     headers: WORKER.headers(),

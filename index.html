@@ -52,7 +52,7 @@ The read surface: reads games.json and friends and renders them. Things the code
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Roboto+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="ledge.css?v=4">
-<script src="ledge.js?v=5"></script>
+<script src="ledge.js?v=6"></script>
 <script>if(typeof Ledge==='undefined'){window.Ledge={on:()=>false,sync(){}};document.documentElement.setAttribute('data-look','classic');}</script><!-- didn't load: the old look, whole -->
 <script src="season.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -2160,10 +2160,20 @@ function paceStat(backlogHrs, playing, queue){
 }
 
 // ─── Writes ────────────────────────────────────────────
+// Face ID, if this device is locked. True when it may save. When it can't unlock, family-auth.js says
+// why in a card on the page; an open sheet covers the page, so the card moves into the sheet.
+async function mayEdit(){
+  if (FamilyAuth.canWrite() || await FamilyAuth.unlock()) return true;
+  const why = document.querySelector('body > .fh-card'), over = document.querySelector('dialog[open]');
+  if (why && over) over.appendChild(why);
+  return false;
+}
 // One optimistic-update-then-rollback path for every in-page edit (moves, the picker's Start,
 // play-check fixes, triage, the finish sheet). Resolves true on success, false after rolling
 // back and saying why.
+// On a locked device the save asks for Face ID first, before anything on the page changes.
 async function saveEdit(g, patch){
+  if (!FamilyAuth.canWrite() && !await mayEdit()) return false;
   const prev = {};
   for (const k of Object.keys(patch)) prev[k] = g[k];
   Object.assign(g, patch);
@@ -2364,10 +2374,15 @@ function openFinish(id, then){
   finSet('cy', FIN.cy);
 }
 async function saveFinish(){
-  const { g, onDone } = SHEET;
+  const s = SHEET; if (!s || s.saving) return;
+  const { g, onDone } = s, patch = { s:'done', ...finPatch() };
+  s.saving = true;                            // a second tap while Face ID is up must not save twice
+  // Locked: ask before the sheet goes, so a cancelled Face ID loses nothing that was typed.
+  if (!FamilyAuth.canWrite() && !await mayEdit()){ s.saving = false; return; }
+  if (SHEET !== s) return;                    // closed while Face ID was up
   if (onDone) onDone();                       // triage moves on right away; the save is optimistic
   else closeSheet();
-  await saveEdit(g, { s:'done', ...finPatch() });
+  await saveEdit(g, patch);
 }
 
 // ─── Triage queues ─────────────────────────────────────
@@ -2426,9 +2441,11 @@ function paintTriage(){
 
 function triageNext(){ if (!SHEET) return; SHEET.i++; paintTriage(); }
 
-function triageAct(act){
+async function triageAct(act){
   const s = SHEET; if (!s || !s.g) return;
   const g = s.g;
+  // Keep and Don't remember stay on this device, and Already played asks when it saves.
+  if (['up','remove','save'].includes(act) && !FamilyAuth.canWrite() && (!await mayEdit() || SHEET !== s || s.g !== g)) return;
   if (act === 'up'){ promoteToUpNext(g); triageNext(); }
   else if (act === 'keep'){
     const k = keptRecently(); k[g.id] = todayStr();

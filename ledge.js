@@ -328,6 +328,10 @@ var Ledge = (function () {
     var b = e.target.closest('button'); if (!b) return;
     var id = Number(fin.dataset.id);
     if (b.dataset.r) { rating = rating === Number(b.dataset.r) ? 0 : Number(b.dataset.r); return paintRating(); }
+    if ('save' in b.dataset && !FamilyAuth.canWrite()) {   // locked: Face ID first, the rating stays put
+      mayEdit().then(function (ok) { if (ok && fin.open) finTap(e); });
+      return;
+    }
     fin.close();
     if ('older' in b.dataset) {
       openFinish(id);

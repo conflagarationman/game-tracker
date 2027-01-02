@@ -70,7 +70,7 @@ const tab = (page, name) => page.evaluate(n => showTab(n), name);
 // it attempted, and the uncaught errors it hit.
 // Both looks of the Now tab are kept (ledge.js). The older tests drive the old cards, which is also what
 // proves the way back still works; the ledge has its own tests at the end and passes look: "ledge".
-async function open(path, width, { clock = false, reducedMotion = "no-preference", init = null, routes = null, look = "classic", saved = false, height = 900, dsf = 1, touch = width < 500 } = {}) {
+async function open(path, width, { clock = false, reducedMotion = "no-preference", init = null, routes = null, look = "classic", saved = false, height = 900, dsf = 1, touch = width < 500, unlocked = false } = {}) {
   if (look === "ledge" && !saved) path = path.replace("#", "?look=ledge#");   // the link beats EVERYONE, so a rollback still passes here
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dsf, hasTouch: touch, isMobile: touch, reducedMotion });
   const page = await ctx.newPage();
@@ -83,6 +83,8 @@ async function open(path, width, { clock = false, reducedMotion = "no-preference
     // Web fonts are let through on purpose: layout bugs depend on them. The phone header only
     // overflowed (455px on a 390px screen) once Syne had loaded; the fallback font fit.
     if (url.startsWith(BASE) || /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url)) return route.continue();
+    if (unlocked && url.endsWith("/auth/me")) return route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: { sites: ["games"] } });
+    if (unlocked && /workers\.dev/.test(url) && route.request().method() === "GET") return route.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" }, json: {} });   // no private shelf or board here
     if (/workers\.dev/.test(url)) {
       if (route.request().method() === "POST") writes.push({ path: new URL(url).pathname, body: JSON.parse(route.request().postData() || "{}") });
       return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: "[]" });
@@ -91,6 +93,7 @@ async function open(path, width, { clock = false, reducedMotion = "no-preference
   });
   if (routes) await routes(page);   // registered after the catch-all, so these win
   await page.addInitScript(l => { try { if (!localStorage.getItem("gt_look")) localStorage.setItem("gt_look", l); } catch {} }, look);
+  if (unlocked) await page.addInitScript(() => { localStorage.setItem("fh_session", "t"); localStorage.setItem("fh_sites", '["games"]'); });   // saving needs Face ID
   if (init) await page.addInitScript(init);
   if (clock) await page.clock.install();
   await page.goto(BASE + "/" + path);
@@ -223,14 +226,14 @@ for (const width of [390, 1280]) {
 
 // Live play can put three in-progress games on top, leaving nothing to Start.
 // Quick sessions bring in the ongoing game, Long haul favours the queued one.
-function openPicker() {
+function openPicker(unlocked = true) {
   const games = [
     { id: 9001, t: "Mountain Trail", p: "steam", s: "playing", h: "20h" },
     { id: 9002, t: "Ocean Voyage", p: "steam", s: "playing", h: "40h" },
     { id: 9003, t: "Daily Puzzle", p: "steam", s: "ongoing", h: null },
     { id: 9004, t: "Island Quest", p: "steam", s: "queue", h: "8h", start: null },
   ];
-  return open("index.html", 1280, { routes: async p => {
+  return open("index.html", 1280, { unlocked, routes: async p => {
     await p.route("**/games.json*", r => r.fulfill({ json: games }));
     await p.route("**/play-check.json*", r => r.fulfill({ json: { recent: {} } }));
     await p.route("**/gotm.json*", r => r.fulfill({ json: { picks: [] } }));
@@ -260,6 +263,36 @@ await test("picker: chips change the suggestions and Start writes s:playing", as
   await ctx.close();
 });
 
+await test("a locked device asks for Face ID before a save, and a cancelled one changes nothing", async () => {
+  const { page, writes, errors, ctx } = await openPicker(false);
+  await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
+  const state = () => page.evaluate(() => G.map(g => [g.id, g.s]));
+  const was = await state(), card = page.locator(".fh-card");
+  // This address can't unlock, like the github.io copy: Start explains, and the game stays where it was.
+  await page.evaluate(() => startGame(9004));
+  await card.waitFor(); assert.match(await card.innerText(), /view-only/); await card.getByText("OK").click();
+  // From a sheet, the card has to be on top of it and pressable, and what was typed is still there after.
+  await page.evaluate(() => { openFinish(9001); finSet("r", 8); });
+  await page.click("#fin-save"); await card.getByText("OK").click();
+  assert.equal(await page.locator('#fin-r [aria-pressed="true"]').innerText(), "8");
+  const shut = () => page.evaluate(() => new Promise(r => { sheet.addEventListener("close", r, { once: true }); closeSheet(); }));
+  await shut();
+  // Triage: Remove and Up Next wait for Face ID too, and stay on the same game when it's cancelled.
+  await page.evaluate(() => { G.find(g => g.id === 9003).s = "soon"; openTriage("someday"); });
+  for (const act of ["Remove", "Up Next"]) {
+    await page.click(`#sheet .sh-btn:has-text("${act}")`); await card.getByText("OK").click();
+    assert.match(await page.locator("#sheet").innerText(), /Daily Puzzle/);
+  }
+  await shut(); await page.evaluate(() => { G.find(g => g.id === 9003).s = "ongoing"; });
+  assert.deepEqual(await state(), was); assert.deepEqual(writes, []);
+  // Unlocking carries on with the save, once, even after a double tap.
+  await page.evaluate(() => { let on = false; FamilyAuth.canWrite = () => on; FamilyAuth.unlock = () => new Promise(r => setTimeout(() => r(on = true), 100)); openFinish(9001); });
+  await page.evaluate(() => { saveFinish(); saveFinish(); });
+  await page.waitForFunction(() => localStorage.getItem("gt_saved_edits"));
+  assert.deepEqual(writes.map(w => [w.body.id, w.body.s]), [[9001, "done"]]);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
 await test("a save survives a reload before Pages publishes it, and stands aside once stale", async () => {
   // games.json here never changes, exactly like the minute before Pages republishes.
   const { page, writes, errors, ctx } = await openPicker();
@@ -283,7 +316,7 @@ await test("a save survives a reload before Pages publishes it, and stands aside
 });
 
 await test("someday triage: keep, up next, and remove-with-undo", async () => {
-  const { page, writes, errors, ctx } = await open("index.html", 390, { clock: true });
+  const { page, writes, errors, ctx } = await open("index.html", 390, { clock: true, unlocked: true });
   await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
   await tab(page, "library");
   await page.locator("#lib-status .lib-chip", { hasText: "Someday" }).click();
@@ -451,7 +484,7 @@ await test("first paint: the games show while prices are still loading, then pri
 });
 
 await test("edit mode: the Now tab has a Someday spot, and a tapped game moves there", async () => {
-  const { page, writes, errors, ctx } = await open("index.html", 390);
+  const { page, writes, errors, ctx } = await open("index.html", 390, { unlocked: true });
   await page.waitForSelector("#queue .card");
   ok(await page.locator("#soon-sec").isHidden(), "the Someday spot shows outside edit mode");
   await page.evaluate(() => setEditMode(true));
@@ -859,7 +892,7 @@ await test("index.html: reduced motion keeps card hover from moving the card", a
 });
 
 await test("fill-in finished games: picking a year and rating sends cy/cm/r", async () => {
-  const { page, writes, errors, ctx } = await open("index.html", 390);
+  const { page, writes, errors, ctx } = await open("index.html", 390, { unlocked: true });
   await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
   await tab(page, "library");
   await page.locator("#lib-status .lib-chip", { hasText: "Done" }).click();
@@ -936,7 +969,7 @@ await test("play check at 390px: folded to one line that counts the rows, and op
 });
 
 await test("play check: Playing writes s:playing; ✕ hides the row and survives a reload", async () => {
-  const { page, writes, errors, ctx } = await open("index.html", 1280);
+  const { page, writes, errors, ctx } = await open("index.html", 1280, { unlocked: true });
   await page.waitForSelector("#tn-list .tn-row", { state: "attached" });
   const items = page.locator("#play-check .pc-item");
   const n = await items.count();
@@ -1018,7 +1051,7 @@ for (const width of [390, 1280]) {
 
 for (const width of [390, 1280]) {
   await test(`owl.html at ${width}px: Not this one snoozes, the fourth asks before dropping, and Restore undoes it`, async () => {
-    const { page, writes, errors, ctx } = await open("owl.html", width, { reducedMotion: "reduce" });
+    const { page, writes, errors, ctx } = await open("owl.html", width, { reducedMotion: "reduce", unlocked: true });
     const answer = async () => { const b = page.locator(".choice:not([disabled])").first(); await b.waitFor(); await b.click(); };
     await answer(); await answer(); await answer();
     await page.waitForSelector("#pick.show");
@@ -1386,7 +1419,7 @@ for (const width of [390, 1280]) {
 await test("game sheet: a tap on Up Next opens the sheet (no trip to add.html), IGDB details show when igdb.json has them", async () => {
   const games = await READ("games.json");
   const q = games.find(g => g.s === "queue");
-  const { page, writes, errors, ctx } = await open("index.html#/now", 390);
+  const { page, writes, errors, ctx } = await open("index.html#/now", 390, { unlocked: true });
   await page.waitForSelector("#queue .card");
   await page.evaluate(id => { IGDB[id] = { id: 1, name: "X", url: "https://www.igdb.com/games/x", summary: "A test summary.", genres: ["Adventure"], series: "Test Saga", released: "2020-06-01", year: 2020, ttb: { hastily: 5, normally: 10, completely: 20 } }; }, q.id);
   await page.locator(`#queue .card[data-id="${q.id}"]`).click();
@@ -2204,7 +2237,7 @@ await test("ledge: the page still scrolls up and down from the carousel", async 
 });
 
 await test("ledge: the finish moment writes nothing until the shelf button, then one edit", async () => {
-  const { page, writes, errors, ctx } = await open("index.html#/now", 390, { look: "ledge" });
+  const { page, writes, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", unlocked: true });
   await page.waitForSelector("#now .on [data-fin]");
   const id = Number(await page.locator("#now .on [data-fin]").getAttribute("data-fin"));
   await page.click("#now .on [data-fin]");
@@ -2223,7 +2256,7 @@ await test("ledge: the finish moment writes nothing until the shelf button, then
 });
 
 await test("ledge: Finished earlier keeps the rating just picked, and clearing one saves 0", async () => {
-  const { page, writes, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: ledgeGames });
+  const { page, writes, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: ledgeGames, unlocked: true });
   await page.click('#now .on [data-fin="1"]');
   await page.click('.lg-fin [data-r="9"]'); await page.click(".lg-fin [data-older]");
   ok(await page.locator('#fin-r [aria-pressed="true"]').innerText() === "9", "the sheet lost the rating");
