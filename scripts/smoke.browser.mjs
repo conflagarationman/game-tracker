@@ -285,6 +285,20 @@ await test("a locked device asks for Face ID before a save, and a cancelled one 
   }
   await shut(); await page.evaluate(() => { G.find(g => g.id === 9003).s = "ongoing"; });
   assert.deepEqual(await state(), was); assert.deepEqual(writes, []);
+  // Start from a game's own sheet: the sheet stays when it can't save.
+  await page.evaluate(() => openGame(9004));
+  await page.click('#sheet .sh-btn:has-text("Start playing")'); await card.getByText("OK").click();
+  assert.match(await page.locator("#sheet").innerText(), /Island Quest/); await shut();
+  // The last game in triage, Remove tapped twice while Face ID is up: one game goes, not two.
+  await page.evaluate(() => { let on = false; const c = FamilyAuth.canWrite, u = FamilyAuth.unlock;
+    FamilyAuth.canWrite = () => on; FamilyAuth.unlock = () => new Promise(r => setTimeout(() => r(on = true), 50));
+    window.relock = () => { FamilyAuth.canWrite = c; FamilyAuth.unlock = u; };
+    G.find(g => g.id === 9003).s = "soon"; openTriage("someday"); triageAct("remove"); triageAct("remove"); });
+  await page.locator("#sheet").getByText("All caught up").waitFor();
+  await page.evaluate(() => triageAct("remove"));
+  assert.deepEqual((await state()).map(g => g[0]), [9001, 9002, 9004]);
+  await page.evaluate(() => { undoRemove(); G.find(g => g.id === 9003).s = "ongoing"; relock(); }); await shut();
+  assert.deepEqual(await state(), was); assert.deepEqual(writes, []);
   // Unlocking carries on with the save, once, even after a double tap.
   await page.evaluate(() => { let on = false; FamilyAuth.canWrite = () => on; FamilyAuth.unlock = () => new Promise(r => setTimeout(() => r(on = true), 100)); openFinish(9001); });
   await page.evaluate(() => { saveFinish(); saveFinish(); });
@@ -2269,6 +2283,26 @@ await test("ledge: Finished earlier keeps the rating just picked, and clearing o
   ok(writes.at(-1).body.r === 0, "clearing the rating wasn't saved");
   ok(!errors.length, errors.join(" | "));
   await ctx.close();
+});
+
+await test("ledge: on a locked device the finish card stays open with its rating, and a late Face ID never marks another game", async () => {
+  const { page, writes, errors, ctx } = await open("index.html#/now", 390, { look: "ledge", routes: ledgeGames });
+  await page.waitForSelector('#now .on [data-fin="1"]');
+  const state = () => page.evaluate(() => G.map(g => [g.id, g.s, g.r])), was = await state();
+  await page.click('#now .on [data-fin="1"]');
+  await page.click('.lg-fin [data-r="7"]'); await page.click(".lg-fin [data-save]");
+  await page.locator(".fh-card").getByText("OK").click();      // OK on the card closes only the card
+  assert.equal(await page.locator('.lg-fin[open] [data-r][aria-pressed="true"]').count(), 7);
+  // Face ID answered after that game's card was closed and another game's opened.
+  await page.evaluate(() => { FamilyAuth.unlock = () => new Promise(r => { window.answer = () => r(true); }); });
+  await page.click(".lg-fin [data-save]");
+  await page.evaluate(async () => {
+    document.querySelector(".lg-fin").close();
+    const b = document.createElement("button"); b.dataset.fin = G.find(g => g.id !== 1).id; document.getElementById("now").appendChild(b); b.click(); b.remove();
+    answer(); await new Promise(r => setTimeout(r, 50));
+  });
+  assert.equal(await page.locator(".lg-fin[open]").count(), 1);
+  assert.deepEqual(await state(), was); assert.deepEqual(writes, []); assert.deepEqual(errors, []); await ctx.close();
 });
 
 await test("ledge.css not loading means the old Now tab", async () => {

@@ -2278,9 +2278,11 @@ function renderTonight(){
   sec.style.display = 'block';
 }
 
-function startGame(id){
-  const g = byId(id);
-  if (g) saveEdit(g, { s:'playing', start: todayStr() });
+async function startGame(id, fromSheet){
+  const g = byId(id), s = SHEET;
+  if (!g || (!FamilyAuth.canWrite() && !await mayEdit())) return;   // before the sheet goes, so a cancel leaves it open
+  if (fromSheet && SHEET === s) closeSheet();
+  saveEdit(g, { s:'playing', start: todayStr() });
 }
 
 // ─── Play check fixes ──────────────────────────────────
@@ -2407,6 +2409,7 @@ function openTriage(mode){
 function paintTriage(){
   const s = SHEET;
   const total = s.queue.length;
+  s.g = null;   // set again below; the last page has no game to act on
   const kicker = s.mode === 'someday' ? 'Someday triage' : 'Fill in finished games';
   if (s.i >= total){
     paintSheet(`${sheetTop(kicker)}<div class="sh-body"><div class="sh-done"><b>${total ? 'All caught up' : 'Nothing to do'}</b>
@@ -2445,7 +2448,14 @@ async function triageAct(act){
   const s = SHEET; if (!s || !s.g) return;
   const g = s.g;
   // Keep and Don't remember stay on this device, and Already played asks when it saves.
-  if (['up','remove','save'].includes(act) && !FamilyAuth.canWrite() && (!await mayEdit() || SHEET !== s || s.g !== g)) return;
+  // One question at a time: a second tap while Face ID is up does nothing.
+  if (s.asking) return;
+  if (['up','remove','save'].includes(act) && !FamilyAuth.canWrite()){
+    s.asking = true;
+    const ok = await mayEdit();
+    s.asking = false;
+    if (!ok || SHEET !== s || s.g !== g) return;
+  }
   if (act === 'up'){ promoteToUpNext(g); triageNext(); }
   else if (act === 'keep'){
     const k = keptRecently(); k[g.id] = todayStr();
@@ -3068,7 +3078,7 @@ function openGame(id){
   if (onArcade(g.t)) add('Apple Arcade', '🍎 Included with your subscription');
   { const dk = dekuFor(g.t); if (dk && dk.p != null) add('Price', `${dekuLine(dk)} <a class="dk-link" href="${esc(dekuUrl(dk))}" target="_blank" rel="noopener">Deku Deals</a>`); }
   const acts = [];
-  if (CAN_EDIT && (g.s === 'queue' || g.s === 'soon')) acts.push(`<button type="button" class="sh-btn up" onclick="closeSheet();startGame(${g.id})">▶ Start playing</button>`);
+  if (CAN_EDIT && (g.s === 'queue' || g.s === 'soon')) acts.push(`<button type="button" class="sh-btn up" onclick="startGame(${g.id}, true)">▶ Start playing</button>`);
   if (CAN_EDIT && g.s === 'playing') acts.push(`<button type="button" class="sh-btn up" onclick="openFinish(${g.id})">✓ Mark finished</button>`);
   acts.push(`<button type="button" class="sh-btn" data-guide="${g.id}" hidden>🏹 Guide</button>`);
   if (CAN_EDIT) acts.push(`<a class="sh-btn" href="add.html?id=${g.id}">✎ Edit</a>`);
