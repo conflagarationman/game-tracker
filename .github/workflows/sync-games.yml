@@ -32,11 +32,11 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    env:
-      # The healthchecks.io ping address. Anyone who has it can report this sync as fine, so it isn't in the file.
-      HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
     steps:
+      # The healthchecks.io ping address is a secret: anyone who has it can report this sync as fine.
       - name: Healthcheck - signal start
+        env:
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
         run: |
           [ -n "$HEALTHCHECK_URL" ] || { echo "::warning::HEALTHCHECK_URL is not set, so the sync check was not told."; exit 0; }
           curl -fsS -m 10 --retry 3 "$HEALTHCHECK_URL/start"
@@ -149,12 +149,16 @@ jobs:
 
       - name: Healthcheck - signal success
         if: success()
+        env:
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
         run: |
           [ -n "$HEALTHCHECK_URL" ] || { echo "::warning::HEALTHCHECK_URL is not set, so the sync check was not told."; exit 0; }
           curl -fsS -m 10 --retry 3 "$HEALTHCHECK_URL"
 
       - name: Healthcheck - signal failure
         if: failure()
+        env:
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
         run: |
           [ -n "$HEALTHCHECK_URL" ] || { echo "::warning::HEALTHCHECK_URL is not set, so the sync check was not told."; exit 0; }
           curl -fsS -m 10 --retry 3 "$HEALTHCHECK_URL/fail"
