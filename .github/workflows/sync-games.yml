@@ -32,9 +32,14 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    env:
+      # The healthchecks.io ping address. Anyone who has it can report this sync as fine, so it isn't in the file.
+      HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
     steps:
       - name: Healthcheck - signal start
-        run: curl -fsS -m 10 --retry 3 https://hc-ping.com/8cb20190-ff66-41b6-a8bc-4b4bd993082a/start
+        run: |
+          [ -n "$HEALTHCHECK_URL" ] || { echo "::warning::HEALTHCHECK_URL is not set, so the sync check was not told."; exit 0; }
+          curl -fsS -m 10 --retry 3 "$HEALTHCHECK_URL/start"
 
       # Check out the branch's tip as it is when this job starts, not the commit that triggered
       # the run. A run queued behind another in the concurrency group would otherwise start from
@@ -144,11 +149,15 @@ jobs:
 
       - name: Healthcheck - signal success
         if: success()
-        run: curl -fsS -m 10 --retry 3 https://hc-ping.com/8cb20190-ff66-41b6-a8bc-4b4bd993082a
+        run: |
+          [ -n "$HEALTHCHECK_URL" ] || { echo "::warning::HEALTHCHECK_URL is not set, so the sync check was not told."; exit 0; }
+          curl -fsS -m 10 --retry 3 "$HEALTHCHECK_URL"
 
       - name: Healthcheck - signal failure
         if: failure()
-        run: curl -fsS -m 10 --retry 3 https://hc-ping.com/8cb20190-ff66-41b6-a8bc-4b4bd993082a/fail
+        run: |
+          [ -n "$HEALTHCHECK_URL" ] || { echo "::warning::HEALTHCHECK_URL is not set, so the sync check was not told."; exit 0; }
+          curl -fsS -m 10 --retry 3 "$HEALTHCHECK_URL/fail"
 
       # After the commit and the healthcheck ping on purpose: a failed club fetch has already
       # kept the last known picks and recorded its error in gotm.json, and the Steam/RA sync
