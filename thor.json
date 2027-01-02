@@ -1,5 +1,5 @@
 {
- "generated": "2027-01-01T15:20:13+00:00",
+ "generated": "2027-01-02T13:28:57+00:00",
  "inbox": [
   "page:xenogears-ds",
   "page:bloodborne-thor-companion",
@@ -21,8 +21,7 @@
   "page:re2ds",
   "page:rerac-for-android-dual-screen-mod",
   "page:paint-splash",
-  "release:SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED:1.7",
-  "page:torchlight-rekindled"
+  "release:SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED:1.7"
  ],
  "items": {
   "page:armadalive": {
@@ -332,20 +331,6 @@
    "source": "GAFT",
    "title": "Thor Back Button Hero",
    "url": "https://andreyvelsk.github.io/GAFT/project/thor-back-button-hero/"
-  },
-  "page:torchlight-rekindled": {
-   "cat": "game",
-   "date": "2026-12-17",
-   "detail": "A native Android port of Torchlight that follows the Xbox 360 release, with a second-screen minimap companion and mod support.",
-   "first_seen": "2026-12-18",
-   "game": "Torchlight Rekindled",
-   "hope": false,
-   "kind": "page",
-   "link_ok": true,
-   "mute_key": "ra:torchlight rekindled",
-   "source": "GAFT",
-   "title": "Torchlight Rekindled",
-   "url": "https://andreyvelsk.github.io/GAFT/project/torchlight-rekindled/"
   },
   "page:ufo50-twinport": {
    "cat": "game",
