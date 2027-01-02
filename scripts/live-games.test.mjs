@@ -60,16 +60,21 @@ await test("the USA game is recognised by checksum; a hack or another region is 
   assert.equal(st("", "Super Mario RPG - Legend of the Seven Stars (USA, Europe) (Virtual Console)"), S);
 });
 await test("the Flowers and Frog Coins left: every mark ticks its own stop, and the sums add up", () => {
-  const all = { boxes: 2, chests: [1, 10], flags: [], fpMax: 82, frog: 74, bag: [96], raw: [[0x22D62, [0x80]]] }, has = (o) => look({ ...all, ...o }).hunt.map(h => h.filter(Boolean).length), none = S.HUNT.map(() => 0);
+  const all = { boxes: 2, chests: [1, 10], flags: [], fpMax: 82, frog: 74, bag: [96], raw: [[0x22D62, [0x80]]] }, has = (o) => look({ ...all, ...o }).hunt.map(h => h.filter(Boolean).length), pays = (o) => { const h = look({ ...all, ...o }).hunt; return [0, 1].map(k => S.HUNT.flatMap((x, i) => x.marks.filter((_, j) => h[i][j])).reduce((n, x) => n + x[k], 0)); }, none = S.HUNT.map(() => 0);
   const sum = (k) => S.HUNT.flatMap(h => h.marks).reduce((n, x) => n + x[k], 0); assert.deepEqual([sum(0), sum(1)], [21, 11]); assert.deepEqual(has({}), none);
   const at = (t) => S.HUNT.findIndex(h => h.t === t), one = (t, o, n = 1) => assert.deepEqual(has(o), none.map((_, i) => i === at(t) ? n : 0), t);
   for (const [t, ...boxes] of [["Smithy’s Factory", 154, 155], ["Barrel Volcano", 123, 124], ["Bean Valley, up the vines", 128, 130, 131], ["Bean Valley, five pipes", 97], ["Sunken Ship", 65], ["Kero Sewers, the box that bites", 14], ["Kero Sewers", 13]]) for (const n of boxes) one(t, { chests: [1, 10, n] });
   for (const [t, ...f] of [["Bean Valley, five pipes", [0x708C, 2]], ["Sunken Ship", [0x7058, 0]], ["Booster Tower, 7th floor", [0x708C, 1]], ["Booster Pass", [0x708C, 7]], ["Moleville Mines", [0x7057, 6]], ["Mushroom Kingdom, outside", [0x705D, 3]], ["Midas River", [0x7079, 6], [0x7079, 7], [0x7078, 6]], ["Marrymore hotel", [0x7063, 0]]]) for (const x of f) one(t, { flags: [x] });
   one("Rose Way", { raw: [[0x22D62, [0]]] }); for (const [n, k] of [[1, 1], [2, 1], [3, 2], [255, 2]]) one("Marrymore hotel", { raw: [...all.raw, [0x230D7, [n]]] }, k);
+  // What each one pays, one by one.
+  for (const n of [154, 155, 123, 124, 130, 131, 13]) assert.deepEqual(pays({ chests: [1, 10, n] }), [1, 0], `box ${n}`); for (const n of [128, 97, 65]) assert.deepEqual(pays({ chests: [1, 10, n] }), [0, 1], `box ${n}`); assert.deepEqual(pays({ chests: [1, 10, 14] }), [3, 0]);
+  for (const x of [[0x708C, 2], [0x708C, 1], [0x708C, 7], [0x7057, 6], [0x705D, 3], [0x7079, 6], [0x7079, 7], [0x7078, 6]]) assert.deepEqual(pays({ flags: [x] }), [0, 1], String(x)); assert.deepEqual([pays({ flags: [[0x7058, 0]] }), pays({ flags: [[0x7063, 0]] }), pays({ raw: [[0x22D62, [0]]] })], [[1, 0], [5, 0], [1, 0]]);
+  assert.deepEqual([1, 3].map(n => pays({ raw: [...all.raw, [0x230D7, [n]]] })), [[1, 0], [4, 0]]);
   // A fight borrows that memory, and marks that don't add up may be another save's: then it says so instead of guessing.
   const s = look({ ...all, chests: [1, 10, 13] }), esc = String; assert.deepEqual(plain(look({ ...all, chests: [1, 10, 13], battle: 1 }, s).hunt), plain(s.hunt)); assert.equal(look({ ...all, boxes: 9 }).hunt, null);
   const page = (o, x = {}) => S.view(look({ ...all, ...o }), { esc, boxes: "hunt", ...x }).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  assert.match(page({}), /Max FP 82 \/99, Frog Coins 74 \/100 21 FP left here, 4 more than you need\. 11 Frog Coins left here, which makes 85\./); assert.match(page({}), /The last 15 Frog Coins[^]*3 climbs/); assert.match(page({ boxes: 9 }), /Can’t read which ones/);
+  assert.match(page({}), /Max FP 82 \/99, Frog Coins 74 \/100 21 FP left here, 4 more than you need\. 11 Frog Coins left here, which makes 85\./); assert.match(page({}), /The last 15 Frog Coins[^]*3 climbs/); assert.match(page({ boxes: 9 }), /Can’t read which ones/); assert.doesNotMatch(page({ boxes: 9 }), /climbs would|The last/);
+  assert.match(page({ bag: [117], fpMax: 97 }), /Use the Flower Box in your bag\. It counts once it’s used: \+2 FP/); assert.doesNotMatch(page({ bag: [117], fpMax: 99 }), /in your bag/);
   assert.match(page({ bag: [116, 96], chests: [1, 10, 14] }), /Use the Flower Jar in your bag\. It counts once it’s used: \+3 FP\. 18 FP left here, 4 more/); assert.match(page({ fpMax: 99, frog: 100 }), /99 \/99, Frog Coins 100/); assert.doesNotMatch(page({ fpMax: 99, frog: 100 }), /The last|Spare Flowers|left here/);
   assert.match(page({ chests: [1, 10, 130] }), /You have part of this one/); assert.match(page({ chests: [1, 10, 13] }), /Done \(1\) Kero Sewers/);
   assert.match(S.view(look(all), { esc }), /data-live="hunt"[^]*data-live="hunt"/, "both goals open it");

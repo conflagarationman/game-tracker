@@ -620,7 +620,7 @@ async function pickSpots(file) {
   const m = modOf(); if (!file || !m || !m.shots) return;
   try {
     if (file.size > 1500000) throw new Error('too big');
-    const good = spotsIn(m, JSON.parse(await file.text())); if (!good || !good.length) throw new Error('no pictures for this game');
+    const x = JSON.parse(await file.text()), good = spotsIn(m, x); if (!good || !good.length || good.length !== Object.keys(x.art).length) throw new Error('not pictures for this game, or not all of them');   // half a file would push out a whole one
     await allOpen(good); spotsOf(m);
     try { localStorage.setItem(SPOTS, JSON.stringify({ ...spots.all, [m.ref]: { v: 1, ref: m.ref, art: Object.fromEntries(good) } })); } catch (e) { return toast('No room to keep the pictures on this device.', true); }
     spots = null; $('live')._html = ''; paintLive(); toast('The pictures are in.');

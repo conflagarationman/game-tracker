@@ -600,7 +600,7 @@
   function huntPage(s, { esc, pics }) {
     const stops = HUNT.map((h, i) => { const got = s.hunt ? s.hunt[i] : h.marks.map(() => false), open = h.marks.filter((_, k) => !got[k]), sum = (k) => open.reduce((n, x) => n + x[k], 0); return { ...h, i, fp: sum(0), coins: sum(1), some: open.length && open.length < h.marks.length }; });
     const open = stops.filter(h => h.fp || h.coins), had = stops.filter(h => !open.includes(h)), sum = (k) => open.reduce((n, h) => n + h[k], 0), fp = sum('fp'), coins = sum('coins');
-    const bag = s.bag.filter(x => FLOWERS[x.n]), held = bag.reduce((n, x) => n + FLOWERS[x.n] * (x.x || 1), 0), spare = s.fpMax + held + fp - 99, short = 100 - s.frog - coins, known = !!s.hunt;
+    const bag = s.fpMax < 99 ? s.bag.filter(x => FLOWERS[x.n]) : [], held = Math.min(99 - s.fpMax, bag.reduce((n, x) => n + FLOWERS[x.n] * (x.x || 1), 0)), spare = s.fpMax + held + fp - 99, known = !!s.hunt, short = known ? 100 - s.frog - coins : 0;   // not known: no telling how many are still to come
     const note = !known ? 'Can’t read which ones you have right now, so this is all of them.' : [
       fp && s.fpMax + held < 99 ? `${fp} FP left here${spare > 0 ? `, ${spare} more than you need` : spare < 0 ? `, ${-spare} short of 99` : ', just enough'}.` : '',
       s.frog < 100 ? coins ? `${coins} Frog Coin${coins > 1 ? 's' : ''} left here, which makes ${Math.min(100, s.frog + coins)}.` : 'No Frog Coins left here.' : ''].filter(Boolean).join(' ');
