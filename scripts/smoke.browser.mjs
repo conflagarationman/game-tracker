@@ -973,6 +973,25 @@ await test("add.html: ?s=playing&p=retro prefills a new playing game from today"
   await ctx.close();
 });
 
+// A link decides ?t= and ?gotm=, and a title can hold anything: both are shown as text, never run.
+await test("add.html: markup in a link, a title or a server error is shown as text, never run", async () => {
+  const bad = '"></option></select><img src=x onerror="window.__ran=1">';
+  const { page, writes, errors, ctx } = await open(`add.html?t=${encodeURIComponent(bad)}&gotm=${encodeURIComponent(bad)}`, 390);
+  await page.waitForFunction(b => document.getElementById("gotm").value === b, bad);   // kept as is, as one option
+  ok(await page.inputValue("#t") === bad, "title not prefilled");
+  await page.evaluate(b => { showMsg("Error: " + b, false); roShowMsg("Error: " + b, false); }, bad);
+  ok(await page.innerText("#msg") === "Error: " + bad, "the message isn't plain text");
+  await page.evaluate(b => showMsg(`Saved "${b}".`, true, { link: true, warn: triggerWarning({ triggers: [{ ok: false, workflow: b }] }, "Saved") }), bad);
+  ok(await page.locator("#msg a").getAttribute("href") === "index.html", "no tracker link");
+  ok((await page.innerText("#msg")).includes("Saved, but couldn't auto-trigger"), "no warning line");
+  await page.waitForTimeout(300);   // time for an injected image to fail and fire
+  ok(await page.locator("#form-area img").count() === 0, "markup became an element");
+  ok(!(await page.evaluate(() => window.__ran)), "a script from the link ran");
+  ok(writes.length === 0, "something was sent");
+  ok(errors.length === 0, errors.join(" | "));
+  await ctx.close();
+});
+
 for (const width of [390, 1280]) {
   await test(`owl.html at ${width}px: three answers, Yes rerolls, No starts the game`, async () => {
     // Reduced motion skips the typewriter, so every line lands at once.
