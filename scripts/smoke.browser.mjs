@@ -2558,6 +2558,29 @@ await test("live tab: Mario RPG's Level 3 route comes from a picked file, follow
   await ctx.close();
 });
 
+// The pictures of the spots are private: a dot stands in for them.
+await test("live tab: Mario RPG's last Flowers and Frog Coins open from their goals, tick themselves, and take pictures from a private file", async () => {
+  const dot = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", rose = [[0x22D62, [0x80]]];
+  const save = { boxes: 2, chests: [1, 10], fpMax: 82, frog: 74, bag: [116, 96], raw: rose }, state = freshState(), b = { asked: [], ra: RPG, game: save };
+  const { page, errors, ctx } = await open("companion.html", 538, { height: 468, init: connected, routes: (page) => rpgPage(page, state, b) });
+  const stops = () => page.locator(".lv-stop").count(), note = (re) => page.waitForFunction(re => new RegExp(re).test(document.querySelector("#live").innerText), re);
+  const fits = async (what) => { for (const [width, height] of [[538, 468], [413, 360], [360, 560]]) { await page.setViewportSize({ width, height }); ok(await noSideScroll(page), `${what}: sideways scroll at ${width}`); assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".lv-stop summary")].filter(x => x.scrollWidth > x.clientWidth + 1 || x.offsetHeight > 64).map(x => x.innerText)), [], `${what}: a stop doesn't fit at ${width}`); } await page.setViewportSize({ width: 538, height: 468 }); };
+  await page.waitForSelector("#live .lv-goals"); await page.evaluate(() => document.fonts.ready); assert.match((await page.locator('.lv-goals [data-live="hunt"]').allInnerTexts()).join(), /›\s*(82|74)\//); await shot(page, "hunt-goals");
+  await page.click('.lv-goals [data-live="hunt"]'); await page.waitForSelector(".lv-stop"); assert.equal(await stops(), 14); assert.match(await page.innerText(".lv-use"), /^Use the Flower Jar in your bag/); assert.equal(await page.locator(".lv-art").count(), 0); await fits("list"); await shot(page, "hunt-list");
+  // Found one: its stop goes to Done, and the one he's reading stays open.
+  await page.click(".lv-stop.s1 summary"); await page.waitForSelector(".lv-stop.s1[open] li"); await fits("open stop");
+  b.game = { ...save, chests: [1, 10, 13], fpMax: 83 }; await note("Done \\(1\\)"); assert.equal(await stops(), 13); assert.equal(await page.locator(".lv-stop[open]").count(), 1); assert.equal(await page.getAttribute(".lv-stop[open]", "class"), "lv-stop s1");
+  // His pictures: refused when they're not for this game, kept through a reload, and never asked of a server.
+  const give = (x) => page.setInputFiles("#spots-file", { name: "a.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(x)) }), toast = (re) => page.waitForFunction(re => new RegExp(re).test(document.querySelector("#toast").textContent), re);
+  for (const art of [{ f0: [1, 1, dot] }, { "volcano-ledge": [1, 1, "https://example.com/a.png"] }, { "volcano-ledge": [1, 1, "data:image/svg+xml;base64,AAAA"] }, { "volcano-ledge": [2, 1, dot] }]) { await give({ v: 1, ref: 471, art }); await toast("no pictures"); assert.equal(await page.locator(".lv-stop img").count(), 0); await page.evaluate(() => { document.querySelector("#toast").textContent = ""; }); }
+  await give({ v: 1, ref: 471, art: { "volcano-ledge": [1, 1, dot], kero: [1, 1, dot] } }); await toast("pictures are in"); await page.waitForFunction(() => { const i = document.querySelector(".lv-stop.s1[open] img"); return i && i.complete && i.naturalWidth === 1; }); await fits("picture");
+  await page.reload(); await page.waitForSelector("#live .lv-goals"); await page.click('.lv-goals [data-live="hunt"]'); await page.click(".lv-stop.s1 summary"); assert.equal(await page.getAttribute(".lv-stop.s1 img", "src"), dot);
+  // The game closed: the list is still there to read. Back leads to the map.
+  await page.evaluate(() => remember(true)); b.ra = { state: "CONTENTLESS", system: "", game: "", crc: "" }; await page.evaluate(() => { rtAsked = 0; rt.seen = 0; return bridgeTick(); }); await page.waitForSelector(".lv-off + .lv-old .lv-stop"); assert.equal(await stops(), 13); assert.equal(await page.getAttribute(".lv-stop.s1 img", "src"), dot);
+  await page.click('.lv-head [data-live="hunt"]'); await page.waitForSelector("#live .lv-goals"); assert.equal(await stops(), 0);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
 await test("live tab: Yoshi's Island in its own look, with what the room still has, at the Thor's sizes", async () => {
   const items = yoshi.itemsOf(0), coin = items.find(p => p.k === "r"), at = [coin.x - 6, coin.y];
   const state = freshState(), b = { asked: [], memory: yoshi.memory, game: { at, red: 0 }, ra: { state: "PLAYING", system: "super_nes", game: "Super Mario World 2 - Yoshi's Island (USA) (Rev 1)", crc: "cf98ddaa" } };
