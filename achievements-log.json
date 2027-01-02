@@ -1495,5 +1495,9 @@
   {"src":"ra","id":231,"key":"ra:5960","ts":1798517804,"name":"Dying of Embarrassment","game":"Super Mario World 2: Yoshi's Island","pct":27.1,"hc":true},
   {"src":"ra","id":null,"key":"ra:559414","ts":1798521537,"name":"Right, Then (Again)...","game":"Super Mario Bros. 3","pct":3.1,"hc":true},
   {"src":"ra","id":null,"key":"ra:493260","ts":1798689030,"name":"Hidden Treasure Hunter","game":"Achievement of the Week 2014 - Evergreen","pct":4.8,"hc":true},
-  {"src":"ra","id":56,"key":"ra:5880","ts":1798689030,"name":"Hidden Treasure Hunter","game":"Super Mario RPG: Legend of the Seven Stars","pct":5.7,"hc":true}
+  {"src":"ra","id":56,"key":"ra:5880","ts":1798689030,"name":"Hidden Treasure Hunter","game":"Super Mario RPG: Legend of the Seven Stars","pct":5.7,"hc":true},
+  {"src":"steam","id":527,"key":"steam:1634860:ListenBard","ts":1798860913,"name":"Thanks for listening","game":"Minishoot' Adventures","pct":24.9},
+  {"src":"steam","id":527,"key":"steam:1634860:BeatBossFinal","ts":1798863276,"name":"The Unchosen","game":"Minishoot' Adventures","pct":57.8},
+  {"src":"steam","id":527,"key":"steam:1634860:CompleteGameEasy","ts":1798863404,"name":"The Journey Ends","game":"Minishoot' Adventures","pct":57.8},
+  {"src":"steam","id":527,"key":"steam:1634860:CompleteGameNormal","ts":1798863404,"name":"The Great Journey Ends","game":"Minishoot' Adventures","pct":53.6}
 ]}
