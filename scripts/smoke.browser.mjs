@@ -1206,6 +1206,7 @@ for (const width of [390, 1280]) {
     const cards = await page.evaluate(() => ST.cards.length);
     ok(cards > 0, "the short story has no cards");
     for (let i = 0; i < cards; i++) {
+      ok(await page.evaluate(() => document.getElementById("story").hidden ? -1 : ST.i) === i, `the short story should be on card ${i + 1}`);
       const over = await page.evaluate(() => { const c = document.getElementById("st-card"); return c.scrollHeight > c.clientHeight + 2 || document.documentElement.scrollWidth > innerWidth + 1; });
       ok(!over, `short story card ${i + 1} overflows`);
       await page.keyboard.press("ArrowRight");
@@ -1222,6 +1223,9 @@ await test("Year in review opens the Wrapped story: quiz, countdown, every card 
   // Pinned to 2026: a new year has fewer cards (2027 had exactly 12 on Jan 2). The thin-year test above steps through a short story.
   const w = await open("wrapped.html?year=2026&cards=1", 390);
   await w.page.waitForSelector("#story:not([hidden]) .st-card");
+  // the link opens the story before the frozen year has loaded; open it again so the cards come from the frozen file
+  await w.page.waitForFunction(() => new Date().getFullYear() <= 2026 || !!FROZEN[2026]);
+  await w.page.evaluate(() => openCards());
   const n = await w.page.evaluate(() => ST.cards.length);
   ok(n >= 12, `only ${n} story cards`);
   await w.page.keyboard.press("ArrowRight");
